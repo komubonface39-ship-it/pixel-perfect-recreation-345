@@ -12,4 +12,5 @@
 - [x] Sports & inter-school competitions (sports, teams, coaches, training, events/fixtures by level, eligibility-checked registrations by Assessment Number, results/medals, approved disciplinary incidents, printable reports)
 - [x] Clubs & co-curricular (clubs/societies with patrons and rules, membership by Assessment Number with requests & approval, meetings/attendance, projects & achievements, printable termly reports)
 - [x] Educational trips & visits (trip planning, budgets, approval flow with DB-enforced confirmation guard, consent/payment/attendance tracking, risk checklists, emergency procedures, printable registers)
+- [x] Community Service Learning (projects linked to learning objectives with DB-enforced approval guard, groups & supervisors, session attendance & tasks, reflections with teacher feedback, school-rubric assessment, private evidence uploads, printable summaries)
 - [ ] Library, parent/learner portals
