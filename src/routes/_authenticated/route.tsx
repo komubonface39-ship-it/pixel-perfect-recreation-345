@@ -1,0 +1,110 @@
+import { createFileRoute, redirect, Outlet, Link, useNavigate } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { LayoutDashboard, School, GraduationCap, Users, Layers, UserCog, LogOut, Menu } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { SchoolProvider, useSchool } from "@/lib/school-context";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+
+export const Route = createFileRoute("/_authenticated")({
+  ssr: false,
+  beforeLoad: async () => {
+    const { data } = await supabase.auth.getUser();
+    if (!data.user) throw redirect({ to: "/auth" });
+  },
+  component: () => (
+    <SchoolProvider>
+      <Shell />
+    </SchoolProvider>
+  ),
+});
+
+const nav = [
+  { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { to: "/schools", label: "Schools", icon: School },
+  { to: "/learners", label: "Learners", icon: GraduationCap },
+  { to: "/teachers", label: "Teachers", icon: Users },
+  { to: "/classes", label: "Classes & Streams", icon: Layers },
+  { to: "/staff", label: "Staff Access", icon: UserCog },
+] as const;
+
+function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
+  const { schools, school, setSchoolId, email, isSystemAdmin } = useSchool();
+  const navigate = useNavigate();
+  const qc = useQueryClient();
+  async function signOut() {
+    await qc.cancelQueries();
+    qc.clear();
+    await supabase.auth.signOut();
+    navigate({ to: "/auth", replace: true });
+  }
+  return (
+    <div className="flex h-full flex-col gap-4 bg-sidebar p-4 text-sidebar-foreground">
+      <Link to="/dashboard" className="px-2 font-display text-xl font-bold">Shule CBC</Link>
+      {schools.length > 0 && (
+        <Select value={school?.id} onValueChange={setSchoolId}>
+          <SelectTrigger className="border-sidebar-border bg-sidebar-accent text-sidebar-accent-foreground">
+            <SelectValue placeholder="Choose school" />
+          </SelectTrigger>
+          <SelectContent>
+            {schools.map((s) => (
+              <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      )}
+      <nav className="flex flex-1 flex-col gap-1">
+        {nav.map((n) => (
+          <Link
+            key={n.to}
+            to={n.to}
+            onClick={onNavigate}
+            className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm hover:bg-sidebar-accent"
+            activeProps={{ className: "bg-sidebar-primary text-sidebar-primary-foreground hover:bg-sidebar-primary" }}
+          >
+            <n.icon className="h-4 w-4" />
+            {n.label}
+          </Link>
+        ))}
+      </nav>
+      <div className="space-y-2 border-t border-sidebar-border pt-3 text-xs">
+        <p className="truncate opacity-80">{email}</p>
+        {isSystemAdmin && <Badge variant="secondary">System Administrator</Badge>}
+        <Button variant="ghost" size="sm" className="w-full justify-start text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground" onClick={signOut}>
+          <LogOut className="mr-2 h-4 w-4" /> Sign out
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function Shell() {
+  const [open, setOpen] = useState(false);
+  const { school } = useSchool();
+  return (
+    <div className="flex min-h-screen">
+      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 md:block">
+        <SidebarBody />
+      </aside>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="flex items-center gap-3 border-b bg-card px-4 py-3 md:hidden">
+          <Sheet open={open} onOpenChange={setOpen}>
+            <SheetTrigger asChild>
+              <Button variant="ghost" size="icon" aria-label="Open menu"><Menu /></Button>
+            </SheetTrigger>
+            <SheetContent side="left" className="w-64 p-0">
+              <SidebarBody onNavigate={() => setOpen(false)} />
+            </SheetContent>
+          </Sheet>
+          <span className="truncate font-display font-bold">{school?.name ?? "Shule CBC"}</span>
+        </header>
+        <main className="flex-1 p-4 md:p-8">
+          <Outlet />
+        </main>
+      </div>
+    </div>
+  );
+}
