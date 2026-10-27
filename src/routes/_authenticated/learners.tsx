@@ -48,7 +48,7 @@ function Learners() {
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
-    const cleaned = Object.fromEntries(Object.entries(form).map(([k, v]) => [k, v.trim()]));
+    const cleaned = Object.fromEntries(Object.entries(form).map(([k, v]) => [k, v.trim()])) as typeof empty;
     const { error } = await supabase.from("learners").insert({ ...cleaned, date_of_birth: form.date_of_birth || null, school_id: sid! });
     if (error) {
       if (error.code === "23505") { toast.error("A learner with this assessment or admission number already exists."); return; }
