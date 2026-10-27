@@ -1,4 +1,5 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { nextGrade } from "@/lib/grades";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -58,6 +59,17 @@ function Learners() {
     qc.invalidateQueries({ queryKey: ["learners", sid] });
   }
 
+  async function promote() {
+    const next = nextGrade(grade);
+    const ids = filtered.filter((l) => l.status === "active").map((l) => l.id);
+    if (!ids.length) return;
+    if (!confirm(`${next ? `Promote ${ids.length} learner(s) to ${next}` : `Mark ${ids.length} learner(s) as graduated`}?`)) return;
+    const { error } = await supabase.from("learners").update(next ? { grade: next } : { status: "graduated" }).in("id", ids);
+    if (error) { toast.error(error.message); return; }
+    toast.success("Done");
+    qc.invalidateQueries({ queryKey: ["learners", sid] });
+  }
+
   if (!school) return <EmptyState>Choose or register a school first.</EmptyState>;
   const f = (k: keyof typeof empty) => ({ value: form[k], onChange: (e: React.ChangeEvent<HTMLInputElement>) => setForm({ ...form, [k]: e.target.value }) });
 
@@ -109,6 +121,9 @@ function Learners() {
           <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
           <SelectContent><SelectItem value="all">All grades</SelectItem>{GRADES.map((g) => <SelectItem key={g} value={g}>{g}</SelectItem>)}</SelectContent>
         </Select>
+        {canManage && grade !== "all" && filtered.length > 0 && (
+          <Button variant="outline" onClick={promote}>{nextGrade(grade) ? `Promote to ${nextGrade(grade)}` : "Mark as graduated"}</Button>
+        )}
       </div>
       {filtered.length === 0 ? (
         <EmptyState>No learners found.</EmptyState>
@@ -119,7 +134,7 @@ function Learners() {
             <TableBody>
               {filtered.map((l) => (
                 <TableRow key={l.id}>
-                  <TableCell className="font-medium">{l.first_name} {l.last_name}</TableCell>
+                  <TableCell className="font-medium"><Link to="/learners/$id" params={{ id: l.id }} className="text-primary hover:underline">{l.first_name} {l.last_name}</Link></TableCell>
                   <TableCell>{l.assessment_number}</TableCell>
                   <TableCell>{l.admission_number}</TableCell>
                   <TableCell>{l.grade} {l.stream}</TableCell>
