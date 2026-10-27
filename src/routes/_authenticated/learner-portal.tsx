@@ -292,7 +292,7 @@ function CareerQuestionnaire({ me }: { me: MyLearner }) {
     for (const q of applicable) {
       const payload = {
         school_id: me.school_id, learner_id: me.id, question_id: q.id, term_id: term.id,
-        answer: answered[q.id], recorded_by: userId, updated_at: new Date().toISOString(),
+        answer: answered[q.id]!, recorded_by: userId, updated_at: new Date().toISOString(),
       };
       const existing = prior.get(q.id);
       const { error } = existing

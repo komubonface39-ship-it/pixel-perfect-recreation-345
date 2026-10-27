@@ -7,6 +7,52 @@ async function canManage(supabase: any, userId: string, schoolId: string): Promi
   return !!(allowed || sys);
 }
 
+// Transfer a learner to another active school by school code. The permanent
+// Assessment Number and full history move with the learner.
+export const transferLearner = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { learnerId: string; targetCode: string; grade: string; stream: string }) => {
+    if (!input.learnerId || !input.targetCode || !input.grade) throw new Error("Missing fields");
+    return { ...input, targetCode: input.targetCode.trim().toUpperCase(), grade: input.grade.trim(), stream: input.stream.trim() || "None" };
+  })
+  .handler(async ({ data, context }) => {
+    const { data: learner, error: le } = await context.supabase
+      .from("learners")
+      .select("id, school_id, first_name, last_name")
+      .eq("id", data.learnerId)
+      .single();
+    if (le || !learner) throw new Error("Learner not found.");
+    if (!(await canManage(context.supabase, context.userId, learner.school_id)))
+      throw new Error("Only school management can transfer learners.");
+
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: target } = await supabaseAdmin
+      .from("schools")
+      .select("id, name")
+      .eq("school_code", data.targetCode)
+      .eq("status", "active")
+      .maybeSingle();
+    if (!target) throw new Error("No active school with that code.");
+    if (target.id === learner.school_id) throw new Error("Learner is already at that school.");
+
+    const { error: ue } = await supabaseAdmin
+      .from("learners")
+      .update({ school_id: target.id, grade: data.grade, stream: data.stream })
+      .eq("id", learner.id);
+    if (ue) throw new Error(ue.message);
+
+    const { error: he } = await supabaseAdmin.from("learner_history").insert({
+      learner_id: learner.id,
+      school_id: target.id,
+      event: "transfer",
+      from_value: learner.school_id,
+      to_value: target.id,
+      recorded_by: context.userId,
+    });
+    if (he) throw new Error(he.message);
+    return { ok: true, school: target.name };
+  });
+
 // Staff link a learner's sign-in account (by email) to their learner record after verifying identity.
 export const linkLearnerAccount = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
