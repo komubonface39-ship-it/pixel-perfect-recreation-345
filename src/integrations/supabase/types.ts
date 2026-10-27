@@ -1777,6 +1777,193 @@ export type Database = {
           },
         ]
       }
+      trip_participants: {
+        Row: {
+          assessment_number: string
+          attended: boolean
+          consent: string
+          created_at: string
+          grade: string
+          id: string
+          learner_id: string
+          medical_notes: string | null
+          payment_status: string
+          returned: boolean
+          school_id: string
+          trip_id: string
+        }
+        Insert: {
+          assessment_number: string
+          attended?: boolean
+          consent?: string
+          created_at?: string
+          grade: string
+          id?: string
+          learner_id: string
+          medical_notes?: string | null
+          payment_status?: string
+          returned?: boolean
+          school_id: string
+          trip_id: string
+        }
+        Update: {
+          assessment_number?: string
+          attended?: boolean
+          consent?: string
+          created_at?: string
+          grade?: string
+          id?: string
+          learner_id?: string
+          medical_notes?: string | null
+          payment_status?: string
+          returned?: boolean
+          school_id?: string
+          trip_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "trip_participants_learner_id_fkey"
+            columns: ["learner_id"]
+            isOneToOne: false
+            referencedRelation: "learners"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "trip_participants_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "trip_participants_trip_id_fkey"
+            columns: ["trip_id"]
+            isOneToOne: false
+            referencedRelation: "trips"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      trip_supervisors: {
+        Row: {
+          created_at: string
+          id: string
+          school_id: string
+          teacher_id: string
+          trip_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          school_id: string
+          teacher_id: string
+          trip_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          school_id?: string
+          teacher_id?: string
+          trip_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "trip_supervisors_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "trip_supervisors_teacher_id_fkey"
+            columns: ["teacher_id"]
+            isOneToOne: false
+            referencedRelation: "teachers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "trip_supervisors_trip_id_fkey"
+            columns: ["trip_id"]
+            isOneToOne: false
+            referencedRelation: "trips"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      trips: {
+        Row: {
+          approved_at: string | null
+          approved_by: string | null
+          budget: number | null
+          created_at: string
+          created_by: string | null
+          destination: string
+          emergency_contact: string | null
+          emergency_procedures: string | null
+          end_date: string | null
+          grades: string[]
+          id: string
+          learning_objectives: string | null
+          purpose: string
+          risk_checklist: Json
+          school_id: string
+          start_date: string | null
+          status: string
+          title: string
+          transport: string | null
+        }
+        Insert: {
+          approved_at?: string | null
+          approved_by?: string | null
+          budget?: number | null
+          created_at?: string
+          created_by?: string | null
+          destination: string
+          emergency_contact?: string | null
+          emergency_procedures?: string | null
+          end_date?: string | null
+          grades?: string[]
+          id?: string
+          learning_objectives?: string | null
+          purpose: string
+          risk_checklist?: Json
+          school_id: string
+          start_date?: string | null
+          status?: string
+          title: string
+          transport?: string | null
+        }
+        Update: {
+          approved_at?: string | null
+          approved_by?: string | null
+          budget?: number | null
+          created_at?: string
+          created_by?: string | null
+          destination?: string
+          emergency_contact?: string | null
+          emergency_procedures?: string | null
+          end_date?: string | null
+          grades?: string[]
+          id?: string
+          learning_objectives?: string | null
+          purpose?: string
+          risk_checklist?: Json
+          school_id?: string
+          start_date?: string | null
+          status?: string
+          title?: string
+          transport?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "trips_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           id: string
