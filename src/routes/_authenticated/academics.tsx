@@ -66,6 +66,10 @@ function Academics() {
 
   async function addTerm(e: React.FormEvent) {
     e.preventDefault();
+    if (term.start_date && term.end_date && term.end_date < term.start_date) {
+      toast.error("The end date cannot be before the start date.");
+      return;
+    }
     const { error } = await supabase.from("academic_terms").insert({ school_id: sid!, year: +term.year, term: +term.term, start_date: term.start_date || null, end_date: term.end_date || null });
     fail(error);
   }

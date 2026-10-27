@@ -15,3 +15,5 @@
 - Signed-in pages live under src/routes/_authenticated and read the active school from SchoolProvider (src/lib/school-context.tsx).
 - Privileged lookups (finding users by email) go through server functions that verify can_manage_school first.
 - Report previews derive learning-area totals from recorded term assessments; shared pure calculation helpers keep previews and tests consistent, while database triggers enforce report approval permissions.
+
+- Absence notifications: per-school settings + deduped notification log (unique learner/date/channel); sending is gated on provider config (Twilio env for SMS, email scaffold for email) and failures are recorded, never faked. End-of-day sends run via the managed schedule hitting /api/public/jobs/absence-notifications.

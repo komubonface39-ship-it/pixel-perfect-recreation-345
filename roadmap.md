@@ -2,10 +2,10 @@
 - [x] Phase 1: sign-in, roles, multi-school, dashboard, learners, teachers, classes/streams, staff access, audit log
 - [x] Learner profiles, editing, transfers, grade progression, history
 - [x] Learner documents (upload, view, delete on learner profile)
-- [ ] Fix stream mismatch hiding learners in marks entry (deferred by user)
+- [x] Fix stream mismatch hiding learners in marks entry
 - [x] Subjects/learning areas, academic years & terms
 - [x] Attendance (register, corrections log)
 - [x] Attendance: termly reports
-- [ ] Attendance: parent notifications (needs SMS/email provider choice)
+- [x] Attendance: parent notifications (settings, templates, preview, send, history, retry, end-of-day schedule; SMS needs Twilio link, email needs sender domain)
 - [x] Assessments & bulk marks entry, CBC report cards (preview, submission, approval, printing, dashboard count; signed-in flow verified)
 - [ ] Career guidance, sports, library, parent/learner portals

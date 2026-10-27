@@ -1,9 +1,10 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useSchool } from "@/lib/school-context";
 import { summarizeAttendance } from "@/lib/attendance-summary";
+import { streamMatches } from "@/lib/class-match";
 import { PageHeader, EmptyState } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -37,22 +38,23 @@ function AttendanceReport() {
     queryKey: ["att-report", termId, classId],
     enabled: !!term && !!klass,
     queryFn: async () => {
-      const { data: learners } = await supabase.from("learners").select("id, first_name, last_name, admission_number")
-        .eq("school_id", sid!).eq("grade", klass!.grade).eq("stream", klass!.stream).eq("status", "active").order("last_name");
-      const ids = (learners ?? []).map((l) => l.id);
+      const { data: gradeLearners } = await supabase.from("learners").select("id, first_name, last_name, admission_number, stream")
+        .eq("school_id", sid!).eq("grade", klass!.grade).eq("status", "active").order("last_name");
+      const learners = (gradeLearners ?? []).filter((l) => streamMatches(l.stream, klass!.stream));
+      const ids = learners.map((l) => l.id);
       let q = supabase.from("attendance").select("learner_id, status").in("learner_id", ids.length ? ids : ["00000000-0000-0000-0000-000000000000"]);
       if (term!.start_date) q = q.gte("date", term!.start_date);
       if (term!.end_date) q = q.lte("date", term!.end_date);
       const { data: rows, error } = await q;
       if (error) throw error;
-      return { learners: learners ?? [], summary: summarizeAttendance(rows ?? []) };
+      return { learners, summary: summarizeAttendance(rows ?? []) };
     },
   });
 
   if (!school) return <EmptyState>Choose or register a school first.</EmptyState>;
   return (
     <>
-      <PageHeader title="Termly Attendance Report" subtitle="Present and late count as attended." action={data && <Button variant="outline" onClick={() => window.print()} className="print:hidden">Print</Button>} />
+      <PageHeader title="Termly Attendance Report" subtitle="Present and late count as attended." action={<div className="flex gap-2 print:hidden"><Link to="/attendance" className="inline-flex h-9 items-center rounded-md border px-3 text-sm hover:bg-secondary">Absence notifications</Link>{data && <Button variant="outline" onClick={() => window.print()}>Print</Button>}</div>} />
       <div className="mb-4 flex flex-wrap gap-3 print:hidden">
         <Select value={termId} onValueChange={setTermId}>
           <SelectTrigger className="w-44"><SelectValue placeholder="Term" /></SelectTrigger>

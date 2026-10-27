@@ -25,6 +25,7 @@ import { Route as AuthenticatedSchoolsRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedStaffRouteImport } from './routes/_authenticated/staff'
 import { Route as AuthenticatedTeachersRouteImport } from './routes/_authenticated/teachers'
 import { Route as AuthenticatedLearnersIdRouteImport } from './routes/_authenticated/learners_.$id'
+import { Route as ApiPublicJobsAbsenceNotificationsRouteImport } from './routes/api/public/jobs/absence-notifications'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -107,6 +108,12 @@ const AuthenticatedLearnersIdRoute = AuthenticatedLearnersIdRouteImport.update({
   path: '/learners/$id',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const ApiPublicJobsAbsenceNotificationsRoute =
+  ApiPublicJobsAbsenceNotificationsRouteImport.update({
+    id: '/api/public/jobs/absence-notifications',
+    path: '/api/public/jobs/absence-notifications',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -124,6 +131,7 @@ export interface FileRoutesByFullPath {
   '/staff': typeof AuthenticatedStaffRoute
   '/teachers': typeof AuthenticatedTeachersRoute
   '/learners/$id': typeof AuthenticatedLearnersIdRoute
+  '/api/public/jobs/absence-notifications': typeof ApiPublicJobsAbsenceNotificationsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -141,6 +149,7 @@ export interface FileRoutesByTo {
   '/staff': typeof AuthenticatedStaffRoute
   '/teachers': typeof AuthenticatedTeachersRoute
   '/learners/$id': typeof AuthenticatedLearnersIdRoute
+  '/api/public/jobs/absence-notifications': typeof ApiPublicJobsAbsenceNotificationsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -160,6 +169,7 @@ export interface FileRoutesById {
   '/_authenticated/staff': typeof AuthenticatedStaffRoute
   '/_authenticated/teachers': typeof AuthenticatedTeachersRoute
   '/_authenticated/learners_/$id': typeof AuthenticatedLearnersIdRoute
+  '/api/public/jobs/absence-notifications': typeof ApiPublicJobsAbsenceNotificationsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -179,6 +189,7 @@ export interface FileRouteTypes {
     | '/staff'
     | '/teachers'
     | '/learners/$id'
+    | '/api/public/jobs/absence-notifications'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -196,6 +207,7 @@ export interface FileRouteTypes {
     | '/staff'
     | '/teachers'
     | '/learners/$id'
+    | '/api/public/jobs/absence-notifications'
   id:
     | '__root__'
     | '/'
@@ -214,6 +226,7 @@ export interface FileRouteTypes {
     | '/_authenticated/staff'
     | '/_authenticated/teachers'
     | '/_authenticated/learners_/$id'
+    | '/api/public/jobs/absence-notifications'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -221,6 +234,7 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  ApiPublicJobsAbsenceNotificationsRoute: typeof ApiPublicJobsAbsenceNotificationsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -337,6 +351,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedLearnersIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/public/jobs/absence-notifications': {
+      id: '/api/public/jobs/absence-notifications'
+      path: '/api/public/jobs/absence-notifications'
+      fullPath: '/api/public/jobs/absence-notifications'
+      preLoaderRoute: typeof ApiPublicJobsAbsenceNotificationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -378,6 +399,8 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  ApiPublicJobsAbsenceNotificationsRoute:
+    ApiPublicJobsAbsenceNotificationsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useSchool } from "@/lib/school-context";
 import { streamMatches } from "@/lib/class-match";
+import { AbsenceNotifications } from "@/components/absence-notifications";
 import type { Database } from "@/integrations/supabase/types";
 import { PageHeader, EmptyState } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
@@ -150,6 +151,7 @@ function Attendance() {
           <Button className="mt-4 w-full sm:w-auto" onClick={save} disabled={busy}>{data.rows.length ? "Save corrections" : "Save register"}</Button>
         </>
       )}
+      <AbsenceNotifications />
     </>
   );
 }

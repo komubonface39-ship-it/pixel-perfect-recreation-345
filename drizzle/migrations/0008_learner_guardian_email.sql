@@ -1,0 +1,1 @@
+ALTER TABLE public.learners ADD COLUMN guardian_email text;
