@@ -1,0 +1,3 @@
+CREATE POLICY "staff read csl evidence" ON storage.objects FOR SELECT TO authenticated USING (bucket_id = 'csl-evidence' AND public.is_school_staff(auth.uid(), ((storage.foldername(name))[1])::uuid));
+CREATE POLICY "staff upload csl evidence" ON storage.objects FOR INSERT TO authenticated WITH CHECK (bucket_id = 'csl-evidence' AND public.is_school_staff(auth.uid(), ((storage.foldername(name))[1])::uuid));
+CREATE POLICY "managers delete csl evidence" ON storage.objects FOR DELETE TO authenticated USING (bucket_id = 'csl-evidence' AND public.can_manage_school(auth.uid(), ((storage.foldername(name))[1])::uuid));
