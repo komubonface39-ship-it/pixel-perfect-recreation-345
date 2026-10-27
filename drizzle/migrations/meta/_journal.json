@@ -148,6 +148,13 @@
       "when": 1793106940931,
       "tag": "0020_learner_portal",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1793107573186,
+      "tag": "0021_central_notifications",
+      "breakpoints": true
     }
   ]
 }

@@ -122,6 +122,138 @@ export type Database = {
           },
         ]
       }
+      announcement_recipients: {
+        Row: {
+          announcement_id: string
+          channel: string
+          created_at: string
+          error: string | null
+          id: string
+          learner_id: string | null
+          message: string
+          recipient: string
+          recipient_kind: string
+          recipient_user_id: string | null
+          school_id: string
+          sent_at: string | null
+          status: string
+        }
+        Insert: {
+          announcement_id: string
+          channel: string
+          created_at?: string
+          error?: string | null
+          id?: string
+          learner_id?: string | null
+          message: string
+          recipient: string
+          recipient_kind: string
+          recipient_user_id?: string | null
+          school_id: string
+          sent_at?: string | null
+          status?: string
+        }
+        Update: {
+          announcement_id?: string
+          channel?: string
+          created_at?: string
+          error?: string | null
+          id?: string
+          learner_id?: string | null
+          message?: string
+          recipient?: string
+          recipient_kind?: string
+          recipient_user_id?: string | null
+          school_id?: string
+          sent_at?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "announcement_recipients_announcement_id_fkey"
+            columns: ["announcement_id"]
+            isOneToOne: false
+            referencedRelation: "announcements"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "announcement_recipients_learner_id_fkey"
+            columns: ["learner_id"]
+            isOneToOne: false
+            referencedRelation: "learners"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "announcement_recipients_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      announcements: {
+        Row: {
+          approved_at: string | null
+          approved_by: string | null
+          audience: Json
+          body: string
+          channels: string[]
+          created_at: string
+          created_by: string | null
+          id: string
+          priority: string
+          scheduled_for: string | null
+          school_id: string
+          sent_at: string | null
+          sent_by: string | null
+          status: string
+          title: string
+        }
+        Insert: {
+          approved_at?: string | null
+          approved_by?: string | null
+          audience?: Json
+          body: string
+          channels?: string[]
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          priority?: string
+          scheduled_for?: string | null
+          school_id: string
+          sent_at?: string | null
+          sent_by?: string | null
+          status?: string
+          title: string
+        }
+        Update: {
+          approved_at?: string | null
+          approved_by?: string | null
+          audience?: Json
+          body?: string
+          channels?: string[]
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          priority?: string
+          scheduled_for?: string | null
+          school_id?: string
+          sent_at?: string | null
+          sent_by?: string | null
+          status?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "announcements_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       assessment_marks: {
         Row: {
           assessment_id: string
@@ -2196,6 +2328,79 @@ export type Database = {
             foreignKeyName: "library_settings_school_id_fkey"
             columns: ["school_id"]
             isOneToOne: true
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      message_templates: {
+        Row: {
+          body: string
+          channel: string
+          created_at: string
+          created_by: string | null
+          id: string
+          name: string
+          school_id: string
+        }
+        Insert: {
+          body: string
+          channel?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          name: string
+          school_id: string
+        }
+        Update: {
+          body?: string
+          channel?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          name?: string
+          school_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "message_templates_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notification_prefs: {
+        Row: {
+          allow_email: boolean
+          allow_sms: boolean
+          id: string
+          parent_user_id: string
+          school_id: string
+          updated_at: string
+        }
+        Insert: {
+          allow_email?: boolean
+          allow_sms?: boolean
+          id?: string
+          parent_user_id: string
+          school_id: string
+          updated_at?: string
+        }
+        Update: {
+          allow_email?: boolean
+          allow_sms?: boolean
+          id?: string
+          parent_user_id?: string
+          school_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notification_prefs_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
             referencedRelation: "schools"
             referencedColumns: ["id"]
           },
