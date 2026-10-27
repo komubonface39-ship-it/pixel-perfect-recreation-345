@@ -26,6 +26,7 @@ import { Route as AuthenticatedLearnerAccessRouteImport } from './routes/_authen
 import { Route as AuthenticatedLearnerPortalRouteImport } from './routes/_authenticated/learner-portal'
 import { Route as AuthenticatedLearnersRouteImport } from './routes/_authenticated/learners'
 import { Route as AuthenticatedLibraryRouteImport } from './routes/_authenticated/library'
+import { Route as AuthenticatedNotificationsRouteImport } from './routes/_authenticated/notifications'
 import { Route as AuthenticatedParentPortalRouteImport } from './routes/_authenticated/parent-portal'
 import { Route as AuthenticatedParentsRouteImport } from './routes/_authenticated/parents'
 import { Route as AuthenticatedReportsRouteImport } from './routes/_authenticated/reports'
@@ -126,6 +127,12 @@ const AuthenticatedLibraryRoute = AuthenticatedLibraryRouteImport.update({
   path: '/library',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedNotificationsRoute =
+  AuthenticatedNotificationsRouteImport.update({
+    id: '/notifications',
+    path: '/notifications',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedParentPortalRoute =
   AuthenticatedParentPortalRouteImport.update({
     id: '/parent-portal',
@@ -196,6 +203,7 @@ export interface FileRoutesByFullPath {
   '/learner-portal': typeof AuthenticatedLearnerPortalRoute
   '/learners': typeof AuthenticatedLearnersRoute
   '/library': typeof AuthenticatedLibraryRoute
+  '/notifications': typeof AuthenticatedNotificationsRoute
   '/parent-portal': typeof AuthenticatedParentPortalRoute
   '/parents': typeof AuthenticatedParentsRoute
   '/reports': typeof AuthenticatedReportsRoute
@@ -224,6 +232,7 @@ export interface FileRoutesByTo {
   '/learner-portal': typeof AuthenticatedLearnerPortalRoute
   '/learners': typeof AuthenticatedLearnersRoute
   '/library': typeof AuthenticatedLibraryRoute
+  '/notifications': typeof AuthenticatedNotificationsRoute
   '/parent-portal': typeof AuthenticatedParentPortalRoute
   '/parents': typeof AuthenticatedParentsRoute
   '/reports': typeof AuthenticatedReportsRoute
@@ -254,6 +263,7 @@ export interface FileRoutesById {
   '/_authenticated/learner-portal': typeof AuthenticatedLearnerPortalRoute
   '/_authenticated/learners': typeof AuthenticatedLearnersRoute
   '/_authenticated/library': typeof AuthenticatedLibraryRoute
+  '/_authenticated/notifications': typeof AuthenticatedNotificationsRoute
   '/_authenticated/parent-portal': typeof AuthenticatedParentPortalRoute
   '/_authenticated/parents': typeof AuthenticatedParentsRoute
   '/_authenticated/reports': typeof AuthenticatedReportsRoute
@@ -284,6 +294,7 @@ export interface FileRouteTypes {
     | '/learner-portal'
     | '/learners'
     | '/library'
+    | '/notifications'
     | '/parent-portal'
     | '/parents'
     | '/reports'
@@ -312,6 +323,7 @@ export interface FileRouteTypes {
     | '/learner-portal'
     | '/learners'
     | '/library'
+    | '/notifications'
     | '/parent-portal'
     | '/parents'
     | '/reports'
@@ -341,6 +353,7 @@ export interface FileRouteTypes {
     | '/_authenticated/learner-portal'
     | '/_authenticated/learners'
     | '/_authenticated/library'
+    | '/_authenticated/notifications'
     | '/_authenticated/parent-portal'
     | '/_authenticated/parents'
     | '/_authenticated/reports'
@@ -482,6 +495,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedLibraryRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/notifications': {
+      id: '/_authenticated/notifications'
+      path: '/notifications'
+      fullPath: '/notifications'
+      preLoaderRoute: typeof AuthenticatedNotificationsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/parent-portal': {
       id: '/_authenticated/parent-portal'
       path: '/parent-portal'
@@ -569,6 +589,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedLearnerPortalRoute: typeof AuthenticatedLearnerPortalRoute
   AuthenticatedLearnersRoute: typeof AuthenticatedLearnersRoute
   AuthenticatedLibraryRoute: typeof AuthenticatedLibraryRoute
+  AuthenticatedNotificationsRoute: typeof AuthenticatedNotificationsRoute
   AuthenticatedParentPortalRoute: typeof AuthenticatedParentPortalRoute
   AuthenticatedParentsRoute: typeof AuthenticatedParentsRoute
   AuthenticatedReportsRoute: typeof AuthenticatedReportsRoute
@@ -594,6 +615,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedLearnerPortalRoute: AuthenticatedLearnerPortalRoute,
   AuthenticatedLearnersRoute: AuthenticatedLearnersRoute,
   AuthenticatedLibraryRoute: AuthenticatedLibraryRoute,
+  AuthenticatedNotificationsRoute: AuthenticatedNotificationsRoute,
   AuthenticatedParentPortalRoute: AuthenticatedParentPortalRoute,
   AuthenticatedParentsRoute: AuthenticatedParentsRoute,
   AuthenticatedReportsRoute: AuthenticatedReportsRoute,
