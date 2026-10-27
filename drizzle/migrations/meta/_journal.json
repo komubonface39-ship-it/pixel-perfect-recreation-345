@@ -92,6 +92,13 @@
       "when": 1793101899608,
       "tag": "0012_sports_competitions",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1793102335280,
+      "tag": "0013_clubs_cocurricular",
+      "breakpoints": true
     }
   ]
 }
