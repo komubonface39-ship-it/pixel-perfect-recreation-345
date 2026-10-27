@@ -627,6 +627,286 @@ export type Database = {
           },
         ]
       }
+      club_activities: {
+        Row: {
+          activity_date: string | null
+          club_id: string
+          created_at: string
+          id: string
+          kind: string
+          learner_id: string | null
+          notes: string | null
+          school_id: string
+          term_id: string | null
+          title: string
+        }
+        Insert: {
+          activity_date?: string | null
+          club_id: string
+          created_at?: string
+          id?: string
+          kind?: string
+          learner_id?: string | null
+          notes?: string | null
+          school_id: string
+          term_id?: string | null
+          title: string
+        }
+        Update: {
+          activity_date?: string | null
+          club_id?: string
+          created_at?: string
+          id?: string
+          kind?: string
+          learner_id?: string | null
+          notes?: string | null
+          school_id?: string
+          term_id?: string | null
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "club_activities_club_id_fkey"
+            columns: ["club_id"]
+            isOneToOne: false
+            referencedRelation: "clubs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "club_activities_learner_id_fkey"
+            columns: ["learner_id"]
+            isOneToOne: false
+            referencedRelation: "learners"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "club_activities_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "club_activities_term_id_fkey"
+            columns: ["term_id"]
+            isOneToOne: false
+            referencedRelation: "academic_terms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      club_attendance: {
+        Row: {
+          created_at: string
+          id: string
+          learner_id: string
+          meeting_id: string
+          school_id: string
+          status: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          learner_id: string
+          meeting_id: string
+          school_id: string
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          learner_id?: string
+          meeting_id?: string
+          school_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "club_attendance_learner_id_fkey"
+            columns: ["learner_id"]
+            isOneToOne: false
+            referencedRelation: "learners"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "club_attendance_meeting_id_fkey"
+            columns: ["meeting_id"]
+            isOneToOne: false
+            referencedRelation: "club_meetings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "club_attendance_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      club_meetings: {
+        Row: {
+          club_id: string
+          created_at: string
+          id: string
+          meeting_date: string
+          notes: string | null
+          school_id: string
+          topic: string
+        }
+        Insert: {
+          club_id: string
+          created_at?: string
+          id?: string
+          meeting_date: string
+          notes?: string | null
+          school_id: string
+          topic: string
+        }
+        Update: {
+          club_id?: string
+          created_at?: string
+          id?: string
+          meeting_date?: string
+          notes?: string | null
+          school_id?: string
+          topic?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "club_meetings_club_id_fkey"
+            columns: ["club_id"]
+            isOneToOne: false
+            referencedRelation: "clubs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "club_meetings_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      club_memberships: {
+        Row: {
+          assessment_number: string
+          club_id: string
+          created_at: string
+          end_comment: string | null
+          ended_at: string | null
+          grade: string
+          id: string
+          joined_at: string
+          learner_id: string
+          role: string
+          school_id: string
+          status: string
+        }
+        Insert: {
+          assessment_number: string
+          club_id: string
+          created_at?: string
+          end_comment?: string | null
+          ended_at?: string | null
+          grade: string
+          id?: string
+          joined_at?: string
+          learner_id: string
+          role?: string
+          school_id: string
+          status?: string
+        }
+        Update: {
+          assessment_number?: string
+          club_id?: string
+          created_at?: string
+          end_comment?: string | null
+          ended_at?: string | null
+          grade?: string
+          id?: string
+          joined_at?: string
+          learner_id?: string
+          role?: string
+          school_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "club_memberships_club_id_fkey"
+            columns: ["club_id"]
+            isOneToOne: false
+            referencedRelation: "clubs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "club_memberships_learner_id_fkey"
+            columns: ["learner_id"]
+            isOneToOne: false
+            referencedRelation: "learners"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "club_memberships_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      clubs: {
+        Row: {
+          active: boolean
+          allow_requests: boolean
+          category: string
+          created_at: string
+          id: string
+          membership_rules: string | null
+          name: string
+          patron_id: string | null
+          school_id: string
+        }
+        Insert: {
+          active?: boolean
+          allow_requests?: boolean
+          category?: string
+          created_at?: string
+          id?: string
+          membership_rules?: string | null
+          name: string
+          patron_id?: string | null
+          school_id: string
+        }
+        Update: {
+          active?: boolean
+          allow_requests?: boolean
+          category?: string
+          created_at?: string
+          id?: string
+          membership_rules?: string | null
+          name?: string
+          patron_id?: string | null
+          school_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "clubs_patron_id_fkey"
+            columns: ["patron_id"]
+            isOneToOne: false
+            referencedRelation: "teachers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "clubs_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       competition_events: {
         Row: {
           age_group: string
