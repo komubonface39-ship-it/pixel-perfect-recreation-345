@@ -23,13 +23,14 @@ function Dashboard() {
       if (!sid) throw new Error("Choose a school first.");
       const c = (t: "learners" | "teachers" | "classes") =>
         supabase.from(t).select("id", { count: "exact", head: true }).eq("school_id", sid);
-      const [l, t, k, r, ll] = await Promise.all([
+      const [l, t, k, r, ll, an] = await Promise.all([
         c("learners"), c("teachers"), c("classes"),
         supabase.from("report_cards").select("id", { count: "exact", head: true }).eq("school_id", sid).eq("status", "submitted"),
         supabase.from("learner_links").select("id", { count: "exact", head: true }).eq("school_id", sid).eq("status", "pending"),
+        supabase.from("announcements").select("id", { count: "exact", head: true }).eq("school_id", sid).in("status", ["draft", "scheduled"]),
       ]);
-      for (const result of [l, t, k, r, ll]) if (result.error) throw result.error;
-      return { learners: l.count ?? 0, teachers: t.count ?? 0, classes: k.count ?? 0, reports: r.count ?? 0, learnerLinks: ll.count ?? 0 };
+      for (const result of [l, t, k, r, ll, an]) if (result.error) throw result.error;
+      return { learners: l.count ?? 0, teachers: t.count ?? 0, classes: k.count ?? 0, reports: r.count ?? 0, learnerLinks: ll.count ?? 0, drafts: an.count ?? 0 };
     },
   });
 
@@ -61,6 +62,7 @@ function Dashboard() {
     { label: "Classes & streams", value: stats?.classes, icon: Layers },
     { label: "Reports awaiting approval", value: stats?.reports, icon: FileText },
     { label: "Learner link requests", value: stats?.learnerLinks, icon: GraduationCap },
+    { label: "Announcements awaiting approval", value: stats?.drafts, icon: FileText },
     ...(isSystemAdmin ? [{ label: "Registered schools", value: schools.length, icon: School }] : []),
   ];
 
