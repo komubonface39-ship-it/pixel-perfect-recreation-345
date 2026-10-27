@@ -136,7 +136,7 @@ function CatalogueTab({ sid, resources, copies, canManage, refresh }: {
         <Input placeholder="Search title, author, subject, ISBN or shelf…" value={search} onChange={(e) => setSearch(e.target.value)} />
         <h2 className="font-semibold">Catalogue ({shown.length} of {resources.length})</h2>
         {!shown.length ? <EmptyState>No resources match.</EmptyState> : shown.map((r) => {
-          const stock = summarizeCopies(copies.filter((c) => c.resource_id === r.id) as { status: never }[]);
+          const stock = summarizeCopies(copies.filter((c) => c.resource_id === r.id));
           return (
             <div key={r.id} className="rounded-xl border bg-card p-3 text-sm">
               <div className="flex items-start justify-between gap-2">
@@ -529,7 +529,7 @@ function ReportsTab({ sid, schoolName, resources, copies, loans, settings, canMa
   const copyInfo = new Map(copies.map((c) => [c.id, c]));
   const active = loans.filter((l) => !l.returned_at);
   const overdue = active.filter((l) => l.due_date < today);
-  const totals = summarizeCopies(copies as { status: never }[]);
+  const totals = summarizeCopies(copies);
 
   async function saveSettings() {
     const s = draft ?? settings;
@@ -578,7 +578,7 @@ function ReportsTab({ sid, schoolName, resources, copies, loans, settings, canMa
             <thead className="border-b text-left text-muted-foreground"><tr>{["Title", "Category", "Shelf", "Copies", "Available", "On loan"].map((h) => <th key={h} className="p-2 font-medium">{h}</th>)}</tr></thead>
             <tbody className="divide-y">
               {resources.map((r) => {
-                const stock = summarizeCopies(copies.filter((c) => c.resource_id === r.id) as { status: never }[]);
+                const stock = summarizeCopies(copies.filter((c) => c.resource_id === r.id));
                 return (
                   <tr key={r.id}>
                     <td className="p-2 font-medium">{r.title}</td>
