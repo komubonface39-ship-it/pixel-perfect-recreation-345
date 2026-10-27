@@ -11,7 +11,7 @@ export const PL_BANDS = [
 ] as const;
 
 export function bandFor(score: number) {
-  return PL_BANDS.find((b) => score >= b.min) ?? PL_BANDS[PL_BANDS.length - 1];
+  return PL_BANDS.find((b) => score >= b.min) ?? PL_BANDS[7];
 }
 
 /** Band for an average performance level (e.g. 6.4 → ME1). */
