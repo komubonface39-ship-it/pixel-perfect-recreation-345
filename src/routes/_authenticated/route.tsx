@@ -1,7 +1,7 @@
 import { createFileRoute, redirect, Outlet, Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { LayoutDashboard, School, GraduationCap, Users, Layers, UserCog, LogOut, Menu, BookOpen, CalendarCheck } from "lucide-react";
+import { LayoutDashboard, School, GraduationCap, Users, Layers, UserCog, LogOut, Menu, BookOpen, CalendarCheck, ClipboardList, FileText } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { SchoolProvider, useSchool } from "@/lib/school-context";
 import { Button } from "@/components/ui/button";
@@ -30,6 +30,8 @@ const nav = [
   { to: "/classes", label: "Classes & Streams", icon: Layers },
   { to: "/academics", label: "Subjects & Terms", icon: BookOpen },
   { to: "/attendance", label: "Attendance", icon: CalendarCheck },
+  { to: "/assessments", label: "Assessments & Marks", icon: ClipboardList },
+  { to: "/reports", label: "Report Cards", icon: FileText },
   { to: "/staff", label: "Staff Access", icon: UserCog },
 ] as const;
 
@@ -88,11 +90,11 @@ function Shell() {
   const { school } = useSchool();
   return (
     <div className="flex min-h-screen">
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 md:block">
+      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 md:block print:hidden">
         <SidebarBody />
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex items-center gap-3 border-b bg-card px-4 py-3 md:hidden">
+        <header className="flex items-center gap-3 border-b bg-card px-4 py-3 md:hidden print:hidden">
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger asChild>
               <Button variant="ghost" size="icon" aria-label="Open menu"><Menu /></Button>

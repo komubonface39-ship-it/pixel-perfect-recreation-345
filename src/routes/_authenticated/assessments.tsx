@@ -14,7 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 
 export const Route = createFileRoute("/_authenticated/assessments")({
-  head: () => ({ meta: [{ title: "Assessments & Marks — ElimLink" }] }),
+  head: () => ({ meta: [{ title: "Assessments & Marks \u2014 ElimLink" }, { name: "description", content: "Create school assessments and record whole-class CBC marks." }, { property: "og:title", content: "Assessments & Marks \u2014 ElimLink" }, { property: "og:description", content: "Create school assessments and record whole-class CBC marks." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
   component: Assessments,
 });
 
@@ -32,17 +32,20 @@ function Assessments() {
     queryKey: ["assess-base", sid],
     enabled: !!sid,
     queryFn: async () => {
+      if (!sid) throw new Error("Choose a school first.");
       const [t, c, s] = await Promise.all([
-        supabase.from("academic_terms").select("*").eq("school_id", sid!).order("year", { ascending: false }).order("term", { ascending: false }),
-        supabase.from("classes").select("*").eq("school_id", sid!).order("grade"),
-        supabase.from("subjects").select("*").eq("school_id", sid!).eq("active", true).order("name"),
+        supabase.from("academic_terms").select("*").eq("school_id", sid).order("year", { ascending: false }).order("term", { ascending: false }),
+        supabase.from("classes").select("*").eq("school_id", sid).order("grade"),
+        supabase.from("subjects").select("*").eq("school_id", sid).eq("active", true).order("name"),
       ]);
+      for (const result of [t, c, s]) if (result.error) throw result.error;
       return { terms: t.data ?? [], classes: c.data ?? [], subjects: s.data ?? [] };
     },
   });
   useEffect(() => {
     if (base && !termId) setTermId(base.terms.find((t) => t.is_current)?.id ?? base.terms[0]?.id ?? "");
   }, [base, termId]);
+  useEffect(() => { setClassId(""); setActive(null); setTermId(""); }, [sid]);
   const klass = base?.classes.find((c) => c.id === classId);
 
   const { data: list = [] } = useQuery({
@@ -53,8 +56,9 @@ function Assessments() {
 
   async function create(e: React.FormEvent) {
     e.preventDefault();
+    if (!sid || !termId || !classId) return;
     const { data, error } = await supabase.from("assessments").insert({
-      school_id: sid!, term_id: termId, class_id: classId, subject_id: form.subject_id, title: form.title, kind: form.kind, max_score: +form.max_score, created_by: userId,
+      school_id: sid, term_id: termId, class_id: classId, subject_id: form.subject_id, title: form.title, kind: form.kind, max_score: +form.max_score, created_by: userId,
     }).select().single();
     if (error) { toast.error(error.message); return; }
     setOpen(false);
@@ -104,7 +108,7 @@ function Assessments() {
         )}
       />
       <div className="mb-4 flex flex-wrap gap-3">
-        <Select value={termId} onValueChange={setTermId}>
+        <Select value={termId} onValueChange={(v) => { setTermId(v); setActive(null); }}>
           <SelectTrigger className="w-44"><SelectValue placeholder="Term" /></SelectTrigger>
           <SelectContent>{base?.terms.map((t) => <SelectItem key={t.id} value={t.id}>{t.year} · Term {t.term}</SelectItem>)}</SelectContent>
         </Select>
@@ -118,15 +122,15 @@ function Assessments() {
           <div className="space-y-2">
             {!list.length && <EmptyState>No assessments yet this term.</EmptyState>}
             {list.map((a) => (
-              <button key={a.id} onClick={() => setActive(a.id)}
-                className={`w-full rounded-xl border p-4 text-left ${active === a.id ? "border-primary bg-secondary" : "bg-card"}`}>
+              <Button variant="outline" key={a.id} onClick={() => setActive(a.id)}
+                className={`h-auto w-full flex-col items-start whitespace-normal rounded-lg border p-4 text-left ${active === a.id ? "border-primary bg-secondary" : "bg-card"}`}>
                 <p className="font-medium">{a.title}</p>
                 <p className="text-sm text-muted-foreground">{subjectName(a.subject_id)} · {a.kind} · out of {a.max_score}</p>
-              </button>
+              </Button>
             ))}
           </div>
           <div className="lg:col-span-2">
-            {active ? <MarksGrid assessmentId={active} grade={klass.grade} stream={klass.stream} schoolId={sid!} /> : <EmptyState>Select an assessment to enter marks.</EmptyState>}
+            {active && sid ? <MarksGrid key={active} assessmentId={active} grade={klass.grade} stream={klass.stream} schoolId={sid} /> : <EmptyState>Select an assessment to enter marks.</EmptyState>}
           </div>
         </div>
       )}
@@ -146,7 +150,9 @@ function MarksGrid({ assessmentId, grade, stream, schoolId }: { assessmentId: st
         supabase.from("learners").select("id, first_name, last_name, admission_number").eq("school_id", schoolId).eq("grade", grade).eq("stream", stream).eq("status", "active").order("last_name"),
         supabase.from("assessment_marks").select("*").eq("assessment_id", assessmentId),
       ]);
-      return { a: a.data!, learners: l.data ?? [], marks: m.data ?? [] };
+      for (const result of [a, l, m]) if (result.error) throw result.error;
+      if (!a.data) throw new Error("Assessment not found.");
+      return { a: a.data, learners: l.data ?? [], marks: m.data ?? [] };
     },
   });
   useEffect(() => {
@@ -166,9 +172,12 @@ function MarksGrid({ assessmentId, grade, stream, schoolId }: { assessmentId: st
     const bad = Object.values(vals).find((v) => v.score !== "" && (isNaN(+v.score) || +v.score < 0 || +v.score > max));
     if (bad) { toast.error(`Scores must be between 0 and ${max}.`); return; }
     setBusy(true);
-    const rows = data!.learners
-      .filter((l) => vals[l.id] && (vals[l.id]!.score !== "" || vals[l.id]!.comment))
-      .map((l) => ({ assessment_id: assessmentId, learner_id: l.id, school_id: schoolId, score: vals[l.id]!.score === "" ? null : +vals[l.id]!.score, comment: vals[l.id]!.comment || null }));
+    if (!data) { setBusy(false); return; }
+    const rows = data.learners.flatMap((l) => {
+      const value = vals[l.id];
+      if (!value) return [];
+      return [{ assessment_id: assessmentId, learner_id: l.id, school_id: schoolId, score: value.score === "" ? null : +value.score, comment: value.comment || null }];
+    });
     const { error } = await supabase.from("assessment_marks").upsert(rows, { onConflict: "assessment_id,learner_id" });
     setBusy(false);
     if (error) { toast.error(error.message); return; }

@@ -15,7 +15,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 export const Route = createFileRoute("/_authenticated/learners")({
-  head: () => ({ meta: [{ title: "Learners — ElimLink" }] }),
+  head: () => ({ meta: [{ title: "Learners \u2014 ElimLink" }, { name: "description", content: "Manage learner enrolment and grade progression." }, { property: "og:title", content: "Learners \u2014 ElimLink" }, { property: "og:description", content: "Manage learner enrolment and grade progression." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
   component: Learners,
 });
 

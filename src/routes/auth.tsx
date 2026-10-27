@@ -10,6 +10,8 @@ import { Label } from "@/components/ui/label";
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
       { title: "Sign in — ElimLink" },
       { name: "description", content: "Sign in or create your ElimLink account." },
       { property: "og:title", content: "Sign in — ElimLink" },

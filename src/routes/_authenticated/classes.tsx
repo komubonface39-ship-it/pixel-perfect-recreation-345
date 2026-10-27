@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export const Route = createFileRoute("/_authenticated/classes")({
-  head: () => ({ meta: [{ title: "Classes & Streams — ElimLink" }] }),
+  head: () => ({ meta: [{ title: "Classes & Streams \u2014 ElimLink" }, { name: "description", content: "Manage school grades, streams and class teacher assignments." }, { property: "og:title", content: "Classes & Streams \u2014 ElimLink" }, { property: "og:description", content: "Manage school grades, streams and class teacher assignments." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
   component: Classes,
 });
 
