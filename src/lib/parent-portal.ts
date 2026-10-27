@@ -36,7 +36,7 @@ export function canParentSeeReport(status: string): boolean {
 }
 
 /** Staff may approve or revoke a pending/approved link; a revoked link stays as history. */
-export function nextLinkStatuses(current: LinkStatus): LinkStatus[] {
+export function nextLinkStatuses(current: LinkStatus): ("approved" | "revoked")[] {
   if (current === "pending") return ["approved", "revoked"];
   if (current === "approved") return ["revoked"];
   return [];
