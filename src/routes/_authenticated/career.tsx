@@ -407,16 +407,89 @@ function SummaryTab({ sid, learner, termId, termLabel, questions, applicable, se
   const subjectNames = new Map(data.subjects.map((s) => [s.id, s.name]));
   const summaries = summarizeSubjects(data.assessments, data.marks);
   const byPathway = academicByPathway(summaries, subjectNames);
-  const scores = scorePathways({ questions: applicable.length ? applicable : questions, responses: data.responses, academicByPathway: byPathway, academicWeight, interestWeight });
+  const questionSet = applicable.length ? applicable : questions;
+  const scores = scorePathways({ questions: questionSet, responses: data.responses, academicByPathway: byPathway, academicWeight, interestWeight });
   const ranked = suggestedPathways(scores);
+  const raws = pathwayRawScores(questionSet, data.responses);
+  const recommended = ranked[0]?.pathway ?? null;
+  const secondary = ranked[1]?.pathway ?? null;
   const questionText = new Map(questions.map((q) => [q.id, q.question]));
+
+  async function recordResults() {
+    if (!learner || !data?.responses.length) return;
+    setRecording(true);
+    const completedAt = data.responses.reduce((latest, r) => (r.updated_at > latest ? r.updated_at : latest), data.responses[0]!.updated_at);
+    const raw = (p: Pathway) => raws.find((x) => x.pathway === p)!;
+    const pct = (p: Pathway) => scores.find((x) => x.pathway === p)?.interestPercent ?? null;
+    const { error } = await supabase.from("career_assessment_results").upsert({
+      school_id: sid, learner_id: learner.id, term_id: termId,
+      stem_raw: raw("STEM").raw, stem_max: raw("STEM").max,
+      social_raw: raw("Social Sciences").raw, social_max: raw("Social Sciences").max,
+      arts_raw: raw("Arts and Sports Science").raw, arts_max: raw("Arts and Sports Science").max,
+      stem_pct: pct("STEM"), social_pct: pct("Social Sciences"), arts_pct: pct("Arts and Sports Science"),
+      recommended_pathway: recommended, secondary_pathway: secondary,
+      guidance_note: recommended
+        ? `Suggested from questionnaire interests and recorded marks using the school-configured guidance model (${interestWeight}% interests + ${academicWeight}% academic performance). For exploration only — not a placement decision.`
+        : null,
+      completed_at: completedAt, updated_at: new Date().toISOString(),
+    }, { onConflict: "learner_id,term_id" });
+    setRecording(false);
+    if (error) toast.error(error.message);
+    else { toast.success("Career assessment results recorded."); qc.invalidateQueries({ queryKey: ["career-summary", learner.id, termId] }); }
+  }
 
   return (
     <div className="max-w-3xl space-y-6">
-      <div className="flex justify-end print:hidden"><Button variant="outline" onClick={() => window.print()}><Printer className="mr-2 h-4 w-4" />Print summary</Button></div>
+      <div className="flex justify-end gap-2 print:hidden">
+        {!!data.responses.length && (
+          <Button variant="outline" onClick={recordResults} disabled={recording}>
+            {recording ? "Recording…" : data.saved ? "Update recorded results" : "Record these results"}
+          </Button>
+        )}
+        <Button variant="outline" onClick={() => window.print()}><Printer className="mr-2 h-4 w-4" />Print summary</Button>
+      </div>
       <div className="rounded-xl border bg-card p-6">
         <h2 className="text-lg font-bold">{learner.first_name} {learner.last_name}</h2>
         <p className="text-sm text-muted-foreground">{schoolName} · {learner.grade} · Assessment No. {learner.assessment_number} · {termLabel}</p>
+
+        <h3 className="mt-6 font-semibold">Pathway scores</h3>
+        {!data.responses.length ? (
+          <p className="mt-1 text-sm text-muted-foreground">Career assessment not yet completed for this term.</p>
+        ) : (
+          <>
+            <table className="mt-2 w-full border-collapse text-sm">
+              <thead><tr>
+                <th className="border px-2 py-1 text-left">Pathway</th>
+                <th className="border px-2 py-1">Score</th>
+                <th className="border px-2 py-1">Out of</th>
+                <th className="border px-2 py-1">Percent</th>
+                <th className="border px-2 py-1">Rank</th>
+              </tr></thead>
+              <tbody>
+                {raws.map((r) => {
+                  const rank = ranked.findIndex((x) => x.pathway === r.pathway);
+                  return (
+                    <tr key={r.pathway}>
+                      <td className="border px-2 py-1 font-medium">{r.pathway}</td>
+                      <td className="border px-2 py-1 text-center tabular-nums">{r.answered ? r.raw : "—"}</td>
+                      <td className="border px-2 py-1 text-center tabular-nums">{r.max || "—"}</td>
+                      <td className="border px-2 py-1 text-center tabular-nums">{r.percent != null ? `${r.percent}%` : "—"}</td>
+                      <td className="border px-2 py-1 text-center">{rank >= 0 ? rank + 1 : "—"}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+            <p className="mt-2 text-sm">
+              {recommended ? <>Recommended pathway: <span className="font-medium">{recommended}</span>{secondary ? <> · also worth exploring: <span className="font-medium">{secondary}</span></> : null}. This is guidance for exploration, not a guaranteed career outcome.</> : "Answer the pathway questions to get a recommendation."}
+            </p>
+            {data.saved && (
+              <p className="mt-1 text-xs text-muted-foreground">
+                Results recorded {new Date(data.saved.updated_at).toLocaleString()} · assessment completed {data.saved.completed_at ? new Date(data.saved.completed_at).toLocaleDateString() : "—"}.
+              </p>
+            )}
+          </>
+        )}
 
         <h3 className="mt-6 font-semibold">Suggested areas to explore</h3>
         {!ranked.length ? (
