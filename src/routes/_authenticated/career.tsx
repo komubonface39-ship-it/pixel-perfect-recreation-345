@@ -154,19 +154,23 @@ function QuestionnaireTab({ sid, userId, learner, termId, questions }: { sid: st
     setSaving(true);
     const byQuestion = new Map((existing ?? []).map((r) => [r.question_id, r]));
     let failed = 0;
+    let saved = 0;
     for (const q of questions) {
       const answer = (answers[q.id] ?? "").trim();
       const prior = byQuestion.get(q.id);
-      if (!answer && !prior) continue;
-      if (!answer && prior) continue; // keep history: never wipe a recorded answer by clearing the box
+      if (!answer) continue; // keep history: never wipe a recorded answer by clearing the box
+      if (prior && prior.answer === answer) continue;
       const payload = { school_id: sid, learner_id: learner!.id, question_id: q.id, term_id: termId, answer, recorded_by: userId, updated_at: new Date().toISOString() };
       const { error } = prior
         ? await supabase.from("career_responses").update(payload).eq("id", prior.id)
         : await supabase.from("career_responses").insert(payload);
       if (error) { failed++; toast.error(error.message); }
+      else saved++;
     }
     setSaving(false);
-    if (!failed) toast.success("Questionnaire saved.");
+    if (failed) toast.error(`${failed} answer${failed === 1 ? "" : "s"} could not be saved.`);
+    else if (!saved) toast.warning("No new answers to save yet.");
+    else toast.success(`${saved} answer${saved === 1 ? "" : "s"} saved.`);
     qc.invalidateQueries({ queryKey: ["career-responses", learner!.id, termId] });
   }
 
