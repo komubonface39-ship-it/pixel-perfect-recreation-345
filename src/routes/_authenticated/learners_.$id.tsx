@@ -9,6 +9,7 @@ import { useSchool } from "@/lib/school-context";
 import { GRADES } from "@/lib/grades";
 import { transferLearner } from "@/lib/learner.functions";
 import { PageHeader, EmptyState } from "@/components/page-header";
+import { LearnerDocuments } from "@/components/learner-documents";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -26,7 +27,7 @@ const EVENT_LABEL: Record<string, string> = { enrolled: "Enrolled", grade: "Grad
 
 function LearnerProfile() {
   const { id } = Route.useParams();
-  const { canManage, isSystemAdmin } = useSchool();
+  const { canManage, isSystemAdmin, userId } = useSchool();
   const qc = useQueryClient();
   const transfer = useServerFn(transferLearner);
 
@@ -148,6 +149,7 @@ function LearnerProfile() {
             ))}
           </ol>
         </section>
+        <LearnerDocuments learnerId={learner.id} schoolId={learner.school_id} userId={userId} canDelete={editable} />
       </div>
     </>
   );

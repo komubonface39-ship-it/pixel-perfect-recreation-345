@@ -1,7 +1,8 @@
 # Roadmap (from CBC master spec)
 - [x] Phase 1: sign-in, roles, multi-school, dashboard, learners, teachers, classes/streams, staff access, audit log
 - [x] Learner profiles, editing, transfers, grade progression, history
-- [ ] Learner documents
+- [x] Learner documents (upload, view, delete on learner profile)
+- [ ] Fix stream mismatch hiding learners in marks entry (deferred by user)
 - [x] Subjects/learning areas, academic years & terms
 - [x] Attendance (register, corrections log)
 - [ ] Attendance: termly reports, parent notifications
