@@ -33,3 +33,25 @@ export function buildMerit(entries: { learnerId: string; scores: Record<string, 
   rows.forEach((r, i) => { r.position = i > 0 && rows[i - 1]!.total === r.total ? rows[i - 1]!.position : i + 1; });
   return rows;
 }
+
+/** School-configured head teacher remarks per overall level (not official KICD wording). */
+export const HEAD_REMARKS: Record<string, string> = {
+  EE1: "Excellent achievement. Maintain this outstanding performance and continue developing your competencies.",
+  EE2: "Very good achievement. Keep up the good work and continue striving for excellence.",
+  ME1: "Good achievement. Continue working hard to strengthen your competencies.",
+  ME2: "Satisfactory achievement. Continue practising and improving your performance.",
+  AE1: "Progressing towards the expected level. More practice and consistent effort are encouraged.",
+  AE2: "Developing the required competencies. Additional practice and teacher support are recommended.",
+  BE1: "Requires additional support to develop the expected competencies. Work closely with teachers and parents to improve.",
+  BE2: "Requires intensive support and regular practice. A collaborative support plan involving teachers and parents is recommended.",
+};
+export const HEAD_REMARK_PENDING = "Overall performance remark will be available when sufficient assessment data is recorded.";
+
+/** Remark from the learner's overall AVPL across all recorded subjects (missing marks excluded, never zero). */
+export function headRemarkFor(scores: Record<string, number> | null | undefined): { code: string | null; text: string } {
+  const vals = Object.values(scores ?? {});
+  if (!vals.length) return { code: null, text: HEAD_REMARK_PENDING };
+  const avpl = vals.reduce((a, v) => a + bandFor(v).pl, 0) / vals.length;
+  const code = bandForAvpl(avpl).code;
+  return { code, text: HEAD_REMARKS[code]! };
+}
