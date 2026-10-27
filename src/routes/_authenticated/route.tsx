@@ -1,7 +1,7 @@
 import { createFileRoute, redirect, Outlet, Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { LayoutDashboard, School, GraduationCap, Users, Layers, UserCog, LogOut, Menu, BookOpen, CalendarCheck, ClipboardList, FileText, BarChart3, Compass, Trophy, Drama, Bus } from "lucide-react";
+import { LayoutDashboard, School, GraduationCap, Users, Layers, UserCog, LogOut, Menu, BookOpen, CalendarCheck, ClipboardList, FileText, BarChart3, Compass, Trophy, Drama, Bus, HeartHandshake } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { SchoolProvider, useSchool } from "@/lib/school-context";
 import { Button } from "@/components/ui/button";
@@ -37,6 +37,7 @@ const nav = [
   { to: "/sports", label: "Sports & Competitions", icon: Trophy },
   { to: "/clubs", label: "Clubs & Societies", icon: Drama },
   { to: "/trips", label: "Trips & Visits", icon: Bus },
+  { to: "/community-service", label: "Community Service", icon: HeartHandshake },
   { to: "/staff", label: "Staff Access", icon: UserCog },
 ] as const;
 
