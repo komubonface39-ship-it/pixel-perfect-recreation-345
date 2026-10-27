@@ -384,6 +384,8 @@ function SummaryTab({ sid, learner, termId, termLabel, questions, applicable, se
   const academicWeight = settings?.academic_weight ?? 40;
   const interestWeight = settings?.interest_weight ?? 60;
   const disclaimer = settings?.disclaimer ?? "";
+  const qc = useQueryClient();
+  const [recording, setRecording] = useState(false);
 
   const { data } = useQuery({
     queryKey: ["career-summary", learner?.id, termId],
