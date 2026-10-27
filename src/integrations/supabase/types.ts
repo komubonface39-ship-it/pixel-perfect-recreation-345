@@ -490,6 +490,97 @@ export type Database = {
         }
         Relationships: []
       }
+      career_assessment_results: {
+        Row: {
+          arts_max: number
+          arts_pct: number | null
+          arts_raw: number
+          completed_at: string | null
+          created_at: string
+          guidance_note: string | null
+          id: string
+          learner_id: string
+          recommended_pathway: string | null
+          recorded_by: string | null
+          school_id: string
+          secondary_pathway: string | null
+          social_max: number
+          social_pct: number | null
+          social_raw: number
+          stem_max: number
+          stem_pct: number | null
+          stem_raw: number
+          term_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          arts_max?: number
+          arts_pct?: number | null
+          arts_raw?: number
+          completed_at?: string | null
+          created_at?: string
+          guidance_note?: string | null
+          id?: string
+          learner_id: string
+          recommended_pathway?: string | null
+          recorded_by?: string | null
+          school_id: string
+          secondary_pathway?: string | null
+          social_max?: number
+          social_pct?: number | null
+          social_raw?: number
+          stem_max?: number
+          stem_pct?: number | null
+          stem_raw?: number
+          term_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          arts_max?: number
+          arts_pct?: number | null
+          arts_raw?: number
+          completed_at?: string | null
+          created_at?: string
+          guidance_note?: string | null
+          id?: string
+          learner_id?: string
+          recommended_pathway?: string | null
+          recorded_by?: string | null
+          school_id?: string
+          secondary_pathway?: string | null
+          social_max?: number
+          social_pct?: number | null
+          social_raw?: number
+          stem_max?: number
+          stem_pct?: number | null
+          stem_raw?: number
+          term_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "career_assessment_results_learner_id_fkey"
+            columns: ["learner_id"]
+            isOneToOne: false
+            referencedRelation: "learners"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "career_assessment_results_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "career_assessment_results_term_id_fkey"
+            columns: ["term_id"]
+            isOneToOne: false
+            referencedRelation: "academic_terms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       career_catalog: {
         Row: {
           created_at: string
