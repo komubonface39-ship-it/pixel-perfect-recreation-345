@@ -43,6 +43,13 @@
       "when": 1793098308294,
       "tag": "0005_learner_documents",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1793100234565,
+      "tag": "0006_audit_learner_documents",
+      "breakpoints": true
     }
   ]
 }

@@ -1,0 +1,1 @@
+CREATE TRIGGER audit_learner_docs AFTER INSERT OR UPDATE OR DELETE ON public.learner_documents FOR EACH ROW EXECUTE FUNCTION public.write_audit();

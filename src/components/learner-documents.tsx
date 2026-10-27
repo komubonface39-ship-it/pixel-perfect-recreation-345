@@ -7,6 +7,23 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 const CATEGORIES = ["Birth certificate", "Transfer letter", "Medical record", "Report card", "Photo", "Other"];
+const MAX_SIZE = 10 * 1024 * 1024; // 10 MB, matches the storage limit
+const ALLOWED_EXT = ["pdf", "jpg", "jpeg", "png", "webp", "gif", "doc", "docx"];
+
+/** Returns an error message when the file cannot be uploaded, else null. */
+export function validateDocumentFile(file: File): string | null {
+  const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
+  if (!ALLOWED_EXT.includes(ext)) return `"${file.name}" is not a supported file type. Use PDF, Word, or an image (JPG, PNG, WEBP, GIF).`;
+  if (file.size > MAX_SIZE) return `"${file.name}" is ${(file.size / 1024 / 1024).toFixed(1)} MB — the limit is 10 MB.`;
+  if (file.size === 0) return `"${file.name}" is empty.`;
+  return null;
+}
+
+function friendlyUploadError(message: string): string {
+  if (/maximum allowed size/i.test(message)) return "The file is larger than 10 MB.";
+  if (/not authorized|row-level security|permission/i.test(message)) return "You don't have permission to upload documents for this school.";
+  return message;
+}
 
 export function LearnerDocuments({ learnerId, schoolId, userId, canDelete }: { learnerId: string; schoolId: string; userId: string; canDelete: boolean }) {
   const qc = useQueryClient();
@@ -23,16 +40,32 @@ export function LearnerDocuments({ learnerId, schoolId, userId, canDelete }: { l
     },
   });
 
+  function pick(e: React.ChangeEvent<HTMLInputElement>) {
+    const chosen = e.target.files?.[0] ?? null;
+    if (chosen) {
+      const problem = validateDocumentFile(chosen);
+      if (problem) {
+        toast.error(problem);
+        e.target.value = "";
+        setFile(null);
+        return;
+      }
+    }
+    setFile(chosen);
+  }
+
   async function upload(e: React.FormEvent) {
     e.preventDefault();
     if (!file) return;
+    const problem = validateDocumentFile(file);
+    if (problem) { toast.error(problem); return; }
     setBusy(true);
     const path = `${schoolId}/${learnerId}/${crypto.randomUUID()}-${file.name.replace(/[^\w.-]/g, "_")}`;
     const up = await supabase.storage.from("learner-documents").upload(path, file);
-    if (up.error) { setBusy(false); toast.error(up.error.message); return; }
+    if (up.error) { setBusy(false); toast.error(friendlyUploadError(up.error.message)); return; }
     const { error } = await supabase.from("learner_documents").insert({ school_id: schoolId, learner_id: learnerId, category, file_name: file.name, path, uploaded_by: userId });
     setBusy(false);
-    if (error) { await supabase.storage.from("learner-documents").remove([path]); toast.error(error.message); return; }
+    if (error) { await supabase.storage.from("learner-documents").remove([path]); toast.error(friendlyUploadError(error.message)); return; }
     toast.success("Document uploaded");
     setFile(null);
     (e.target as HTMLFormElement).reset();
@@ -41,15 +74,16 @@ export function LearnerDocuments({ learnerId, schoolId, userId, canDelete }: { l
 
   async function open(path: string) {
     const { data, error } = await supabase.storage.from("learner-documents").createSignedUrl(path, 60);
-    if (error) { toast.error(error.message); return; }
+    if (error) { toast.error("Could not open the document. You may not have access to this school."); return; }
     window.open(data.signedUrl, "_blank");
   }
 
   async function remove(id: string, path: string) {
     if (!confirm("Delete this document?")) return;
     const { error } = await supabase.from("learner_documents").delete().eq("id", id);
-    if (error) { toast.error(error.message); return; }
+    if (error) { toast.error("Only school management can delete documents."); return; }
     await supabase.storage.from("learner-documents").remove([path]);
+    toast.success("Document deleted");
     qc.invalidateQueries({ queryKey: key });
   }
 
@@ -61,7 +95,8 @@ export function LearnerDocuments({ learnerId, schoolId, userId, canDelete }: { l
           <SelectTrigger><SelectValue /></SelectTrigger>
           <SelectContent>{CATEGORIES.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
         </Select>
-        <Input type="file" accept=".pdf,image/*,.doc,.docx" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+        <Input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.gif,.doc,.docx" onChange={pick} />
+        <p className="text-xs text-muted-foreground">PDF, Word or image · up to 10 MB</p>
         <Button type="submit" size="sm" disabled={!file || busy}>{busy ? "Uploading…" : "Upload"}</Button>
       </form>
       <ul className="mt-4 divide-y text-sm">
