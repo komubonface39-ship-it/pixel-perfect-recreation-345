@@ -236,7 +236,7 @@ function MarksGrid({ assessmentId, classId, grade, stream, schoolId }: { assessm
             <div key={l.id} className="grid grid-cols-[1fr_5rem_3rem] items-center gap-2 p-3 sm:grid-cols-[1fr_5rem_3rem_1fr]">
               <div className="min-w-0">
                 <p className="truncate text-sm font-medium">{l.first_name} {l.last_name}</p>
-                <p className="text-xs text-muted-foreground">{l.admission_number}</p>
+                <p className="text-xs text-muted-foreground">Assess. No. {l.assessment_number}</p>
               </div>
               <Input inputMode="decimal" aria-label="Score" value={v.score}
                 onKeyDown={(e) => { if (e.key === "Enter") (document.querySelectorAll<HTMLInputElement>("[data-score]")[i + 1])?.focus(); }}
