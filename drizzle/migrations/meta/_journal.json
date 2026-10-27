@@ -71,6 +71,13 @@
       "when": 1793100805884,
       "tag": "0009_audit_without_id_column",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1793100884755,
+      "tag": "0010_audit_json_field_access",
+      "breakpoints": true
     }
   ]
 }
