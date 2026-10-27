@@ -23,6 +23,7 @@ import { Route as AuthenticatedClubsRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedCommunityServiceRouteImport } from './routes/_authenticated/community-service'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedLearnersRouteImport } from './routes/_authenticated/learners'
+import { Route as AuthenticatedLibraryRouteImport } from './routes/_authenticated/library'
 import { Route as AuthenticatedReportsRouteImport } from './routes/_authenticated/reports'
 import { Route as AuthenticatedSchoolsRouteImport } from './routes/_authenticated/schools'
 import { Route as AuthenticatedSportsRouteImport } from './routes/_authenticated/sports'
@@ -104,6 +105,11 @@ const AuthenticatedLearnersRoute = AuthenticatedLearnersRouteImport.update({
   path: '/learners',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedLibraryRoute = AuthenticatedLibraryRouteImport.update({
+  id: '/library',
+  path: '/library',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedReportsRoute = AuthenticatedReportsRouteImport.update({
   id: '/reports',
   path: '/reports',
@@ -160,6 +166,7 @@ export interface FileRoutesByFullPath {
   '/community-service': typeof AuthenticatedCommunityServiceRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/learners': typeof AuthenticatedLearnersRoute
+  '/library': typeof AuthenticatedLibraryRoute
   '/reports': typeof AuthenticatedReportsRoute
   '/schools': typeof AuthenticatedSchoolsRoute
   '/sports': typeof AuthenticatedSportsRoute
@@ -183,6 +190,7 @@ export interface FileRoutesByTo {
   '/community-service': typeof AuthenticatedCommunityServiceRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/learners': typeof AuthenticatedLearnersRoute
+  '/library': typeof AuthenticatedLibraryRoute
   '/reports': typeof AuthenticatedReportsRoute
   '/schools': typeof AuthenticatedSchoolsRoute
   '/sports': typeof AuthenticatedSportsRoute
@@ -208,6 +216,7 @@ export interface FileRoutesById {
   '/_authenticated/community-service': typeof AuthenticatedCommunityServiceRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/learners': typeof AuthenticatedLearnersRoute
+  '/_authenticated/library': typeof AuthenticatedLibraryRoute
   '/_authenticated/reports': typeof AuthenticatedReportsRoute
   '/_authenticated/schools': typeof AuthenticatedSchoolsRoute
   '/_authenticated/sports': typeof AuthenticatedSportsRoute
@@ -233,6 +242,7 @@ export interface FileRouteTypes {
     | '/community-service'
     | '/dashboard'
     | '/learners'
+    | '/library'
     | '/reports'
     | '/schools'
     | '/sports'
@@ -256,6 +266,7 @@ export interface FileRouteTypes {
     | '/community-service'
     | '/dashboard'
     | '/learners'
+    | '/library'
     | '/reports'
     | '/schools'
     | '/sports'
@@ -280,6 +291,7 @@ export interface FileRouteTypes {
     | '/_authenticated/community-service'
     | '/_authenticated/dashboard'
     | '/_authenticated/learners'
+    | '/_authenticated/library'
     | '/_authenticated/reports'
     | '/_authenticated/schools'
     | '/_authenticated/sports'
@@ -398,6 +410,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedLearnersRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/library': {
+      id: '/_authenticated/library'
+      path: '/library'
+      fullPath: '/library'
+      preLoaderRoute: typeof AuthenticatedLibraryRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/reports': {
       id: '/_authenticated/reports'
       path: '/reports'
@@ -468,6 +487,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedCommunityServiceRoute: typeof AuthenticatedCommunityServiceRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedLearnersRoute: typeof AuthenticatedLearnersRoute
+  AuthenticatedLibraryRoute: typeof AuthenticatedLibraryRoute
   AuthenticatedReportsRoute: typeof AuthenticatedReportsRoute
   AuthenticatedSchoolsRoute: typeof AuthenticatedSchoolsRoute
   AuthenticatedSportsRoute: typeof AuthenticatedSportsRoute
@@ -488,6 +508,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedCommunityServiceRoute: AuthenticatedCommunityServiceRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedLearnersRoute: AuthenticatedLearnersRoute,
+  AuthenticatedLibraryRoute: AuthenticatedLibraryRoute,
   AuthenticatedReportsRoute: AuthenticatedReportsRoute,
   AuthenticatedSchoolsRoute: AuthenticatedSchoolsRoute,
   AuthenticatedSportsRoute: AuthenticatedSportsRoute,
