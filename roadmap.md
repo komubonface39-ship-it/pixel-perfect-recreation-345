@@ -1,6 +1,7 @@
 # Roadmap (from CBC master spec)
 - [x] Phase 1: sign-in, roles, multi-school, dashboard, learners, teachers, classes/streams, staff access, audit log
-- [ ] Learner transfers, progression, profiles & documents
+- [x] Learner profiles, editing, transfers, grade progression, history
+- [ ] Learner documents
 - [ ] Subjects/learning areas, academic years & terms
 - [ ] Attendance
 - [ ] Assessments & bulk marks entry, CBC report cards
