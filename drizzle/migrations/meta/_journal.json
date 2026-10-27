@@ -85,6 +85,13 @@
       "when": 1793101227619,
       "tag": "0011_career_guidance",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1793101899608,
+      "tag": "0012_sports_competitions",
+      "breakpoints": true
     }
   ]
 }

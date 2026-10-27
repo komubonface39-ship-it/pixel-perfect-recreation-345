@@ -627,6 +627,278 @@ export type Database = {
           },
         ]
       }
+      competition_events: {
+        Row: {
+          age_group: string
+          created_at: string
+          eligible_grades: string[]
+          end_date: string | null
+          gender_category: string
+          id: string
+          level: string
+          name: string
+          notes: string | null
+          school_id: string
+          sport_id: string
+          start_date: string | null
+          venue: string | null
+        }
+        Insert: {
+          age_group?: string
+          created_at?: string
+          eligible_grades?: string[]
+          end_date?: string | null
+          gender_category?: string
+          id?: string
+          level?: string
+          name: string
+          notes?: string | null
+          school_id: string
+          sport_id: string
+          start_date?: string | null
+          venue?: string | null
+        }
+        Update: {
+          age_group?: string
+          created_at?: string
+          eligible_grades?: string[]
+          end_date?: string | null
+          gender_category?: string
+          id?: string
+          level?: string
+          name?: string
+          notes?: string | null
+          school_id?: string
+          sport_id?: string
+          start_date?: string | null
+          venue?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "competition_events_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "competition_events_sport_id_fkey"
+            columns: ["sport_id"]
+            isOneToOne: false
+            referencedRelation: "sports"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      disciplinary_incidents: {
+        Row: {
+          action_taken: string | null
+          approved_at: string | null
+          approved_by: string | null
+          created_at: string
+          event_id: string
+          id: string
+          incident: string
+          learner_id: string
+          recorded_by: string | null
+          school_id: string
+          status: string
+        }
+        Insert: {
+          action_taken?: string | null
+          approved_at?: string | null
+          approved_by?: string | null
+          created_at?: string
+          event_id: string
+          id?: string
+          incident: string
+          learner_id: string
+          recorded_by?: string | null
+          school_id: string
+          status?: string
+        }
+        Update: {
+          action_taken?: string | null
+          approved_at?: string | null
+          approved_by?: string | null
+          created_at?: string
+          event_id?: string
+          id?: string
+          incident?: string
+          learner_id?: string
+          recorded_by?: string | null
+          school_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "disciplinary_incidents_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "competition_events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "disciplinary_incidents_learner_id_fkey"
+            columns: ["learner_id"]
+            isOneToOne: false
+            referencedRelation: "learners"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "disciplinary_incidents_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      event_registrations: {
+        Row: {
+          assessment_number: string
+          created_at: string
+          eligibility_note: string | null
+          event_id: string
+          grade: string
+          id: string
+          learner_id: string
+          registered_by: string | null
+          represented_school: string
+          school_id: string
+          status: string
+          team_id: string | null
+        }
+        Insert: {
+          assessment_number: string
+          created_at?: string
+          eligibility_note?: string | null
+          event_id: string
+          grade: string
+          id?: string
+          learner_id: string
+          registered_by?: string | null
+          represented_school: string
+          school_id: string
+          status?: string
+          team_id?: string | null
+        }
+        Update: {
+          assessment_number?: string
+          created_at?: string
+          eligibility_note?: string | null
+          event_id?: string
+          grade?: string
+          id?: string
+          learner_id?: string
+          registered_by?: string | null
+          represented_school?: string
+          school_id?: string
+          status?: string
+          team_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_registrations_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "competition_events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_registrations_learner_id_fkey"
+            columns: ["learner_id"]
+            isOneToOne: false
+            referencedRelation: "learners"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_registrations_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_registrations_team_id_fkey"
+            columns: ["team_id"]
+            isOneToOne: false
+            referencedRelation: "sport_teams"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      event_results: {
+        Row: {
+          achievement: string | null
+          created_at: string
+          event_id: string
+          id: string
+          learner_id: string | null
+          medal: string | null
+          participated: boolean
+          position: number | null
+          school_id: string
+          score: string | null
+          team_id: string | null
+        }
+        Insert: {
+          achievement?: string | null
+          created_at?: string
+          event_id: string
+          id?: string
+          learner_id?: string | null
+          medal?: string | null
+          participated?: boolean
+          position?: number | null
+          school_id: string
+          score?: string | null
+          team_id?: string | null
+        }
+        Update: {
+          achievement?: string | null
+          created_at?: string
+          event_id?: string
+          id?: string
+          learner_id?: string | null
+          medal?: string | null
+          participated?: boolean
+          position?: number | null
+          school_id?: string
+          score?: string | null
+          team_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_results_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "competition_events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_results_learner_id_fkey"
+            columns: ["learner_id"]
+            isOneToOne: false
+            referencedRelation: "learners"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_results_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_results_team_id_fkey"
+            columns: ["team_id"]
+            isOneToOne: false
+            referencedRelation: "sport_teams"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       learner_documents: {
         Row: {
           category: string
@@ -949,6 +1221,99 @@ export type Database = {
         }
         Relationships: []
       }
+      sport_teams: {
+        Row: {
+          active: boolean
+          age_group: string
+          coach_id: string | null
+          created_at: string
+          gender_category: string
+          id: string
+          name: string
+          school_id: string
+          sport_id: string
+        }
+        Insert: {
+          active?: boolean
+          age_group?: string
+          coach_id?: string | null
+          created_at?: string
+          gender_category?: string
+          id?: string
+          name: string
+          school_id: string
+          sport_id: string
+        }
+        Update: {
+          active?: boolean
+          age_group?: string
+          coach_id?: string | null
+          created_at?: string
+          gender_category?: string
+          id?: string
+          name?: string
+          school_id?: string
+          sport_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sport_teams_coach_id_fkey"
+            columns: ["coach_id"]
+            isOneToOne: false
+            referencedRelation: "teachers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sport_teams_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sport_teams_sport_id_fkey"
+            columns: ["sport_id"]
+            isOneToOne: false
+            referencedRelation: "sports"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sports: {
+        Row: {
+          active: boolean
+          created_at: string
+          id: string
+          name: string
+          school_id: string
+          sport_type: string
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          id?: string
+          name: string
+          school_id: string
+          sport_type?: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          id?: string
+          name?: string
+          school_id?: string
+          sport_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sports_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       subject_assignments: {
         Row: {
           class_id: string
@@ -1083,6 +1448,51 @@ export type Database = {
             columns: ["school_id"]
             isOneToOne: false
             referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      training_activities: {
+        Row: {
+          activity: string
+          activity_date: string
+          created_at: string
+          id: string
+          notes: string | null
+          school_id: string
+          team_id: string
+        }
+        Insert: {
+          activity: string
+          activity_date: string
+          created_at?: string
+          id?: string
+          notes?: string | null
+          school_id: string
+          team_id: string
+        }
+        Update: {
+          activity?: string
+          activity_date?: string
+          created_at?: string
+          id?: string
+          notes?: string | null
+          school_id?: string
+          team_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "training_activities_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "training_activities_team_id_fkey"
+            columns: ["team_id"]
+            isOneToOne: false
+            referencedRelation: "sport_teams"
             referencedColumns: ["id"]
           },
         ]
