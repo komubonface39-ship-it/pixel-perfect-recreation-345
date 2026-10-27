@@ -10,6 +10,7 @@ import { bandFor, bandForAvpl, buildMerit, headRemarkFor } from "@/lib/kjsea";
 import { streamMatches } from "@/lib/class-match";
 import { subjectComment, overallComment } from "@/lib/report-comments";
 import { weightedGuidance, PATHWAYS, pathwayRawScores, scorePathways, suggestedPathways, latestCareerResult, questionsFor, type CareerQuestion } from "@/lib/career-guidance";
+import { CombinedReportCards } from "@/components/combined-report-cards";
 import { WeightedGuidanceTable } from "@/components/weighted-guidance-table";
 import coatOfArms from "@/assets/coat-of-arms.png";
 import { PageHeader, EmptyState } from "@/components/page-header";
@@ -179,6 +180,7 @@ function Reports() {
         <Select value={learnerId} onValueChange={setLearnerId} disabled={!data?.learners.length || view === "merit"}><SelectTrigger className="h-9 w-full sm:col-span-2 lg:w-64" aria-label="Report learner"><SelectValue placeholder="Choose learner" /></SelectTrigger><SelectContent>{data?.learners.map((l) => <SelectItem key={l.id} value={l.id}>{l.first_name} {l.last_name} · {data.reports.find((r) => r.learner_id === l.id)?.status ?? "Not started"}</SelectItem>)}</SelectContent></Select>
       </div>
     </div>
+    {sid && klass && data && view === "form" && <CombinedReportCards schoolId={sid} schoolName={school.name} schoolCode={schoolCode} klass={klass} term={term} subjects={(base?.subjects ?? []).filter((x) => x.active && (!x.grades?.length || x.grades.includes(klass.grade)))} learners={data.learners} assessments={data.assessments} reports={data.reports} />}
     {!base ? <EmptyState>Loading…</EmptyState> : !base.terms.length ? <EmptyState>Add an academic term first.</EmptyState> : !klass ? <EmptyState>Choose a class.</EmptyState> : isFetching && !data ? <EmptyState>Loading reports…</EmptyState> : !data?.learners.length ? <EmptyState>No active learners in this class.</EmptyState> : view === "merit" ? <article className="merit-print mx-auto space-y-3 font-serif">
       <div className="text-center"><h2 className="text-lg font-bold uppercase">School Merit List</h2><p className="font-bold uppercase">{school.name}</p><p className="text-sm">School ID: {schoolCode}</p><p className="text-sm">{klass.grade} | Stream: {klass.stream?.trim() || "None"} | Term {term?.term} | Year {term?.year}</p></div>
       {!merit.length ? <EmptyState>No recorded marks for this class this term.</EmptyState> : <div className="overflow-x-auto"><table className="merit-table w-full border-collapse text-xs"><thead><tr><th className="border border-foreground px-2 py-1 text-left">LEARNER NAME</th>{subjectCols.map((x) => <Fragment key={x.id}><th className="border border-foreground px-2 py-1">{abbr(x.name, x.code)}</th><th className="border border-foreground px-2 py-1">{abbr(x.name, x.code)} PL</th></Fragment>)}<th className="border border-foreground px-2 py-1">TOT</th><th className="border border-foreground px-2 py-1">AVPL</th><th className="border border-foreground px-2 py-1">POS</th></tr></thead>
