@@ -62,7 +62,7 @@ function Reports() {
     queryFn: async () => {
       if (!sid || !klass) throw new Error("Choose a class first.");
       const [l, a, m, r] = await Promise.all([
-        supabase.from("learners").select("id, first_name, last_name, admission_number, assessment_number, stream").eq("school_id", sid).eq("grade", klass.grade).eq("status", "active").order("last_name"),
+        supabase.from("learners").select("id, first_name, last_name, admission_number, assessment_number, grade, stream").eq("school_id", sid).eq("grade", klass.grade).eq("status", "active").order("last_name"),
         supabase.from("assessments").select("*").eq("school_id", sid).eq("term_id", termId).eq("class_id", classId),
         supabase.from("assessment_marks").select("*").eq("school_id", sid),
         supabase.from("report_cards").select("*").eq("school_id", sid).eq("term_id", termId),
