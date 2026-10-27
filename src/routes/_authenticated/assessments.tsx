@@ -134,17 +134,17 @@ function Assessments() {
       {grade && unstreamedOnly && !klass && (
         <p className="mb-4 text-sm text-muted-foreground">{grade} has no streams configured in Classes, so it is one single class. Choose "No streams (single class)" to load only learners without a stream.</p>
       )}
-      {!grade ? <EmptyState>Pick a grade, then exactly one stream.</EmptyState> : !gradeClasses.length ? <EmptyState>No classes are configured for {grade}. Add its streams on the Classes page first.</EmptyState> : !klass ? <EmptyState>Pick exactly one stream for {grade} to load learners.</EmptyState> : (
+      {!grade ? <EmptyState>Pick a grade, then exactly one stream.</EmptyState> : !gradeClasses.length ? <EmptyState>No classes are configured for {grade}. Add its streams on the Classes page first.</EmptyState> : !klass ? <EmptyState>Pick exactly one stream for {grade} to load learners.</EmptyState> : !classSubjects.length ? <EmptyState>No learning areas are assigned to {klass.grade}. Add them on the Subjects & Terms page first.</EmptyState> : !subjectId ? <EmptyState>Select one subject to enter marks for this class.</EmptyState> : (
         <>
         <div className="mb-4 rounded-lg border-2 border-primary bg-secondary p-4">
           <p className="text-xs uppercase tracking-wide text-muted-foreground">Entering marks for</p>
-          <p className="text-xl font-semibold">{klass.grade} · Stream: {streamLabel(klass.stream)}</p>
-          <p className="text-sm text-muted-foreground">Only active learners of {school.name} in this grade and stream are listed.</p>
+          <p className="text-xl font-semibold">{klass.grade} · Stream: {streamLabel(klass.stream)} · {subjectName(subjectId)}</p>
+          <p className="text-sm text-muted-foreground">Only active learners of {school.name} in this grade and stream are listed. One subject per marks-entry session.</p>
         </div>
         <div className="grid gap-6 lg:grid-cols-3">
           <div className="space-y-2">
-            {!list.length && <EmptyState>No assessments yet this term.</EmptyState>}
-            {list.map((a) => (
+            {!list.filter((a) => a.subject_id === subjectId).length && <EmptyState>No {subjectName(subjectId)} assessments yet this term. Create one with “New assessment”.</EmptyState>}
+            {list.filter((a) => a.subject_id === subjectId).map((a) => (
               <Button variant="outline" key={a.id} onClick={() => setActive(a.id)}
                 className={`h-auto w-full flex-col items-start whitespace-normal rounded-lg border p-4 text-left ${active === a.id ? "border-primary bg-secondary" : "bg-card"}`}>
                 <p className="font-medium">{a.title}</p>
@@ -171,7 +171,7 @@ function MarksGrid({ assessmentId, classId, grade, stream, schoolId }: { assessm
     queryFn: async () => {
       const [a, l, m] = await Promise.all([
         supabase.from("assessments").select("*").eq("id", assessmentId).single(),
-        supabase.from("learners").select("id, first_name, last_name, admission_number, stream").eq("school_id", schoolId).eq("grade", grade).eq("status", "active").order("last_name"),
+        supabase.from("learners").select("id, first_name, last_name, admission_number, assessment_number, stream").eq("school_id", schoolId).eq("grade", grade).eq("status", "active").order("last_name"),
         supabase.from("assessment_marks").select("*").eq("assessment_id", assessmentId),
       ]);
       for (const result of [a, l, m]) if (result.error) throw result.error;
