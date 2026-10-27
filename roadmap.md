@@ -2,7 +2,8 @@
 - [x] Phase 1: sign-in, roles, multi-school, dashboard, learners, teachers, classes/streams, staff access, audit log
 - [x] Learner profiles, editing, transfers, grade progression, history
 - [ ] Learner documents
-- [ ] Subjects/learning areas, academic years & terms
-- [ ] Attendance
+- [x] Subjects/learning areas, academic years & terms
+- [x] Attendance (register, corrections log)
+- [ ] Attendance: termly reports, parent notifications
 - [ ] Assessments & bulk marks entry, CBC report cards
 - [ ] Career guidance, sports, library, parent/learner portals
