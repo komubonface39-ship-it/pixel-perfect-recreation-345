@@ -59,7 +59,7 @@ export function canBorrow(activeLoans: number, settings: LibrarySettings): boole
   return activeLoans < settings.max_books;
 }
 
-export type CopyLike = { status: CopyStatus };
+export type CopyLike = { status: string };
 export type Availability = { total: number; available: number; issued: number; unavailable: number };
 
 /** Stock availability for a resource from its physical copies. */
