@@ -4,7 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useSchool } from "@/lib/school-context";
-import { getProviderStatus, previewAbsences, retryNotification, sendAbsenceNotifications } from "@/lib/notify-functions";
+import { getProviderStatus, previewAbsences, retryNotification, sendAbsenceNotifications } from "@/lib/notify.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";

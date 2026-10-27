@@ -20,7 +20,7 @@ export const Route = createFileRoute("/_authenticated/learners")({
 });
 
 
-const empty = { assessment_number: "", admission_number: "", first_name: "", last_name: "", gender: "Female", date_of_birth: "", grade: "Grade 1", stream: "A", guardian_name: "", guardian_phone: "", previous_school: "" };
+const empty = { assessment_number: "", admission_number: "", first_name: "", last_name: "", gender: "Female", date_of_birth: "", grade: "Grade 1", stream: "A", guardian_name: "", guardian_phone: "", guardian_email: "", previous_school: "" };
 
 function Learners() {
   const { school, canManage } = useSchool();
@@ -108,6 +108,7 @@ function Learners() {
                   <div className="space-y-1.5"><Label>Stream</Label><Input required {...f("stream")} /></div>
                   <div className="space-y-1.5"><Label>Guardian name</Label><Input {...f("guardian_name")} /></div>
                   <div className="space-y-1.5"><Label>Guardian phone</Label><Input type="tel" {...f("guardian_phone")} /></div>
+                  <div className="space-y-1.5"><Label>Guardian email</Label><Input type="email" {...f("guardian_email")} /></div>
                   <div className="space-y-1.5"><Label>Previous school</Label><Input {...f("previous_school")} /></div>
                   <Button type="submit" className="col-span-2">Save learner</Button>
                 </form>

@@ -49,7 +49,7 @@ function LearnerProfile() {
       setForm({
         first_name: learner.first_name, last_name: learner.last_name, admission_number: learner.admission_number,
         gender: learner.gender, date_of_birth: learner.date_of_birth ?? "", grade: learner.grade, stream: learner.stream,
-        guardian_name: learner.guardian_name ?? "", guardian_phone: learner.guardian_phone ?? "", status: learner.status,
+        guardian_name: learner.guardian_name ?? "", guardian_phone: learner.guardian_phone ?? "", guardian_email: learner.guardian_email ?? "", status: learner.status,
       });
   }, [learner]);
   const [tr, setTr] = useState({ code: "", grade: "", stream: "" });
@@ -136,6 +136,7 @@ function LearnerProfile() {
           {field("stream", "Stream")}
           {field("guardian_name", "Guardian name")}
           {field("guardian_phone", "Guardian phone", "tel")}
+          {field("guardian_email", "Guardian email", "email")}
           {editable && <Button type="submit" className="col-span-2">Save changes</Button>}
         </form>
         <section className="rounded-xl border bg-card p-5">
