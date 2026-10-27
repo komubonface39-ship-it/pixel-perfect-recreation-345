@@ -11,4 +11,5 @@
 - [x] Career guidance (questionnaires by grade/term/pathway, review & guidance comments, career exploration, printable learner summaries, school-configured 40/60 weighting with disclaimer, admin question/scoring settings)
 - [x] Sports & inter-school competitions (sports, teams, coaches, training, events/fixtures by level, eligibility-checked registrations by Assessment Number, results/medals, approved disciplinary incidents, printable reports)
 - [x] Clubs & co-curricular (clubs/societies with patrons and rules, membership by Assessment Number with requests & approval, meetings/attendance, projects & achievements, printable termly reports)
+- [x] Educational trips & visits (trip planning, budgets, approval flow with DB-enforced confirmation guard, consent/payment/attendance tracking, risk checklists, emergency procedures, printable registers)
 - [ ] Library, parent/learner portals

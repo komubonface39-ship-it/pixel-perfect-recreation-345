@@ -27,6 +27,7 @@ import { Route as AuthenticatedSchoolsRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedSportsRouteImport } from './routes/_authenticated/sports'
 import { Route as AuthenticatedStaffRouteImport } from './routes/_authenticated/staff'
 import { Route as AuthenticatedTeachersRouteImport } from './routes/_authenticated/teachers'
+import { Route as AuthenticatedTripsRouteImport } from './routes/_authenticated/trips'
 import { Route as AuthenticatedLearnersIdRouteImport } from './routes/_authenticated/learners_.$id'
 import { Route as ApiPublicJobsAbsenceNotificationsRouteImport } from './routes/api/public/jobs/absence-notifications'
 
@@ -121,6 +122,11 @@ const AuthenticatedTeachersRoute = AuthenticatedTeachersRouteImport.update({
   path: '/teachers',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedTripsRoute = AuthenticatedTripsRouteImport.update({
+  id: '/trips',
+  path: '/trips',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedLearnersIdRoute = AuthenticatedLearnersIdRouteImport.update({
   id: '/learners_/$id',
   path: '/learners/$id',
@@ -151,6 +157,7 @@ export interface FileRoutesByFullPath {
   '/sports': typeof AuthenticatedSportsRoute
   '/staff': typeof AuthenticatedStaffRoute
   '/teachers': typeof AuthenticatedTeachersRoute
+  '/trips': typeof AuthenticatedTripsRoute
   '/learners/$id': typeof AuthenticatedLearnersIdRoute
   '/api/public/jobs/absence-notifications': typeof ApiPublicJobsAbsenceNotificationsRoute
 }
@@ -172,6 +179,7 @@ export interface FileRoutesByTo {
   '/sports': typeof AuthenticatedSportsRoute
   '/staff': typeof AuthenticatedStaffRoute
   '/teachers': typeof AuthenticatedTeachersRoute
+  '/trips': typeof AuthenticatedTripsRoute
   '/learners/$id': typeof AuthenticatedLearnersIdRoute
   '/api/public/jobs/absence-notifications': typeof ApiPublicJobsAbsenceNotificationsRoute
 }
@@ -195,6 +203,7 @@ export interface FileRoutesById {
   '/_authenticated/sports': typeof AuthenticatedSportsRoute
   '/_authenticated/staff': typeof AuthenticatedStaffRoute
   '/_authenticated/teachers': typeof AuthenticatedTeachersRoute
+  '/_authenticated/trips': typeof AuthenticatedTripsRoute
   '/_authenticated/learners_/$id': typeof AuthenticatedLearnersIdRoute
   '/api/public/jobs/absence-notifications': typeof ApiPublicJobsAbsenceNotificationsRoute
 }
@@ -218,6 +227,7 @@ export interface FileRouteTypes {
     | '/sports'
     | '/staff'
     | '/teachers'
+    | '/trips'
     | '/learners/$id'
     | '/api/public/jobs/absence-notifications'
   fileRoutesByTo: FileRoutesByTo
@@ -239,6 +249,7 @@ export interface FileRouteTypes {
     | '/sports'
     | '/staff'
     | '/teachers'
+    | '/trips'
     | '/learners/$id'
     | '/api/public/jobs/absence-notifications'
   id:
@@ -261,6 +272,7 @@ export interface FileRouteTypes {
     | '/_authenticated/sports'
     | '/_authenticated/staff'
     | '/_authenticated/teachers'
+    | '/_authenticated/trips'
     | '/_authenticated/learners_/$id'
     | '/api/public/jobs/absence-notifications'
   fileRoutesById: FileRoutesById
@@ -401,6 +413,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedTeachersRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/trips': {
+      id: '/_authenticated/trips'
+      path: '/trips'
+      fullPath: '/trips'
+      preLoaderRoute: typeof AuthenticatedTripsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/learners_/$id': {
       id: '/_authenticated/learners_/$id'
       path: '/learners/$id'
@@ -433,6 +452,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedSportsRoute: typeof AuthenticatedSportsRoute
   AuthenticatedStaffRoute: typeof AuthenticatedStaffRoute
   AuthenticatedTeachersRoute: typeof AuthenticatedTeachersRoute
+  AuthenticatedTripsRoute: typeof AuthenticatedTripsRoute
   AuthenticatedLearnersIdRoute: typeof AuthenticatedLearnersIdRoute
 }
 
@@ -451,6 +471,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedSportsRoute: AuthenticatedSportsRoute,
   AuthenticatedStaffRoute: AuthenticatedStaffRoute,
   AuthenticatedTeachersRoute: AuthenticatedTeachersRoute,
+  AuthenticatedTripsRoute: AuthenticatedTripsRoute,
   AuthenticatedLearnersIdRoute: AuthenticatedLearnersIdRoute,
 }
 
