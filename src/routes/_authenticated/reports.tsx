@@ -205,7 +205,7 @@ function Reports() {
           <WeightedGuidanceTable g={weightedGuidance(myMerit && Object.keys(myMerit.scores).length ? Math.round((myMerit.total / Object.keys(myMerit.scores).length) * 10) / 10 : null, Object.fromEntries(PATHWAYS.map((p, i) => [p, careerView.cells[i]?.pct ?? null])))} meta={`Career assessment: ${careerView.termLabel}${careerView.when ? ` · completed ${new Date(careerView.when).toLocaleDateString()}` : ""}`} />
         )}
       </div>
-      <div className="grid gap-3 sm:grid-cols-2 print:grid-cols-2">
+      <div className="grid gap-3">
         <div className="space-y-1"><div className="flex items-center justify-between"><Label htmlFor="teacher-comment">Facilitator Remarks</Label>{!locked && <Button type="button" variant="ghost" size="sm" className="h-7 text-xs print:hidden" onClick={() => {
           const suggestion = overallComment(summary, new Map((base?.subjects ?? []).map((s) => [s.id, s.name])));
           if (!suggestion) { toast.warning("No recorded marks yet — cannot suggest a comment."); return; }
