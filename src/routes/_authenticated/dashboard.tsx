@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { GraduationCap, Users, School, Layers, UserPlus, ClipboardList } from "lucide-react";
+import { GraduationCap, Users, School, Layers, UserPlus, ClipboardList, FileText } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useSchool, ROLE_LABELS } from "@/lib/school-context";
 import { PageHeader, EmptyState } from "@/components/page-header";
@@ -20,10 +20,12 @@ function Dashboard() {
     queryKey: ["stats", sid],
     enabled: !!sid,
     queryFn: async () => {
+      if (!sid) throw new Error("Choose a school first.");
       const c = (t: "learners" | "teachers" | "classes") =>
-        supabase.from(t).select("id", { count: "exact", head: true }).eq("school_id", sid!);
-      const [l, t, k] = await Promise.all([c("learners"), c("teachers"), c("classes")]);
-      return { learners: l.count ?? 0, teachers: t.count ?? 0, classes: k.count ?? 0 };
+        supabase.from(t).select("id", { count: "exact", head: true }).eq("school_id", sid);
+      const [l, t, k, r] = await Promise.all([c("learners"), c("teachers"), c("classes"), supabase.from("report_cards").select("id", { count: "exact", head: true }).eq("school_id", sid).eq("status", "submitted")]);
+      for (const result of [l, t, k, r]) if (result.error) throw result.error;
+      return { learners: l.count ?? 0, teachers: t.count ?? 0, classes: k.count ?? 0, reports: r.count ?? 0 };
     },
   });
 
@@ -53,6 +55,7 @@ function Dashboard() {
     { label: "Learners", value: stats?.learners, icon: GraduationCap },
     { label: "Teachers", value: stats?.teachers, icon: Users },
     { label: "Classes & streams", value: stats?.classes, icon: Layers },
+    { label: "Reports awaiting approval", value: stats?.reports, icon: FileText },
     ...(isSystemAdmin ? [{ label: "Registered schools", value: schools.length, icon: School }] : []),
   ];
 
@@ -84,7 +87,7 @@ function Dashboard() {
             <Button asChild variant="outline"><Link to="/learners"><UserPlus className="mr-2 h-4 w-4" />Register learner</Link></Button>
             <Button asChild variant="outline"><Link to="/teachers"><Users className="mr-2 h-4 w-4" />Add teacher</Link></Button>
             <Button asChild variant="outline"><Link to="/attendance"><Layers className="mr-2 h-4 w-4" />Attendance</Link></Button>
-            <Button asChild variant="outline"><Link to="/staff"><ClipboardList className="mr-2 h-4 w-4" />Staff access</Link></Button>
+            <Button asChild variant="outline"><Link to="/reports"><FileText className="mr-2 h-4 w-4" />Report cards</Link></Button>
           </div>
         </section>
         <section className="rounded-xl border bg-card p-5">
