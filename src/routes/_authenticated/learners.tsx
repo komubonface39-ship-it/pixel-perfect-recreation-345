@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { useSchool } from "@/lib/school-context";
+import { useSchool, GRADES } from "@/lib/school-context";
 import { PageHeader, EmptyState } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,7 +18,6 @@ export const Route = createFileRoute("/_authenticated/learners")({
   component: Learners,
 });
 
-export const GRADES = ["PP1", "PP2", "Grade 1", "Grade 2", "Grade 3", "Grade 4", "Grade 5", "Grade 6", "Grade 7", "Grade 8", "Grade 9", "Grade 10", "Grade 11", "Grade 12"];
 
 const empty = { assessment_number: "", admission_number: "", first_name: "", last_name: "", gender: "Female", date_of_birth: "", grade: "Grade 1", stream: "A", guardian_name: "", guardian_phone: "", previous_school: "" };
 
