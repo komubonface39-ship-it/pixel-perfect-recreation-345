@@ -54,7 +54,7 @@ function Trips() {
   const trip = base?.trips.find((t) => t.id === tripId) ?? null;
 
   async function setStatus(t: Trip, status: TripStatus) {
-    const payload: Record<string, unknown> = { status };
+    const payload: { status: TripStatus; approved_by?: string; approved_at?: string } = { status };
     if (status === "approved") { payload.approved_by = userId; payload.approved_at = new Date().toISOString(); }
     const { error } = await supabase.from("trips").update(payload).eq("id", t.id);
     if (error) toast.error(error.message);
@@ -220,7 +220,7 @@ function ParticipantsTab({ sid, trip, learners }: { sid: string; trip: Trip | nu
     if (error) toast.error(error.code === "23505" ? "This learner is already registered for this trip." : error.message);
     else { setLearnerId(""); refresh(); }
   }
-  async function update(id: string, patch: Record<string, unknown>) {
+  async function update(id: string, patch: { consent?: string; payment_status?: string; attended?: boolean; returned?: boolean; medical_notes?: string | null }) {
     const { error } = await supabase.from("trip_participants").update(patch).eq("id", id);
     if (error) toast.error(error.message); else refresh();
   }
