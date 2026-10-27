@@ -52,6 +52,126 @@ export type Database = {
           },
         ]
       }
+      assessment_marks: {
+        Row: {
+          assessment_id: string
+          comment: string | null
+          id: string
+          learner_id: string
+          school_id: string
+          score: number | null
+          updated_at: string
+        }
+        Insert: {
+          assessment_id: string
+          comment?: string | null
+          id?: string
+          learner_id: string
+          school_id: string
+          score?: number | null
+          updated_at?: string
+        }
+        Update: {
+          assessment_id?: string
+          comment?: string | null
+          id?: string
+          learner_id?: string
+          school_id?: string
+          score?: number | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assessment_marks_assessment_id_fkey"
+            columns: ["assessment_id"]
+            isOneToOne: false
+            referencedRelation: "assessments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assessment_marks_learner_id_fkey"
+            columns: ["learner_id"]
+            isOneToOne: false
+            referencedRelation: "learners"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assessment_marks_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      assessments: {
+        Row: {
+          class_id: string
+          created_at: string
+          created_by: string | null
+          id: string
+          kind: string
+          max_score: number
+          school_id: string
+          subject_id: string
+          term_id: string
+          title: string
+        }
+        Insert: {
+          class_id: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          kind?: string
+          max_score?: number
+          school_id: string
+          subject_id: string
+          term_id: string
+          title: string
+        }
+        Update: {
+          class_id?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          kind?: string
+          max_score?: number
+          school_id?: string
+          subject_id?: string
+          term_id?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assessments_class_id_fkey"
+            columns: ["class_id"]
+            isOneToOne: false
+            referencedRelation: "classes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assessments_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assessments_subject_id_fkey"
+            columns: ["subject_id"]
+            isOneToOne: false
+            referencedRelation: "subjects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assessments_term_id_fkey"
+            columns: ["term_id"]
+            isOneToOne: false
+            referencedRelation: "academic_terms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       attendance: {
         Row: {
           date: string
@@ -326,6 +446,64 @@ export type Database = {
           phone?: string | null
         }
         Relationships: []
+      }
+      report_cards: {
+        Row: {
+          approved_at: string | null
+          approved_by: string | null
+          head_comment: string | null
+          id: string
+          learner_id: string
+          school_id: string
+          status: string
+          teacher_comment: string | null
+          term_id: string
+        }
+        Insert: {
+          approved_at?: string | null
+          approved_by?: string | null
+          head_comment?: string | null
+          id?: string
+          learner_id: string
+          school_id: string
+          status?: string
+          teacher_comment?: string | null
+          term_id: string
+        }
+        Update: {
+          approved_at?: string | null
+          approved_by?: string | null
+          head_comment?: string | null
+          id?: string
+          learner_id?: string
+          school_id?: string
+          status?: string
+          teacher_comment?: string | null
+          term_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "report_cards_learner_id_fkey"
+            columns: ["learner_id"]
+            isOneToOne: false
+            referencedRelation: "learners"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "report_cards_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "report_cards_term_id_fkey"
+            columns: ["term_id"]
+            isOneToOne: false
+            referencedRelation: "academic_terms"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       schools: {
         Row: {
