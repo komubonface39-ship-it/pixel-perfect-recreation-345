@@ -970,6 +970,530 @@ export type Database = {
           },
         ]
       }
+      csl_assessments: {
+        Row: {
+          assessed_by: string | null
+          criterion: string
+          feedback: string | null
+          id: string
+          learner_id: string
+          level: string
+          project_id: string
+          school_id: string
+          updated_at: string
+        }
+        Insert: {
+          assessed_by?: string | null
+          criterion: string
+          feedback?: string | null
+          id?: string
+          learner_id: string
+          level: string
+          project_id: string
+          school_id: string
+          updated_at?: string
+        }
+        Update: {
+          assessed_by?: string | null
+          criterion?: string
+          feedback?: string | null
+          id?: string
+          learner_id?: string
+          level?: string
+          project_id?: string
+          school_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "csl_assessments_learner_id_fkey"
+            columns: ["learner_id"]
+            isOneToOne: false
+            referencedRelation: "learners"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "csl_assessments_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "csl_projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "csl_assessments_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      csl_attendance: {
+        Row: {
+          created_at: string
+          id: string
+          learner_id: string
+          school_id: string
+          session_id: string
+          status: string
+          tasks_completed: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          learner_id: string
+          school_id: string
+          session_id: string
+          status?: string
+          tasks_completed?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          learner_id?: string
+          school_id?: string
+          session_id?: string
+          status?: string
+          tasks_completed?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "csl_attendance_learner_id_fkey"
+            columns: ["learner_id"]
+            isOneToOne: false
+            referencedRelation: "learners"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "csl_attendance_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "csl_attendance_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "csl_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      csl_evidence: {
+        Row: {
+          caption: string | null
+          created_at: string
+          file_name: string
+          id: string
+          learner_id: string | null
+          path: string
+          project_id: string
+          school_id: string
+          uploaded_by: string | null
+        }
+        Insert: {
+          caption?: string | null
+          created_at?: string
+          file_name: string
+          id?: string
+          learner_id?: string | null
+          path: string
+          project_id: string
+          school_id: string
+          uploaded_by?: string | null
+        }
+        Update: {
+          caption?: string | null
+          created_at?: string
+          file_name?: string
+          id?: string
+          learner_id?: string | null
+          path?: string
+          project_id?: string
+          school_id?: string
+          uploaded_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "csl_evidence_learner_id_fkey"
+            columns: ["learner_id"]
+            isOneToOne: false
+            referencedRelation: "learners"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "csl_evidence_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "csl_projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "csl_evidence_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      csl_groups: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          project_id: string
+          school_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          project_id: string
+          school_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          project_id?: string
+          school_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "csl_groups_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "csl_projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "csl_groups_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      csl_participants: {
+        Row: {
+          assessment_number: string
+          created_at: string
+          grade: string
+          group_id: string | null
+          id: string
+          learner_id: string
+          project_id: string
+          role: string
+          school_id: string
+        }
+        Insert: {
+          assessment_number: string
+          created_at?: string
+          grade: string
+          group_id?: string | null
+          id?: string
+          learner_id: string
+          project_id: string
+          role?: string
+          school_id: string
+        }
+        Update: {
+          assessment_number?: string
+          created_at?: string
+          grade?: string
+          group_id?: string | null
+          id?: string
+          learner_id?: string
+          project_id?: string
+          role?: string
+          school_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "csl_participants_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "csl_groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "csl_participants_learner_id_fkey"
+            columns: ["learner_id"]
+            isOneToOne: false
+            referencedRelation: "learners"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "csl_participants_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "csl_projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "csl_participants_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      csl_projects: {
+        Row: {
+          approved_at: string | null
+          approved_by: string | null
+          community_need: string
+          created_at: string
+          created_by: string | null
+          end_date: string | null
+          grades: string[]
+          id: string
+          learning_objectives: string | null
+          location: string | null
+          planned_activities: string | null
+          school_id: string
+          start_date: string | null
+          status: string
+          title: string
+        }
+        Insert: {
+          approved_at?: string | null
+          approved_by?: string | null
+          community_need: string
+          created_at?: string
+          created_by?: string | null
+          end_date?: string | null
+          grades?: string[]
+          id?: string
+          learning_objectives?: string | null
+          location?: string | null
+          planned_activities?: string | null
+          school_id: string
+          start_date?: string | null
+          status?: string
+          title: string
+        }
+        Update: {
+          approved_at?: string | null
+          approved_by?: string | null
+          community_need?: string
+          created_at?: string
+          created_by?: string | null
+          end_date?: string | null
+          grades?: string[]
+          id?: string
+          learning_objectives?: string | null
+          location?: string | null
+          planned_activities?: string | null
+          school_id?: string
+          start_date?: string | null
+          status?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "csl_projects_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      csl_reflections: {
+        Row: {
+          collaboration: string | null
+          id: string
+          kind: string
+          learner_id: string
+          project_id: string
+          recorded_by: string | null
+          reflection: string
+          school_id: string
+          teacher_feedback: string | null
+          updated_at: string
+        }
+        Insert: {
+          collaboration?: string | null
+          id?: string
+          kind?: string
+          learner_id: string
+          project_id: string
+          recorded_by?: string | null
+          reflection: string
+          school_id: string
+          teacher_feedback?: string | null
+          updated_at?: string
+        }
+        Update: {
+          collaboration?: string | null
+          id?: string
+          kind?: string
+          learner_id?: string
+          project_id?: string
+          recorded_by?: string | null
+          reflection?: string
+          school_id?: string
+          teacher_feedback?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "csl_reflections_learner_id_fkey"
+            columns: ["learner_id"]
+            isOneToOne: false
+            referencedRelation: "learners"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "csl_reflections_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "csl_projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "csl_reflections_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      csl_rubrics: {
+        Row: {
+          active: boolean
+          created_at: string
+          criterion: string
+          description: string | null
+          id: string
+          school_id: string
+          sort_order: number
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          criterion: string
+          description?: string | null
+          id?: string
+          school_id: string
+          sort_order?: number
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          criterion?: string
+          description?: string | null
+          id?: string
+          school_id?: string
+          sort_order?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "csl_rubrics_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      csl_sessions: {
+        Row: {
+          activity: string
+          created_at: string
+          id: string
+          notes: string | null
+          project_id: string
+          school_id: string
+          session_date: string
+        }
+        Insert: {
+          activity: string
+          created_at?: string
+          id?: string
+          notes?: string | null
+          project_id: string
+          school_id: string
+          session_date: string
+        }
+        Update: {
+          activity?: string
+          created_at?: string
+          id?: string
+          notes?: string | null
+          project_id?: string
+          school_id?: string
+          session_date?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "csl_sessions_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "csl_projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "csl_sessions_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      csl_supervisors: {
+        Row: {
+          created_at: string
+          id: string
+          project_id: string
+          school_id: string
+          teacher_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          project_id: string
+          school_id: string
+          teacher_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          project_id?: string
+          school_id?: string
+          teacher_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "csl_supervisors_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "csl_projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "csl_supervisors_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "csl_supervisors_teacher_id_fkey"
+            columns: ["teacher_id"]
+            isOneToOne: false
+            referencedRelation: "teachers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       disciplinary_incidents: {
         Row: {
           action_taken: string | null
