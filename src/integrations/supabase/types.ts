@@ -1792,6 +1792,60 @@ export type Database = {
           },
         ]
       }
+      learner_links: {
+        Row: {
+          approved_at: string | null
+          approved_by: string | null
+          created_at: string
+          id: string
+          learner_id: string
+          learner_user_id: string
+          requested_by: string | null
+          school_id: string
+          status: string
+          supervision_note: string | null
+        }
+        Insert: {
+          approved_at?: string | null
+          approved_by?: string | null
+          created_at?: string
+          id?: string
+          learner_id: string
+          learner_user_id: string
+          requested_by?: string | null
+          school_id: string
+          status?: string
+          supervision_note?: string | null
+        }
+        Update: {
+          approved_at?: string | null
+          approved_by?: string | null
+          created_at?: string
+          id?: string
+          learner_id?: string
+          learner_user_id?: string
+          requested_by?: string | null
+          school_id?: string
+          status?: string
+          supervision_note?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "learner_links_learner_id_fkey"
+            columns: ["learner_id"]
+            isOneToOne: false
+            referencedRelation: "learners"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "learner_links_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       learners: {
         Row: {
           admission_number: string
@@ -3052,6 +3106,10 @@ export type Database = {
         Args: { _school: string; _uid: string }
         Returns: boolean
       }
+      is_linked_learner: {
+        Args: { _learner: string; _uid: string }
+        Returns: boolean
+      }
       is_linked_parent: {
         Args: { _learner: string; _uid: string }
         Returns: boolean
@@ -3065,6 +3123,20 @@ export type Database = {
         Returns: boolean
       }
       is_system_admin: { Args: { _uid: string }; Returns: boolean }
+      learner_my_learner: {
+        Args: never
+        Returns: {
+          assessment_number: string
+          first_name: string
+          gender: string
+          grade: string
+          id: string
+          last_name: string
+          school_id: string
+          status: string
+          stream: string
+        }[]
+      }
       log_parent_access: {
         Args: {
           _action: string
