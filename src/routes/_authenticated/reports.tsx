@@ -1,13 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Printer, Save, Send, CheckCheck, Download } from "lucide-react";
+import { Printer, Save, Send, CheckCheck, Download, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useSchool } from "@/lib/school-context";
 import { summarizeSubjects } from "@/lib/report-summary";
 import { bandFor, bandForAvpl, buildMerit } from "@/lib/kjsea";
 import { streamMatches } from "@/lib/class-match";
+import { subjectComment, overallComment } from "@/lib/report-comments";
+import { pathwayRawScores, scorePathways, suggestedPathways, latestCareerResult, questionsFor, type CareerQuestion } from "@/lib/career-guidance";
 import coatOfArms from "@/assets/coat-of-arms.png";
 import { PageHeader, EmptyState } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
