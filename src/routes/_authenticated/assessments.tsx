@@ -84,7 +84,7 @@ function Assessments() {
         title="Assessments & Marks"
         subtitle="Create an assessment, then enter marks for the whole class at once."
         action={klass && (
-          <Dialog open={open} onOpenChange={setOpen}>
+          <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (v && subjectId) setForm((f) => ({ ...f, subject_id: subjectId })); }}>
             <DialogTrigger asChild><Button>New assessment</Button></DialogTrigger>
             <DialogContent>
               <DialogHeader><DialogTitle>New assessment · {klass.grade} {klass.stream}</DialogTitle></DialogHeader>
@@ -118,13 +118,17 @@ function Assessments() {
           <SelectTrigger className="w-44"><SelectValue placeholder="Term" /></SelectTrigger>
           <SelectContent>{base?.terms.map((t) => <SelectItem key={t.id} value={t.id}>{t.year} · Term {t.term}</SelectItem>)}</SelectContent>
         </Select>
-        <Select value={grade} onValueChange={(v) => { setGrade(v); setClassId(""); setActive(null); }}>
+        <Select value={grade} onValueChange={(v) => { setGrade(v); setClassId(""); setSubjectId(""); setActive(null); }}>
           <SelectTrigger className="w-40"><SelectValue placeholder="Choose grade" /></SelectTrigger>
           <SelectContent>{grades.map((g) => <SelectItem key={g} value={g}>{g}</SelectItem>)}</SelectContent>
         </Select>
         <Select value={classId} disabled={!grade} onValueChange={(v) => { setClassId(v); setActive(null); }}>
           <SelectTrigger className="w-56"><SelectValue placeholder={grade ? "Choose one stream" : "Choose grade first"} /></SelectTrigger>
           <SelectContent>{gradeClasses.map((c) => <SelectItem key={c.id} value={c.id}>{streamLabel(c.stream)}</SelectItem>)}</SelectContent>
+        </Select>
+        <Select value={subjectId} disabled={!klass} onValueChange={(v) => { setSubjectId(v); setActive(null); }}>
+          <SelectTrigger className="w-56" aria-label="Select Subject"><SelectValue placeholder={klass ? "Select Subject" : "Choose a stream first"} /></SelectTrigger>
+          <SelectContent>{classSubjects.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent>
         </Select>
       </div>
       {grade && unstreamedOnly && !klass && (
