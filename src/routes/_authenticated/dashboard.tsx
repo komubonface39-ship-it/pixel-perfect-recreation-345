@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
-  head: () => ({ meta: [{ title: "Dashboard — Shule CBC" }] }),
+  head: () => ({ meta: [{ title: "Dashboard — ElimLink" }] }),
   component: Dashboard,
 });
 
@@ -41,7 +41,7 @@ function Dashboard() {
   if (!school)
     return (
       <>
-        <PageHeader title="Welcome to Shule CBC" subtitle="You're not linked to a school yet." />
+        <PageHeader title="Welcome to ElimLink" subtitle="You're not linked to a school yet." />
         <EmptyState>
           Register your school to get started, or ask your school administrator to give you access.
           <div className="mt-4"><Button asChild><Link to="/schools">Register a school</Link></Button></div>

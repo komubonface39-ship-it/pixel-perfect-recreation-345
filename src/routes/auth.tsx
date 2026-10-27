@@ -10,9 +10,9 @@ import { Label } from "@/components/ui/label";
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
-      { title: "Sign in — Shule CBC" },
-      { name: "description", content: "Sign in or create your Shule CBC account." },
-      { property: "og:title", content: "Sign in — Shule CBC" },
+      { title: "Sign in — ElimLink" },
+      { name: "description", content: "Sign in or create your ElimLink account." },
+      { property: "og:title", content: "Sign in — ElimLink" },
       { property: "og:description", content: "Access your school's CBC management dashboard." },
     ],
   }),
@@ -78,12 +78,12 @@ function AuthPage() {
   return (
     <div className="grid min-h-screen md:grid-cols-2">
       <div className="bg-hero hidden flex-col justify-between p-10 text-primary-foreground md:flex">
-        <Link to="/" className="font-display text-xl font-bold">Shule CBC</Link>
+        <Link to="/" className="font-display text-xl font-bold">ElimLink</Link>
         <p className="font-display text-3xl leading-snug">"Every learner, every competency, one record."</p>
       </div>
       <div className="flex items-center justify-center p-6">
         <form onSubmit={submit} className="w-full max-w-sm space-y-4">
-          <Link to="/" className="font-display text-lg font-bold text-primary md:hidden">Shule CBC</Link>
+          <Link to="/" className="font-display text-lg font-bold text-primary md:hidden">ElimLink</Link>
           <h1 className="text-3xl font-bold">
             {mode === "signin" ? "Welcome back" : mode === "signup" ? "Create account" : "Reset password"}
           </h1>

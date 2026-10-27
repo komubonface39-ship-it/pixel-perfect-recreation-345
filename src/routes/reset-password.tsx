@@ -9,10 +9,10 @@ import { Label } from "@/components/ui/label";
 export const Route = createFileRoute("/reset-password")({
   head: () => ({
     meta: [
-      { title: "Set new password — Shule CBC" },
-      { name: "description", content: "Choose a new password for your Shule CBC account." },
-      { property: "og:title", content: "Set new password — Shule CBC" },
-      { property: "og:description", content: "Reset your Shule CBC password." },
+      { title: "Set new password — ElimLink" },
+      { name: "description", content: "Choose a new password for your ElimLink account." },
+      { property: "og:title", content: "Set new password — ElimLink" },
+      { property: "og:description", content: "Reset your ElimLink password." },
     ],
   }),
   component: ResetPassword,
