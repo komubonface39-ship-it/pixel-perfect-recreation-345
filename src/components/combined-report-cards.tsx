@@ -117,12 +117,12 @@ export function CombinedReportCards(p: Props) {
             doc.rect(M, y + 1.5, W - 2 * M, lines.length * 4 + 3); doc.text(lines, M + 2, y + 5.5);
             y += lines.length * 4 + 9;
           };
-          block("Class Teacher’s Remarks", rep?.teacher_comment?.trim() || "—");
+          block("Class Teacher's Remarks", rep?.teacher_comment?.trim() || "—");
           const manual = rep?.head_comment?.trim();
-          block("Head Teacher’s Remarks", manual || auto.text, manual ? "Edited by head teacher" : auto.code ? `Auto-generated from overall level ${auto.code} (school-configured wording)` : undefined);
+          block("Head Teacher's Remarks", manual || auto.text, manual ? "Edited by head teacher" : auto.code ? `Auto-generated from overall level ${auto.code} (school-configured wording)` : undefined);
           if (y > 297 - 50) { doc.addPage(); y = M; }
           y += 4; doc.setFont("times", "bold");
-          for (const s of ["Class Teacher’s Signature:", "Parent/ Guardian Signature:", "Head Teacher’s Signature:"]) {
+          for (const s of ["Class Teacher's Signature:", "Parent/ Guardian Signature:", "Head Teacher's Signature:"]) {
             doc.text(s, M, y); doc.line(M + 46, y + 1, M + 128, y + 1); doc.text("Date:", M + 132, y); doc.line(M + 142, y + 1, W - M, y + 1); y += 10;
           }
           doc.text("SCHOOL OFFICIAL STAMP:", M, y); doc.line(M + 46, y + 1, W - M, y + 1); y += 9;
