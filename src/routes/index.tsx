@@ -5,6 +5,8 @@ import { GraduationCap, ShieldCheck, Users, School, BarChart3, Smartphone } from
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
       { title: "ElimLink — School Management System for Kenya" },
       { name: "description", content: "Run your CBC school in one place: learners, teachers, classes and reports, with each school's data kept private." },
       { property: "og:title", content: "ElimLink — School Management System for Kenya" },

@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
-  head: () => ({ meta: [{ title: "Dashboard — ElimLink" }] }),
+  head: () => ({ meta: [{ title: "Dashboard \u2014 ElimLink" }, { name: "description", content: "View school enrolment, staffing, recent activity and reports awaiting approval." }, { property: "og:title", content: "Dashboard \u2014 ElimLink" }, { property: "og:description", content: "View school enrolment, staffing, recent activity and reports awaiting approval." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
   component: Dashboard,
 });
 
