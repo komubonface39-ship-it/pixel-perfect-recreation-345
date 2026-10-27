@@ -37,6 +37,7 @@ const nav = [
   { to: "/sports", label: "Sports & Competitions", icon: Trophy },
   { to: "/clubs", label: "Clubs & Societies", icon: Drama },
   { to: "/trips", label: "Trips & Visits", icon: Bus },
+  { to: "/community-service", label: "Community Service", icon: HeartHandshake },
   { to: "/staff", label: "Staff Access", icon: UserCog },
 ] as const;
 
