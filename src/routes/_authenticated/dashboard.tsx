@@ -23,9 +23,13 @@ function Dashboard() {
       if (!sid) throw new Error("Choose a school first.");
       const c = (t: "learners" | "teachers" | "classes") =>
         supabase.from(t).select("id", { count: "exact", head: true }).eq("school_id", sid);
-      const [l, t, k, r] = await Promise.all([c("learners"), c("teachers"), c("classes"), supabase.from("report_cards").select("id", { count: "exact", head: true }).eq("school_id", sid).eq("status", "submitted")]);
-      for (const result of [l, t, k, r]) if (result.error) throw result.error;
-      return { learners: l.count ?? 0, teachers: t.count ?? 0, classes: k.count ?? 0, reports: r.count ?? 0 };
+      const [l, t, k, r, ll] = await Promise.all([
+        c("learners"), c("teachers"), c("classes"),
+        supabase.from("report_cards").select("id", { count: "exact", head: true }).eq("school_id", sid).eq("status", "submitted"),
+        supabase.from("learner_links").select("id", { count: "exact", head: true }).eq("school_id", sid).eq("status", "pending"),
+      ]);
+      for (const result of [l, t, k, r, ll]) if (result.error) throw result.error;
+      return { learners: l.count ?? 0, teachers: t.count ?? 0, classes: k.count ?? 0, reports: r.count ?? 0, learnerLinks: ll.count ?? 0 };
     },
   });
 

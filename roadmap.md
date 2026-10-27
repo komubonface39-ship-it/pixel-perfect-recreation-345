@@ -15,4 +15,4 @@
 - [x] Community Service Learning (projects linked to learning objectives with DB-enforced approval guard, groups & supervisors, session attendance & tasks, reflections with teacher feedback, school-rubric assessment, private evidence uploads, printable summaries)
 - [x] Library (catalogue with categories/ISBN/shelf, accession-numbered copies, issue/renew/return with school loan rules, reservations, overdue tracking, condition reporting, printable stock & history reports)
 - [x] Parent & Guardian Portal (verified links with school approval + identity notes, published report cards only, attendance summaries, announcements, events, absence notifications, controlled contact updates, parent messages, access log)
-- [ ] Learner portal
+- [x] Learner portal (approved account links by Assessment Number with supervision notes, published report cards, assessment feedback, attendance, learning areas, career questionnaires, clubs, sports, library loans, announcements; read-only for official records)
