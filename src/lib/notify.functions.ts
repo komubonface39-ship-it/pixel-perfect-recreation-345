@@ -70,8 +70,8 @@ export async function buildAbsenceQueue(
     : { data: [] as LearnerContact[] };
   const { data: existing } = await client
     .from("absence_notifications").select("learner_id, channel, status").eq("school_id", schoolId).eq("date", date);
-  const byLearner = new Map((learners ?? []).map((l: LearnerContact) => [l.id, l]));
-  const existingKey = new Map((existing ?? []).map((n: any) => [`${n.learner_id}:${n.channel}`, n.status]));
+  const byLearner = new Map<string, LearnerContact>((learners ?? []).map((l: LearnerContact) => [l.id, l]));
+  const existingKey = new Map<string, string>((existing ?? []).map((n: any) => [`${n.learner_id}:${n.channel}`, n.status as string]));
 
   const items: Record<Channel, AbsenceItem[]> = { sms: [], email: [] };
   for (const row of eligible) {
