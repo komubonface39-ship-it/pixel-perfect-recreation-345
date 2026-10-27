@@ -85,6 +85,57 @@ function Reports() {
   const myMerit = merit.find((r) => r.learnerId === learnerId);
   const schoolCode = (school as { school_code?: string } | null)?.school_code ?? "";
   const abbr = (n: string, code?: string | null) => (code || n.split(/\s+/).map((w) => w[0]).join("").slice(0, 5)).toUpperCase();
+
+  // Career assessment results for the selected learner (same school only).
+  const { data: career } = useQuery({
+    queryKey: ["report-career", sid, learnerId, termId],
+    enabled: !!sid && !!learnerId && !!termId && view === "form",
+    queryFn: async () => {
+      const [res, resp, qs, st] = await Promise.all([
+        supabase.from("career_assessment_results").select("*").eq("school_id", sid!).eq("learner_id", learnerId),
+        supabase.from("career_responses").select("question_id, answer, updated_at").eq("learner_id", learnerId).eq("term_id", termId),
+        supabase.from("career_questions").select("*").eq("school_id", sid!).eq("active", true),
+        supabase.from("career_settings").select("*").eq("school_id", sid!).maybeSingle(),
+      ]);
+      for (const r of [res, resp, qs]) if (r.error) throw r.error;
+      return { results: res.data ?? [], responses: resp.data ?? [], questions: (qs.data ?? []) as CareerQuestion[], settings: st.data };
+    },
+  });
+
+  // Normalised career view: prefer a saved result for this term, then the latest
+  // completed saved result from any term, then a live calculation from this term's
+  // answers using the existing scoring logic. Null = not yet completed.
+  const careerView = useMemo(() => {
+    if (!career || !learner || !term) return null;
+    const saved = latestCareerResult(career.results.filter((r) => r.term_id === termId)) ?? latestCareerResult(career.results);
+    if (saved) {
+      const cells = [
+        { pathway: "STEM", raw: saved.stem_raw, max: saved.stem_max, pct: saved.stem_pct != null ? Number(saved.stem_pct) : null },
+        { pathway: "Social Sciences", raw: saved.social_raw, max: saved.social_max, pct: saved.social_pct != null ? Number(saved.social_pct) : null },
+        { pathway: "Arts & Sports", raw: saved.arts_raw, max: saved.arts_max, pct: saved.arts_pct != null ? Number(saved.arts_pct) : null },
+      ];
+      const order = [...cells].sort((a, b) => (b.pct ?? -1) - (a.pct ?? -1));
+      const savedTerm = base?.terms.find((t) => t.id === saved.term_id);
+      return {
+        cells: cells.map((c) => { const i = order.findIndex((o) => o.pathway === c.pathway); return { ...c, rank: c.pct != null ? i + 1 : null }; }),
+        recommended: saved.recommended_pathway, secondary: saved.secondary_pathway, note: saved.guidance_note,
+        when: saved.completed_at, termLabel: savedTerm ? `${savedTerm.year} · Term ${savedTerm.term}` : "another term",
+      };
+    }
+    if (!career.responses.length) return null;
+    const qs = questionsFor(career.questions, learner.grade, term.term);
+    const raws = pathwayRawScores(qs, career.responses);
+    const scores = scorePathways({ questions: qs, responses: career.responses, academicByPathway: {}, academicWeight: career.settings?.academic_weight ?? 40, interestWeight: career.settings?.interest_weight ?? 60 });
+    const ranked = suggestedPathways(scores);
+    const when = career.responses.reduce((l, r) => (r.updated_at > l ? r.updated_at : l), career.responses[0]!.updated_at);
+    const labels = ["STEM", "Social Sciences", "Arts & Sports"];
+    return {
+      cells: raws.map((r, i) => ({ pathway: labels[i]!, raw: r.answered ? r.raw : null, max: r.max || null, pct: r.percent, rank: ranked.findIndex((x) => x.pathway === r.pathway) + 1 || null })),
+      recommended: ranked[0]?.pathway ?? null, secondary: ranked[1]?.pathway ?? null,
+      note: ranked.length ? "Suggested from this term's questionnaire answers using the school-configured guidance model." : null,
+      when, termLabel: `${term.year} · Term ${term.term}`,
+    };
+  }, [career, learner, term, termId, base]);
   function exportCsv() {
     const head = ["LEARNER NAME", "ASSESSMENT NO", ...subjectCols.flatMap((x) => [abbr(x.name, x.code), abbr(x.name, x.code) + " PL"]), "TOT", "AVPL", "POS"];
     const lines = merit.map((r) => { const l = data!.learners.find((x) => x.id === r.learnerId)!; return [`${l.first_name} ${l.last_name}`, l.assessment_number, ...subjectCols.flatMap((x) => { const v = r.scores[x.id]; return v == null ? ["", ""] : [String(v), String(bandFor(v).pl)]; }), r.total, bandForAvpl(r.avpl).code, r.position]; });
