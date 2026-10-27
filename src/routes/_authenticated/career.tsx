@@ -10,6 +10,7 @@ import { summarizeSubjects } from "@/lib/report-summary";
 import {
   PATHWAYS, QUESTION_CATEGORIES, DEFAULT_QUESTIONS, DEFAULT_CAREERS,
   validateWeights, isGradeEligible, questionsFor, scorePathways, academicByPathway, suggestedPathways,
+  pathwayRawScores,
   type CareerQuestion, type Pathway,
 } from "@/lib/career-guidance";
 import { PageHeader, EmptyState } from "@/components/page-header";
@@ -388,14 +389,15 @@ function SummaryTab({ sid, learner, termId, termLabel, questions, applicable, se
     queryKey: ["career-summary", learner?.id, termId],
     enabled: !!learner && !!termId,
     queryFn: async () => {
-      const [r, c, a, m, s] = await Promise.all([
-        supabase.from("career_responses").select("question_id, answer").eq("learner_id", learner!.id).eq("term_id", termId),
+      const [r, c, a, m, s, saved] = await Promise.all([
+        supabase.from("career_responses").select("question_id, answer, updated_at").eq("learner_id", learner!.id).eq("term_id", termId),
         supabase.from("career_comments").select("comment, created_at").eq("learner_id", learner!.id).eq("term_id", termId).order("created_at"),
         supabase.from("assessments").select("id, subject_id, max_score").eq("school_id", sid).eq("term_id", termId),
         supabase.from("assessment_marks").select("assessment_id, score").eq("learner_id", learner!.id),
         supabase.from("subjects").select("id, name").eq("school_id", sid),
+        supabase.from("career_assessment_results").select("*").eq("learner_id", learner!.id).eq("term_id", termId).maybeSingle(),
       ]);
-      return { responses: r.data ?? [], comments: c.data ?? [], assessments: a.data ?? [], marks: m.data ?? [], subjects: s.data ?? [] };
+      return { responses: r.data ?? [], comments: c.data ?? [], assessments: a.data ?? [], marks: m.data ?? [], subjects: s.data ?? [], saved: saved.data };
     },
   });
 
