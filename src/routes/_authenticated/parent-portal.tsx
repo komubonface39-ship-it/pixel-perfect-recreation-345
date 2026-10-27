@@ -48,6 +48,7 @@ function ParentPortal() {
 
   const { data: base } = useQuery({
     queryKey: ["parent-portal", userId],
+    enabled: Boolean(userId),
     queryFn: async () => {
       const [learners, links, announcements, messages, updates, schools] = await Promise.all([
         supabase.rpc("parent_learners"),
