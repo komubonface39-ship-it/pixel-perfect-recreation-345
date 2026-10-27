@@ -1,0 +1,98 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { Trash2 } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { useSchool } from "@/lib/school-context";
+import { PageHeader, EmptyState } from "@/components/page-header";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { GRADES } from "./learners";
+
+export const Route = createFileRoute("/_authenticated/classes")({
+  head: () => ({ meta: [{ title: "Classes & Streams — Shule CBC" }] }),
+  component: Classes,
+});
+
+function Classes() {
+  const { school, canManage } = useSchool();
+  const qc = useQueryClient();
+  const sid = school?.id;
+  const [grade, setGrade] = useState("Grade 1");
+  const [stream, setStream] = useState("");
+
+  const { data } = useQuery({
+    queryKey: ["classes", sid],
+    enabled: !!sid,
+    queryFn: async () => {
+      const [c, t] = await Promise.all([
+        supabase.from("classes").select("*").eq("school_id", sid!),
+        supabase.from("teachers").select("id, first_name, last_name").eq("school_id", sid!),
+      ]);
+      if (c.error) throw c.error;
+      return { classes: c.data, teachers: t.data ?? [] };
+    },
+  });
+  const refresh = () => qc.invalidateQueries({ queryKey: ["classes", sid] });
+
+  async function add(e: React.FormEvent) {
+    e.preventDefault();
+    const { error } = await supabase.from("classes").insert({ school_id: sid!, grade, stream: stream.trim() || "A" });
+    if (error) return toast.error(error.code === "23505" ? "That stream already exists." : error.message);
+    setStream("");
+    refresh();
+  }
+  async function setTeacher(id: string, tid: string) {
+    const { error } = await supabase.from("classes").update({ class_teacher_id: tid === "none" ? null : tid }).eq("id", id);
+    if (error) toast.error(error.message);
+    refresh();
+  }
+  async function remove(id: string) {
+    const { error } = await supabase.from("classes").delete().eq("id", id);
+    if (error) toast.error(error.message);
+    refresh();
+  }
+
+  if (!school) return <EmptyState>Choose or register a school first.</EmptyState>;
+  const classes = [...(data?.classes ?? [])].sort((a, b) => GRADES.indexOf(a.grade) - GRADES.indexOf(b.grade) || a.stream.localeCompare(b.stream));
+
+  return (
+    <>
+      <PageHeader title="Classes & Streams" subtitle="Set up the grades and streams your school runs." />
+      {canManage && (
+        <form onSubmit={add} className="mb-6 flex flex-wrap gap-3 rounded-xl border bg-card p-4">
+          <Select value={grade} onValueChange={setGrade}>
+            <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
+            <SelectContent>{GRADES.map((g) => <SelectItem key={g} value={g}>{g}</SelectItem>)}</SelectContent>
+          </Select>
+          <Input placeholder="Stream (e.g. East)" value={stream} onChange={(e) => setStream(e.target.value)} className="w-48" />
+          <Button type="submit">Add stream</Button>
+        </form>
+      )}
+      {classes.length === 0 ? (
+        <EmptyState>No classes yet.</EmptyState>
+      ) : (
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {classes.map((c) => (
+            <div key={c.id} className="rounded-xl border bg-card p-4">
+              <div className="flex items-center justify-between">
+                <h3 className="font-semibold">{c.grade} · {c.stream}</h3>
+                {canManage && <Button variant="ghost" size="icon" aria-label="Remove" onClick={() => remove(c.id)}><Trash2 className="h-4 w-4" /></Button>}
+              </div>
+              <p className="mb-1 mt-2 text-xs text-muted-foreground">Class teacher</p>
+              <Select value={c.class_teacher_id ?? "none"} onValueChange={(v) => setTeacher(c.id, v)} disabled={!canManage}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">Not assigned</SelectItem>
+                  {data?.teachers.map((t) => <SelectItem key={t.id} value={t.id}>{t.first_name} {t.last_name}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
