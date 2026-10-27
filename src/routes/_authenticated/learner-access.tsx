@@ -160,7 +160,7 @@ function LearnerLinkCreator({ learners, onDone }: { learners: Learner[]; onDone:
     if (!learnerId || !email.trim()) { toast.error("Choose a learner and enter their account email."); return; }
     setBusy(true);
     try {
-      await linkLearnerAccount({ data: { email, learnerId, supervisionNote: note || undefined } });
+      await linkLearnerAccount({ data: note.trim() ? { email, learnerId, supervisionNote: note.trim() } : { email, learnerId } });
       toast.success("Learner account linked and approved.");
       setLearnerId(""); setEmail(""); setNote(""); onDone();
     } catch (e) {
