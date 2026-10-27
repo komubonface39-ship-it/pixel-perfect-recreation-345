@@ -358,6 +358,243 @@ export type Database = {
         }
         Relationships: []
       }
+      career_catalog: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          pathway: string
+          school_id: string
+          subjects: string[]
+          title: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          pathway: string
+          school_id: string
+          subjects?: string[]
+          title: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          pathway?: string
+          school_id?: string
+          subjects?: string[]
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "career_catalog_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      career_comments: {
+        Row: {
+          author_id: string | null
+          comment: string
+          created_at: string
+          id: string
+          learner_id: string
+          school_id: string
+          term_id: string | null
+        }
+        Insert: {
+          author_id?: string | null
+          comment: string
+          created_at?: string
+          id?: string
+          learner_id: string
+          school_id: string
+          term_id?: string | null
+        }
+        Update: {
+          author_id?: string | null
+          comment?: string
+          created_at?: string
+          id?: string
+          learner_id?: string
+          school_id?: string
+          term_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "career_comments_learner_id_fkey"
+            columns: ["learner_id"]
+            isOneToOne: false
+            referencedRelation: "learners"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "career_comments_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "career_comments_term_id_fkey"
+            columns: ["term_id"]
+            isOneToOne: false
+            referencedRelation: "academic_terms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      career_questions: {
+        Row: {
+          active: boolean
+          category: string
+          created_at: string
+          grade: string
+          id: string
+          options: Json
+          pathway: string | null
+          question: string
+          school_id: string
+          sort_order: number
+          term: number | null
+        }
+        Insert: {
+          active?: boolean
+          category?: string
+          created_at?: string
+          grade?: string
+          id?: string
+          options?: Json
+          pathway?: string | null
+          question: string
+          school_id: string
+          sort_order?: number
+          term?: number | null
+        }
+        Update: {
+          active?: boolean
+          category?: string
+          created_at?: string
+          grade?: string
+          id?: string
+          options?: Json
+          pathway?: string | null
+          question?: string
+          school_id?: string
+          sort_order?: number
+          term?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "career_questions_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      career_responses: {
+        Row: {
+          answer: string
+          id: string
+          learner_id: string
+          question_id: string
+          recorded_by: string | null
+          school_id: string
+          term_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          answer: string
+          id?: string
+          learner_id: string
+          question_id: string
+          recorded_by?: string | null
+          school_id: string
+          term_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          answer?: string
+          id?: string
+          learner_id?: string
+          question_id?: string
+          recorded_by?: string | null
+          school_id?: string
+          term_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "career_responses_learner_id_fkey"
+            columns: ["learner_id"]
+            isOneToOne: false
+            referencedRelation: "learners"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "career_responses_question_id_fkey"
+            columns: ["question_id"]
+            isOneToOne: false
+            referencedRelation: "career_questions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "career_responses_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "career_responses_term_id_fkey"
+            columns: ["term_id"]
+            isOneToOne: false
+            referencedRelation: "academic_terms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      career_settings: {
+        Row: {
+          academic_weight: number
+          disclaimer: string
+          eligible_grades: string[]
+          interest_weight: number
+          school_id: string
+          updated_at: string
+        }
+        Insert: {
+          academic_weight?: number
+          disclaimer?: string
+          eligible_grades?: string[]
+          interest_weight?: number
+          school_id: string
+          updated_at?: string
+        }
+        Update: {
+          academic_weight?: number
+          disclaimer?: string
+          eligible_grades?: string[]
+          interest_weight?: number
+          school_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "career_settings_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: true
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       classes: {
         Row: {
           class_teacher_id: string | null
