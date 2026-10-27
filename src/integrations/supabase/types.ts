@@ -2194,6 +2194,245 @@ export type Database = {
           },
         ]
       }
+      parent_access_log: {
+        Row: {
+          action: string
+          created_at: string
+          entity: string
+          entity_id: string | null
+          id: number
+          parent_user_id: string
+          school_id: string | null
+        }
+        Insert: {
+          action: string
+          created_at?: string
+          entity: string
+          entity_id?: string | null
+          id?: never
+          parent_user_id: string
+          school_id?: string | null
+        }
+        Update: {
+          action?: string
+          created_at?: string
+          entity?: string
+          entity_id?: string | null
+          id?: never
+          parent_user_id?: string
+          school_id?: string | null
+        }
+        Relationships: []
+      }
+      parent_announcements: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          published: boolean
+          published_at: string | null
+          published_by: string | null
+          school_id: string
+          title: string
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          id?: string
+          published?: boolean
+          published_at?: string | null
+          published_by?: string | null
+          school_id: string
+          title: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          published?: boolean
+          published_at?: string | null
+          published_by?: string | null
+          school_id?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "parent_announcements_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      parent_contact_updates: {
+        Row: {
+          created_at: string
+          email: string | null
+          id: string
+          learner_id: string
+          parent_user_id: string
+          phone: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          school_id: string
+          status: string
+        }
+        Insert: {
+          created_at?: string
+          email?: string | null
+          id?: string
+          learner_id: string
+          parent_user_id: string
+          phone?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          school_id: string
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          email?: string | null
+          id?: string
+          learner_id?: string
+          parent_user_id?: string
+          phone?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          school_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "parent_contact_updates_learner_id_fkey"
+            columns: ["learner_id"]
+            isOneToOne: false
+            referencedRelation: "learners"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "parent_contact_updates_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      parent_learner_links: {
+        Row: {
+          approved_at: string | null
+          approved_by: string | null
+          created_at: string
+          id: string
+          identity_note: string | null
+          learner_id: string
+          parent_user_id: string
+          relationship: string
+          requested_by: string | null
+          school_id: string
+          status: string
+        }
+        Insert: {
+          approved_at?: string | null
+          approved_by?: string | null
+          created_at?: string
+          id?: string
+          identity_note?: string | null
+          learner_id: string
+          parent_user_id: string
+          relationship?: string
+          requested_by?: string | null
+          school_id: string
+          status?: string
+        }
+        Update: {
+          approved_at?: string | null
+          approved_by?: string | null
+          created_at?: string
+          id?: string
+          identity_note?: string | null
+          learner_id?: string
+          parent_user_id?: string
+          relationship?: string
+          requested_by?: string | null
+          school_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "parent_learner_links_learner_id_fkey"
+            columns: ["learner_id"]
+            isOneToOne: false
+            referencedRelation: "learners"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "parent_learner_links_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      parent_messages: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          learner_id: string | null
+          parent_user_id: string
+          replied_at: string | null
+          replied_by: string | null
+          reply: string | null
+          school_id: string
+          status: string
+          subject: string
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          id?: string
+          learner_id?: string | null
+          parent_user_id: string
+          replied_at?: string | null
+          replied_by?: string | null
+          reply?: string | null
+          school_id: string
+          status?: string
+          subject: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          learner_id?: string | null
+          parent_user_id?: string
+          replied_at?: string | null
+          replied_by?: string | null
+          reply?: string | null
+          school_id?: string
+          status?: string
+          subject?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "parent_messages_learner_id_fkey"
+            columns: ["learner_id"]
+            isOneToOne: false
+            referencedRelation: "learners"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "parent_messages_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           created_at: string
@@ -2813,6 +3052,10 @@ export type Database = {
         Args: { _school: string; _uid: string }
         Returns: boolean
       }
+      is_linked_parent: {
+        Args: { _learner: string; _uid: string }
+        Returns: boolean
+      }
       is_school_member: {
         Args: { _school: string; _uid: string }
         Returns: boolean
@@ -2822,6 +3065,78 @@ export type Database = {
         Returns: boolean
       }
       is_system_admin: { Args: { _uid: string }; Returns: boolean }
+      log_parent_access: {
+        Args: {
+          _action: string
+          _entity: string
+          _entity_id?: string
+          _school: string
+        }
+        Returns: undefined
+      }
+      parent_absence_notifications: {
+        Args: { _learner: string }
+        Returns: {
+          channel: string
+          date: string
+          id: string
+          sent_at: string
+        }[]
+      }
+      parent_attendance_summary: {
+        Args: { _from?: string; _learner: string; _to?: string }
+        Returns: {
+          days: number
+          status: Database["public"]["Enums"]["attendance_status"]
+        }[]
+      }
+      parent_career_summary: {
+        Args: { _learner: string }
+        Returns: {
+          body: string
+          category: string
+          created_at: string
+          kind: string
+          term_label: string
+        }[]
+      }
+      parent_learners: {
+        Args: never
+        Returns: {
+          assessment_number: string
+          first_name: string
+          gender: string
+          grade: string
+          id: string
+          last_name: string
+          relationship: string
+          school_id: string
+          status: string
+          stream: string
+        }[]
+      }
+      parent_report_cards: {
+        Args: { _learner: string }
+        Returns: {
+          approved_at: string
+          head_comment: string
+          id: string
+          learner_id: string
+          teacher_comment: string
+          term_id: string
+        }[]
+      }
+      parent_upcoming_events: {
+        Args: { _learner: string }
+        Returns: {
+          detail: string
+          end_date: string
+          event_date: string
+          kind: string
+          title: string
+          venue: string
+        }[]
+      }
     }
     Enums: {
       app_role:
