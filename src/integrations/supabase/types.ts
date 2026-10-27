@@ -14,16 +14,306 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      audit_log: {
+        Row: {
+          action: string
+          created_at: string
+          entity: string
+          entity_id: string | null
+          id: number
+          school_id: string | null
+          user_id: string | null
+        }
+        Insert: {
+          action: string
+          created_at?: string
+          entity: string
+          entity_id?: string | null
+          id?: never
+          school_id?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          action?: string
+          created_at?: string
+          entity?: string
+          entity_id?: string | null
+          id?: never
+          school_id?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      classes: {
+        Row: {
+          class_teacher_id: string | null
+          grade: string
+          id: string
+          school_id: string
+          stream: string
+        }
+        Insert: {
+          class_teacher_id?: string | null
+          grade: string
+          id?: string
+          school_id: string
+          stream?: string
+        }
+        Update: {
+          class_teacher_id?: string | null
+          grade?: string
+          id?: string
+          school_id?: string
+          stream?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "classes_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      learners: {
+        Row: {
+          admission_number: string
+          assessment_number: string
+          created_at: string
+          date_of_birth: string | null
+          enrollment_date: string
+          first_name: string
+          gender: string
+          grade: string
+          guardian_name: string | null
+          guardian_phone: string | null
+          id: string
+          last_name: string
+          previous_school: string | null
+          school_id: string
+          status: string
+          stream: string
+        }
+        Insert: {
+          admission_number: string
+          assessment_number: string
+          created_at?: string
+          date_of_birth?: string | null
+          enrollment_date?: string
+          first_name: string
+          gender: string
+          grade: string
+          guardian_name?: string | null
+          guardian_phone?: string | null
+          id?: string
+          last_name: string
+          previous_school?: string | null
+          school_id: string
+          status?: string
+          stream?: string
+        }
+        Update: {
+          admission_number?: string
+          assessment_number?: string
+          created_at?: string
+          date_of_birth?: string | null
+          enrollment_date?: string
+          first_name?: string
+          gender?: string
+          grade?: string
+          guardian_name?: string | null
+          guardian_phone?: string | null
+          id?: string
+          last_name?: string
+          previous_school?: string | null
+          school_id?: string
+          status?: string
+          stream?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "learners_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          created_at: string
+          full_name: string
+          id: string
+          phone: string | null
+        }
+        Insert: {
+          created_at?: string
+          full_name?: string
+          id: string
+          phone?: string | null
+        }
+        Update: {
+          created_at?: string
+          full_name?: string
+          id?: string
+          phone?: string | null
+        }
+        Relationships: []
+      }
+      schools: {
+        Row: {
+          county: string | null
+          created_by: string
+          id: string
+          levels: string[]
+          name: string
+          profile: string | null
+          registered_at: string
+          school_code: string
+          school_type: string
+          status: Database["public"]["Enums"]["school_status"]
+        }
+        Insert: {
+          county?: string | null
+          created_by: string
+          id?: string
+          levels?: string[]
+          name: string
+          profile?: string | null
+          registered_at?: string
+          school_code: string
+          school_type?: string
+          status?: Database["public"]["Enums"]["school_status"]
+        }
+        Update: {
+          county?: string | null
+          created_by?: string
+          id?: string
+          levels?: string[]
+          name?: string
+          profile?: string | null
+          registered_at?: string
+          school_code?: string
+          school_type?: string
+          status?: Database["public"]["Enums"]["school_status"]
+        }
+        Relationships: []
+      }
+      teachers: {
+        Row: {
+          created_at: string
+          email: string | null
+          first_name: string
+          id: string
+          last_name: string
+          phone: string | null
+          school_id: string
+          status: string
+          subjects: string[]
+          teacher_code: string
+          tsc_number: string | null
+        }
+        Insert: {
+          created_at?: string
+          email?: string | null
+          first_name: string
+          id?: string
+          last_name: string
+          phone?: string | null
+          school_id: string
+          status?: string
+          subjects?: string[]
+          teacher_code: string
+          tsc_number?: string | null
+        }
+        Update: {
+          created_at?: string
+          email?: string | null
+          first_name?: string
+          id?: string
+          last_name?: string
+          phone?: string | null
+          school_id?: string
+          status?: string
+          subjects?: string[]
+          teacher_code?: string
+          tsc_number?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "teachers_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_roles: {
+        Row: {
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          school_id: string | null
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          school_id?: string | null
+          user_id: string
+        }
+        Update: {
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          school_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_roles_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      can_manage_school: {
+        Args: { _school: string; _uid: string }
+        Returns: boolean
+      }
+      is_school_member: {
+        Args: { _school: string; _uid: string }
+        Returns: boolean
+      }
+      is_school_staff: {
+        Args: { _school: string; _uid: string }
+        Returns: boolean
+      }
+      is_system_admin: { Args: { _uid: string }; Returns: boolean }
     }
     Enums: {
-      [_ in never]: never
+      app_role:
+        | "system_admin"
+        | "school_admin"
+        | "headteacher"
+        | "deputy_headteacher"
+        | "teacher"
+        | "class_teacher"
+        | "sports_coordinator"
+        | "career_teacher"
+        | "librarian"
+        | "parent"
+        | "learner"
+        | "competition_official"
+      school_status: "pending" | "active" | "suspended" | "archived"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +440,22 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: [
+        "system_admin",
+        "school_admin",
+        "headteacher",
+        "deputy_headteacher",
+        "teacher",
+        "class_teacher",
+        "sports_coordinator",
+        "career_teacher",
+        "librarian",
+        "parent",
+        "learner",
+        "competition_official",
+      ],
+      school_status: ["pending", "active", "suspended", "archived"],
+    },
   },
 } as const
