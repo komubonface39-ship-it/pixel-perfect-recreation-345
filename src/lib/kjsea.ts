@@ -34,6 +34,36 @@ export function buildMerit(entries: { learnerId: string; scores: Record<string, 
   return rows;
 }
 
+/** Merit-list column abbreviations keyed by normalised subject name. Display only — stored subject names are unchanged. */
+const SUBJECT_ABBR: Record<string, string> = {
+  "creative arts & sports": "CAS",
+  "creative arts and sports": "CAS",
+  "creative arts": "CAS",
+  kiswahili: "KISW",
+  "kiswahili language": "KISW",
+  english: "ENG",
+  "english language": "ENG",
+  "religious education": "CRE",
+  cre: "CRE",
+  ire: "IRE",
+  "christian religious education": "CRE",
+  "pre-technical studies": "PRET",
+  "pre technical studies": "PRET",
+  pretechnical: "PRET",
+  "integrated science": "INT/SC",
+  "social studies": "SST",
+  mathematics: "MATH",
+  maths: "MATH",
+};
+
+/** Merit-list heading for a subject: fixed abbreviation where known, else the stored code, else initials (max 5). */
+export function abbrFor(name: string, code?: string | null): string {
+  const key = name.trim().toLowerCase().replace(/\s+/g, " ");
+  if (SUBJECT_ABBR[key]) return SUBJECT_ABBR[key];
+  if (code?.trim()) return code.trim().toUpperCase();
+  return name.split(/\s+/).map((w) => w[0]).join("").slice(0, 5).toUpperCase();
+}
+
 /** School-configured head teacher remarks per overall level (not official KICD wording). */
 export const HEAD_REMARKS: Record<string, string> = {
   EE1: "Excellent achievement. Maintain this outstanding performance and continue developing your competencies.",
