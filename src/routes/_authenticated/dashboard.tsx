@@ -60,6 +60,7 @@ function Dashboard() {
     { label: "Teachers", value: stats?.teachers, icon: Users },
     { label: "Classes & streams", value: stats?.classes, icon: Layers },
     { label: "Reports awaiting approval", value: stats?.reports, icon: FileText },
+    { label: "Learner link requests", value: stats?.learnerLinks, icon: GraduationCap },
     ...(isSystemAdmin ? [{ label: "Registered schools", value: schools.length, icon: School }] : []),
   ];
 
