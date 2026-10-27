@@ -8,6 +8,7 @@ import {
   renderTemplate,
   validateAnnouncement,
   type AnnounceChannel,
+  type AnnouncementStatus,
   type Audience,
   type ResolvedRecipient,
 } from "./announce";
@@ -82,7 +83,7 @@ async function resolveAudience(admin: any, schoolId: string, audience: Audience)
   const { data: profiles } = parentIds.length
     ? await admin.from("profiles").select("id, full_name, phone").in("id", parentIds)
     : { data: [] as any[] };
-  const profileById = new Map((profiles ?? []).map((p: any) => [p.id, p]));
+  const profileById = new Map<string, any>((profiles ?? []).map((p: any) => [p.id, p]));
   for (const r of rows) {
     const p = profileById.get(r.parent_user_id);
     out.push({
@@ -240,7 +241,7 @@ export const sendAnnouncement = createServerFn({ method: "POST" })
     if (error || !a) throw new Error("Announcement not found.");
     if (!(await canManage(context.supabase, context.userId, a.school_id)))
       throw new Error("Only school management can send announcements.");
-    if (!canSendNow(a.status, a.scheduled_for))
+    if (!canSendNow(a.status as AnnouncementStatus, a.scheduled_for))
       throw new Error("This announcement is not approved yet, or its scheduled time has not arrived.");
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");

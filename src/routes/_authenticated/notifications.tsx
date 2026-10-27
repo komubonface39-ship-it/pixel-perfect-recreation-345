@@ -65,7 +65,7 @@ function NotificationsPage() {
         supabase.from("announcement_recipients").select("id, announcement_id, recipient_kind, channel, status, error, sent_at").eq("school_id", sid!).order("created_at", { ascending: false }).limit(300),
         supabase.from("message_templates").select("id, name, channel, body").eq("school_id", sid!).order("name"),
         supabase.from("classes").select("id, grade, stream").eq("school_id", sid!).order("grade"),
-        getAnnounceProviderStatus({ data: {} }),
+        getAnnounceProviderStatus({ data: undefined }),
       ]);
       for (const r of [announcements, recipients, templates, classes]) if (r.error) toast.error(r.error.message);
       return {
