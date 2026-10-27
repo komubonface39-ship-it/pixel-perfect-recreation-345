@@ -13,7 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export const Route = createFileRoute("/_authenticated/staff")({
-  head: () => ({ meta: [{ title: "Staff Access — Shule CBC" }] }),
+  head: () => ({ meta: [{ title: "Staff Access — ElimLink" }] }),
   component: Staff,
 });
 

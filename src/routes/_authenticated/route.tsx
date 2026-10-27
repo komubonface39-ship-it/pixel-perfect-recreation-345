@@ -43,7 +43,7 @@ function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
   }
   return (
     <div className="flex h-full flex-col gap-4 bg-sidebar p-4 text-sidebar-foreground">
-      <Link to="/dashboard" className="px-2 font-display text-xl font-bold">Shule CBC</Link>
+      <Link to="/dashboard" className="px-2 font-display text-xl font-bold">ElimLink</Link>
       {schools.length > 0 && (
         <Select value={school?.id ?? ""} onValueChange={setSchoolId}>
           <SelectTrigger className="border-sidebar-border bg-sidebar-accent text-sidebar-accent-foreground">
@@ -99,7 +99,7 @@ function Shell() {
               <SidebarBody onNavigate={() => setOpen(false)} />
             </SheetContent>
           </Sheet>
-          <span className="truncate font-display font-bold">{school?.name ?? "Shule CBC"}</span>
+          <span className="truncate font-display font-bold">{school?.name ?? "ElimLink"}</span>
         </header>
         <main className="flex-1 p-4 md:p-8">
           <Outlet />

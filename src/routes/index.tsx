@@ -5,9 +5,9 @@ import { GraduationCap, ShieldCheck, Users, School, BarChart3, Smartphone } from
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Shule CBC — School Management System for Kenya" },
+      { title: "ElimLink — School Management System for Kenya" },
       { name: "description", content: "Run your CBC school in one place: learners, teachers, classes and reports, with each school's data kept private." },
-      { property: "og:title", content: "Shule CBC — School Management System for Kenya" },
+      { property: "og:title", content: "ElimLink — School Management System for Kenya" },
       { property: "og:description", content: "One dashboard for learners, teachers, classes and CBC records across Kenyan schools." },
     ],
   }),
@@ -28,7 +28,7 @@ function Landing() {
     <div className="min-h-screen">
       <header className="bg-hero text-primary-foreground">
         <nav className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5">
-          <span className="font-display text-xl font-bold">Shule CBC</span>
+          <span className="font-display text-xl font-bold">ElimLink</span>
           <Button asChild variant="secondary" size="sm">
             <Link to="/auth">Sign in</Link>
           </Button>
@@ -59,7 +59,7 @@ function Landing() {
           </div>
         ))}
       </main>
-      <footer className="border-t py-8 text-center text-sm text-muted-foreground">Shule CBC · Kenya</footer>
+      <footer className="border-t py-8 text-center text-sm text-muted-foreground">ElimLink · Kenya</footer>
     </div>
   );
 }

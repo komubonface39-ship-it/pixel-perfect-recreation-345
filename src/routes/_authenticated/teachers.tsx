@@ -12,7 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 
 export const Route = createFileRoute("/_authenticated/teachers")({
-  head: () => ({ meta: [{ title: "Teachers — Shule CBC" }] }),
+  head: () => ({ meta: [{ title: "Teachers — ElimLink" }] }),
   component: Teachers,
 });
 

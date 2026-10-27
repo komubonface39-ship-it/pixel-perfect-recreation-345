@@ -14,7 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 
 export const Route = createFileRoute("/_authenticated/schools")({
-  head: () => ({ meta: [{ title: "Schools — Shule CBC" }] }),
+  head: () => ({ meta: [{ title: "Schools — ElimLink" }] }),
   component: Schools,
 });
 

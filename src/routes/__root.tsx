@@ -78,7 +78,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Shule CBC — School Management for Kenya" },
+      { title: "ElimLink — School Management for Kenya" },
       { name: "description", content: "CBC school management for Kenyan schools." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
