@@ -53,6 +53,7 @@ function LearnerPortal() {
 
   const { data: base } = useQuery({
     queryKey: ["learner-portal", userId],
+    enabled: Boolean(userId),
     queryFn: async () => {
       const [me, links, announcements] = await Promise.all([
         supabase.rpc("learner_my_learner"),
