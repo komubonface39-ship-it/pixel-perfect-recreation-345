@@ -1860,6 +1860,293 @@ export type Database = {
           },
         ]
       }
+      library_copies: {
+        Row: {
+          accession_number: string
+          condition: string
+          created_at: string
+          id: string
+          resource_id: string
+          school_id: string
+          status: string
+        }
+        Insert: {
+          accession_number: string
+          condition?: string
+          created_at?: string
+          id?: string
+          resource_id: string
+          school_id: string
+          status?: string
+        }
+        Update: {
+          accession_number?: string
+          condition?: string
+          created_at?: string
+          id?: string
+          resource_id?: string
+          school_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "library_copies_resource_id_fkey"
+            columns: ["resource_id"]
+            isOneToOne: false
+            referencedRelation: "library_resources"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "library_copies_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      library_loans: {
+        Row: {
+          assessment_number: string | null
+          borrower_name: string
+          borrower_type: string
+          copy_id: string
+          created_at: string
+          due_date: string
+          id: string
+          issued_at: string
+          issued_by: string | null
+          learner_id: string | null
+          notes: string | null
+          received_by: string | null
+          renewed_count: number
+          return_condition: string | null
+          returned_at: string | null
+          school_id: string
+          staff_teacher_id: string | null
+        }
+        Insert: {
+          assessment_number?: string | null
+          borrower_name: string
+          borrower_type: string
+          copy_id: string
+          created_at?: string
+          due_date: string
+          id?: string
+          issued_at?: string
+          issued_by?: string | null
+          learner_id?: string | null
+          notes?: string | null
+          received_by?: string | null
+          renewed_count?: number
+          return_condition?: string | null
+          returned_at?: string | null
+          school_id: string
+          staff_teacher_id?: string | null
+        }
+        Update: {
+          assessment_number?: string | null
+          borrower_name?: string
+          borrower_type?: string
+          copy_id?: string
+          created_at?: string
+          due_date?: string
+          id?: string
+          issued_at?: string
+          issued_by?: string | null
+          learner_id?: string | null
+          notes?: string | null
+          received_by?: string | null
+          renewed_count?: number
+          return_condition?: string | null
+          returned_at?: string | null
+          school_id?: string
+          staff_teacher_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "library_loans_copy_id_fkey"
+            columns: ["copy_id"]
+            isOneToOne: false
+            referencedRelation: "library_copies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "library_loans_learner_id_fkey"
+            columns: ["learner_id"]
+            isOneToOne: false
+            referencedRelation: "learners"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "library_loans_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "library_loans_staff_teacher_id_fkey"
+            columns: ["staff_teacher_id"]
+            isOneToOne: false
+            referencedRelation: "teachers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      library_reservations: {
+        Row: {
+          assessment_number: string | null
+          borrower_name: string
+          borrower_type: string
+          created_at: string
+          id: string
+          learner_id: string | null
+          resource_id: string
+          school_id: string
+          staff_teacher_id: string | null
+          status: string
+        }
+        Insert: {
+          assessment_number?: string | null
+          borrower_name: string
+          borrower_type: string
+          created_at?: string
+          id?: string
+          learner_id?: string | null
+          resource_id: string
+          school_id: string
+          staff_teacher_id?: string | null
+          status?: string
+        }
+        Update: {
+          assessment_number?: string | null
+          borrower_name?: string
+          borrower_type?: string
+          created_at?: string
+          id?: string
+          learner_id?: string | null
+          resource_id?: string
+          school_id?: string
+          staff_teacher_id?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "library_reservations_learner_id_fkey"
+            columns: ["learner_id"]
+            isOneToOne: false
+            referencedRelation: "learners"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "library_reservations_resource_id_fkey"
+            columns: ["resource_id"]
+            isOneToOne: false
+            referencedRelation: "library_resources"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "library_reservations_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "library_reservations_staff_teacher_id_fkey"
+            columns: ["staff_teacher_id"]
+            isOneToOne: false
+            referencedRelation: "teachers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      library_resources: {
+        Row: {
+          author: string | null
+          category: string
+          created_at: string
+          edition: string | null
+          grades: string[]
+          id: string
+          isbn: string | null
+          publisher: string | null
+          school_id: string
+          shelf_location: string | null
+          subject: string | null
+          title: string
+        }
+        Insert: {
+          author?: string | null
+          category?: string
+          created_at?: string
+          edition?: string | null
+          grades?: string[]
+          id?: string
+          isbn?: string | null
+          publisher?: string | null
+          school_id: string
+          shelf_location?: string | null
+          subject?: string | null
+          title: string
+        }
+        Update: {
+          author?: string | null
+          category?: string
+          created_at?: string
+          edition?: string | null
+          grades?: string[]
+          id?: string
+          isbn?: string | null
+          publisher?: string | null
+          school_id?: string
+          shelf_location?: string | null
+          subject?: string | null
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "library_resources_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      library_settings: {
+        Row: {
+          loan_days: number
+          max_books: number
+          max_renewals: number
+          school_id: string
+          updated_at: string
+        }
+        Insert: {
+          loan_days?: number
+          max_books?: number
+          max_renewals?: number
+          school_id: string
+          updated_at?: string
+        }
+        Update: {
+          loan_days?: number
+          max_books?: number
+          max_renewals?: number
+          school_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "library_settings_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: true
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       notification_settings: {
         Row: {
           email_template: string

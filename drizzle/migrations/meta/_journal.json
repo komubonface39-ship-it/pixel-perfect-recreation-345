@@ -120,6 +120,13 @@
       "when": 1793102983857,
       "tag": "0016_csl_evidence_storage_policies",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1793103926994,
+      "tag": "0017_library_management",
+      "breakpoints": true
     }
   ]
 }
