@@ -212,7 +212,12 @@ function Reports() {
         )}
       </div>
       <div className="grid gap-3 sm:grid-cols-2 print:grid-cols-2">
-        <div className="space-y-1"><Label htmlFor="teacher-comment">Facilitator Remarks</Label><Textarea id="teacher-comment" value={teacherComment} onChange={(e) => setTeacherComment(e.target.value)} disabled={locked || busy} className="min-h-20 print:hidden" /><p className="hidden whitespace-pre-wrap print:block">{teacherComment || "—"}</p></div>
+        <div className="space-y-1"><div className="flex items-center justify-between"><Label htmlFor="teacher-comment">Facilitator Remarks</Label>{!locked && <Button type="button" variant="ghost" size="sm" className="h-7 text-xs print:hidden" onClick={() => {
+          const suggestion = overallComment(summary, new Map((base?.subjects ?? []).map((s) => [s.id, s.name])));
+          if (!suggestion) { toast.warning("No recorded marks yet — cannot suggest a comment."); return; }
+          if (teacherComment.trim() && !window.confirm("Replace the current facilitator remarks with the suggested comment?")) return;
+          setTeacherComment(suggestion);
+        }}><Sparkles className="mr-1 h-3 w-3" />Suggest remarks</Button>}</div><Textarea id="teacher-comment" value={teacherComment} onChange={(e) => setTeacherComment(e.target.value)} disabled={locked || busy} className="min-h-20 print:hidden" /><p className="hidden whitespace-pre-wrap print:block">{teacherComment || "—"}</p></div>
         <div className="space-y-1"><Label htmlFor="head-comment">Head Teacher’s Remarks</Label><Textarea id="head-comment" value={headComment} onChange={(e) => setHeadComment(e.target.value)} disabled={!canManage || locked || busy} className="min-h-20 print:hidden" /><p className="hidden whitespace-pre-wrap print:block">{headComment || "—"}</p></div>
       </div>
       <div className="space-y-2 pt-1 text-xs font-bold">{["Facilitator’s Signature", "Parent/ Guardian Signature", "Head Teacher’s Signature"].map((x) => <div key={x} className="grid grid-cols-[11rem_1fr_auto_8rem] items-end gap-3"><span>{x}:</span><span className="border-b border-foreground" /><span>Date:</span><span className="border-b border-foreground" /></div>)}
