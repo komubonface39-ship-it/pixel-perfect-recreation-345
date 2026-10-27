@@ -226,7 +226,7 @@ function ParticipantsTab({ sid, trip, learners }: { sid: string; trip: Trip | nu
   }
 
   if (!trip) return <EmptyState>Choose a trip above to manage participants.</EmptyState>;
-  const summary = summarizeParticipants(participants ?? []);
+  const summary = summarizeParticipants((participants ?? []) as import("@/lib/trips").Participant[]);
   const eligible = trip.grades.length ? learners.filter((l) => trip.grades.includes(l.grade)) : learners;
 
   return (
@@ -288,7 +288,7 @@ function ParticipantsTab({ sid, trip, learners }: { sid: string; trip: Trip | nu
 function SafetyTab({ trip, refresh }: { trip: Trip | null; refresh: () => void }) {
   const [procedures, setProcedures] = useState<string | null>(null);
   if (!trip) return <EmptyState>Choose a trip above to manage safety.</EmptyState>;
-  const checklist = (trip.risk_checklist ?? []) as { item: string; done: boolean }[];
+  const checklist = (trip.risk_checklist ?? []) as unknown as { item: string; done: boolean }[];
   const doneCount = checklist.filter((c) => c.done).length;
 
   async function toggleItem(index: number) {
@@ -360,7 +360,7 @@ function RegisterTab({ sid, schoolName, trip, teachers }: { sid: string; schoolN
   if (!trip) return <EmptyState>Choose a trip above to see its register.</EmptyState>;
   const learnerInfo = new Map((data?.learners ?? []).map((l) => [l.id, l]));
   const teacherName = new Map(teachers.map((t) => [t.id, `${t.first_name} ${t.last_name}${t.phone ? ` (${t.phone})` : ""}`]));
-  const summary = summarizeParticipants(data?.participants ?? []);
+  const summary = summarizeParticipants((data?.participants ?? []) as import("@/lib/trips").Participant[]);
 
   return (
     <div className="space-y-4">
