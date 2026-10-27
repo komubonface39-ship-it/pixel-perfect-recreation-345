@@ -489,6 +489,7 @@ export type Database = {
           first_name: string
           gender: string
           grade: string
+          guardian_email: string | null
           guardian_name: string | null
           guardian_phone: string | null
           id: string
@@ -507,6 +508,7 @@ export type Database = {
           first_name: string
           gender: string
           grade: string
+          guardian_email?: string | null
           guardian_name?: string | null
           guardian_phone?: string | null
           id?: string
@@ -525,6 +527,7 @@ export type Database = {
           first_name?: string
           gender?: string
           grade?: string
+          guardian_email?: string | null
           guardian_name?: string | null
           guardian_phone?: string | null
           id?: string
