@@ -8,4 +8,5 @@
 - [x] Attendance: termly reports
 - [x] Attendance: parent notifications (settings, templates, preview, send, history, retry, end-of-day schedule; SMS needs Twilio link, email needs sender domain)
 - [x] Assessments & bulk marks entry, CBC report cards (preview, submission, approval, printing, dashboard count; signed-in flow verified)
-- [ ] Career guidance, sports, library, parent/learner portals
+- [x] Career guidance (questionnaires by grade/term/pathway, review & guidance comments, career exploration, printable learner summaries, school-configured 40/60 weighting with disclaimer, admin question/scoring settings)
+- [ ] Sports, library, parent/learner portals
