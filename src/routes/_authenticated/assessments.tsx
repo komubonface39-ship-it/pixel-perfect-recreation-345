@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useSchool } from "@/lib/school-context";
 import { levelFor, percent } from "@/lib/cbc";
-import { streamMatches } from "@/lib/class-match";
+import { streamMatches, streamLabel, learnersOutsideScope, normStream } from "@/lib/class-match";
 import { PageHeader, EmptyState } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -24,6 +24,7 @@ function Assessments() {
   const qc = useQueryClient();
   const sid = school?.id;
   const [termId, setTermId] = useState("");
+  const [grade, setGrade] = useState("");
   const [classId, setClassId] = useState("");
   const [active, setActive] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
@@ -46,7 +47,7 @@ function Assessments() {
   useEffect(() => {
     if (base && !termId) setTermId(base.terms.find((t) => t.is_current)?.id ?? base.terms[0]?.id ?? "");
   }, [base, termId]);
-  useEffect(() => { setClassId(""); setActive(null); setTermId(""); }, [sid]);
+  useEffect(() => { setGrade(""); setClassId(""); setActive(null); setTermId(""); }, [sid]);
   const klass = base?.classes.find((c) => c.id === classId);
 
   const { data: list = [] } = useQuery({
@@ -70,6 +71,9 @@ function Assessments() {
 
   if (!school) return <EmptyState>Choose or register a school first.</EmptyState>;
   if (base && !base.terms.length) return <EmptyState>Add an academic term first on the Subjects & Terms page.</EmptyState>;
+  const grades = [...new Set((base?.classes ?? []).map((c) => c.grade.trim()))];
+  const gradeClasses = (base?.classes ?? []).filter((c) => c.grade.trim() === grade);
+  const unstreamedOnly = gradeClasses.length > 0 && gradeClasses.every((c) => normStream(c.stream) === "");
   const subjectName = (id: string) => base?.subjects.find((s) => s.id === id)?.name ?? "—";
   const classSubjects = base?.subjects.filter((s) => klass && s.grades.includes(klass.grade)) ?? [];
 
@@ -113,12 +117,25 @@ function Assessments() {
           <SelectTrigger className="w-44"><SelectValue placeholder="Term" /></SelectTrigger>
           <SelectContent>{base?.terms.map((t) => <SelectItem key={t.id} value={t.id}>{t.year} · Term {t.term}</SelectItem>)}</SelectContent>
         </Select>
-        <Select value={classId} onValueChange={(v) => { setClassId(v); setActive(null); }}>
-          <SelectTrigger className="w-52"><SelectValue placeholder="Choose a class" /></SelectTrigger>
-          <SelectContent>{base?.classes.map((c) => <SelectItem key={c.id} value={c.id}>{c.grade} · {c.stream}</SelectItem>)}</SelectContent>
+        <Select value={grade} onValueChange={(v) => { setGrade(v); setClassId(""); setActive(null); }}>
+          <SelectTrigger className="w-40"><SelectValue placeholder="Choose grade" /></SelectTrigger>
+          <SelectContent>{grades.map((g) => <SelectItem key={g} value={g}>{g}</SelectItem>)}</SelectContent>
+        </Select>
+        <Select value={classId} disabled={!grade} onValueChange={(v) => { setClassId(v); setActive(null); }}>
+          <SelectTrigger className="w-56"><SelectValue placeholder={grade ? "Choose one stream" : "Choose grade first"} /></SelectTrigger>
+          <SelectContent>{gradeClasses.map((c) => <SelectItem key={c.id} value={c.id}>{streamLabel(c.stream)}</SelectItem>)}</SelectContent>
         </Select>
       </div>
-      {!klass ? <EmptyState>Pick a class.</EmptyState> : (
+      {grade && unstreamedOnly && !klass && (
+        <p className="mb-4 text-sm text-muted-foreground">{grade} has no streams configured in Classes, so it is one single class. Choose "No streams (single class)" to load only learners without a stream.</p>
+      )}
+      {!grade ? <EmptyState>Pick a grade, then exactly one stream.</EmptyState> : !gradeClasses.length ? <EmptyState>No classes are configured for {grade}. Add its streams on the Classes page first.</EmptyState> : !klass ? <EmptyState>Pick exactly one stream for {grade} to load learners.</EmptyState> : (
+        <>
+        <div className="mb-4 rounded-lg border-2 border-primary bg-secondary p-4">
+          <p className="text-xs uppercase tracking-wide text-muted-foreground">Entering marks for</p>
+          <p className="text-xl font-semibold">{klass.grade} · Stream: {streamLabel(klass.stream)}</p>
+          <p className="text-sm text-muted-foreground">Only active learners of {school.name} in this grade and stream are listed.</p>
+        </div>
         <div className="grid gap-6 lg:grid-cols-3">
           <div className="space-y-2">
             {!list.length && <EmptyState>No assessments yet this term.</EmptyState>}
@@ -131,15 +148,16 @@ function Assessments() {
             ))}
           </div>
           <div className="lg:col-span-2">
-            {active && sid ? <MarksGrid key={active} assessmentId={active} grade={klass.grade} stream={klass.stream} schoolId={sid} /> : <EmptyState>Select an assessment to enter marks.</EmptyState>}
+            {active && sid ? <MarksGrid key={active} assessmentId={active} classId={klass.id} grade={klass.grade} stream={klass.stream} schoolId={sid} /> : <EmptyState>Select an assessment to enter marks.</EmptyState>}
           </div>
         </div>
+        </>
       )}
     </>
   );
 }
 
-function MarksGrid({ assessmentId, grade, stream, schoolId }: { assessmentId: string; grade: string; stream: string; schoolId: string }) {
+function MarksGrid({ assessmentId, classId, grade, stream, schoolId }: { assessmentId: string; classId: string; grade: string; stream: string; schoolId: string }) {
   const qc = useQueryClient();
   const [vals, setVals] = useState<Record<string, { score: string; comment: string }>>({});
   const [busy, setBusy] = useState(false);
@@ -153,6 +171,7 @@ function MarksGrid({ assessmentId, grade, stream, schoolId }: { assessmentId: st
       ]);
       for (const result of [a, l, m]) if (result.error) throw result.error;
       if (!a.data) throw new Error("Assessment not found.");
+      if (a.data.class_id !== classId || a.data.school_id !== schoolId) throw new Error("This assessment belongs to a different class.");
       const learners = (l.data ?? []).filter((learner) => streamMatches(learner.stream, stream));
       return { a: a.data, learners, marks: m.data ?? [] };
     },
@@ -175,6 +194,16 @@ function MarksGrid({ assessmentId, grade, stream, schoolId }: { assessmentId: st
     if (bad) { toast.error(`Scores must be between 0 and ${max}.`); return; }
     setBusy(true);
     if (!data) { setBusy(false); return; }
+    const ids = data.learners.map((l) => l.id);
+    const check = await supabase.from("learners").select("id, school_id, grade, stream, status").in("id", ids);
+    if (check.error) { setBusy(false); toast.error(check.error.message); return; }
+    const outside = learnersOutsideScope(check.data ?? [], { schoolId, grade, stream });
+    if (outside.length || (check.data ?? []).length !== ids.length) {
+      setBusy(false);
+      toast.error(`Not saved: ${outside.length || ids.length - (check.data ?? []).length} learner(s) no longer belong to ${grade} · ${streamLabel(stream)}. Reload and try again.`);
+      qc.invalidateQueries({ queryKey: ["marks", assessmentId] });
+      return;
+    }
     const rows = data.learners.flatMap((l) => {
       const value = vals[l.id];
       if (!value) return [];
@@ -187,7 +216,7 @@ function MarksGrid({ assessmentId, grade, stream, schoolId }: { assessmentId: st
     qc.invalidateQueries({ queryKey: ["marks", assessmentId] });
   }
 
-  if (!data.learners.length) return <EmptyState>No active learners in this class.</EmptyState>;
+  if (!data.learners.length) return <EmptyState>No active learners registered in this grade and stream.</EmptyState>;
   return (
     <div className="rounded-xl border bg-card">
       <div className="flex items-center justify-between border-b p-4">
