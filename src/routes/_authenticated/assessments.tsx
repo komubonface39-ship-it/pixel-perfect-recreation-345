@@ -26,6 +26,7 @@ function Assessments() {
   const [termId, setTermId] = useState("");
   const [grade, setGrade] = useState("");
   const [classId, setClassId] = useState("");
+  const [subjectId, setSubjectId] = useState("");
   const [active, setActive] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({ subject_id: "", title: "", kind: "Formative", max_score: "100" });
@@ -47,7 +48,7 @@ function Assessments() {
   useEffect(() => {
     if (base && !termId) setTermId(base.terms.find((t) => t.is_current)?.id ?? base.terms[0]?.id ?? "");
   }, [base, termId]);
-  useEffect(() => { setGrade(""); setClassId(""); setActive(null); setTermId(""); }, [sid]);
+  useEffect(() => { setGrade(""); setClassId(""); setSubjectId(""); setActive(null); setTermId(""); }, [sid]);
   const klass = base?.classes.find((c) => c.id === classId);
 
   const { data: list = [] } = useQuery({
@@ -83,7 +84,7 @@ function Assessments() {
         title="Assessments & Marks"
         subtitle="Create an assessment, then enter marks for the whole class at once."
         action={klass && (
-          <Dialog open={open} onOpenChange={setOpen}>
+          <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (v && subjectId) setForm((f) => ({ ...f, subject_id: subjectId })); }}>
             <DialogTrigger asChild><Button>New assessment</Button></DialogTrigger>
             <DialogContent>
               <DialogHeader><DialogTitle>New assessment · {klass.grade} {klass.stream}</DialogTitle></DialogHeader>
@@ -117,7 +118,7 @@ function Assessments() {
           <SelectTrigger className="w-44"><SelectValue placeholder="Term" /></SelectTrigger>
           <SelectContent>{base?.terms.map((t) => <SelectItem key={t.id} value={t.id}>{t.year} · Term {t.term}</SelectItem>)}</SelectContent>
         </Select>
-        <Select value={grade} onValueChange={(v) => { setGrade(v); setClassId(""); setActive(null); }}>
+        <Select value={grade} onValueChange={(v) => { setGrade(v); setClassId(""); setSubjectId(""); setActive(null); }}>
           <SelectTrigger className="w-40"><SelectValue placeholder="Choose grade" /></SelectTrigger>
           <SelectContent>{grades.map((g) => <SelectItem key={g} value={g}>{g}</SelectItem>)}</SelectContent>
         </Select>
@@ -125,21 +126,25 @@ function Assessments() {
           <SelectTrigger className="w-56"><SelectValue placeholder={grade ? "Choose one stream" : "Choose grade first"} /></SelectTrigger>
           <SelectContent>{gradeClasses.map((c) => <SelectItem key={c.id} value={c.id}>{streamLabel(c.stream)}</SelectItem>)}</SelectContent>
         </Select>
+        <Select value={subjectId} disabled={!klass} onValueChange={(v) => { setSubjectId(v); setActive(null); }}>
+          <SelectTrigger className="w-56" aria-label="Select Subject"><SelectValue placeholder={klass ? "Select Subject" : "Choose a stream first"} /></SelectTrigger>
+          <SelectContent>{classSubjects.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent>
+        </Select>
       </div>
       {grade && unstreamedOnly && !klass && (
         <p className="mb-4 text-sm text-muted-foreground">{grade} has no streams configured in Classes, so it is one single class. Choose "No streams (single class)" to load only learners without a stream.</p>
       )}
-      {!grade ? <EmptyState>Pick a grade, then exactly one stream.</EmptyState> : !gradeClasses.length ? <EmptyState>No classes are configured for {grade}. Add its streams on the Classes page first.</EmptyState> : !klass ? <EmptyState>Pick exactly one stream for {grade} to load learners.</EmptyState> : (
+      {!grade ? <EmptyState>Pick a grade, then exactly one stream.</EmptyState> : !gradeClasses.length ? <EmptyState>No classes are configured for {grade}. Add its streams on the Classes page first.</EmptyState> : !klass ? <EmptyState>Pick exactly one stream for {grade} to load learners.</EmptyState> : !classSubjects.length ? <EmptyState>No learning areas are assigned to {klass.grade}. Add them on the Subjects & Terms page first.</EmptyState> : !subjectId ? <EmptyState>Select one subject to enter marks for this class.</EmptyState> : (
         <>
         <div className="mb-4 rounded-lg border-2 border-primary bg-secondary p-4">
           <p className="text-xs uppercase tracking-wide text-muted-foreground">Entering marks for</p>
-          <p className="text-xl font-semibold">{klass.grade} · Stream: {streamLabel(klass.stream)}</p>
-          <p className="text-sm text-muted-foreground">Only active learners of {school.name} in this grade and stream are listed.</p>
+          <p className="text-xl font-semibold">{klass.grade} · Stream: {streamLabel(klass.stream)} · {subjectName(subjectId)}</p>
+          <p className="text-sm text-muted-foreground">Only active learners of {school.name} in this grade and stream are listed. One subject per marks-entry session.</p>
         </div>
         <div className="grid gap-6 lg:grid-cols-3">
           <div className="space-y-2">
-            {!list.length && <EmptyState>No assessments yet this term.</EmptyState>}
-            {list.map((a) => (
+            {!list.filter((a) => a.subject_id === subjectId).length && <EmptyState>No {subjectName(subjectId)} assessments yet this term. Create one with “New assessment”.</EmptyState>}
+            {list.filter((a) => a.subject_id === subjectId).map((a) => (
               <Button variant="outline" key={a.id} onClick={() => setActive(a.id)}
                 className={`h-auto w-full flex-col items-start whitespace-normal rounded-lg border p-4 text-left ${active === a.id ? "border-primary bg-secondary" : "bg-card"}`}>
                 <p className="font-medium">{a.title}</p>
@@ -166,7 +171,7 @@ function MarksGrid({ assessmentId, classId, grade, stream, schoolId }: { assessm
     queryFn: async () => {
       const [a, l, m] = await Promise.all([
         supabase.from("assessments").select("*").eq("id", assessmentId).single(),
-        supabase.from("learners").select("id, first_name, last_name, admission_number, stream").eq("school_id", schoolId).eq("grade", grade).eq("status", "active").order("last_name"),
+        supabase.from("learners").select("id, first_name, last_name, admission_number, assessment_number, stream").eq("school_id", schoolId).eq("grade", grade).eq("status", "active").order("last_name"),
         supabase.from("assessment_marks").select("*").eq("assessment_id", assessmentId),
       ]);
       for (const result of [a, l, m]) if (result.error) throw result.error;
@@ -231,7 +236,7 @@ function MarksGrid({ assessmentId, classId, grade, stream, schoolId }: { assessm
             <div key={l.id} className="grid grid-cols-[1fr_5rem_3rem] items-center gap-2 p-3 sm:grid-cols-[1fr_5rem_3rem_1fr]">
               <div className="min-w-0">
                 <p className="truncate text-sm font-medium">{l.first_name} {l.last_name}</p>
-                <p className="text-xs text-muted-foreground">{l.admission_number}</p>
+                <p className="text-xs text-muted-foreground">Assess. No. {l.assessment_number}</p>
               </div>
               <Input inputMode="decimal" aria-label="Score" value={v.score}
                 onKeyDown={(e) => { if (e.key === "Enter") (document.querySelectorAll<HTMLInputElement>("[data-score]")[i + 1])?.focus(); }}

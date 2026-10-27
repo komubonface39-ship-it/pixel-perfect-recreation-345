@@ -140,6 +140,51 @@ export function suggestedPathways(scores: PathwayScore[]): PathwayScore[] {
   return scores.filter((s) => s.combined != null).sort((a, b) => (b.combined ?? 0) - (a.combined ?? 0));
 }
 
+export type PathwayRawScore = {
+  pathway: Pathway;
+  raw: number; // sum of Likert values (1–5) for answered pathway questions
+  max: number; // 5 × number of pathway-tagged questions (maximum possible)
+  answered: number;
+  percent: number | null; // average over answered questions; null when none answered
+};
+
+/**
+ * Raw questionnaire scores per pathway from the existing responses.
+ * Uses the same Likert values as scorePathways — no new scoring formula.
+ */
+export function pathwayRawScores(questions: CareerQuestion[], responses: CareerResponse[]): PathwayRawScore[] {
+  const answerByQuestion = new Map(responses.map((r) => [r.question_id, r.answer]));
+  return PATHWAYS.map((pathway) => {
+    const tagged = questions.filter((q) => q.pathway === pathway);
+    let raw = 0;
+    let answered = 0;
+    for (const q of tagged) {
+      const answer = answerByQuestion.get(q.id);
+      if (answer == null) continue;
+      const i = LIKERT_OPTIONS.indexOf(answer);
+      const n = i >= 0 ? i + 1 : Number(answer) >= 1 && Number(answer) <= 5 ? Number(answer) : null;
+      if (n == null) continue;
+      raw += n;
+      answered++;
+    }
+    const max = tagged.length * LIKERT_OPTIONS.length;
+    const percent = answered ? Math.round((raw / (answered * LIKERT_OPTIONS.length)) * 1000) / 10 : null;
+    return { pathway, raw, max, answered, percent };
+  });
+}
+
+export type CareerResultLike = { completed_at: string | null; updated_at: string };
+
+/**
+ * Pick the latest eligible COMPLETED career assessment result.
+ * Incomplete results (no completed_at) are never treated as completed.
+ */
+export function latestCareerResult<T extends CareerResultLike>(rows: T[]): T | null {
+  const done = rows.filter((r) => r.completed_at);
+  if (!done.length) return null;
+  return done.sort((a, b) => (b.completed_at ?? b.updated_at).localeCompare(a.completed_at ?? a.updated_at))[0] ?? null;
+}
+
 // ---- Default content schools can load and then edit ----
 
 export const DEFAULT_QUESTIONS: Omit<CareerQuestion, "id">[] = [

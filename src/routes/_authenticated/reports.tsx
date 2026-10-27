@@ -1,13 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Printer, Save, Send, CheckCheck, Download } from "lucide-react";
+import { Printer, Save, Send, CheckCheck, Download, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useSchool } from "@/lib/school-context";
 import { summarizeSubjects } from "@/lib/report-summary";
 import { bandFor, bandForAvpl, buildMerit } from "@/lib/kjsea";
 import { streamMatches } from "@/lib/class-match";
+import { subjectComment, overallComment } from "@/lib/report-comments";
+import { pathwayRawScores, scorePathways, suggestedPathways, latestCareerResult, questionsFor, type CareerQuestion } from "@/lib/career-guidance";
 import coatOfArms from "@/assets/coat-of-arms.png";
 import { PageHeader, EmptyState } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
@@ -60,7 +62,7 @@ function Reports() {
     queryFn: async () => {
       if (!sid || !klass) throw new Error("Choose a class first.");
       const [l, a, m, r] = await Promise.all([
-        supabase.from("learners").select("id, first_name, last_name, admission_number, assessment_number, stream").eq("school_id", sid).eq("grade", klass.grade).eq("status", "active").order("last_name"),
+        supabase.from("learners").select("id, first_name, last_name, admission_number, assessment_number, grade, stream").eq("school_id", sid).eq("grade", klass.grade).eq("status", "active").order("last_name"),
         supabase.from("assessments").select("*").eq("school_id", sid).eq("term_id", termId).eq("class_id", classId),
         supabase.from("assessment_marks").select("*").eq("school_id", sid),
         supabase.from("report_cards").select("*").eq("school_id", sid).eq("term_id", termId),
@@ -83,6 +85,57 @@ function Reports() {
   const myMerit = merit.find((r) => r.learnerId === learnerId);
   const schoolCode = (school as { school_code?: string } | null)?.school_code ?? "";
   const abbr = (n: string, code?: string | null) => (code || n.split(/\s+/).map((w) => w[0]).join("").slice(0, 5)).toUpperCase();
+
+  // Career assessment results for the selected learner (same school only).
+  const { data: career } = useQuery({
+    queryKey: ["report-career", sid, learnerId, termId],
+    enabled: !!sid && !!learnerId && !!termId && view === "form",
+    queryFn: async () => {
+      const [res, resp, qs, st] = await Promise.all([
+        supabase.from("career_assessment_results").select("*").eq("school_id", sid!).eq("learner_id", learnerId),
+        supabase.from("career_responses").select("question_id, answer, updated_at").eq("learner_id", learnerId).eq("term_id", termId),
+        supabase.from("career_questions").select("*").eq("school_id", sid!).eq("active", true),
+        supabase.from("career_settings").select("*").eq("school_id", sid!).maybeSingle(),
+      ]);
+      for (const r of [res, resp, qs]) if (r.error) throw r.error;
+      return { results: res.data ?? [], responses: resp.data ?? [], questions: (qs.data ?? []) as CareerQuestion[], settings: st.data };
+    },
+  });
+
+  // Normalised career view: prefer a saved result for this term, then the latest
+  // completed saved result from any term, then a live calculation from this term's
+  // answers using the existing scoring logic. Null = not yet completed.
+  const careerView = useMemo(() => {
+    if (!career || !learner || !term) return null;
+    const saved = latestCareerResult(career.results.filter((r) => r.term_id === termId)) ?? latestCareerResult(career.results);
+    if (saved) {
+      const cells = [
+        { pathway: "STEM", raw: saved.stem_raw, max: saved.stem_max, pct: saved.stem_pct != null ? Number(saved.stem_pct) : null },
+        { pathway: "Social Sciences", raw: saved.social_raw, max: saved.social_max, pct: saved.social_pct != null ? Number(saved.social_pct) : null },
+        { pathway: "Arts & Sports", raw: saved.arts_raw, max: saved.arts_max, pct: saved.arts_pct != null ? Number(saved.arts_pct) : null },
+      ];
+      const order = [...cells].sort((a, b) => (b.pct ?? -1) - (a.pct ?? -1));
+      const savedTerm = base?.terms.find((t) => t.id === saved.term_id);
+      return {
+        cells: cells.map((c) => { const i = order.findIndex((o) => o.pathway === c.pathway); return { ...c, rank: c.pct != null ? i + 1 : null }; }),
+        recommended: saved.recommended_pathway, secondary: saved.secondary_pathway, note: saved.guidance_note,
+        when: saved.completed_at, termLabel: savedTerm ? `${savedTerm.year} · Term ${savedTerm.term}` : "another term",
+      };
+    }
+    if (!career.responses.length) return null;
+    const qs = questionsFor(career.questions, learner.grade, term.term);
+    const raws = pathwayRawScores(qs, career.responses);
+    const scores = scorePathways({ questions: qs, responses: career.responses, academicByPathway: {}, academicWeight: career.settings?.academic_weight ?? 40, interestWeight: career.settings?.interest_weight ?? 60 });
+    const ranked = suggestedPathways(scores);
+    const when = career.responses.reduce((l, r) => (r.updated_at > l ? r.updated_at : l), career.responses[0]!.updated_at);
+    const labels = ["STEM", "Social Sciences", "Arts & Sports"];
+    return {
+      cells: raws.map((r, i) => ({ pathway: labels[i]!, raw: r.answered ? r.raw : null, max: r.max || null, pct: r.percent, rank: ranked.findIndex((x) => x.pathway === r.pathway) + 1 || null })),
+      recommended: ranked[0]?.pathway ?? null, secondary: ranked[1]?.pathway ?? null,
+      note: ranked.length ? "Suggested from this term's questionnaire answers using the school-configured guidance model." : null,
+      when, termLabel: `${term.year} · Term ${term.term}`,
+    };
+  }, [career, learner, term, termId, base]);
   function exportCsv() {
     const head = ["LEARNER NAME", "ASSESSMENT NO", ...subjectCols.flatMap((x) => [abbr(x.name, x.code), abbr(x.name, x.code) + " PL"]), "TOT", "AVPL", "POS"];
     const lines = merit.map((r) => { const l = data!.learners.find((x) => x.id === r.learnerId)!; return [`${l.first_name} ${l.last_name}`, l.assessment_number, ...subjectCols.flatMap((x) => { const v = r.scores[x.id]; return v == null ? ["", ""] : [String(v), String(bandFor(v).pl)]; }), r.total, bandForAvpl(r.avpl).code, r.position]; });
@@ -134,17 +187,37 @@ function Reports() {
       <header>{officialHead}<div className="text-center text-xs font-bold uppercase"><p>Summary Assessment Report</p><p>{school.name}</p></div>
         <div className="mt-2 grid grid-cols-[auto_1fr] sm:grid-cols-[auto_1fr_auto_auto] gap-x-3 gap-y-1 text-xs font-bold"><span>Learner Name:</span><span className="border-b border-foreground uppercase">{learner.first_name} {learner.last_name}</span><span>School Code:</span><span className="border-b border-foreground">{schoolCode}</span><span>Assessment Number:</span><span className="border-b border-foreground">{learner.assessment_number}</span><span>Grade:</span><span className="border-b border-foreground">{klass.grade} · Term {term?.term} {term?.year}</span></div>
       </header>
-      <table className="w-full border-collapse text-xs"><thead><tr><th className="border border-foreground px-2 py-1 text-left">Subject</th><th className="border border-foreground px-2 py-1">Score</th><th className="border border-foreground px-2 py-1">Performance Level</th><th className="border border-foreground px-2 py-1">Performance Description</th></tr></thead>
-        <tbody>{subjectCols.map((x) => { const sc = myMerit?.scores[x.id]; const b = sc == null ? null : bandFor(sc); return <tr key={x.id}><td className="border border-foreground px-2 py-1 font-semibold">{x.name}</td><td className="border border-foreground px-2 py-1 text-center tabular-nums">{sc ?? ""}</td><td className="border border-foreground px-2 py-1 text-center">{b?.pl ?? ""}</td><td className="border border-foreground px-2 py-1">{b?.label ?? ""}</td></tr>; })}</tbody></table>
+      <table className="w-full border-collapse text-xs"><thead><tr><th className="border border-foreground px-2 py-1 text-left">Subject</th><th className="border border-foreground px-2 py-1">Score</th><th className="border border-foreground px-2 py-1">Performance Level</th><th className="border border-foreground px-2 py-1">Performance Description</th><th className="border border-foreground px-2 py-1 text-left">Remark</th></tr></thead>
+        <tbody>{subjectCols.map((x) => { const sc = myMerit?.scores[x.id]; const b = sc == null ? null : bandFor(sc); return <tr key={x.id}><td className="border border-foreground px-2 py-1 font-semibold">{x.name}</td><td className="border border-foreground px-2 py-1 text-center tabular-nums">{sc ?? ""}</td><td className="border border-foreground px-2 py-1 text-center">{b?.pl ?? ""}</td><td className="border border-foreground px-2 py-1">{b?.label ?? ""}</td><td className="border border-foreground px-2 py-1">{sc == null ? "" : subjectComment(sc)}</td></tr>; })}</tbody></table>
       <table className="w-full border-collapse text-xs"><tbody>
         <tr><td className="border border-foreground px-2 py-1 w-1/4 font-semibold">Total Score:</td><td className="border border-foreground px-2 py-1 text-center">{myMerit?.total ?? ""}</td><td className="border border-foreground px-2 py-1 text-center font-semibold">Out of</td><td className="border border-foreground px-2 py-1 text-center">{myMerit ? Object.keys(myMerit.scores).length * 100 : ""}</td></tr>
         <tr><td className="border border-foreground px-2 py-1 font-semibold">Average Mark:</td><td className="border border-foreground px-2 py-1 text-center">{myMerit ? (myMerit.total / Object.keys(myMerit.scores).length).toFixed(2) : ""}</td><td className="border border-foreground px-2 py-1" /><td className="border border-foreground px-2 py-1" /></tr>
         <tr><td className="border border-foreground px-2 py-1 font-semibold">AVPL:</td><td className="border border-foreground px-2 py-1 text-center">{myMerit ? `${myMerit.avpl.toFixed(2)} (${bandForAvpl(myMerit.avpl).code})` : ""}</td><td className="border border-foreground px-2 py-1" /><td className="border border-foreground px-2 py-1" /></tr>
         <tr><td className="border border-foreground px-2 py-1 font-semibold">Position:</td><td className="border border-foreground px-2 py-1 text-center">{myMerit?.position ?? ""}</td><td className="border border-foreground px-2 py-1 text-center font-semibold">Out of</td><td className="border border-foreground px-2 py-1 text-center">{merit.length}</td></tr>
       </tbody></table>
-      <div><p className="mb-1 text-xs font-bold uppercase">Career Assessment Summary</p><table className="w-full border-collapse text-xs"><thead><tr><th className="border border-foreground px-2 py-1 text-left">Measure</th><th className="border border-foreground px-2 py-1">STEM</th><th className="border border-foreground px-2 py-1">Social Sciences</th><th className="border border-foreground px-2 py-1">Arts &amp; Sports</th></tr></thead><tbody>{["Interest Score", "Academic Score", "Total Score", "Rank"].map((m) => <tr key={m}><td className="border border-foreground px-2 py-1">{m}</td><td className="border border-foreground px-2 py-1" /><td className="border border-foreground px-2 py-1" /><td className="border border-foreground px-2 py-1" /></tr>)}<tr><td colSpan={4} className="border border-foreground px-2 py-1 h-12 align-top font-semibold">Recommended Pathway:<br />Guidance Note:</td></tr></tbody></table><p className="mt-1 text-[10px] text-muted-foreground">Career guidance uses the school-configured model and is not an official placement decision.</p></div>
+      <div><p className="mb-1 text-xs font-bold uppercase">Career Assessment &amp; Guidance</p>
+        {!careerView ? (
+          <p className="border border-foreground px-2 py-2 text-xs">Career assessment not yet completed.</p>
+        ) : (
+          <>
+            <table className="w-full border-collapse text-xs"><thead><tr><th className="border border-foreground px-2 py-1 text-left">Measure</th><th className="border border-foreground px-2 py-1">STEM</th><th className="border border-foreground px-2 py-1">Social Sciences</th><th className="border border-foreground px-2 py-1">Arts &amp; Sports</th></tr></thead><tbody>
+              <tr><td className="border border-foreground px-2 py-1">Score</td>{careerView.cells.map((c) => <td key={c.pathway} className="border border-foreground px-2 py-1 text-center tabular-nums">{c.raw ?? "–"}</td>)}</tr>
+              <tr><td className="border border-foreground px-2 py-1">Out of</td>{careerView.cells.map((c) => <td key={c.pathway} className="border border-foreground px-2 py-1 text-center tabular-nums">{c.max ?? "–"}</td>)}</tr>
+              <tr><td className="border border-foreground px-2 py-1">Percentage</td>{careerView.cells.map((c) => <td key={c.pathway} className="border border-foreground px-2 py-1 text-center tabular-nums">{c.pct != null ? `${c.pct}%` : "–"}</td>)}</tr>
+              <tr><td className="border border-foreground px-2 py-1">Rank</td>{careerView.cells.map((c) => <td key={c.pathway} className="border border-foreground px-2 py-1 text-center">{c.rank ?? "–"}</td>)}</tr>
+              <tr><td colSpan={4} className="border border-foreground px-2 py-1 align-top"><span className="font-semibold">Recommended Pathway: </span>{careerView.recommended ?? "—"}{careerView.secondary ? <><br /><span className="font-semibold">Also worth exploring: </span>{careerView.secondary}</> : null}<br /><span className="font-semibold">Guidance Note: </span>{careerView.note ?? "—"}</td></tr>
+            </tbody></table>
+            <p className="mt-1 text-[10px] text-muted-foreground">Assessment: {careerView.termLabel}{careerView.when ? ` · completed ${new Date(careerView.when).toLocaleDateString()}` : ""}. Career guidance uses the school-configured model, is separate from academic totals and rankings, and is not an official placement decision.</p>
+          </>
+        )}
+      </div>
       <div className="grid gap-3 sm:grid-cols-2 print:grid-cols-2">
-        <div className="space-y-1"><Label htmlFor="teacher-comment">Facilitator Remarks</Label><Textarea id="teacher-comment" value={teacherComment} onChange={(e) => setTeacherComment(e.target.value)} disabled={locked || busy} className="min-h-20 print:hidden" /><p className="hidden whitespace-pre-wrap print:block">{teacherComment || "—"}</p></div>
+        <div className="space-y-1"><div className="flex items-center justify-between"><Label htmlFor="teacher-comment">Facilitator Remarks</Label>{!locked && <Button type="button" variant="ghost" size="sm" className="h-7 text-xs print:hidden" onClick={() => {
+          const suggestion = overallComment(summary, new Map((base?.subjects ?? []).map((s) => [s.id, s.name])));
+          if (!suggestion) { toast.warning("No recorded marks yet — cannot suggest a comment."); return; }
+          if (teacherComment.trim() && !window.confirm("Replace the current facilitator remarks with the suggested comment?")) return;
+          setTeacherComment(suggestion);
+        }}><Sparkles className="mr-1 h-3 w-3" />Suggest remarks</Button>}</div><Textarea id="teacher-comment" value={teacherComment} onChange={(e) => setTeacherComment(e.target.value)} disabled={locked || busy} className="min-h-20 print:hidden" /><p className="hidden whitespace-pre-wrap print:block">{teacherComment || "—"}</p></div>
         <div className="space-y-1"><Label htmlFor="head-comment">Head Teacher’s Remarks</Label><Textarea id="head-comment" value={headComment} onChange={(e) => setHeadComment(e.target.value)} disabled={!canManage || locked || busy} className="min-h-20 print:hidden" /><p className="hidden whitespace-pre-wrap print:block">{headComment || "—"}</p></div>
       </div>
       <div className="space-y-2 pt-1 text-xs font-bold">{["Facilitator’s Signature", "Parent/ Guardian Signature", "Head Teacher’s Signature"].map((x) => <div key={x} className="grid grid-cols-[11rem_1fr_auto_8rem] items-end gap-3"><span>{x}:</span><span className="border-b border-foreground" /><span>Date:</span><span className="border-b border-foreground" /></div>)}
