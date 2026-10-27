@@ -114,11 +114,11 @@ export const setParentLinkStatus = createServerFn({ method: "POST" })
     if (!(await canManage(context.supabase, context.userId, link.school_id)))
       throw new Error("Only school management can approve or revoke links.");
 
-    const payload: Record<string, unknown> = { status: data.status };
+    const payload: { status: string; approved_by?: string; approved_at?: string; identity_note?: string } = { status: data.status };
     if (data.status === "approved") {
       payload.approved_by = context.userId;
       payload.approved_at = new Date().toISOString();
-      if (data.identityNote?.trim()) payload.identity_note = data.identityNote.trim();
+      if (data.identityNote?.trim()) payload["identity_note"] = data.identityNote.trim();
     }
     const { error: ue } = await context.supabase.from("parent_learner_links").update(payload).eq("id", link.id);
     if (ue) throw new Error(ue.message);
@@ -151,9 +151,9 @@ export const reviewContactUpdate = createServerFn({ method: "POST" })
       throw new Error("Only school management can review contact updates.");
 
     if (data.decision === "approved") {
-      const patch: Record<string, string> = {};
-      if (upd.phone?.trim()) patch.guardian_phone = upd.phone.trim();
-      if (upd.email?.trim()) patch.guardian_email = upd.email.trim();
+      const patch: { guardian_phone?: string; guardian_email?: string } = {};
+      if (upd.phone?.trim()) patch["guardian_phone"] = upd.phone.trim();
+      if (upd.email?.trim()) patch["guardian_email"] = upd.email.trim();
       const { error: le } = await context.supabase.from("learners").update(patch).eq("id", upd.learner_id);
       if (le) throw new Error(le.message);
     }

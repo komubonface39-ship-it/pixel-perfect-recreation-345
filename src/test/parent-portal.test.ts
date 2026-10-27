@@ -66,8 +66,8 @@ describe("learner projection for parents", () => {
       enrollment_date: "2024-01-08",
     };
     const out = projectLearnerForParent(row);
-    expect(out.assessment_number).toBe("ASN-1");
-    expect(out.grade).toBe("Grade 7");
+    expect(out["assessment_number"]).toBe("ASN-1");
+    expect(out["grade"]).toBe("Grade 7");
     expect(out).not.toHaveProperty("guardian_name");
     expect(out).not.toHaveProperty("guardian_phone");
     expect(out).not.toHaveProperty("guardian_email");

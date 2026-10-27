@@ -111,7 +111,7 @@ function Parents() {
                   </div>
                   <div className="flex items-center gap-2">
                     <Badge variant={k.status === "approved" ? "default" : k.status === "revoked" ? "destructive" : "secondary"}>{LINK_STATUS_LABELS[k.status]}</Badge>
-                    {canManage && nextLinkStatuses(k.status).map((s) => (
+                    {canManage && nextLinkStatuses(k.status).map((s: "approved" | "revoked") => (
                       <Button key={s} size="sm" variant={s === "revoked" ? "destructive" : "default"} onClick={() => setLink(k, s)}>
                         {s === "approved" ? "Approve" : "Revoke"}
                       </Button>
