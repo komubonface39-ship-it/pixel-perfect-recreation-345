@@ -5,5 +5,5 @@
 - [x] Subjects/learning areas, academic years & terms
 - [x] Attendance (register, corrections log)
 - [ ] Attendance: termly reports, parent notifications
-- [ ] Assessments & bulk marks entry, CBC report cards (current: finish menu links, report preview/approval/printing, dashboard count, verification)
+- [x] Assessments & bulk marks entry, CBC report cards (preview, submission, approval, printing, dashboard count; signed-in flow verified)
 - [ ] Career guidance, sports, library, parent/learner portals
