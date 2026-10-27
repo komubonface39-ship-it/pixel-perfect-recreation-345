@@ -26,6 +26,7 @@ function Assessments() {
   const [termId, setTermId] = useState("");
   const [grade, setGrade] = useState("");
   const [classId, setClassId] = useState("");
+  const [subjectId, setSubjectId] = useState("");
   const [active, setActive] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({ subject_id: "", title: "", kind: "Formative", max_score: "100" });
@@ -47,7 +48,7 @@ function Assessments() {
   useEffect(() => {
     if (base && !termId) setTermId(base.terms.find((t) => t.is_current)?.id ?? base.terms[0]?.id ?? "");
   }, [base, termId]);
-  useEffect(() => { setGrade(""); setClassId(""); setActive(null); setTermId(""); }, [sid]);
+  useEffect(() => { setGrade(""); setClassId(""); setSubjectId(""); setActive(null); setTermId(""); }, [sid]);
   const klass = base?.classes.find((c) => c.id === classId);
 
   const { data: list = [] } = useQuery({
