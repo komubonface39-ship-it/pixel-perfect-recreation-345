@@ -134,6 +134,13 @@
       "when": 1793105124462,
       "tag": "0018_parent_portal",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1793106473208,
+      "tag": "0019_parent_portal_volatile_logging",
+      "breakpoints": true
     }
   ]
 }
