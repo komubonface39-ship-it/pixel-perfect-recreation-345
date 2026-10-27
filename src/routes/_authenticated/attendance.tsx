@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useSchool } from "@/lib/school-context";
+import { streamMatches } from "@/lib/class-match";
 import type { Database } from "@/integrations/supabase/types";
 import { PageHeader, EmptyState } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
@@ -44,11 +45,12 @@ function Attendance() {
     queryKey: ["register", sid, cls, date],
     enabled: !!klass,
     queryFn: async () => {
-      const { data: learners } = await supabase.from("learners").select("id, first_name, last_name, admission_number")
-        .eq("school_id", sid!).eq("grade", klass!.grade).eq("stream", klass!.stream).eq("status", "active").order("last_name");
-      const ids = (learners ?? []).map((l) => l.id);
+      const { data: gradeLearners } = await supabase.from("learners").select("id, first_name, last_name, admission_number, stream")
+        .eq("school_id", sid!).eq("grade", klass!.grade).eq("status", "active").order("last_name");
+      const learners = (gradeLearners ?? []).filter((l) => streamMatches(l.stream, klass!.stream));
+      const ids = learners.map((l) => l.id);
       const { data: rows } = ids.length ? await supabase.from("attendance").select("*").eq("date", date).in("learner_id", ids) : { data: [] };
-      return { learners: learners ?? [], rows: rows ?? [] };
+      return { learners, rows: rows ?? [] };
     },
   });
 

@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useSchool } from "@/lib/school-context";
 import { levelFor, percent } from "@/lib/cbc";
+import { streamMatches } from "@/lib/class-match";
 import { PageHeader, EmptyState } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -147,12 +148,13 @@ function MarksGrid({ assessmentId, grade, stream, schoolId }: { assessmentId: st
     queryFn: async () => {
       const [a, l, m] = await Promise.all([
         supabase.from("assessments").select("*").eq("id", assessmentId).single(),
-        supabase.from("learners").select("id, first_name, last_name, admission_number").eq("school_id", schoolId).eq("grade", grade).eq("stream", stream).eq("status", "active").order("last_name"),
+        supabase.from("learners").select("id, first_name, last_name, admission_number, stream").eq("school_id", schoolId).eq("grade", grade).eq("status", "active").order("last_name"),
         supabase.from("assessment_marks").select("*").eq("assessment_id", assessmentId),
       ]);
       for (const result of [a, l, m]) if (result.error) throw result.error;
       if (!a.data) throw new Error("Assessment not found.");
-      return { a: a.data, learners: l.data ?? [], marks: m.data ?? [] };
+      const learners = (l.data ?? []).filter((learner) => streamMatches(learner.stream, stream));
+      return { a: a.data, learners, marks: m.data ?? [] };
     },
   });
   useEffect(() => {
