@@ -61,7 +61,7 @@ function LearnerProfile() {
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
-    const { error } = await supabase.from("learners").update({ ...form, date_of_birth: form.date_of_birth || null }).eq("id", id);
+    const { error } = await supabase.from("learners").update({ ...form, date_of_birth: form["date_of_birth"] || null }).eq("id", id);
     if (error) { toast.error(error.code === "23505" ? "Admission number already used." : error.message); return; }
     toast.success("Saved");
     refresh();
