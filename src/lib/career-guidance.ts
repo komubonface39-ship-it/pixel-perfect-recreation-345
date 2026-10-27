@@ -215,3 +215,55 @@ export const DEFAULT_CAREERS: { title: string; pathway: Pathway; description: st
   { title: "Graphic Designer / Animator", pathway: "Arts and Sports Science", description: "Design visuals, animations and media content.", subjects: ["Art & Design", "Computer Studies"] },
   { title: "Chef / Hospitality Professional", pathway: "Arts and Sports Science", description: "Prepare food and manage hotels and restaurants.", subjects: ["Home Science", "Agriculture & Nutrition"] },
 ];
+
+// ---------------------------------------------------------------------------
+// Fixed 40% academic / 60% interest pathway guidance (school guidance model,
+// not an official placement formula). Kept separate from academic totals.
+export const ACADEMIC_WEIGHT = 0.4;
+export const INTEREST_WEIGHT = 0.6;
+export const CLOSE_MARGIN = 3; // percentage points
+
+export type WeightedPathwayRow = {
+  pathway: Pathway; interestPercent: number | null; interestContribution: number | null; finalScore: number | null;
+};
+export type WeightedGuidance = {
+  academicPercent: number | null; academicContribution: number | null; rows: WeightedPathwayRow[];
+  recommended: Pathway | null; tied: Pathway[]; close: boolean; missing: string[]; explanation: string;
+};
+
+const r1 = (n: number) => Math.round(n * 10) / 10;
+
+/** Overall academic % = mean of recorded learning-area percentages (missing marks excluded). */
+export function overallAcademicPercent(percentages: number[]): number | null {
+  const v = percentages.filter((p) => Number.isFinite(p));
+  return v.length ? r1(v.reduce((a, b) => a + b, 0) / v.length) : null;
+}
+
+export function weightedGuidance(academicPercent: number | null, interest: Partial<Record<Pathway, number | null>>): WeightedGuidance {
+  const ac = academicPercent == null ? null : r1(academicPercent * ACADEMIC_WEIGHT);
+  const rows: WeightedPathwayRow[] = PATHWAYS.map((pathway) => {
+    const ip = interest[pathway] ?? null;
+    const ic = ip == null ? null : r1(ip * INTEREST_WEIGHT);
+    return { pathway, interestPercent: ip, interestContribution: ic, finalScore: ac != null && ic != null ? r1(ac + ic) : null };
+  });
+  const missing: string[] = [];
+  if (academicPercent == null) missing.push("recorded academic marks for this term");
+  const noInterest = rows.filter((r) => r.interestPercent == null).map((r) => r.pathway);
+  if (noInterest.length) missing.push(`completed career assessment answers for ${noInterest.join(", ")}`);
+  if (missing.length) {
+    return { academicPercent, academicContribution: ac, rows, recommended: null, tied: [], close: false, missing,
+      explanation: `No recommendation yet — still needed: ${missing.join("; ")}.` };
+  }
+  const sorted = [...rows].sort((a, b) => b.finalScore! - a.finalScore!);
+  const top = sorted[0]!.finalScore!;
+  const tied = sorted.filter((r) => r.finalScore === top).map((r) => r.pathway);
+  const close = tied.length === 1 && top - sorted[1]!.finalScore! <= CLOSE_MARGIN;
+  let explanation: string;
+  if (tied.length > 1) explanation = `${tied.join(" and ")} are tied at ${top}%. No single pathway is recommended — a career discussion with the learner, parents and teachers is advised.`;
+  else {
+    explanation = `${tied[0]} has the highest final score (${top}%), combining academic performance (${academicPercent}% × 0.40) with interest in ${tied[0]} (${sorted[0]!.interestPercent}% × 0.60).`;
+    if (close) explanation += ` The scores are close, so ${sorted[1]!.pathway} is also worth exploring.`;
+  }
+  explanation += " This is guidance from the school's model, not a fixed decision about the learner's future.";
+  return { academicPercent, academicContribution: ac, rows, recommended: tied.length === 1 ? tied[0]! : null, tied: tied.length > 1 ? tied : [], close, missing: [], explanation };
+}
