@@ -16,12 +16,12 @@ type Settings = {
 };
 
 export function smsConfigured(): boolean {
-  return !!process.env.TWILIO_API_KEY && !!process.env.LOVABLE_API_KEY;
+  return !!process.env['TWILIO_API_KEY'] && !!process.env['LOVABLE_API_KEY'];
 }
 
 async function sendSms(to: string, from: string, body: string): Promise<void> {
-  const key = process.env.TWILIO_API_KEY;
-  const lov = process.env.LOVABLE_API_KEY;
+  const key = process.env['TWILIO_API_KEY'];
+  const lov = process.env['LOVABLE_API_KEY'];
   if (!key || !lov) throw new Error("The SMS provider (Twilio) is not connected yet.");
   const res = await fetch("https://connector-gateway.lovable.dev/twilio/Messages.json", {
     method: "POST",
