@@ -39,7 +39,7 @@ function Classes() {
   async function add(e: React.FormEvent) {
     e.preventDefault();
     const { error } = await supabase.from("classes").insert({ school_id: sid!, grade, stream: stream.trim() || "A" });
-    if (error) return toast.error(error.code === "23505" ? "That stream already exists." : error.message);
+    if (error) { toast.error(error.code === "23505" ? "That stream already exists." : error.message); return; }
     setStream("");
     refresh();
   }

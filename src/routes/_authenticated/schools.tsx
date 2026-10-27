@@ -29,7 +29,7 @@ function Schools() {
   async function register(e: React.FormEvent) {
     e.preventDefault();
     const { data, error } = await supabase.from("schools").insert({ ...form, created_by: userId }).select().single();
-    if (error) return toast.error(error.code === "23505" ? "That school code is already registered." : error.message);
+    if (error) { toast.error(error.code === "23505" ? "That school code is already registered." : error.message); return; }
     toast.success("School registered — awaiting approval.");
     setOpen(false);
     setSchoolId(data.id);
@@ -38,7 +38,7 @@ function Schools() {
 
   async function setStatus(s: School, status: School["status"]) {
     const { error } = await supabase.from("schools").update({ status }).eq("id", s.id);
-    if (error) return toast.error(error.message);
+    if (error) { toast.error(error.message); return; }
     toast.success(`${s.name} is now ${status}.`);
     qc.invalidateQueries({ queryKey: ["me"] });
   }

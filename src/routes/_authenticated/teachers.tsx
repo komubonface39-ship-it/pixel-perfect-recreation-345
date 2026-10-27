@@ -42,7 +42,7 @@ function Teachers() {
       subjects: form.subjects.split(",").map((s) => s.trim()).filter(Boolean),
       school_id: sid!,
     });
-    if (error) return toast.error(error.code === "23505" ? "That Teacher ID is already used in this school." : error.message);
+    if (error) { toast.error(error.code === "23505" ? "That Teacher ID is already used in this school." : error.message); return; }
     toast.success("Teacher added");
     setForm(empty);
     setOpen(false);

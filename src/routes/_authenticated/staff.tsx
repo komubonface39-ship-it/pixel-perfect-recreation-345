@@ -51,7 +51,7 @@ function Staff() {
   }
   async function revoke(id: string) {
     const { error } = await supabase.from("user_roles").delete().eq("id", id);
-    if (error) return toast.error(error.message);
+    if (error) { toast.error(error.message); return; }
     qc.invalidateQueries({ queryKey: ["staff", sid] });
   }
 

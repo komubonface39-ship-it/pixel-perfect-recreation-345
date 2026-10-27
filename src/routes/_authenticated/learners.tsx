@@ -49,8 +49,8 @@ function Learners() {
     e.preventDefault();
     const { error } = await supabase.from("learners").insert({ ...form, date_of_birth: form.date_of_birth || null, school_id: sid! });
     if (error) {
-      if (error.code === "23505") return toast.error("A learner with this assessment or admission number already exists.");
-      return toast.error(error.message);
+      if (error.code === "23505") { toast.error("A learner with this assessment or admission number already exists."); return; }
+      { toast.error(error.message); return; }
     }
     toast.success("Learner registered");
     setForm(empty);
