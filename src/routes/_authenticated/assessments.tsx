@@ -1,0 +1,207 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { useSchool } from "@/lib/school-context";
+import { levelFor, percent } from "@/lib/cbc";
+import { PageHeader, EmptyState } from "@/components/page-header";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+
+export const Route = createFileRoute("/_authenticated/assessments")({
+  head: () => ({ meta: [{ title: "Assessments & Marks — ElimLink" }] }),
+  component: Assessments,
+});
+
+function Assessments() {
+  const { school, userId } = useSchool();
+  const qc = useQueryClient();
+  const sid = school?.id;
+  const [termId, setTermId] = useState("");
+  const [classId, setClassId] = useState("");
+  const [active, setActive] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
+  const [form, setForm] = useState({ subject_id: "", title: "", kind: "Formative", max_score: "100" });
+
+  const { data: base } = useQuery({
+    queryKey: ["assess-base", sid],
+    enabled: !!sid,
+    queryFn: async () => {
+      const [t, c, s] = await Promise.all([
+        supabase.from("academic_terms").select("*").eq("school_id", sid!).order("year", { ascending: false }).order("term", { ascending: false }),
+        supabase.from("classes").select("*").eq("school_id", sid!).order("grade"),
+        supabase.from("subjects").select("*").eq("school_id", sid!).eq("active", true).order("name"),
+      ]);
+      return { terms: t.data ?? [], classes: c.data ?? [], subjects: s.data ?? [] };
+    },
+  });
+  useEffect(() => {
+    if (base && !termId) setTermId(base.terms.find((t) => t.is_current)?.id ?? base.terms[0]?.id ?? "");
+  }, [base, termId]);
+  const klass = base?.classes.find((c) => c.id === classId);
+
+  const { data: list = [] } = useQuery({
+    queryKey: ["assessments", termId, classId],
+    enabled: !!termId && !!classId,
+    queryFn: async () => (await supabase.from("assessments").select("*").eq("term_id", termId).eq("class_id", classId).order("created_at", { ascending: false })).data ?? [],
+  });
+
+  async function create(e: React.FormEvent) {
+    e.preventDefault();
+    const { data, error } = await supabase.from("assessments").insert({
+      school_id: sid!, term_id: termId, class_id: classId, subject_id: form.subject_id, title: form.title, kind: form.kind, max_score: +form.max_score, created_by: userId,
+    }).select().single();
+    if (error) { toast.error(error.message); return; }
+    setOpen(false);
+    setForm({ ...form, title: "" });
+    qc.invalidateQueries({ queryKey: ["assessments"] });
+    setActive(data.id);
+  }
+
+  if (!school) return <EmptyState>Choose or register a school first.</EmptyState>;
+  if (base && !base.terms.length) return <EmptyState>Add an academic term first on the Subjects & Terms page.</EmptyState>;
+  const subjectName = (id: string) => base?.subjects.find((s) => s.id === id)?.name ?? "—";
+  const classSubjects = base?.subjects.filter((s) => klass && s.grades.includes(klass.grade)) ?? [];
+
+  return (
+    <>
+      <PageHeader
+        title="Assessments & Marks"
+        subtitle="Create an assessment, then enter marks for the whole class at once."
+        action={klass && (
+          <Dialog open={open} onOpenChange={setOpen}>
+            <DialogTrigger asChild><Button>New assessment</Button></DialogTrigger>
+            <DialogContent>
+              <DialogHeader><DialogTitle>New assessment · {klass.grade} {klass.stream}</DialogTitle></DialogHeader>
+              <form onSubmit={create} className="space-y-3">
+                <div className="space-y-1.5">
+                  <Label>Learning area</Label>
+                  <Select value={form.subject_id} onValueChange={(v) => setForm({ ...form, subject_id: v })}>
+                    <SelectTrigger><SelectValue placeholder={classSubjects.length ? "Choose" : "No learning areas for this grade"} /></SelectTrigger>
+                    <SelectContent>{classSubjects.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1.5"><Label>Title</Label><Input required placeholder="e.g. Mid-term test" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <Label>Type</Label>
+                    <Select value={form.kind} onValueChange={(v) => setForm({ ...form, kind: v })}>
+                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectContent>{["Formative", "Summative", "Project", "Practical"].map((k) => <SelectItem key={k} value={k}>{k}</SelectItem>)}</SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-1.5"><Label>Out of</Label><Input type="number" min={1} required value={form.max_score} onChange={(e) => setForm({ ...form, max_score: e.target.value })} /></div>
+                </div>
+                <Button type="submit" className="w-full" disabled={!form.subject_id}>Create & enter marks</Button>
+              </form>
+            </DialogContent>
+          </Dialog>
+        )}
+      />
+      <div className="mb-4 flex flex-wrap gap-3">
+        <Select value={termId} onValueChange={setTermId}>
+          <SelectTrigger className="w-44"><SelectValue placeholder="Term" /></SelectTrigger>
+          <SelectContent>{base?.terms.map((t) => <SelectItem key={t.id} value={t.id}>{t.year} · Term {t.term}</SelectItem>)}</SelectContent>
+        </Select>
+        <Select value={classId} onValueChange={(v) => { setClassId(v); setActive(null); }}>
+          <SelectTrigger className="w-52"><SelectValue placeholder="Choose a class" /></SelectTrigger>
+          <SelectContent>{base?.classes.map((c) => <SelectItem key={c.id} value={c.id}>{c.grade} · {c.stream}</SelectItem>)}</SelectContent>
+        </Select>
+      </div>
+      {!klass ? <EmptyState>Pick a class.</EmptyState> : (
+        <div className="grid gap-6 lg:grid-cols-3">
+          <div className="space-y-2">
+            {!list.length && <EmptyState>No assessments yet this term.</EmptyState>}
+            {list.map((a) => (
+              <button key={a.id} onClick={() => setActive(a.id)}
+                className={`w-full rounded-xl border p-4 text-left ${active === a.id ? "border-primary bg-secondary" : "bg-card"}`}>
+                <p className="font-medium">{a.title}</p>
+                <p className="text-sm text-muted-foreground">{subjectName(a.subject_id)} · {a.kind} · out of {a.max_score}</p>
+              </button>
+            ))}
+          </div>
+          <div className="lg:col-span-2">
+            {active ? <MarksGrid assessmentId={active} grade={klass.grade} stream={klass.stream} schoolId={sid!} /> : <EmptyState>Select an assessment to enter marks.</EmptyState>}
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+function MarksGrid({ assessmentId, grade, stream, schoolId }: { assessmentId: string; grade: string; stream: string; schoolId: string }) {
+  const qc = useQueryClient();
+  const [vals, setVals] = useState<Record<string, { score: string; comment: string }>>({});
+  const [busy, setBusy] = useState(false);
+  const { data } = useQuery({
+    queryKey: ["marks", assessmentId],
+    queryFn: async () => {
+      const [a, l, m] = await Promise.all([
+        supabase.from("assessments").select("*").eq("id", assessmentId).single(),
+        supabase.from("learners").select("id, first_name, last_name, admission_number").eq("school_id", schoolId).eq("grade", grade).eq("stream", stream).eq("status", "active").order("last_name"),
+        supabase.from("assessment_marks").select("*").eq("assessment_id", assessmentId),
+      ]);
+      return { a: a.data!, learners: l.data ?? [], marks: m.data ?? [] };
+    },
+  });
+  useEffect(() => {
+    if (!data) return;
+    const v: typeof vals = {};
+    data.learners.forEach((l) => {
+      const m = data.marks.find((x) => x.learner_id === l.id);
+      v[l.id] = { score: m?.score != null ? String(m.score) : "", comment: m?.comment ?? "" };
+    });
+    setVals(v);
+  }, [data]);
+
+  if (!data) return <p className="text-muted-foreground">Loading…</p>;
+  const max = Number(data.a.max_score);
+
+  async function save() {
+    const bad = Object.values(vals).find((v) => v.score !== "" && (isNaN(+v.score) || +v.score < 0 || +v.score > max));
+    if (bad) { toast.error(`Scores must be between 0 and ${max}.`); return; }
+    setBusy(true);
+    const rows = data!.learners
+      .filter((l) => vals[l.id] && (vals[l.id]!.score !== "" || vals[l.id]!.comment))
+      .map((l) => ({ assessment_id: assessmentId, learner_id: l.id, school_id: schoolId, score: vals[l.id]!.score === "" ? null : +vals[l.id]!.score, comment: vals[l.id]!.comment || null }));
+    const { error } = await supabase.from("assessment_marks").upsert(rows, { onConflict: "assessment_id,learner_id" });
+    setBusy(false);
+    if (error) { toast.error(error.message); return; }
+    toast.success(`Saved ${rows.length} mark${rows.length === 1 ? "" : "s"}`);
+    qc.invalidateQueries({ queryKey: ["marks", assessmentId] });
+  }
+
+  if (!data.learners.length) return <EmptyState>No active learners in this class.</EmptyState>;
+  return (
+    <div className="rounded-xl border bg-card">
+      <div className="flex items-center justify-between border-b p-4">
+        <p className="font-semibold">{data.a.title} <span className="text-sm font-normal text-muted-foreground">· out of {max}</span></p>
+        <Button onClick={save} disabled={busy}>Save all</Button>
+      </div>
+      <div className="divide-y">
+        {data.learners.map((l, i) => {
+          const v = vals[l.id] ?? { score: "", comment: "" };
+          const lvl = v.score !== "" && !isNaN(+v.score) ? levelFor(percent(+v.score, max)) : null;
+          return (
+            <div key={l.id} className="grid grid-cols-[1fr_5rem_3rem] items-center gap-2 p-3 sm:grid-cols-[1fr_5rem_3rem_1fr]">
+              <div className="min-w-0">
+                <p className="truncate text-sm font-medium">{l.first_name} {l.last_name}</p>
+                <p className="text-xs text-muted-foreground">{l.admission_number}</p>
+              </div>
+              <Input inputMode="decimal" aria-label="Score" value={v.score}
+                onKeyDown={(e) => { if (e.key === "Enter") (document.querySelectorAll<HTMLInputElement>("[data-score]")[i + 1])?.focus(); }}
+                data-score onChange={(e) => setVals({ ...vals, [l.id]: { ...v, score: e.target.value } })} />
+              <span>{lvl && <Badge variant="secondary">{lvl}</Badge>}</span>
+              <Input placeholder="Comment" className="col-span-3 sm:col-span-1" value={v.comment} onChange={(e) => setVals({ ...vals, [l.id]: { ...v, comment: e.target.value } })} />
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
