@@ -5,6 +5,7 @@
 - [ ] Fix stream mismatch hiding learners in marks entry (deferred by user)
 - [x] Subjects/learning areas, academic years & terms
 - [x] Attendance (register, corrections log)
-- [ ] Attendance: termly reports, parent notifications
+- [x] Attendance: termly reports
+- [ ] Attendance: parent notifications (needs SMS/email provider choice)
 - [x] Assessments & bulk marks entry, CBC report cards (preview, submission, approval, printing, dashboard count; signed-in flow verified)
 - [ ] Career guidance, sports, library, parent/learner portals
