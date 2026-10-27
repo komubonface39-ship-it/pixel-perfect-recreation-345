@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { authenticateCronRequest } from "@/integrations/supabase/cron-auth";
-import { buildAbsenceQueue, deliverOne, type Channel } from "@/lib/notify.functions";
+import { buildAbsenceQueue, deliverOne } from "@/lib/notify.functions";
+import type { Channel } from "@/lib/notify-message";
 
 /** Nairobi "today" (Africa/Nairobi, UTC+3, no DST). */
 function nairobiToday(): string {
