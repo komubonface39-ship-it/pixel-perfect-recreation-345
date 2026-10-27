@@ -9,7 +9,8 @@ import { summarizeSubjects } from "@/lib/report-summary";
 import { bandFor, bandForAvpl, buildMerit } from "@/lib/kjsea";
 import { streamMatches } from "@/lib/class-match";
 import { subjectComment, overallComment } from "@/lib/report-comments";
-import { pathwayRawScores, scorePathways, suggestedPathways, latestCareerResult, questionsFor, type CareerQuestion } from "@/lib/career-guidance";
+import { weightedGuidance, PATHWAYS, pathwayRawScores, scorePathways, suggestedPathways, latestCareerResult, questionsFor, type CareerQuestion } from "@/lib/career-guidance";
+import { WeightedGuidanceTable } from "@/components/weighted-guidance-table";
 import coatOfArms from "@/assets/coat-of-arms.png";
 import { PageHeader, EmptyState } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
@@ -187,8 +188,8 @@ function Reports() {
       <header>{officialHead}<div className="text-center text-xs font-bold uppercase"><p>Summary Assessment Report</p><p>{school.name}</p></div>
         <div className="mt-2 grid grid-cols-[auto_1fr] sm:grid-cols-[auto_1fr_auto_auto] gap-x-3 gap-y-1 text-xs font-bold"><span>Learner Name:</span><span className="border-b border-foreground uppercase">{learner.first_name} {learner.last_name}</span><span>School Code:</span><span className="border-b border-foreground">{schoolCode}</span><span>Assessment Number:</span><span className="border-b border-foreground">{learner.assessment_number}</span><span>Grade:</span><span className="border-b border-foreground">{klass.grade} · Term {term?.term} {term?.year}</span></div>
       </header>
-      <table className="w-full border-collapse text-xs"><thead><tr><th className="border border-foreground px-2 py-1 text-left">Subject</th><th className="border border-foreground px-2 py-1">Score</th><th className="border border-foreground px-2 py-1">Performance Level</th><th className="border border-foreground px-2 py-1">Performance Description</th><th className="border border-foreground px-2 py-1 text-left">Remark</th></tr></thead>
-        <tbody>{subjectCols.map((x) => { const sc = myMerit?.scores[x.id]; const b = sc == null ? null : bandFor(sc); return <tr key={x.id}><td className="border border-foreground px-2 py-1 font-semibold">{x.name}</td><td className="border border-foreground px-2 py-1 text-center tabular-nums">{sc ?? ""}</td><td className="border border-foreground px-2 py-1 text-center">{b?.pl ?? ""}</td><td className="border border-foreground px-2 py-1">{b?.label ?? ""}</td><td className="border border-foreground px-2 py-1">{sc == null ? "" : subjectComment(sc)}</td></tr>; })}</tbody></table>
+      <table className="w-full border-collapse text-xs"><thead><tr><th className="border border-foreground px-2 py-1 text-left">Subject</th><th className="border border-foreground px-2 py-1">Score</th><th className="border border-foreground px-2 py-1">Performance Level</th><th className="border border-foreground px-2 py-1 text-left">Performance Description</th></tr></thead>
+        <tbody>{subjectCols.map((x) => { const sc = myMerit?.scores[x.id]; const b = sc == null ? null : bandFor(sc); return <tr key={x.id}><td className="border border-foreground px-2 py-1 font-semibold">{x.name}</td><td className="border border-foreground px-2 py-1 text-center tabular-nums">{sc ?? ""}</td><td className="border border-foreground px-2 py-1 text-center">{b?.pl ?? ""}</td><td className="border border-foreground px-2 py-1">{b?.label ?? ""}</td></tr>; })}</tbody></table>
       <table className="w-full border-collapse text-xs"><tbody>
         <tr><td className="border border-foreground px-2 py-1 w-1/4 font-semibold">Total Score:</td><td className="border border-foreground px-2 py-1 text-center">{myMerit?.total ?? ""}</td><td className="border border-foreground px-2 py-1 text-center font-semibold">Out of</td><td className="border border-foreground px-2 py-1 text-center">{myMerit ? Object.keys(myMerit.scores).length * 100 : ""}</td></tr>
         <tr><td className="border border-foreground px-2 py-1 font-semibold">Average Mark:</td><td className="border border-foreground px-2 py-1 text-center">{myMerit ? (myMerit.total / Object.keys(myMerit.scores).length).toFixed(2) : ""}</td><td className="border border-foreground px-2 py-1" /><td className="border border-foreground px-2 py-1" /></tr>
@@ -199,16 +200,7 @@ function Reports() {
         {!careerView ? (
           <p className="border border-foreground px-2 py-2 text-xs">Career assessment not yet completed.</p>
         ) : (
-          <>
-            <table className="w-full border-collapse text-xs"><thead><tr><th className="border border-foreground px-2 py-1 text-left">Measure</th><th className="border border-foreground px-2 py-1">STEM</th><th className="border border-foreground px-2 py-1">Social Sciences</th><th className="border border-foreground px-2 py-1">Arts &amp; Sports</th></tr></thead><tbody>
-              <tr><td className="border border-foreground px-2 py-1">Score</td>{careerView.cells.map((c) => <td key={c.pathway} className="border border-foreground px-2 py-1 text-center tabular-nums">{c.raw ?? "–"}</td>)}</tr>
-              <tr><td className="border border-foreground px-2 py-1">Out of</td>{careerView.cells.map((c) => <td key={c.pathway} className="border border-foreground px-2 py-1 text-center tabular-nums">{c.max ?? "–"}</td>)}</tr>
-              <tr><td className="border border-foreground px-2 py-1">Percentage</td>{careerView.cells.map((c) => <td key={c.pathway} className="border border-foreground px-2 py-1 text-center tabular-nums">{c.pct != null ? `${c.pct}%` : "–"}</td>)}</tr>
-              <tr><td className="border border-foreground px-2 py-1">Rank</td>{careerView.cells.map((c) => <td key={c.pathway} className="border border-foreground px-2 py-1 text-center">{c.rank ?? "–"}</td>)}</tr>
-              <tr><td colSpan={4} className="border border-foreground px-2 py-1 align-top"><span className="font-semibold">Recommended Pathway: </span>{careerView.recommended ?? "—"}{careerView.secondary ? <><br /><span className="font-semibold">Also worth exploring: </span>{careerView.secondary}</> : null}<br /><span className="font-semibold">Guidance Note: </span>{careerView.note ?? "—"}</td></tr>
-            </tbody></table>
-            <p className="mt-1 text-[10px] text-muted-foreground">Assessment: {careerView.termLabel}{careerView.when ? ` · completed ${new Date(careerView.when).toLocaleDateString()}` : ""}. Career guidance uses the school-configured model, is separate from academic totals and rankings, and is not an official placement decision.</p>
-          </>
+          <WeightedGuidanceTable g={weightedGuidance(myMerit && Object.keys(myMerit.scores).length ? Math.round((myMerit.total / Object.keys(myMerit.scores).length) * 10) / 10 : null, Object.fromEntries(PATHWAYS.map((p, i) => [p, careerView.cells[i]?.pct ?? null])))} meta={`Career assessment: ${careerView.termLabel}${careerView.when ? ` · completed ${new Date(careerView.when).toLocaleDateString()}` : ""}`} />
         )}
       </div>
       <div className="grid gap-3 sm:grid-cols-2 print:grid-cols-2">

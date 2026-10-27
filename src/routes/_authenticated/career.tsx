@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
+import { WeightedGuidanceTable } from "@/components/weighted-guidance-table";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Printer, Plus, Trash2, Download } from "lucide-react";
@@ -9,7 +10,7 @@ import { GRADES } from "@/lib/grades";
 import { summarizeSubjects } from "@/lib/report-summary";
 import {
   PATHWAYS, QUESTION_CATEGORIES, DEFAULT_QUESTIONS, DEFAULT_CAREERS,
-  validateWeights, isGradeEligible, questionsFor, scorePathways, academicByPathway, suggestedPathways,
+  weightedGuidance, overallAcademicPercent, validateWeights, isGradeEligible, questionsFor, scorePathways, academicByPathway, suggestedPathways,
   pathwayRawScores,
   type CareerQuestion, type Pathway,
 } from "@/lib/career-guidance";
@@ -413,8 +414,9 @@ function SummaryTab({ sid, learner, termId, termLabel, questions, applicable, se
   const scores = scorePathways({ questions: questionSet, responses: data.responses, academicByPathway: byPathway, academicWeight, interestWeight });
   const ranked = suggestedPathways(scores);
   const raws = pathwayRawScores(questionSet, data.responses);
-  const recommended = ranked[0]?.pathway ?? null;
-  const secondary = ranked[1]?.pathway ?? null;
+  const weighted = weightedGuidance(overallAcademicPercent(summaries.map((x) => x.percentage)), Object.fromEntries(scores.map((x) => [x.pathway, x.interestPercent])));
+  const recommended = weighted.recommended;
+  const secondary = weighted.close ? ([...weighted.rows].sort((a, b) => (b.finalScore ?? 0) - (a.finalScore ?? 0))[1]?.pathway ?? null) : null;
   const questionText = new Map(questions.map((q) => [q.id, q.question]));
 
   async function recordResults() {
@@ -431,8 +433,8 @@ function SummaryTab({ sid, learner, termId, termLabel, questions, applicable, se
       stem_pct: pct("STEM"), social_pct: pct("Social Sciences"), arts_pct: pct("Arts and Sports Science"),
       recommended_pathway: recommended, secondary_pathway: secondary,
       guidance_note: recommended
-        ? `Suggested from questionnaire interests and recorded marks using the school-configured guidance model (${interestWeight}% interests + ${academicWeight}% academic performance). For exploration only — not a placement decision.`
-        : null,
+        ? weighted.explanation
+        : weighted.tied.length ? weighted.explanation : null,
       completed_at: completedAt, updated_at: new Date().toISOString(),
     }, { onConflict: "learner_id,term_id" });
     setRecording(false);
@@ -482,9 +484,6 @@ function SummaryTab({ sid, learner, termId, termLabel, questions, applicable, se
                 })}
               </tbody>
             </table>
-            <p className="mt-2 text-sm">
-              {recommended ? <>Recommended pathway: <span className="font-medium">{recommended}</span>{secondary ? <> · also worth exploring: <span className="font-medium">{secondary}</span></> : null}. This is guidance for exploration, not a guaranteed career outcome.</> : "Answer the pathway questions to get a recommendation."}
-            </p>
             {data.saved && (
               <p className="mt-1 text-xs text-muted-foreground">
                 Results recorded {new Date(data.saved.updated_at).toLocaleString()} · assessment completed {data.saved.completed_at ? new Date(data.saved.completed_at).toLocaleDateString() : "—"}.
@@ -493,24 +492,10 @@ function SummaryTab({ sid, learner, termId, termLabel, questions, applicable, se
           </>
         )}
 
-        <h3 className="mt-6 font-semibold">Suggested areas to explore</h3>
-        {!ranked.length ? (
-          <p className="mt-1 text-sm text-muted-foreground">No questionnaire answers or recorded marks yet this term, so there are no suggestions to show.</p>
-        ) : (
-          <div className="mt-2 space-y-3">
-            {ranked.map((s, i) => (
-              <div key={s.pathway} className="rounded-lg border p-3">
-                <div className="flex items-center justify-between">
-                  <p className="font-medium">{i + 1}. {s.pathway}</p>
-                  <Badge variant={i === 0 ? "default" : "secondary"}>{s.combined}%</Badge>
-                </div>
-                <p className="mt-1 text-sm text-muted-foreground">{s.explanation}</p>
-              </div>
-            ))}
-          </div>
-        )}
+        <h3 className="mt-6 font-semibold">Pathway guidance (40% academic + 60% interests)</h3>
+        <div className="mt-2"><WeightedGuidanceTable g={weighted} meta={`${termLabel}${data.responses.length ? ` · assessment last answered ${new Date(data.responses.reduce((l, r) => (r.updated_at > l ? r.updated_at : l), data.responses[0]!.updated_at)).toLocaleDateString()}` : ""}`} /></div>
         <p className="mt-3 rounded-lg bg-secondary p-3 text-xs text-muted-foreground">
-          {disclaimer} The blend used here is a school-configured guidance model ({interestWeight}% interests + {academicWeight}% academic performance) — it is not an official government placement formula, and exploring a pathway is not a final placement decision.
+          {disclaimer} The blend used here is a school-configured guidance model (60% interests + 40% academic performance) — it is not an official government placement formula, and exploring a pathway is not a final placement decision.
         </p>
 
         <h3 className="mt-6 font-semibold">Interests & reflections</h3>
