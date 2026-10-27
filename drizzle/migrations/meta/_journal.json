@@ -64,6 +64,13 @@
       "when": 1793100580542,
       "tag": "0008_learner_guardian_email",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1793100805884,
+      "tag": "0009_audit_without_id_column",
+      "breakpoints": true
     }
   ]
 }
