@@ -78,6 +78,13 @@
       "when": 1793100884755,
       "tag": "0010_audit_json_field_access",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1793101227619,
+      "tag": "0011_career_guidance",
+      "breakpoints": true
     }
   ]
 }
