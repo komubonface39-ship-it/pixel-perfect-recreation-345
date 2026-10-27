@@ -25,11 +25,11 @@ export type MeritRow = { learnerId: string; scores: Record<string, number>; tota
 /** Build merit rows from per-subject scores (out of 100). Missing subjects are left out, not counted as zero. Positions are competition-ranked by total (ties share). */
 export function buildMerit(entries: { learnerId: string; scores: Record<string, number> }[]): MeritRow[] {
   const rows = entries.map((e) => {
-    const vals = Object.values(e.scores);
+    const vals: number[] = Object.values(e.scores);
     const total = vals.reduce((a, b) => a + b, 0);
-    const avpl = vals.length ? vals.reduce((a, s) => a + bandFor(s).pl, 0) / vals.length : 0;
+    const avpl = vals.length ? vals.reduce((a, v) => a + bandFor(v).pl, 0) / vals.length : 0;
     return { learnerId: e.learnerId, scores: e.scores, total, avpl, position: 0 };
   }).sort((a, b) => b.total - a.total);
-  rows.forEach((r, i) => { r.position = i > 0 && rows[i - 1].total === r.total ? rows[i - 1].position : i + 1; });
+  rows.forEach((r, i) => { r.position = i > 0 && rows[i - 1]!.total === r.total ? rows[i - 1]!.position : i + 1; });
   return rows;
 }

@@ -85,7 +85,7 @@ function Reports() {
   const abbr = (n: string, code?: string | null) => (code || n.split(/\s+/).map((w) => w[0]).join("").slice(0, 5)).toUpperCase();
   function exportCsv() {
     const head = ["LEARNER NAME", "ASSESSMENT NO", ...subjectCols.flatMap((x) => [abbr(x.name, x.code), abbr(x.name, x.code) + " PL"]), "TOT", "AVPL", "POS"];
-    const lines = merit.map((r) => { const l = data!.learners.find((x) => x.id === r.learnerId)!; return [`${l.first_name} ${l.last_name}`, l.assessment_number, ...subjectCols.flatMap((x) => r.scores[x.id] == null ? ["", ""] : [r.scores[x.id], bandFor(r.scores[x.id]).pl]), r.total, bandForAvpl(r.avpl).code, r.position]; });
+    const lines = merit.map((r) => { const l = data!.learners.find((x) => x.id === r.learnerId)!; return [`${l.first_name} ${l.last_name}`, l.assessment_number, ...subjectCols.flatMap((x) => { const v = r.scores[x.id]; return v == null ? ["", ""] : [String(v), String(bandFor(v).pl)]; }), r.total, bandForAvpl(r.avpl).code, r.position]; });
     const csv = [head, ...lines].map((row) => row.map((c) => `"${String(c ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = `Merit_List_${schoolCode}_${klass?.grade}_Term_${term?.term}_${term?.year}.csv`; a.click();
   }
