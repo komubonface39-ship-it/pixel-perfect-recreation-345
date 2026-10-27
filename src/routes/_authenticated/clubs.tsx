@@ -465,7 +465,7 @@ function ReportsTab({ sid, schoolName, clubs, club, terms, patronName }: {
   const learnerName = new Map((data?.learners ?? []).map((l) => [l.id, `${l.first_name} ${l.last_name}`]));
   const termMeetings = (data?.meetings ?? []).filter((m) => !term?.start_date || (m.meeting_date >= term.start_date && (!term.end_date || m.meeting_date <= term.end_date)));
   const meetingIds = new Set(termMeetings.map((m) => m.id));
-  const termAttendance = (data?.attendance ?? []).filter((a) => meetingIds.has(a.meeting_id));
+  const termAttendance = (data?.attendance ?? []).filter((a) => meetingIds.has(a.meeting_id)).map((a) => ({ learner_id: a.learner_id, status: a.status as "present" | "absent" | "excused" }));
   const attendanceSummary = summarizeClubAttendance(termAttendance, termMeetings.length);
   const termActivities = (data?.activities ?? []).filter((a) => !termId || a.term_id === termId);
   const memberRows = filterMembers(
