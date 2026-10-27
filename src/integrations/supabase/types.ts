@@ -14,6 +14,130 @@ export type Database = {
   }
   public: {
     Tables: {
+      academic_terms: {
+        Row: {
+          end_date: string | null
+          id: string
+          is_current: boolean
+          school_id: string
+          start_date: string | null
+          term: number
+          year: number
+        }
+        Insert: {
+          end_date?: string | null
+          id?: string
+          is_current?: boolean
+          school_id: string
+          start_date?: string | null
+          term: number
+          year: number
+        }
+        Update: {
+          end_date?: string | null
+          id?: string
+          is_current?: boolean
+          school_id?: string
+          start_date?: string | null
+          term?: number
+          year?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "academic_terms_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      attendance: {
+        Row: {
+          date: string
+          id: string
+          learner_id: string
+          reason: string | null
+          recorded_by: string | null
+          school_id: string
+          status: Database["public"]["Enums"]["attendance_status"]
+          updated_at: string
+        }
+        Insert: {
+          date: string
+          id?: string
+          learner_id: string
+          reason?: string | null
+          recorded_by?: string | null
+          school_id: string
+          status: Database["public"]["Enums"]["attendance_status"]
+          updated_at?: string
+        }
+        Update: {
+          date?: string
+          id?: string
+          learner_id?: string
+          reason?: string | null
+          recorded_by?: string | null
+          school_id?: string
+          status?: Database["public"]["Enums"]["attendance_status"]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "attendance_learner_id_fkey"
+            columns: ["learner_id"]
+            isOneToOne: false
+            referencedRelation: "learners"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "attendance_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      attendance_corrections: {
+        Row: {
+          attendance_id: string
+          changed_at: string
+          changed_by: string | null
+          id: number
+          new_status: Database["public"]["Enums"]["attendance_status"] | null
+          old_status: Database["public"]["Enums"]["attendance_status"] | null
+          school_id: string
+        }
+        Insert: {
+          attendance_id: string
+          changed_at?: string
+          changed_by?: string | null
+          id?: never
+          new_status?: Database["public"]["Enums"]["attendance_status"] | null
+          old_status?: Database["public"]["Enums"]["attendance_status"] | null
+          school_id: string
+        }
+        Update: {
+          attendance_id?: string
+          changed_at?: string
+          changed_by?: string | null
+          id?: never
+          new_status?: Database["public"]["Enums"]["attendance_status"] | null
+          old_status?: Database["public"]["Enums"]["attendance_status"] | null
+          school_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "attendance_corrections_attendance_id_fkey"
+            columns: ["attendance_id"]
+            isOneToOne: false
+            referencedRelation: "attendance"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       audit_log: {
         Row: {
           action: string
@@ -242,6 +366,94 @@ export type Database = {
         }
         Relationships: []
       }
+      subject_assignments: {
+        Row: {
+          class_id: string
+          id: string
+          school_id: string
+          subject_id: string
+          teacher_id: string | null
+        }
+        Insert: {
+          class_id: string
+          id?: string
+          school_id: string
+          subject_id: string
+          teacher_id?: string | null
+        }
+        Update: {
+          class_id?: string
+          id?: string
+          school_id?: string
+          subject_id?: string
+          teacher_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "subject_assignments_class_id_fkey"
+            columns: ["class_id"]
+            isOneToOne: false
+            referencedRelation: "classes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "subject_assignments_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "subject_assignments_subject_id_fkey"
+            columns: ["subject_id"]
+            isOneToOne: false
+            referencedRelation: "subjects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "subject_assignments_teacher_id_fkey"
+            columns: ["teacher_id"]
+            isOneToOne: false
+            referencedRelation: "teachers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      subjects: {
+        Row: {
+          active: boolean
+          code: string | null
+          grades: string[]
+          id: string
+          name: string
+          school_id: string
+        }
+        Insert: {
+          active?: boolean
+          code?: string | null
+          grades?: string[]
+          id?: string
+          name: string
+          school_id: string
+        }
+        Update: {
+          active?: boolean
+          code?: string | null
+          grades?: string[]
+          id?: string
+          name?: string
+          school_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "subjects_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       teachers: {
         Row: {
           created_at: string
@@ -354,6 +566,7 @@ export type Database = {
         | "parent"
         | "learner"
         | "competition_official"
+      attendance_status: "present" | "absent" | "late" | "authorized"
       school_status: "pending" | "active" | "suspended" | "archived"
     }
     CompositeTypes: {
@@ -496,6 +709,7 @@ export const Constants = {
         "learner",
         "competition_official",
       ],
+      attendance_status: ["present", "absent", "late", "authorized"],
       school_status: ["pending", "active", "suspended", "archived"],
     },
   },

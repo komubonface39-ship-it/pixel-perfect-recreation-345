@@ -83,7 +83,7 @@ function Dashboard() {
           <div className="mt-4 grid grid-cols-2 gap-3">
             <Button asChild variant="outline"><Link to="/learners"><UserPlus className="mr-2 h-4 w-4" />Register learner</Link></Button>
             <Button asChild variant="outline"><Link to="/teachers"><Users className="mr-2 h-4 w-4" />Add teacher</Link></Button>
-            <Button asChild variant="outline"><Link to="/classes"><Layers className="mr-2 h-4 w-4" />Classes</Link></Button>
+            <Button asChild variant="outline"><Link to="/attendance"><Layers className="mr-2 h-4 w-4" />Attendance</Link></Button>
             <Button asChild variant="outline"><Link to="/staff"><ClipboardList className="mr-2 h-4 w-4" />Staff access</Link></Button>
           </div>
         </section>
