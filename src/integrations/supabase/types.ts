@@ -76,6 +76,47 @@ export type Database = {
           },
         ]
       }
+      learner_history: {
+        Row: {
+          created_at: string
+          event: string
+          from_value: string | null
+          id: number
+          learner_id: string
+          recorded_by: string | null
+          school_id: string
+          to_value: string | null
+        }
+        Insert: {
+          created_at?: string
+          event: string
+          from_value?: string | null
+          id?: never
+          learner_id: string
+          recorded_by?: string | null
+          school_id: string
+          to_value?: string | null
+        }
+        Update: {
+          created_at?: string
+          event?: string
+          from_value?: string | null
+          id?: never
+          learner_id?: string
+          recorded_by?: string | null
+          school_id?: string
+          to_value?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "learner_history_learner_id_fkey"
+            columns: ["learner_id"]
+            isOneToOne: false
+            referencedRelation: "learners"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       learners: {
         Row: {
           admission_number: string
