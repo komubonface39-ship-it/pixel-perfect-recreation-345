@@ -320,6 +320,54 @@ export type Database = {
           },
         ]
       }
+      learner_documents: {
+        Row: {
+          category: string
+          created_at: string
+          file_name: string
+          id: string
+          learner_id: string
+          path: string
+          school_id: string
+          uploaded_by: string | null
+        }
+        Insert: {
+          category?: string
+          created_at?: string
+          file_name: string
+          id?: string
+          learner_id: string
+          path: string
+          school_id: string
+          uploaded_by?: string | null
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          file_name?: string
+          id?: string
+          learner_id?: string
+          path?: string
+          school_id?: string
+          uploaded_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "learner_documents_learner_id_fkey"
+            columns: ["learner_id"]
+            isOneToOne: false
+            referencedRelation: "learners"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "learner_documents_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       learner_history: {
         Row: {
           created_at: string
