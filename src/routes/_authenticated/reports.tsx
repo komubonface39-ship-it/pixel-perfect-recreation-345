@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useSchool } from "@/lib/school-context";
 import { summarizeSubjects } from "@/lib/report-summary";
-import { bandFor, bandForAvpl, buildMerit } from "@/lib/kjsea";
+import { bandFor, bandForAvpl, buildMerit, headRemarkFor } from "@/lib/kjsea";
 import { streamMatches } from "@/lib/class-match";
 import { subjectComment, overallComment } from "@/lib/report-comments";
 import { weightedGuidance, PATHWAYS, pathwayRawScores, scorePathways, suggestedPathways, latestCareerResult, questionsFor, type CareerQuestion } from "@/lib/career-guidance";
@@ -84,6 +84,8 @@ function Reports() {
     return { learnerId: l.id, scores: Object.fromEntries(sums.map((x) => [x.subjectId, Math.round(x.percentage)])) };
   })).filter((r) => Object.keys(r.scores).length);
   const myMerit = merit.find((r) => r.learnerId === learnerId);
+  const autoHead = headRemarkFor(myMerit?.scores);
+  const headManual = headComment.trim() !== "" && headComment.trim() !== autoHead.text;
   const schoolCode = (school as { school_code?: string } | null)?.school_code ?? "";
   const abbr = (n: string, code?: string | null) => (code || n.split(/\s+/).map((w) => w[0]).join("").slice(0, 5)).toUpperCase();
 
@@ -149,7 +151,7 @@ function Reports() {
     if (status !== "draft" && !summary.length) { toast.error("Enter assessment marks before submitting a report."); return; }
     setBusy(true);
     try {
-      const values = { teacher_comment: teacherComment.trim() || null, ...(canManage ? { head_comment: headComment.trim() || null } : {}), status };
+      const values = { teacher_comment: teacherComment.trim() || null, ...(canManage ? { head_comment: headManual ? headComment.trim() : null } : {}), status };
       const result = report
         ? await supabase.from("report_cards").update(values).eq("id", report.id).eq("school_id", sid).select().single()
         : await supabase.from("report_cards").insert({ ...values, school_id: sid, learner_id: learner.id, term_id: termId }).select().single();
@@ -186,7 +188,7 @@ function Reports() {
     </article> : !learner ? <EmptyState>Choose a learner.</EmptyState> : <article className="report-form-print mx-auto max-w-4xl space-y-3 font-serif text-sm">
       <div className="flex justify-end print:hidden"><Badge variant={locked ? "default" : "secondary"} className="capitalize">{report?.status ?? "draft"}</Badge></div>
       <header>{officialHead}<div className="text-center text-xs font-bold uppercase"><p>Summary Assessment Report</p><p>{school.name}</p></div>
-        <div className="mt-2 grid grid-cols-[auto_1fr] sm:grid-cols-[auto_1fr_auto_auto] gap-x-3 gap-y-1 text-xs font-bold"><span>Learner Name:</span><span className="border-b border-foreground uppercase">{learner.first_name} {learner.last_name}</span><span>School Code:</span><span className="border-b border-foreground">{schoolCode}</span><span>Assessment Number:</span><span className="border-b border-foreground">{learner.assessment_number}</span><span>Grade:</span><span className="border-b border-foreground">{klass.grade} · Term {term?.term} {term?.year}</span></div>
+        <div className="mt-2 grid grid-cols-[auto_1fr] sm:grid-cols-[auto_1fr_auto_auto] gap-x-3 gap-y-1 text-xs font-bold"><span>Learner Name:</span><span className="min-w-0 break-words border-b border-foreground uppercase">{learner.first_name} {learner.last_name}</span><span>School Code:</span><span className="border-b border-foreground">{schoolCode}</span><span>Assessment Number:</span><span className="border-b border-foreground">{learner.assessment_number}</span><span>Grade:</span><span className="border-b border-foreground">{klass.grade} · Term {term?.term} {term?.year}</span></div>
       </header>
       <table className="w-full border-collapse text-xs"><thead><tr><th className="border border-foreground px-2 py-1 text-left">Subject</th><th className="border border-foreground px-2 py-1">Score</th><th className="border border-foreground px-2 py-1">Performance Level</th><th className="border border-foreground px-2 py-1 text-left">Performance Description</th></tr></thead>
         <tbody>{subjectCols.map((x) => { const sc = myMerit?.scores[x.id]; const b = sc == null ? null : bandFor(sc); return <tr key={x.id}><td className="border border-foreground px-2 py-1 font-semibold">{x.name}</td><td className="border border-foreground px-2 py-1 text-center tabular-nums">{sc ?? ""}</td><td className="border border-foreground px-2 py-1 text-center">{b?.pl ?? ""}</td><td className="border border-foreground px-2 py-1">{b?.label ?? ""}</td></tr>; })}</tbody></table>
@@ -210,11 +212,19 @@ function Reports() {
           if (teacherComment.trim() && !window.confirm("Replace the current facilitator remarks with the suggested comment?")) return;
           setTeacherComment(suggestion);
         }}><Sparkles className="mr-1 h-3 w-3" />Suggest remarks</Button>}</div><Textarea id="teacher-comment" value={teacherComment} onChange={(e) => setTeacherComment(e.target.value)} disabled={locked || busy} className="min-h-20 print:hidden" /><p className="hidden whitespace-pre-wrap print:block">{teacherComment || "—"}</p></div>
-        <div className="space-y-1"><Label htmlFor="head-comment">Head Teacher’s Remarks</Label><Textarea id="head-comment" value={headComment} onChange={(e) => setHeadComment(e.target.value)} disabled={!canManage || locked || busy} className="min-h-20 print:hidden" /><p className="hidden whitespace-pre-wrap print:block">{headComment || "—"}</p></div>
       </div>
-      <div className="space-y-2 pt-1 text-xs font-bold">{["Facilitator’s Signature", "Parent/ Guardian Signature", "Head Teacher’s Signature"].map((x) => <div key={x} className="grid grid-cols-[11rem_1fr_auto_8rem] items-end gap-3"><span>{x}:</span><span className="border-b border-foreground" /><span>Date:</span><span className="border-b border-foreground" /></div>)}
-        <div className="grid grid-cols-[11rem_1fr] items-end gap-3 pt-1"><span>SCHOOL OFFICIAL STAMP:</span><span className="border-b border-foreground" /></div>
-        <div className="grid grid-cols-[auto_1fr_auto_1fr] items-end gap-3 font-normal"><span>CLOSING DATE:</span><span className="border-b border-foreground">{term?.end_date ?? ""}</span><span>OPENING DATE:</span><span className="border-b border-foreground" /></div></div>
+      <section className="report-signoff space-y-3 break-inside-avoid print:break-inside-avoid">
+        <div className="space-y-1 border border-foreground p-2">
+          <div className="flex flex-wrap items-center justify-between gap-2"><Label htmlFor="head-comment" className="text-xs font-bold uppercase">Head Teacher’s Remarks</Label>
+            <span className="text-[10px] italic">{headManual ? "Edited by head teacher" : autoHead.code ? `Auto-generated from overall level ${autoHead.code} (school-configured wording)` : "Auto-generated"}</span></div>
+          <Textarea id="head-comment" value={headManual ? headComment : autoHead.text} onChange={(e) => setHeadComment(e.target.value)} disabled={!canManage || locked || busy} className="min-h-16 print:hidden" />
+          {headManual && canManage && !locked && <Button type="button" variant="ghost" size="sm" className="h-7 text-xs print:hidden" onClick={() => setHeadComment("")}>Use generated remark</Button>}
+          <p className="hidden whitespace-pre-wrap text-xs print:block">{headManual ? headComment : autoHead.text}</p>
+        </div>
+        <div className="space-y-4 pt-1 text-xs font-bold">{["Class Teacher’s Signature", "Parent/ Guardian Signature", "Head Teacher’s Signature"].map((x) => <div key={x} className="grid grid-cols-[1fr] gap-y-3 sm:grid-cols-[10rem_minmax(12rem,1fr)_auto_minmax(8.5rem,10rem)] sm:items-end sm:gap-x-3 print:grid-cols-[10rem_minmax(12rem,1fr)_auto_10rem] print:items-end print:gap-x-3"><span>{x}:</span><span className="h-8 border-b border-foreground" /><span>Date:</span><span className="h-8 border-b border-foreground" aria-label="DD/MM/YYYY" /></div>)}
+          <div className="grid grid-cols-[1fr] gap-y-3 sm:grid-cols-[10rem_1fr] sm:items-end sm:gap-x-3 print:grid-cols-[10rem_1fr] print:gap-x-3"><span>SCHOOL OFFICIAL STAMP:</span><span className="h-10 border-b border-foreground" /></div>
+          <div className="grid grid-cols-[auto_1fr] items-end gap-3 font-normal sm:grid-cols-[auto_1fr_auto_1fr]"><span>CLOSING DATE:</span><span className="min-h-6 border-b border-foreground">{term?.end_date ? new Date(term.end_date).toLocaleDateString("en-GB") : ""}</span><span>OPENING DATE:</span><span className="min-h-6 border-b border-foreground" /></div></div>
+      </section>
       {locked && <p className="text-sm text-muted-foreground">Approved {report?.approved_at ? new Date(report.approved_at).toLocaleDateString() : ""}</p>}
       <div className="flex flex-wrap gap-2 border-t pt-3 print:hidden">
         {!locked && <><Button variant="outline" disabled={busy} onClick={() => save("draft")}><Save className="mr-2 h-4 w-4" />Save draft</Button><Button disabled={busy || !summary.length} onClick={() => save("submitted")}><Send className="mr-2 h-4 w-4" />Submit for approval</Button>{canManage && report?.status === "submitted" && <Button disabled={busy} onClick={() => save("approved")}><CheckCheck className="mr-2 h-4 w-4" />Approve report</Button>}</>}
