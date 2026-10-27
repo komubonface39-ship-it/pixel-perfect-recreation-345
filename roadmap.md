@@ -14,4 +14,5 @@
 - [x] Educational trips & visits (trip planning, budgets, approval flow with DB-enforced confirmation guard, consent/payment/attendance tracking, risk checklists, emergency procedures, printable registers)
 - [x] Community Service Learning (projects linked to learning objectives with DB-enforced approval guard, groups & supervisors, session attendance & tasks, reflections with teacher feedback, school-rubric assessment, private evidence uploads, printable summaries)
 - [x] Library (catalogue with categories/ISBN/shelf, accession-numbered copies, issue/renew/return with school loan rules, reservations, overdue tracking, condition reporting, printable stock & history reports)
-- [ ] Parent/learner portals
+- [x] Parent & Guardian Portal (verified links with school approval + identity notes, published report cards only, attendance summaries, announcements, events, absence notifications, controlled contact updates, parent messages, access log)
+- [ ] Learner portal
