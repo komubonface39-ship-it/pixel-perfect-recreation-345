@@ -14,6 +14,76 @@ export type Database = {
   }
   public: {
     Tables: {
+      absence_notifications: {
+        Row: {
+          attendance_id: string | null
+          channel: string
+          created_at: string
+          created_by: string | null
+          date: string
+          error: string | null
+          id: string
+          learner_id: string
+          message: string
+          recipient: string
+          school_id: string
+          sent_at: string | null
+          status: string
+        }
+        Insert: {
+          attendance_id?: string | null
+          channel: string
+          created_at?: string
+          created_by?: string | null
+          date: string
+          error?: string | null
+          id?: string
+          learner_id: string
+          message: string
+          recipient: string
+          school_id: string
+          sent_at?: string | null
+          status?: string
+        }
+        Update: {
+          attendance_id?: string | null
+          channel?: string
+          created_at?: string
+          created_by?: string | null
+          date?: string
+          error?: string | null
+          id?: string
+          learner_id?: string
+          message?: string
+          recipient?: string
+          school_id?: string
+          sent_at?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "absence_notifications_attendance_id_fkey"
+            columns: ["attendance_id"]
+            isOneToOne: false
+            referencedRelation: "attendance"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "absence_notifications_learner_id_fkey"
+            columns: ["learner_id"]
+            isOneToOne: false
+            referencedRelation: "learners"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "absence_notifications_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       academic_terms: {
         Row: {
           end_date: string | null
@@ -469,6 +539,53 @@ export type Database = {
             foreignKeyName: "learners_school_id_fkey"
             columns: ["school_id"]
             isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notification_settings: {
+        Row: {
+          email_template: string
+          enabled: boolean
+          school_id: string
+          send_email: boolean
+          send_sms: boolean
+          sms_sender: string | null
+          sms_template: string
+          timing: string
+          unexplained_only: boolean
+          updated_at: string
+        }
+        Insert: {
+          email_template?: string
+          enabled?: boolean
+          school_id: string
+          send_email?: boolean
+          send_sms?: boolean
+          sms_sender?: string | null
+          sms_template?: string
+          timing?: string
+          unexplained_only?: boolean
+          updated_at?: string
+        }
+        Update: {
+          email_template?: string
+          enabled?: boolean
+          school_id?: string
+          send_email?: boolean
+          send_sms?: boolean
+          sms_sender?: string | null
+          sms_template?: string
+          timing?: string
+          unexplained_only?: boolean
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notification_settings_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: true
             referencedRelation: "schools"
             referencedColumns: ["id"]
           },
