@@ -13,4 +13,5 @@
 - [x] Clubs & co-curricular (clubs/societies with patrons and rules, membership by Assessment Number with requests & approval, meetings/attendance, projects & achievements, printable termly reports)
 - [x] Educational trips & visits (trip planning, budgets, approval flow with DB-enforced confirmation guard, consent/payment/attendance tracking, risk checklists, emergency procedures, printable registers)
 - [x] Community Service Learning (projects linked to learning objectives with DB-enforced approval guard, groups & supervisors, session attendance & tasks, reflections with teacher feedback, school-rubric assessment, private evidence uploads, printable summaries)
-- [ ] Library, parent/learner portals
+- [x] Library (catalogue with categories/ISBN/shelf, accession-numbered copies, issue/renew/return with school loan rules, reservations, overdue tracking, condition reporting, printable stock & history reports)
+- [ ] Parent/learner portals
