@@ -99,6 +99,13 @@
       "when": 1793102335280,
       "tag": "0013_clubs_cocurricular",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1793102669270,
+      "tag": "0014_educational_trips",
+      "breakpoints": true
     }
   ]
 }
