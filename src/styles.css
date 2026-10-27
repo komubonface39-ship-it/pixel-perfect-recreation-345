@@ -106,3 +106,22 @@
 @utility bg-hero {
   background-image: var(--gradient-hero);
 }
+
+/* Printing: merit list on A4 landscape, report form on one A4 portrait page */
+@page { size: A4 portrait; margin: 10mm; }
+@page merit { size: A4 landscape; margin: 8mm; }
+@media print {
+  body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  main { padding: 0 !important; }
+  .merit-print { page: merit; max-width: none !important; }
+  .merit-print .overflow-x-auto { overflow: visible !important; }
+  .merit-table { width: 100%; table-layout: auto; font-size: 7.5pt; line-height: 1.15; }
+  .merit-table th, .merit-table td { padding: 1px 3px !important; }
+  .merit-table th { white-space: normal; word-break: break-word; vertical-align: bottom; }
+  .merit-table thead { display: table-header-group; }
+  .merit-table tr { break-inside: avoid; page-break-inside: avoid; }
+  .report-form-print { max-width: none !important; font-size: 10pt; }
+  .report-form-print > * + * { margin-top: 6px !important; }
+  .report-form-print td, .report-form-print th { padding: 1px 4px !important; }
+  .report-form-print table { break-inside: avoid; }
+}
