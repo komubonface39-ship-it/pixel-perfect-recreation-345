@@ -108,7 +108,7 @@ function LinkCard({ link, label, onDone }: { link: Link; label: string; onDone: 
   async function decide(status: "approved" | "revoked") {
     setBusy(true);
     try {
-      await setLearnerLinkStatus({ data: { linkId: link.id, status, supervisionNote: note || undefined } });
+      await setLearnerLinkStatus({ data: note.trim() ? { linkId: link.id, status, supervisionNote: note.trim() } : { linkId: link.id, status } });
       toast.success(status === "approved" ? "Learner access approved." : "Learner access revoked.");
       onDone();
     } catch (e) {
