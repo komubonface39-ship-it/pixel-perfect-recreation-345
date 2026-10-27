@@ -169,6 +169,13 @@
       "when": 1793108215426,
       "tag": "0023_revoke_public_function_execute",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1793108381004,
+      "tag": "0024_pin_trigger_search_paths",
+      "breakpoints": true
     }
   ]
 }
