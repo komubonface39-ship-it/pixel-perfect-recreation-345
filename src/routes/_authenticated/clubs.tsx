@@ -8,6 +8,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useSchool } from "@/lib/school-context";
 import { CLUB_CATEGORIES, CATEGORY_LABELS, MEMBER_ROLES, ROLE_LABELS_CLUB, summarizeClubAttendance, filterMembers } from "@/lib/clubs";
 import { PageHeader, EmptyState } from "@/components/page-header";
+import { EvidencePhotoGrid } from "@/components/evidence-photos";
+import { ClubEvidenceUpload } from "@/components/club-evidence-upload";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -454,11 +456,12 @@ function ReportsTab({ sid, schoolName, clubs, club, terms, patronName }: {
         supabase.from("club_attendance").select("*").eq("school_id", sid),
         supabase.from("club_activities").select("*").eq("club_id", club!.id),
       ]);
+      const ev = await supabase.from("club_evidence").select("*").eq("club_id", club!.id).order("created_at");
       const ids = [...new Set((m.data ?? []).map((x) => x.learner_id))];
       const { data: learnerRows } = ids.length
         ? await supabase.from("learners").select("id, first_name, last_name").in("id", ids)
         : { data: [] as { id: string; first_name: string; last_name: string }[] };
-      return { members: m.data ?? [], meetings: mt.data ?? [], attendance: at.data ?? [], activities: ac.data ?? [], learners: learnerRows ?? [] };
+      return { members: m.data ?? [], meetings: mt.data ?? [], attendance: at.data ?? [], activities: ac.data ?? [], learners: learnerRows ?? [], evidence: ev.data ?? [] };
     },
   });
 
@@ -487,6 +490,7 @@ function ReportsTab({ sid, schoolName, clubs, club, terms, patronName }: {
         </div>
         <Button variant="outline" onClick={() => window.print()}><Printer className="mr-2 h-4 w-4" />Print termly report</Button>
       </div>
+      <ClubEvidenceUpload sid={sid} clubId={club.id} members={(data?.members ?? []).map((m) => ({ id: m.learner_id, name: learnerName.get(m.learner_id) ?? m.assessment_number }))} />
       <p className="text-xs text-muted-foreground print:hidden">This report contains children's personal details — share it only with authorised staff.</p>
 
       <div className="rounded-xl border bg-card p-6">
@@ -539,6 +543,10 @@ function ReportsTab({ sid, schoolName, clubs, club, terms, patronName }: {
             ))}
           </ul>
         )}
+
+        <EvidencePhotoGrid bucket="club-evidence" title="Clubs & Societies Evidence"
+          empty="No photos uploaded for this club yet."
+          photos={(data?.evidence ?? []).map((e) => ({ id: e.id, path: e.path, file_name: e.file_name, caption: e.caption, label: e.learner_id ? learnerName.get(e.learner_id) : undefined }))} />
       </div>
     </div>
   );
