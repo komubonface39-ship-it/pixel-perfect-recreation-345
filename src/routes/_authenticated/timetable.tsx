@@ -114,7 +114,7 @@ function Timetable() {
       <div className="mb-3 flex flex-wrap items-center gap-2 print:hidden">
         {(["class", "teacher", "room"] as View[]).map((v) => <Button key={v} variant={view === v ? "default" : "outline"} onClick={() => { setView(v); setFocus(""); }} className="capitalize">By {v}</Button>)}
         <Select value={focus} onValueChange={setFocus}><SelectTrigger className="w-60"><SelectValue placeholder={`Choose ${view}`} /></SelectTrigger>
-          <SelectContent>{options.map(([id, label]) => <SelectItem key={id} value={id}>{label}</SelectItem>)}</SelectContent></Select>
+          <SelectContent>{options.map(([id, label]) => <SelectItem key={id} value={id!}>{label}</SelectItem>)}</SelectContent></Select>
         <Button variant="outline" onClick={() => window.print()}><Printer className="mr-1 h-4 w-4" />Print</Button>
         <span className={`text-sm ${clashes.length ? "font-semibold text-destructive" : "text-muted-foreground"}`}>{clashes.length ? `${clashes.length} clash(es) in the school timetable` : "No clashes"}</span>
       </div>
