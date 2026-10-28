@@ -8,6 +8,8 @@ import { useSchool } from "@/lib/school-context";
 import { autoEvaluate, nextComment, LEVELS } from "@/lib/cbc";
 import { streamMatches, streamLabel, learnersOutsideScope, normStream } from "@/lib/class-match";
 import { PageHeader, EmptyState } from "@/components/page-header";
+import { ScanImageButton } from "@/components/scan-image-dialog";
+import { matchScannedMarks } from "@/lib/ocr";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";

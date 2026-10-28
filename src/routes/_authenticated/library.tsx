@@ -13,6 +13,7 @@ import {
   summarizeCopies, matchesSearch, type LibrarySettings, type LoanLike,
 } from "@/lib/library";
 import { PageHeader, EmptyState } from "@/components/page-header";
+import { ScanImageButton } from "@/components/scan-image-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
