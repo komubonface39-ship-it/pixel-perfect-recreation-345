@@ -17,7 +17,7 @@ export const Route = createFileRoute("/_authenticated/progress")({
   component: Progress,
 });
 
-export const LEVELS = ["EE", "ME", "AE", "BE"] as const;
+const LEVELS = ["EE", "ME", "AE", "BE"] as const;
 const LEVEL_NAME: Record<string, string> = { EE: "Exceeding Expectation", ME: "Meeting Expectation", AE: "Approaching Expectation", BE: "Below Expectation" };
 const LEVEL_VALUE: Record<string, number> = { EE: 4, ME: 3, AE: 2, BE: 1 };
 const LEVEL_CLASS: Record<string, string> = {
@@ -162,7 +162,7 @@ function Trajectory({ learnerId, sid }: { learnerId: string; sid: string }) {
         <LineChart data={data} margin={{ top: 10, right: 20, left: 0, bottom: 10 }}>
           <CartesianGrid strokeDasharray="3 3" />
           <XAxis dataKey="date" tick={{ fontSize: 11 }} />
-          <YAxis domain={[1, 4]} ticks={[1, 2, 3, 4]} tickFormatter={(v: number) => ["", "BE", "AE", "ME", "EE"][v]} width={36} />
+          <YAxis domain={[1, 4]} ticks={[1, 2, 3, 4]} tickFormatter={(v: number) => ["", "BE", "AE", "ME", "EE"][v] ?? ""} width={36} />
           <Tooltip formatter={(_v, _n, p) => [LEVEL_NAME[(p.payload as { level: string }).level], (p.payload as { label: string }).label]} />
           <Line type="monotone" dataKey="value" stroke="var(--primary)" strokeWidth={2} dot={{ r: 4 }} />
         </LineChart>

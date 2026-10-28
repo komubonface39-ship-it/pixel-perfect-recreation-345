@@ -38,6 +38,7 @@ import { Route as AuthenticatedSportsRouteImport } from './routes/_authenticated
 import { Route as AuthenticatedStaffRouteImport } from './routes/_authenticated/staff'
 import { Route as AuthenticatedTalentsRouteImport } from './routes/_authenticated/talents'
 import { Route as AuthenticatedTeachersRouteImport } from './routes/_authenticated/teachers'
+import { Route as AuthenticatedTimetableRouteImport } from './routes/_authenticated/timetable'
 import { Route as AuthenticatedTripsRouteImport } from './routes/_authenticated/trips'
 import { Route as AuthenticatedLearnersIdRouteImport } from './routes/_authenticated/learners_.$id'
 import { Route as ApiPublicJobsAbsenceNotificationsRouteImport } from './routes/api/public/jobs/absence-notifications'
@@ -193,6 +194,11 @@ const AuthenticatedTeachersRoute = AuthenticatedTeachersRouteImport.update({
   path: '/teachers',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedTimetableRoute = AuthenticatedTimetableRouteImport.update({
+  id: '/timetable',
+  path: '/timetable',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedTripsRoute = AuthenticatedTripsRouteImport.update({
   id: '/trips',
   path: '/trips',
@@ -239,6 +245,7 @@ export interface FileRoutesByFullPath {
   '/staff': typeof AuthenticatedStaffRoute
   '/talents': typeof AuthenticatedTalentsRoute
   '/teachers': typeof AuthenticatedTeachersRoute
+  '/timetable': typeof AuthenticatedTimetableRoute
   '/trips': typeof AuthenticatedTripsRoute
   '/learners/$id': typeof AuthenticatedLearnersIdRoute
   '/api/public/jobs/absence-notifications': typeof ApiPublicJobsAbsenceNotificationsRoute
@@ -272,6 +279,7 @@ export interface FileRoutesByTo {
   '/staff': typeof AuthenticatedStaffRoute
   '/talents': typeof AuthenticatedTalentsRoute
   '/teachers': typeof AuthenticatedTeachersRoute
+  '/timetable': typeof AuthenticatedTimetableRoute
   '/trips': typeof AuthenticatedTripsRoute
   '/learners/$id': typeof AuthenticatedLearnersIdRoute
   '/api/public/jobs/absence-notifications': typeof ApiPublicJobsAbsenceNotificationsRoute
@@ -307,6 +315,7 @@ export interface FileRoutesById {
   '/_authenticated/staff': typeof AuthenticatedStaffRoute
   '/_authenticated/talents': typeof AuthenticatedTalentsRoute
   '/_authenticated/teachers': typeof AuthenticatedTeachersRoute
+  '/_authenticated/timetable': typeof AuthenticatedTimetableRoute
   '/_authenticated/trips': typeof AuthenticatedTripsRoute
   '/_authenticated/learners_/$id': typeof AuthenticatedLearnersIdRoute
   '/api/public/jobs/absence-notifications': typeof ApiPublicJobsAbsenceNotificationsRoute
@@ -342,6 +351,7 @@ export interface FileRouteTypes {
     | '/staff'
     | '/talents'
     | '/teachers'
+    | '/timetable'
     | '/trips'
     | '/learners/$id'
     | '/api/public/jobs/absence-notifications'
@@ -375,6 +385,7 @@ export interface FileRouteTypes {
     | '/staff'
     | '/talents'
     | '/teachers'
+    | '/timetable'
     | '/trips'
     | '/learners/$id'
     | '/api/public/jobs/absence-notifications'
@@ -409,6 +420,7 @@ export interface FileRouteTypes {
     | '/_authenticated/staff'
     | '/_authenticated/talents'
     | '/_authenticated/teachers'
+    | '/_authenticated/timetable'
     | '/_authenticated/trips'
     | '/_authenticated/learners_/$id'
     | '/api/public/jobs/absence-notifications'
@@ -627,6 +639,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedTeachersRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/timetable': {
+      id: '/_authenticated/timetable'
+      path: '/timetable'
+      fullPath: '/timetable'
+      preLoaderRoute: typeof AuthenticatedTimetableRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/trips': {
       id: '/_authenticated/trips'
       path: '/trips'
@@ -677,6 +696,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedStaffRoute: typeof AuthenticatedStaffRoute
   AuthenticatedTalentsRoute: typeof AuthenticatedTalentsRoute
   AuthenticatedTeachersRoute: typeof AuthenticatedTeachersRoute
+  AuthenticatedTimetableRoute: typeof AuthenticatedTimetableRoute
   AuthenticatedTripsRoute: typeof AuthenticatedTripsRoute
   AuthenticatedLearnersIdRoute: typeof AuthenticatedLearnersIdRoute
 }
@@ -707,6 +727,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedStaffRoute: AuthenticatedStaffRoute,
   AuthenticatedTalentsRoute: AuthenticatedTalentsRoute,
   AuthenticatedTeachersRoute: AuthenticatedTeachersRoute,
+  AuthenticatedTimetableRoute: AuthenticatedTimetableRoute,
   AuthenticatedTripsRoute: AuthenticatedTripsRoute,
   AuthenticatedLearnersIdRoute: AuthenticatedLearnersIdRoute,
 }

@@ -18,9 +18,9 @@ export const Route = createFileRoute("/_authenticated/talents")({
   component: Talents,
 });
 
-export const BRACKETS = ["Under 13", "Under 15", "Under 17"] as const;
+const BRACKETS = ["Under 13", "Under 15", "Under 17"] as const;
 /** Age on 1 January of the competition year, the usual cut-off for age brackets. */
-export function ageBracket(dob: string | null, year = new Date().getFullYear()): string | null {
+function ageBracket(dob: string | null, year = new Date().getFullYear()): string | null {
   if (!dob) return null;
   const age = year - Number(dob.slice(0, 4)) - (dob.slice(5) > "01-01" ? 1 : 0);
   return age < 13 ? "Under 13" : age < 15 ? "Under 15" : age < 17 ? "Under 17" : null;
