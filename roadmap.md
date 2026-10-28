@@ -1,5 +1,5 @@
 # Roadmap (from CBC master spec)
-- [ ] Worshipper Edu branding: shared identity, navy/gold/white theme, navigation/auth/metadata, school-safe report attribution and responsive checks
+- [x] Worshipper Edu branding: shared identity, navy/gold/white theme, navigation/auth/metadata, school-safe report attribution and responsive checks (179 tests pass; reference logo absent; live PDFs unverified because accessible schools have no classes)
 - [x] Phase 1: sign-in, roles, multi-school, dashboard, learners, teachers, classes/streams, staff access, audit log
 - [x] Learner profiles, editing, transfers, grade progression, history
 - [x] Learner documents (upload, view, delete on learner profile)

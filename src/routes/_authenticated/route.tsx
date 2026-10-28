@@ -114,7 +114,7 @@ function Shell() {
             <SheetTrigger asChild>
               <Button variant="ghost" size="icon" aria-label="Open menu"><Menu /></Button>
             </SheetTrigger>
-            <SheetContent side="left" className="w-64 p-0">
+            <SheetContent side="left" className="w-64 bg-sidebar p-0 text-sidebar-foreground">
               <SidebarBody onNavigate={() => setOpen(false)} />
             </SheetContent>
           </Sheet>
