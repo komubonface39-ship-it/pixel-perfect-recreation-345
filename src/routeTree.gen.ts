@@ -31,11 +31,14 @@ import { Route as AuthenticatedNotificationsRouteImport } from './routes/_authen
 import { Route as AuthenticatedParentPortalRouteImport } from './routes/_authenticated/parent-portal'
 import { Route as AuthenticatedParentsRouteImport } from './routes/_authenticated/parents'
 import { Route as AuthenticatedPlanningRouteImport } from './routes/_authenticated/planning'
+import { Route as AuthenticatedProgressRouteImport } from './routes/_authenticated/progress'
 import { Route as AuthenticatedReportsRouteImport } from './routes/_authenticated/reports'
 import { Route as AuthenticatedSchoolsRouteImport } from './routes/_authenticated/schools'
 import { Route as AuthenticatedSportsRouteImport } from './routes/_authenticated/sports'
 import { Route as AuthenticatedStaffRouteImport } from './routes/_authenticated/staff'
+import { Route as AuthenticatedTalentsRouteImport } from './routes/_authenticated/talents'
 import { Route as AuthenticatedTeachersRouteImport } from './routes/_authenticated/teachers'
+import { Route as AuthenticatedTimetableRouteImport } from './routes/_authenticated/timetable'
 import { Route as AuthenticatedTripsRouteImport } from './routes/_authenticated/trips'
 import { Route as AuthenticatedLearnersIdRouteImport } from './routes/_authenticated/learners_.$id'
 import { Route as ApiPublicJobsAbsenceNotificationsRouteImport } from './routes/api/public/jobs/absence-notifications'
@@ -156,6 +159,11 @@ const AuthenticatedPlanningRoute = AuthenticatedPlanningRouteImport.update({
   path: '/planning',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedProgressRoute = AuthenticatedProgressRouteImport.update({
+  id: '/progress',
+  path: '/progress',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedReportsRoute = AuthenticatedReportsRouteImport.update({
   id: '/reports',
   path: '/reports',
@@ -176,9 +184,19 @@ const AuthenticatedStaffRoute = AuthenticatedStaffRouteImport.update({
   path: '/staff',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedTalentsRoute = AuthenticatedTalentsRouteImport.update({
+  id: '/talents',
+  path: '/talents',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedTeachersRoute = AuthenticatedTeachersRouteImport.update({
   id: '/teachers',
   path: '/teachers',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedTimetableRoute = AuthenticatedTimetableRouteImport.update({
+  id: '/timetable',
+  path: '/timetable',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedTripsRoute = AuthenticatedTripsRouteImport.update({
@@ -220,11 +238,14 @@ export interface FileRoutesByFullPath {
   '/parent-portal': typeof AuthenticatedParentPortalRoute
   '/parents': typeof AuthenticatedParentsRoute
   '/planning': typeof AuthenticatedPlanningRoute
+  '/progress': typeof AuthenticatedProgressRoute
   '/reports': typeof AuthenticatedReportsRoute
   '/schools': typeof AuthenticatedSchoolsRoute
   '/sports': typeof AuthenticatedSportsRoute
   '/staff': typeof AuthenticatedStaffRoute
+  '/talents': typeof AuthenticatedTalentsRoute
   '/teachers': typeof AuthenticatedTeachersRoute
+  '/timetable': typeof AuthenticatedTimetableRoute
   '/trips': typeof AuthenticatedTripsRoute
   '/learners/$id': typeof AuthenticatedLearnersIdRoute
   '/api/public/jobs/absence-notifications': typeof ApiPublicJobsAbsenceNotificationsRoute
@@ -251,11 +272,14 @@ export interface FileRoutesByTo {
   '/parent-portal': typeof AuthenticatedParentPortalRoute
   '/parents': typeof AuthenticatedParentsRoute
   '/planning': typeof AuthenticatedPlanningRoute
+  '/progress': typeof AuthenticatedProgressRoute
   '/reports': typeof AuthenticatedReportsRoute
   '/schools': typeof AuthenticatedSchoolsRoute
   '/sports': typeof AuthenticatedSportsRoute
   '/staff': typeof AuthenticatedStaffRoute
+  '/talents': typeof AuthenticatedTalentsRoute
   '/teachers': typeof AuthenticatedTeachersRoute
+  '/timetable': typeof AuthenticatedTimetableRoute
   '/trips': typeof AuthenticatedTripsRoute
   '/learners/$id': typeof AuthenticatedLearnersIdRoute
   '/api/public/jobs/absence-notifications': typeof ApiPublicJobsAbsenceNotificationsRoute
@@ -284,11 +308,14 @@ export interface FileRoutesById {
   '/_authenticated/parent-portal': typeof AuthenticatedParentPortalRoute
   '/_authenticated/parents': typeof AuthenticatedParentsRoute
   '/_authenticated/planning': typeof AuthenticatedPlanningRoute
+  '/_authenticated/progress': typeof AuthenticatedProgressRoute
   '/_authenticated/reports': typeof AuthenticatedReportsRoute
   '/_authenticated/schools': typeof AuthenticatedSchoolsRoute
   '/_authenticated/sports': typeof AuthenticatedSportsRoute
   '/_authenticated/staff': typeof AuthenticatedStaffRoute
+  '/_authenticated/talents': typeof AuthenticatedTalentsRoute
   '/_authenticated/teachers': typeof AuthenticatedTeachersRoute
+  '/_authenticated/timetable': typeof AuthenticatedTimetableRoute
   '/_authenticated/trips': typeof AuthenticatedTripsRoute
   '/_authenticated/learners_/$id': typeof AuthenticatedLearnersIdRoute
   '/api/public/jobs/absence-notifications': typeof ApiPublicJobsAbsenceNotificationsRoute
@@ -317,11 +344,14 @@ export interface FileRouteTypes {
     | '/parent-portal'
     | '/parents'
     | '/planning'
+    | '/progress'
     | '/reports'
     | '/schools'
     | '/sports'
     | '/staff'
+    | '/talents'
     | '/teachers'
+    | '/timetable'
     | '/trips'
     | '/learners/$id'
     | '/api/public/jobs/absence-notifications'
@@ -348,11 +378,14 @@ export interface FileRouteTypes {
     | '/parent-portal'
     | '/parents'
     | '/planning'
+    | '/progress'
     | '/reports'
     | '/schools'
     | '/sports'
     | '/staff'
+    | '/talents'
     | '/teachers'
+    | '/timetable'
     | '/trips'
     | '/learners/$id'
     | '/api/public/jobs/absence-notifications'
@@ -380,11 +413,14 @@ export interface FileRouteTypes {
     | '/_authenticated/parent-portal'
     | '/_authenticated/parents'
     | '/_authenticated/planning'
+    | '/_authenticated/progress'
     | '/_authenticated/reports'
     | '/_authenticated/schools'
     | '/_authenticated/sports'
     | '/_authenticated/staff'
+    | '/_authenticated/talents'
     | '/_authenticated/teachers'
+    | '/_authenticated/timetable'
     | '/_authenticated/trips'
     | '/_authenticated/learners_/$id'
     | '/api/public/jobs/absence-notifications'
@@ -554,6 +590,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPlanningRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/progress': {
+      id: '/_authenticated/progress'
+      path: '/progress'
+      fullPath: '/progress'
+      preLoaderRoute: typeof AuthenticatedProgressRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/reports': {
       id: '/_authenticated/reports'
       path: '/reports'
@@ -582,11 +625,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedStaffRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/talents': {
+      id: '/_authenticated/talents'
+      path: '/talents'
+      fullPath: '/talents'
+      preLoaderRoute: typeof AuthenticatedTalentsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/teachers': {
       id: '/_authenticated/teachers'
       path: '/teachers'
       fullPath: '/teachers'
       preLoaderRoute: typeof AuthenticatedTeachersRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/timetable': {
+      id: '/_authenticated/timetable'
+      path: '/timetable'
+      fullPath: '/timetable'
+      preLoaderRoute: typeof AuthenticatedTimetableRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/trips': {
@@ -632,11 +689,14 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedParentPortalRoute: typeof AuthenticatedParentPortalRoute
   AuthenticatedParentsRoute: typeof AuthenticatedParentsRoute
   AuthenticatedPlanningRoute: typeof AuthenticatedPlanningRoute
+  AuthenticatedProgressRoute: typeof AuthenticatedProgressRoute
   AuthenticatedReportsRoute: typeof AuthenticatedReportsRoute
   AuthenticatedSchoolsRoute: typeof AuthenticatedSchoolsRoute
   AuthenticatedSportsRoute: typeof AuthenticatedSportsRoute
   AuthenticatedStaffRoute: typeof AuthenticatedStaffRoute
+  AuthenticatedTalentsRoute: typeof AuthenticatedTalentsRoute
   AuthenticatedTeachersRoute: typeof AuthenticatedTeachersRoute
+  AuthenticatedTimetableRoute: typeof AuthenticatedTimetableRoute
   AuthenticatedTripsRoute: typeof AuthenticatedTripsRoute
   AuthenticatedLearnersIdRoute: typeof AuthenticatedLearnersIdRoute
 }
@@ -660,11 +720,14 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedParentPortalRoute: AuthenticatedParentPortalRoute,
   AuthenticatedParentsRoute: AuthenticatedParentsRoute,
   AuthenticatedPlanningRoute: AuthenticatedPlanningRoute,
+  AuthenticatedProgressRoute: AuthenticatedProgressRoute,
   AuthenticatedReportsRoute: AuthenticatedReportsRoute,
   AuthenticatedSchoolsRoute: AuthenticatedSchoolsRoute,
   AuthenticatedSportsRoute: AuthenticatedSportsRoute,
   AuthenticatedStaffRoute: AuthenticatedStaffRoute,
+  AuthenticatedTalentsRoute: AuthenticatedTalentsRoute,
   AuthenticatedTeachersRoute: AuthenticatedTeachersRoute,
+  AuthenticatedTimetableRoute: AuthenticatedTimetableRoute,
   AuthenticatedTripsRoute: AuthenticatedTripsRoute,
   AuthenticatedLearnersIdRoute: AuthenticatedLearnersIdRoute,
 }
