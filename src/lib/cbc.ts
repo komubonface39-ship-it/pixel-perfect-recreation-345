@@ -18,3 +18,25 @@ export function levelFor(percent: number): Level {
 export function percent(score: number, max: number) {
   return max > 0 ? Math.round((score / max) * 1000) / 10 : 0;
 }
+
+/** School-suggested comment per CBC level (editable by teachers; not official KICD wording). */
+export const LEVEL_COMMENTS: Record<Level, string> = {
+  EE: "Demonstrates exceptional understanding, original creativity, and outstanding leadership skills in all tasks.",
+  ME: "Displays a clear understanding of core concepts and completes tasks accurately and independently.",
+  AE: "Shows steady progress but requires occasional guidance to fully master core concepts.",
+  BE: "Requires regular individual guidance, remedial learning support, and close supervision to achieve core competencies.",
+};
+
+/** Level + suggested comment for a raw score, or null when the score is blank/invalid. */
+export function autoEvaluate(score: string, max: number): { level: Level; comment: string } | null {
+  if (score.trim() === "" || isNaN(+score) || +score < 0 || +score > max) return null;
+  const level = levelFor(percent(+score, max));
+  return { level, comment: LEVEL_COMMENTS[level] };
+}
+
+/** Replace the comment only when it is empty or still an untouched auto-generated one. */
+export function nextComment(current: string, score: string, max: number): string {
+  const isAuto = current.trim() === "" || Object.values(LEVEL_COMMENTS).includes(current);
+  if (!isAuto) return current;
+  return autoEvaluate(score, max)?.comment ?? "";
+}
