@@ -1,4 +1,4 @@
-import { BRAND, brandTitle } from "@/lib/brand";
+import { brandTitle } from "@/lib/brand";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";

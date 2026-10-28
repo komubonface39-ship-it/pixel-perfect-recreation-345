@@ -1,4 +1,4 @@
-import { BRAND, brandTitle } from "@/lib/brand";
+import { brandTitle } from "@/lib/brand";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { WeightedGuidanceTable } from "@/components/weighted-guidance-table";

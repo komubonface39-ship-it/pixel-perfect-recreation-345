@@ -1,4 +1,4 @@
-import { BRAND, brandTitle } from "@/lib/brand";
+import { brandTitle } from "@/lib/brand";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { nextGrade } from "@/lib/grades";
 import { useState } from "react";
