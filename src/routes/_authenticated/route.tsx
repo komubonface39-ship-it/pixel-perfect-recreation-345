@@ -3,7 +3,7 @@ import { BrandIdentity } from "@/components/brand-identity";
 import { createFileRoute, redirect, Outlet, Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { LayoutDashboard, NotebookPen, School, GraduationCap, Users, Layers, UserCog, LogOut, Menu, BookOpen, CalendarCheck, ClipboardList, FileText, BarChart3, Compass, Trophy, Drama, Bus, HeartHandshake, LibraryBig, UsersRound, ContactRound, Backpack, KeyRound, Megaphone, PieChart } from "lucide-react";
+import { LayoutDashboard, NotebookPen, Grid3x3, CalendarClock, Medal, School, GraduationCap, Users, Layers, UserCog, LogOut, Menu, BookOpen, CalendarCheck, ClipboardList, FileText, BarChart3, Compass, Trophy, Drama, Bus, HeartHandshake, LibraryBig, UsersRound, ContactRound, Backpack, KeyRound, Megaphone, PieChart } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { SchoolProvider, useSchool } from "@/lib/school-context";
 import { Button } from "@/components/ui/button";
@@ -36,8 +36,11 @@ const nav = [
   { to: "/assessments", label: "Assessments & Marks", icon: ClipboardList },
   { to: "/reports", label: "Report Cards", icon: FileText },
   { to: "/planning", label: "Schemes & Lessons", icon: NotebookPen },
+  { to: "/progress", label: "Progress Matrix", icon: Grid3x3 },
+  { to: "/timetable", label: "Timetable", icon: CalendarClock },
   { to: "/career", label: "Career Guidance", icon: Compass },
   { to: "/sports", label: "Sports & Competitions", icon: Trophy },
+  { to: "/talents", label: "Sports Talents", icon: Medal },
   { to: "/clubs", label: "Clubs & Societies", icon: Drama },
   { to: "/trips", label: "Trips & Visits", icon: Bus },
   { to: "/community-service", label: "Community Service", icon: HeartHandshake },
