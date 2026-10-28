@@ -112,6 +112,12 @@
 @media print {
   body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   main { padding: 0 !important; }
+  nav, aside, header button, button, [role="tablist"] { display: none !important; }
+  .evidence-section h3 { break-after: avoid; page-break-after: avoid; }
+  .evidence-grid { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 4mm !important; }
+  .evidence-photo { break-inside: avoid; page-break-inside: avoid; border: 1px solid #999 !important; }
+  .evidence-photo img { width: 100% !important; max-height: 60mm; height: auto; object-fit: cover; aspect-ratio: auto !important; }
+  .evidence-photo figcaption { font-size: 8pt; color: #333 !important; }
   .merit-print { page: merit; max-width: none !important; }
   .merit-print .overflow-x-auto { overflow: visible !important; }
   .merit-table { width: 100%; table-layout: auto; font-size: 7.5pt; line-height: 1.15; }
