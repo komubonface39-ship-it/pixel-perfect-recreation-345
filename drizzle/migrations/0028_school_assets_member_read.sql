@@ -1,0 +1,2 @@
+DROP POLICY IF EXISTS "school assets public read" ON storage.objects;
+CREATE POLICY "school members read school assets" ON storage.objects FOR SELECT TO authenticated USING (bucket_id = 'school_assets' AND public.is_school_member(auth.uid(), ((storage.foldername(name))[1])::uuid));
