@@ -8,6 +8,8 @@ import { useSchool } from "@/lib/school-context";
 import { autoEvaluate, nextComment, LEVELS } from "@/lib/cbc";
 import { streamMatches, streamLabel, learnersOutsideScope, normStream } from "@/lib/class-match";
 import { PageHeader, EmptyState } from "@/components/page-header";
+import { ScanImageButton } from "@/components/scan-image-dialog";
+import { matchScannedMarks } from "@/lib/ocr";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -231,7 +233,14 @@ function MarksGrid({ assessmentId, classId, grade, stream, schoolId }: { assessm
           <p className="font-semibold">{data.a.title} <span className="text-sm font-normal text-muted-foreground">· out of {max} · {data.learners.length} learners</span></p>
           <p className="text-xs text-muted-foreground">Level and comment fill in automatically as you type a mark (EE ≥ 80%, ME 50–79%, AE 30–49%, BE &lt; 30%). Edit any comment to personalise it — edited comments are kept.</p>
         </div>
-        <Button onClick={save} disabled={busy}>{busy ? "Saving…" : "Save All Marks"}</Button>
+        <div className="flex flex-wrap gap-2">
+          <ScanImageButton schoolId={schoolId} kind="marks" applyLabel="Fill marks grid" onApply={(r) => {
+            const { matched, unmatched } = matchScannedMarks(r.rows, data.learners);
+            setVals((v) => { const n = { ...v }; for (const [id, score] of Object.entries(matched)) n[id] = { ...(n[id] ?? { comment: "" }), score }; return n; });
+            toast.info(`Filled ${Object.keys(matched).length} mark(s). Review, then press Save All Marks.${unmatched.length ? ` Not matched to this class: ${unmatched.slice(0, 5).join(", ")}${unmatched.length > 5 ? "…" : ""}` : ""}`);
+          }} />
+          <Button onClick={save} disabled={busy}>{busy ? "Saving…" : "Save All Marks"}</Button>
+        </div>
       </div>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[720px] text-sm">

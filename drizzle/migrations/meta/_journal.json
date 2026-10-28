@@ -190,6 +190,20 @@
       "when": 1793197854653,
       "tag": "0026_club_evidence",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1793208788960,
+      "tag": "0027_kicd_planning",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1793208827049,
+      "tag": "0028_school_assets_member_read",
+      "breakpoints": true
     }
   ]
 }

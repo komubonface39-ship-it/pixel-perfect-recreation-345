@@ -10,6 +10,7 @@ import { useSchool } from "@/lib/school-context";
 import { GRADES } from "@/lib/grades";
 import { transferLearner } from "@/lib/learner.functions";
 import { PageHeader, EmptyState } from "@/components/page-header";
+import { ScanImageButton } from "@/components/scan-image-dialog";
 import { LearnerDocuments } from "@/components/learner-documents";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -105,6 +106,10 @@ function LearnerProfile() {
         action={
           <div className="flex items-center gap-2">
             <Badge variant="secondary" className="capitalize">{learner.status}</Badge>
+            {editable && (
+              <ScanImageButton schoolId={learner.school_id} kind="learner" applyLabel="Fill profile form"
+                onApply={(r) => { setForm((f) => ({ ...f, ...Object.fromEntries(r.fields.filter((x) => x.value.trim()).map((x) => [x.key, x.value.trim()])) })); toast.info("Scanned values filled in — review and press Save."); }} />
+            )}
             {editable && (
               <Dialog open={trOpen} onOpenChange={setTrOpen}>
                 <DialogTrigger asChild><Button variant="outline">Transfer</Button></DialogTrigger>
