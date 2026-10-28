@@ -1,3 +1,4 @@
+import { BRAND, brandTitle } from "@/lib/brand";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -25,7 +26,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export const Route = createFileRoute("/_authenticated/parent-portal")({
-  head: () => ({ meta: [{ title: "Parent & Guardian Portal — ElimLink" }, { name: "description", content: "View your child's published report cards, attendance, announcements, events and absence notifications." }, { property: "og:title", content: "Parent & Guardian Portal — ElimLink" }, { property: "og:description", content: "View your child's published report cards, attendance, announcements, events and absence notifications." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
+  head: () => ({ meta: [{ title: brandTitle("Parent & Guardian Portal") }, { name: "description", content: "View your child's published report cards, attendance, announcements, events and absence notifications." }, { property: "og:title", content: brandTitle("Parent & Guardian Portal") }, { property: "og:description", content: "View your child's published report cards, attendance, announcements, events and absence notifications." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
   component: ParentPortal,
 });
 

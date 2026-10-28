@@ -1,3 +1,4 @@
+import { BRAND, brandTitle } from "@/lib/brand";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -15,7 +16,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 
 export const Route = createFileRoute("/_authenticated/assessments")({
-  head: () => ({ meta: [{ title: "Assessments & Marks \u2014 ElimLink" }, { name: "description", content: "Create school assessments and record whole-class CBC marks." }, { property: "og:title", content: "Assessments & Marks \u2014 ElimLink" }, { property: "og:description", content: "Create school assessments and record whole-class CBC marks." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
+  head: () => ({ meta: [{ title: brandTitle("Assessments & Marks") }, { name: "description", content: "Create school assessments and record whole-class CBC marks." }, { property: "og:title", content: brandTitle("Assessments & Marks") }, { property: "og:description", content: "Create school assessments and record whole-class CBC marks." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
   component: Assessments,
 });
 

@@ -1,3 +1,4 @@
+import { BRAND, brandTitle } from "@/lib/brand";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -13,7 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export const Route = createFileRoute("/_authenticated/attendance")({
-  head: () => ({ meta: [{ title: "Attendance \u2014 ElimLink" }, { name: "description", content: "Record daily learner attendance and review register corrections." }, { property: "og:title", content: "Attendance \u2014 ElimLink" }, { property: "og:description", content: "Record daily learner attendance and review register corrections." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
+  head: () => ({ meta: [{ title: brandTitle("Attendance") }, { name: "description", content: "Record daily learner attendance and review register corrections." }, { property: "og:title", content: brandTitle("Attendance") }, { property: "og:description", content: "Record daily learner attendance and review register corrections." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
   component: Attendance,
 });
 

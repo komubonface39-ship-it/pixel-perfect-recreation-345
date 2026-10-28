@@ -1,3 +1,4 @@
+import { BRAND, brandTitle } from "@/lib/brand";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -19,7 +20,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export const Route = createFileRoute("/_authenticated/library")({
-  head: () => ({ meta: [{ title: "Library — ElimLink" }, { name: "description", content: "Catalogue books, track copies, issue and return loans, manage reservations and print stock and overdue reports." }, { property: "og:title", content: "Library — ElimLink" }, { property: "og:description", content: "Catalogue books, track copies, issue and return loans, manage reservations and print stock and overdue reports." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
+  head: () => ({ meta: [{ title: brandTitle("Library") }, { name: "description", content: "Catalogue books, track copies, issue and return loans, manage reservations and print stock and overdue reports." }, { property: "og:title", content: brandTitle("Library") }, { property: "og:description", content: "Catalogue books, track copies, issue and return loans, manage reservations and print stock and overdue reports." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
   component: Library,
 });
 

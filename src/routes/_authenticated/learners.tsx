@@ -1,3 +1,4 @@
+import { BRAND, brandTitle } from "@/lib/brand";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { nextGrade } from "@/lib/grades";
 import { useState } from "react";
@@ -15,7 +16,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 export const Route = createFileRoute("/_authenticated/learners")({
-  head: () => ({ meta: [{ title: "Learners \u2014 ElimLink" }, { name: "description", content: "Manage learner enrolment and grade progression." }, { property: "og:title", content: "Learners \u2014 ElimLink" }, { property: "og:description", content: "Manage learner enrolment and grade progression." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
+  head: () => ({ meta: [{ title: brandTitle("Learners") }, { name: "description", content: "Manage learner enrolment and grade progression." }, { property: "og:title", content: brandTitle("Learners") }, { property: "og:description", content: "Manage learner enrolment and grade progression." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
   component: Learners,
 });
 

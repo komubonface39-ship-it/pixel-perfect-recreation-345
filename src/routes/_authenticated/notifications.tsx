@@ -1,3 +1,4 @@
+import { BRAND, brandTitle } from "@/lib/brand";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -34,7 +35,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 
 export const Route = createFileRoute("/_authenticated/notifications")({
-  head: () => ({ meta: [{ title: "Notifications & Communication — ElimLink" }, { name: "description", content: "Create, approve and send targeted school announcements with delivery tracking." }, { property: "og:title", content: "Notifications & Communication — ElimLink" }, { property: "og:description", content: "Create, approve and send targeted school announcements with delivery tracking." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
+  head: () => ({ meta: [{ title: brandTitle("Notifications & Communication") }, { name: "description", content: "Create, approve and send targeted school announcements with delivery tracking." }, { property: "og:title", content: brandTitle("Notifications & Communication") }, { property: "og:description", content: "Create, approve and send targeted school announcements with delivery tracking." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
   component: NotificationsPage,
 });
 

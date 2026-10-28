@@ -1,3 +1,4 @@
+import { BRAND } from "@/lib/brand";
 import { useMemo, useState } from "react";
 import { FileDown, Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -129,6 +130,8 @@ export function CombinedReportCards(p: Props) {
           doc.setFont("times", "normal");
           doc.text(`CLOSING DATE: ${p.term.end_date ? new Date(p.term.end_date).toLocaleDateString("en-GB") : "____________"}`, M, y);
           doc.text("OPENING DATE: ____________", W / 2, y);
+          doc.setFont("helvetica", "normal"); doc.setFontSize(7);
+          doc.text(`${BRAND.product} · ${BRAND.company}`, W / 2, 290, { align: "center" });
           included++;
         } catch { failed.push(name); }
         if (idx % 10 === 9) { setProgress({ done: idx + 1, total: learners.length }); await new Promise((r) => setTimeout(r, 0)); }

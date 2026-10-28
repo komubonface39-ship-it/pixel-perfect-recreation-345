@@ -1,3 +1,4 @@
+import { BRAND, brandTitle } from "@/lib/brand";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -18,7 +19,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 
 export const Route = createFileRoute("/_authenticated/learners_/$id")({
-  head: () => ({ meta: [{ title: "Learner profile \u2014 ElimLink" }, { name: "description", content: "Review learner details, transfers and enrolment history." }, { property: "og:title", content: "Learner profile \u2014 ElimLink" }, { property: "og:description", content: "Review learner details, transfers and enrolment history." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
+  head: () => ({ meta: [{ title: brandTitle("Learner profile") }, { name: "description", content: "Review learner details, transfers and enrolment history." }, { property: "og:title", content: brandTitle("Learner profile") }, { property: "og:description", content: "Review learner details, transfers and enrolment history." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
   component: LearnerProfile,
 });
 

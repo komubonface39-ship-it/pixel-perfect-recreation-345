@@ -1,3 +1,5 @@
+import { BrandIdentity } from "@/components/brand-identity";
+import { BRAND, brandTitle } from "@/lib/brand";
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -12,9 +14,9 @@ export const Route = createFileRoute("/auth")({
     meta: [
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { title: "Sign in — ElimLink" },
-      { name: "description", content: "Sign in or create your ElimLink account." },
-      { property: "og:title", content: "Sign in — ElimLink" },
+      { title: brandTitle("Sign in") },
+      { name: "description", content: `Sign in or create your ${BRAND.product} account.` },
+      { property: "og:title", content: brandTitle("Sign in") },
       { property: "og:description", content: "Access your school's CBC management dashboard." },
     ],
   }),
@@ -80,12 +82,13 @@ function AuthPage() {
   return (
     <div className="grid min-h-screen md:grid-cols-2">
       <div className="bg-hero hidden flex-col justify-between p-10 text-primary-foreground md:flex">
-        <Link to="/" className="font-display text-xl font-bold">ElimLink</Link>
-        <p className="font-display text-3xl leading-snug">"Every learner, every competency, one record."</p>
+        <Link to="/" aria-label={BRAND.product}><BrandIdentity provider /></Link>
+        <p className="font-display text-3xl leading-snug">{BRAND.tagline}</p>
       </div>
       <div className="flex items-center justify-center p-6">
         <form onSubmit={submit} className="w-full max-w-sm space-y-4">
-          <Link to="/" className="font-display text-lg font-bold text-primary md:hidden">ElimLink</Link>
+          <Link to="/" className="inline-flex text-primary md:hidden"><BrandIdentity provider /></Link>
+          <p className="text-sm text-muted-foreground md:hidden">{BRAND.tagline}</p>
           <h1 className="text-3xl font-bold">
             {mode === "signin" ? "Welcome back" : mode === "signup" ? "Create account" : "Reset password"}
           </h1>
@@ -113,14 +116,14 @@ function AuthPage() {
               Continue with Google
             </Button>
           )}
-          <div className="flex justify-between text-sm">
-            <button type="button" className="text-primary underline-offset-4 hover:underline" onClick={() => setMode(mode === "signup" ? "signin" : "signup")}>
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm">
+            <Button variant="link" type="button" className="h-auto px-0 text-primary" onClick={() => setMode(mode === "signup" ? "signin" : "signup")}>
               {mode === "signup" ? "Have an account? Sign in" : "New here? Create account"}
-            </button>
+            </Button>
             {mode === "signin" && (
-              <button type="button" className="text-muted-foreground hover:underline" onClick={() => setMode("forgot")}>
+              <Button variant="link" type="button" className="h-auto px-0 text-muted-foreground" onClick={() => setMode("forgot")}>
                 Forgot password?
-              </button>
+              </Button>
             )}
           </div>
         </form>

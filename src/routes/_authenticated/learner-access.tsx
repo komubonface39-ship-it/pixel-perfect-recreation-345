@@ -1,3 +1,4 @@
+import { BRAND, brandTitle } from "@/lib/brand";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -19,7 +20,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export const Route = createFileRoute("/_authenticated/learner-access")({
-  head: () => ({ meta: [{ title: "Learner Portal Access — ElimLink" }, { name: "description", content: "Link learner sign-in accounts to their records, approve requests and supervise learner portal access." }, { property: "og:title", content: "Learner Portal Access — ElimLink" }, { property: "og:description", content: "Link learner sign-in accounts to their records, approve requests and supervise learner portal access." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
+  head: () => ({ meta: [{ title: brandTitle("Learner Portal Access") }, { name: "description", content: "Link learner sign-in accounts to their records, approve requests and supervise learner portal access." }, { property: "og:title", content: brandTitle("Learner Portal Access") }, { property: "og:description", content: "Link learner sign-in accounts to their records, approve requests and supervise learner portal access." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
   component: LearnerAccess,
 });
 
