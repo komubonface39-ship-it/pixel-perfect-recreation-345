@@ -12,6 +12,7 @@ import { transferLearner } from "@/lib/learner.functions";
 import { PageHeader, EmptyState } from "@/components/page-header";
 import { ScanImageButton } from "@/components/scan-image-dialog";
 import { LearnerDocuments } from "@/components/learner-documents";
+import { LearnerBooks } from "@/components/learner-books";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -52,6 +53,7 @@ function LearnerProfile() {
         first_name: learner.first_name, last_name: learner.last_name, admission_number: learner.admission_number,
         gender: learner.gender, date_of_birth: learner.date_of_birth ?? "", grade: learner.grade, stream: learner.stream,
         guardian_name: learner.guardian_name ?? "", guardian_phone: learner.guardian_phone ?? "", guardian_email: learner.guardian_email ?? "", status: learner.status,
+        county_of_origin: learner.county_of_origin ?? "", sub_county: learner.sub_county ?? "", village_estate: learner.village_estate ?? "",
       });
   }, [learner]);
   const [tr, setTr] = useState({ code: "", grade: "", stream: "" });
@@ -65,7 +67,7 @@ function LearnerProfile() {
   async function save(e: React.FormEvent) {
     e.preventDefault();
     const cleaned = Object.fromEntries(Object.entries(form).map(([k, v]) => [k, v.trim()]));
-    const { error } = await supabase.from("learners").update({ ...cleaned, date_of_birth: form["date_of_birth"] || null }).eq("id", id);
+    const { error } = await supabase.from("learners").update({ ...cleaned, date_of_birth: form["date_of_birth"] || null, county_of_origin: cleaned["county_of_origin"] || null, sub_county: cleaned["sub_county"] || null, village_estate: cleaned["village_estate"] || null }).eq("id", id);
     if (error) { toast.error(error.code === "23505" ? "Admission number already used." : error.message); return; }
     toast.success("Saved");
     refresh();
@@ -143,6 +145,9 @@ function LearnerProfile() {
           {field("guardian_name", "Guardian name")}
           {field("guardian_phone", "Guardian phone", "tel")}
           {field("guardian_email", "Guardian email", "email")}
+          {field("county_of_origin", "County of origin")}
+          {field("sub_county", "Sub-county")}
+          {field("village_estate", "Village / estate")}
           {editable && <Button type="submit" className="col-span-2">Save changes</Button>}
         </form>
         <section className="rounded-xl border bg-card p-5">
@@ -158,6 +163,7 @@ function LearnerProfile() {
           </ol>
         </section>
         <LearnerDocuments learnerId={learner.id} schoolId={learner.school_id} userId={userId} canDelete={editable} />
+        <LearnerBooks learner={learner} userId={userId} />
       </div>
     </>
   );
