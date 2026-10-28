@@ -1,3 +1,4 @@
+import { brandTitle } from "@/lib/brand";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -23,7 +24,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
 
 export const Route = createFileRoute("/_authenticated/learner-portal")({
-  head: () => ({ meta: [{ title: "Learner Portal — ElimLink" }, { name: "description", content: "View your published report cards, attendance, career guidance, clubs, sports, library loans and school announcements." }, { property: "og:title", content: "Learner Portal — ElimLink" }, { property: "og:description", content: "View your published report cards, attendance, career guidance, clubs, sports, library loans and school announcements." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
+  head: () => ({ meta: [{ title: brandTitle("Learner Portal") }, { name: "description", content: "View your published report cards, attendance, career guidance, clubs, sports, library loans and school announcements." }, { property: "og:title", content: brandTitle("Learner Portal") }, { property: "og:description", content: "View your published report cards, attendance, career guidance, clubs, sports, library loans and school announcements." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
   component: LearnerPortal,
 });
 

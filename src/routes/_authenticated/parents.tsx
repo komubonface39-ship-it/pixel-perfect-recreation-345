@@ -1,3 +1,4 @@
+import { brandTitle } from "@/lib/brand";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -16,7 +17,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export const Route = createFileRoute("/_authenticated/parents")({
-  head: () => ({ meta: [{ title: "Parents & Guardians — ElimLink" }, { name: "description", content: "Approve parent links, review contact updates, publish announcements and reply to parent messages." }, { property: "og:title", content: "Parents & Guardians — ElimLink" }, { property: "og:description", content: "Approve parent links, review contact updates, publish announcements and reply to parent messages." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
+  head: () => ({ meta: [{ title: brandTitle("Parents & Guardians") }, { name: "description", content: "Approve parent links, review contact updates, publish announcements and reply to parent messages." }, { property: "og:title", content: brandTitle("Parents & Guardians") }, { property: "og:description", content: "Approve parent links, review contact updates, publish announcements and reply to parent messages." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
   component: Parents,
 });
 

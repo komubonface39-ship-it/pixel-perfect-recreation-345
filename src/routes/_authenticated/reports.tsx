@@ -1,3 +1,5 @@
+import { BrandAttribution } from "@/components/brand-identity";
+import { brandTitle } from "@/lib/brand";
 import { createFileRoute } from "@tanstack/react-router";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -22,9 +24,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 
 export const Route = createFileRoute("/_authenticated/reports")({
   head: () => ({ meta: [
-    { title: "CBC Report Cards — ElimLink" },
+    { title: brandTitle("CBC Report Cards") },
     { name: "description", content: "Review term learning-area results, write comments, submit and approve CBC report cards." },
-    { property: "og:title", content: "CBC Report Cards — ElimLink" },
+    { property: "og:title", content: brandTitle("CBC Report Cards") },
     { property: "og:description", content: "Term results and school-approved CBC learner reports." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary_large_image" },
@@ -187,6 +189,7 @@ function Reports() {
       <tbody>{merit.map((r) => { const l = data.learners.find((x) => x.id === r.learnerId)!; return <tr key={r.learnerId}><td className="border border-foreground px-2 py-1 font-semibold uppercase">{l.first_name} {l.last_name}</td><td className="border border-foreground px-2 py-1 text-center tabular-nums">{l.assessment_number ?? "–"}</td>{subjectCols.map((x) => <Fragment key={x.id}><td className="border border-foreground px-2 py-1 text-center tabular-nums">{r.scores[x.id] ?? "–"}</td><td className="border border-foreground px-2 py-1 text-center tabular-nums">{(() => { const v = r.scores[x.id]; return v == null ? "–" : bandFor(v).pl; })()}</td></Fragment>)}<td className="border border-foreground px-2 py-1 text-center font-semibold tabular-nums">{r.total}</td><td className="border border-foreground px-2 py-1 text-center">{bandForAvpl(r.avpl).code}</td><td className="border border-foreground px-2 py-1 text-center font-semibold">{r.position}</td></tr>; })}</tbody></table></div>}
       <p className="text-xs text-muted-foreground print:hidden">Scores are each learning area's recorded marks as a percentage. Missing marks show “–” and are not counted as zero. Position ranks by total; equal totals share a position.</p>
       <div className="flex gap-3 print:hidden"><Button variant="outline" onClick={() => window.print()}><Printer className="mr-2 h-4 w-4" />Print merit list</Button><Button variant="outline" onClick={exportCsv} disabled={!merit.length}><Download className="mr-2 h-4 w-4" />Export CSV</Button></div>
+      <BrandAttribution />
     </article> : !learner ? <EmptyState>Choose a learner.</EmptyState> : <article className="report-form-print mx-auto max-w-4xl space-y-3 font-serif text-sm">
       <div className="flex justify-end print:hidden"><Badge variant={locked ? "default" : "secondary"} className="capitalize">{report?.status ?? "draft"}</Badge></div>
       <header>{officialHead}<div className="text-center text-xs font-bold uppercase"><p>Summary Assessment Report</p><p>{school.name}</p></div>
@@ -232,6 +235,7 @@ function Reports() {
         {!locked && <><Button variant="outline" disabled={busy} onClick={() => save("draft")}><Save className="mr-2 h-4 w-4" />Save draft</Button><Button disabled={busy || !summary.length} onClick={() => save("submitted")}><Send className="mr-2 h-4 w-4" />Submit for approval</Button>{canManage && report?.status === "submitted" && <Button disabled={busy} onClick={() => save("approved")}><CheckCheck className="mr-2 h-4 w-4" />Approve report</Button>}</>}
         <Button variant="outline" onClick={() => window.print()}><Printer className="mr-2 h-4 w-4" />Print report</Button>
       </div>
+      <BrandAttribution />
     </article>}
   </>;
 }

@@ -1,3 +1,4 @@
+import { brandTitle } from "@/lib/brand";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -17,7 +18,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export const Route = createFileRoute("/_authenticated/trips")({
-  head: () => ({ meta: [{ title: "Educational Trips & Visits — ElimLink" }, { name: "description", content: "Plan trips, track consent and budgets, manage approvals and print trip registers." }, { property: "og:title", content: "Educational Trips & Visits — ElimLink" }, { property: "og:description", content: "Plan trips, track consent and budgets, manage approvals and print trip registers." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
+  head: () => ({ meta: [{ title: brandTitle("Educational Trips & Visits") }, { name: "description", content: "Plan trips, track consent and budgets, manage approvals and print trip registers." }, { property: "og:title", content: brandTitle("Educational Trips & Visits") }, { property: "og:description", content: "Plan trips, track consent and budgets, manage approvals and print trip registers." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
   component: Trips,
 });
 

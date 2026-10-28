@@ -1,3 +1,5 @@
+import { BRAND } from "@/lib/brand";
+import { BrandIdentity } from "@/components/brand-identity";
 import { createFileRoute, redirect, Outlet, Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -59,8 +61,8 @@ function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
     navigate({ to: "/auth", replace: true });
   }
   return (
-    <div className="flex h-full flex-col gap-4 bg-sidebar p-4 text-sidebar-foreground">
-      <Link to="/dashboard" className="px-2 font-display text-xl font-bold">ElimLink</Link>
+    <div className="flex h-full flex-col gap-4 overflow-y-auto bg-sidebar p-4 text-sidebar-foreground">
+      <Link to="/dashboard" className="shrink-0 px-1"><BrandIdentity provider /></Link>
       {schools.length > 0 && (
         <Select value={school?.id ?? ""} onValueChange={setSchoolId}>
           <SelectTrigger className="border-sidebar-border bg-sidebar-accent text-sidebar-accent-foreground">
@@ -112,11 +114,12 @@ function Shell() {
             <SheetTrigger asChild>
               <Button variant="ghost" size="icon" aria-label="Open menu"><Menu /></Button>
             </SheetTrigger>
-            <SheetContent side="left" className="w-64 p-0">
+            <SheetContent side="left" className="w-64 bg-sidebar p-0 text-sidebar-foreground">
               <SidebarBody onNavigate={() => setOpen(false)} />
             </SheetContent>
           </Sheet>
-          <span className="truncate font-display font-bold">{school?.name ?? "ElimLink"}</span>
+          <BrandIdentity compact />
+          <span className="truncate font-sans font-bold">{school?.name ?? BRAND.product}</span>
         </header>
         <main className="flex-1 p-4 md:p-8">
           <Outlet />

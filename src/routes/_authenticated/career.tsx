@@ -1,3 +1,4 @@
+import { brandTitle } from "@/lib/brand";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { WeightedGuidanceTable } from "@/components/weighted-guidance-table";
@@ -24,7 +25,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export const Route = createFileRoute("/_authenticated/career")({
-  head: () => ({ meta: [{ title: "Career Guidance — ElimLink" }, { name: "description", content: "Learner interest questionnaires, career exploration, pathway guidance and termly progress tracking." }, { property: "og:title", content: "Career Guidance — ElimLink" }, { property: "og:description", content: "Learner interest questionnaires, career exploration, pathway guidance and termly progress tracking." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
+  head: () => ({ meta: [{ title: brandTitle("Career Guidance") }, { name: "description", content: "Learner interest questionnaires, career exploration, pathway guidance and termly progress tracking." }, { property: "og:title", content: brandTitle("Career Guidance") }, { property: "og:description", content: "Learner interest questionnaires, career exploration, pathway guidance and termly progress tracking." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
   component: CareerGuidance,
 });
 

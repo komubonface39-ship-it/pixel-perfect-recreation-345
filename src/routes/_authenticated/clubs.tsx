@@ -1,3 +1,4 @@
+import { brandTitle } from "@/lib/brand";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -16,7 +17,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export const Route = createFileRoute("/_authenticated/clubs")({
-  head: () => ({ meta: [{ title: "Clubs & Co-Curricular — ElimLink" }, { name: "description", content: "Manage clubs, societies and co-curricular activities: membership, meetings, attendance, projects and termly reports." }, { property: "og:title", content: "Clubs & Co-Curricular — ElimLink" }, { property: "og:description", content: "Manage clubs, societies and co-curricular activities: membership, meetings, attendance, projects and termly reports." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
+  head: () => ({ meta: [{ title: brandTitle("Clubs & Co-Curricular") }, { name: "description", content: "Manage clubs, societies and co-curricular activities: membership, meetings, attendance, projects and termly reports." }, { property: "og:title", content: brandTitle("Clubs & Co-Curricular") }, { property: "og:description", content: "Manage clubs, societies and co-curricular activities: membership, meetings, attendance, projects and termly reports." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
   component: Clubs,
 });
 

@@ -10,6 +10,7 @@
 <!-- LOVABLE:END -->
 
 ## Architecture rules
+- Platform identity is centralized in src/lib/brand.ts and shared branding components; school identity is always sourced separately from school records to prevent provider branding from replacing institutions.
 - School data isolation is enforced in database policies via security-definer helpers (is_school_staff, can_manage_school, is_system_admin); never rely on UI hiding alone.
 - Roles live only in public.user_roles, scoped per school (school_id null only for system_admin); the first account to sign up becomes system admin.
 - Signed-in pages live under src/routes/_authenticated and read the active school from SchoolProvider (src/lib/school-context.tsx).

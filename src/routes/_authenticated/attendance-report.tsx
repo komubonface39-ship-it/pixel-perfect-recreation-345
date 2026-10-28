@@ -1,3 +1,4 @@
+import { brandTitle } from "@/lib/brand";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -10,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export const Route = createFileRoute("/_authenticated/attendance-report")({
-  head: () => ({ meta: [{ title: "Termly Attendance Report \u2014 ElimLink" }, { name: "description", content: "Per-learner attendance totals and rates for a class across a term." }, { property: "og:title", content: "Termly Attendance Report \u2014 ElimLink" }, { property: "og:description", content: "Per-learner attendance totals and rates for a class across a term." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
+  head: () => ({ meta: [{ title: brandTitle("Termly Attendance Report") }, { name: "description", content: "Per-learner attendance totals and rates for a class across a term." }, { property: "og:title", content: brandTitle("Termly Attendance Report") }, { property: "og:description", content: "Per-learner attendance totals and rates for a class across a term." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
   component: AttendanceReport,
 });
 

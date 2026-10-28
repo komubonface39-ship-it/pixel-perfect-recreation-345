@@ -1,3 +1,4 @@
+import { brandTitle } from "@/lib/brand";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -26,7 +27,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Input } from "@/components/ui/input";
 
 export const Route = createFileRoute("/_authenticated/analytics")({
-  head: () => ({ meta: [{ title: "Reports & Analytics — ElimLink" }, { name: "description", content: "Class performance, learning-area comparisons, learner progress, attendance trends, enrolment and co-curricular reports." }, { property: "og:title", content: "Reports & Analytics — ElimLink" }, { property: "og:description", content: "Class performance, learning-area comparisons, learner progress, attendance trends, enrolment and co-curricular reports." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
+  head: () => ({ meta: [{ title: brandTitle("Reports & Analytics") }, { name: "description", content: "Class performance, learning-area comparisons, learner progress, attendance trends, enrolment and co-curricular reports." }, { property: "og:title", content: brandTitle("Reports & Analytics") }, { property: "og:description", content: "Class performance, learning-area comparisons, learner progress, attendance trends, enrolment and co-curricular reports." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
   component: AnalyticsPage,
 });
 

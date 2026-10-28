@@ -1,3 +1,4 @@
+import { brandTitle } from "@/lib/brand";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -13,7 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export const Route = createFileRoute("/_authenticated/staff")({
-  head: () => ({ meta: [{ title: "Staff Access \u2014 ElimLink" }, { name: "description", content: "Manage school-scoped staff roles and access." }, { property: "og:title", content: "Staff Access \u2014 ElimLink" }, { property: "og:description", content: "Manage school-scoped staff roles and access." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
+  head: () => ({ meta: [{ title: brandTitle("Staff Access") }, { name: "description", content: "Manage school-scoped staff roles and access." }, { property: "og:title", content: brandTitle("Staff Access") }, { property: "og:description", content: "Manage school-scoped staff roles and access." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
   component: Staff,
 });
 

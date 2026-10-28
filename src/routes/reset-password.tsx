@@ -1,3 +1,5 @@
+import { BrandIdentity } from "@/components/brand-identity";
+import { BRAND, brandTitle } from "@/lib/brand";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -11,10 +13,10 @@ export const Route = createFileRoute("/reset-password")({
     meta: [
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { title: "Set new password — ElimLink" },
-      { name: "description", content: "Choose a new password for your ElimLink account." },
-      { property: "og:title", content: "Set new password — ElimLink" },
-      { property: "og:description", content: "Reset your ElimLink password." },
+      { title: brandTitle("Set new password") },
+      { name: "description", content: `Choose a new password for your ${BRAND.product} account.` },
+      { property: "og:title", content: brandTitle("Set new password") },
+      { property: "og:description", content: `Reset your ${BRAND.product} password.` },
     ],
   }),
   component: ResetPassword,
@@ -33,6 +35,7 @@ function ResetPassword() {
   return (
     <div className="flex min-h-screen items-center justify-center p-6">
       <form onSubmit={submit} className="w-full max-w-sm space-y-4">
+        <BrandIdentity provider className="text-primary" />
         <h1 className="text-3xl font-bold">Set a new password</h1>
         <div className="space-y-1.5">
           <Label htmlFor="pw">New password</Label>

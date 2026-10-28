@@ -1,3 +1,4 @@
+import { brandTitle } from "@/lib/brand";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -14,7 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 
 export const Route = createFileRoute("/_authenticated/schools")({
-  head: () => ({ meta: [{ title: "Schools \u2014 ElimLink" }, { name: "description", content: "Register schools and manage school approval and status." }, { property: "og:title", content: "Schools \u2014 ElimLink" }, { property: "og:description", content: "Register schools and manage school approval and status." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
+  head: () => ({ meta: [{ title: brandTitle("Schools") }, { name: "description", content: "Register schools and manage school approval and status." }, { property: "og:title", content: brandTitle("Schools") }, { property: "og:description", content: "Register schools and manage school approval and status." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
   component: Schools,
 });
 

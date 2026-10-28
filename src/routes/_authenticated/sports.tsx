@@ -1,3 +1,4 @@
+import { brandTitle } from "@/lib/brand";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -19,7 +20,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export const Route = createFileRoute("/_authenticated/sports")({
-  head: () => ({ meta: [{ title: "Sports & Competitions — ElimLink" }, { name: "description", content: "Register sports, teams, events and fixtures; record results and generate school sports reports." }, { property: "og:title", content: "Sports & Competitions — ElimLink" }, { property: "og:description", content: "Register sports, teams, events and fixtures; record results and generate school sports reports." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
+  head: () => ({ meta: [{ title: brandTitle("Sports & Competitions") }, { name: "description", content: "Register sports, teams, events and fixtures; record results and generate school sports reports." }, { property: "og:title", content: brandTitle("Sports & Competitions") }, { property: "og:description", content: "Register sports, teams, events and fixtures; record results and generate school sports reports." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
   component: Sports,
 });
 

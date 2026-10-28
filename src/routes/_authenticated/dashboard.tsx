@@ -1,3 +1,4 @@
+import { BRAND, brandTitle } from "@/lib/brand";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { GraduationCap, Users, School, Layers, UserPlus, ClipboardList, FileText } from "lucide-react";
@@ -8,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
-  head: () => ({ meta: [{ title: "Dashboard \u2014 ElimLink" }, { name: "description", content: "View school enrolment, staffing, recent activity and reports awaiting approval." }, { property: "og:title", content: "Dashboard \u2014 ElimLink" }, { property: "og:description", content: "View school enrolment, staffing, recent activity and reports awaiting approval." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
+  head: () => ({ meta: [{ title: brandTitle("Dashboard") }, { name: "description", content: "View school enrolment, staffing, recent activity and reports awaiting approval." }, { property: "og:title", content: brandTitle("Dashboard") }, { property: "og:description", content: "View school enrolment, staffing, recent activity and reports awaiting approval." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
   component: Dashboard,
 });
 
@@ -48,7 +49,7 @@ function Dashboard() {
   if (!school)
     return (
       <>
-        <PageHeader title="Welcome to ElimLink" subtitle="You're not linked to a school yet." />
+        <PageHeader title={`Welcome to ${BRAND.product}`} subtitle="You're not linked to a school yet." />
         <EmptyState>
           Register your school to get started, or ask your school administrator to give you access.
           <div className="mt-4"><Button asChild><Link to="/schools">Register a school</Link></Button></div>
