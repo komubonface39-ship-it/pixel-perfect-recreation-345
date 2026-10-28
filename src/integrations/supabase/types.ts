@@ -2157,6 +2157,7 @@ export type Database = {
           status: string
           stream: string
           sub_county: string | null
+          village_estate: string | null
         }
         Insert: {
           admission_number: string
@@ -2178,6 +2179,7 @@ export type Database = {
           status?: string
           stream?: string
           sub_county?: string | null
+          village_estate?: string | null
         }
         Update: {
           admission_number?: string
@@ -2199,6 +2201,7 @@ export type Database = {
           status?: string
           stream?: string
           sub_county?: string | null
+          village_estate?: string | null
         }
         Relationships: [
           {
@@ -2490,6 +2493,7 @@ export type Database = {
           grades: string[]
           id: string
           isbn: string | null
+          learning_area: string | null
           publisher: string | null
           school_id: string
           shelf_location: string | null
@@ -2504,6 +2508,7 @@ export type Database = {
           grades?: string[]
           id?: string
           isbn?: string | null
+          learning_area?: string | null
           publisher?: string | null
           school_id: string
           shelf_location?: string | null
@@ -2518,6 +2523,7 @@ export type Database = {
           grades?: string[]
           id?: string
           isbn?: string | null
+          learning_area?: string | null
           publisher?: string | null
           school_id?: string
           shelf_location?: string | null
@@ -3405,6 +3411,129 @@ export type Database = {
             columns: ["school_id"]
             isOneToOne: false
             referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      team_rosters: {
+        Row: {
+          id: string
+          joined_at: string
+          learner_id: string
+          position: string | null
+          school_id: string
+          team_id: string
+        }
+        Insert: {
+          id?: string
+          joined_at?: string
+          learner_id: string
+          position?: string | null
+          school_id: string
+          team_id: string
+        }
+        Update: {
+          id?: string
+          joined_at?: string
+          learner_id?: string
+          position?: string | null
+          school_id?: string
+          team_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "team_rosters_learner_id_fkey"
+            columns: ["learner_id"]
+            isOneToOne: false
+            referencedRelation: "learners"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "team_rosters_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "team_rosters_team_id_fkey"
+            columns: ["team_id"]
+            isOneToOne: false
+            referencedRelation: "sport_teams"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      timetable_slots: {
+        Row: {
+          class_id: string
+          created_at: string
+          day: number
+          end_min: number
+          id: string
+          period: number
+          room: string | null
+          school_id: string
+          section: string
+          start_min: number
+          subject_id: string
+          teacher_id: string | null
+        }
+        Insert: {
+          class_id: string
+          created_at?: string
+          day: number
+          end_min: number
+          id?: string
+          period: number
+          room?: string | null
+          school_id: string
+          section: string
+          start_min: number
+          subject_id: string
+          teacher_id?: string | null
+        }
+        Update: {
+          class_id?: string
+          created_at?: string
+          day?: number
+          end_min?: number
+          id?: string
+          period?: number
+          room?: string | null
+          school_id?: string
+          section?: string
+          start_min?: number
+          subject_id?: string
+          teacher_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "timetable_slots_class_id_fkey"
+            columns: ["class_id"]
+            isOneToOne: false
+            referencedRelation: "classes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "timetable_slots_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "timetable_slots_subject_id_fkey"
+            columns: ["subject_id"]
+            isOneToOne: false
+            referencedRelation: "subjects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "timetable_slots_teacher_id_fkey"
+            columns: ["teacher_id"]
+            isOneToOne: false
+            referencedRelation: "teachers"
             referencedColumns: ["id"]
           },
         ]
