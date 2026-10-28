@@ -257,27 +257,36 @@ export type Database = {
       assessment_marks: {
         Row: {
           assessment_id: string
+          cbc_level: string | null
           comment: string | null
+          core_competencies: string[]
           id: string
           learner_id: string
+          pcis: string[]
           school_id: string
           score: number | null
           updated_at: string
         }
         Insert: {
           assessment_id: string
+          cbc_level?: string | null
           comment?: string | null
+          core_competencies?: string[]
           id?: string
           learner_id: string
+          pcis?: string[]
           school_id: string
           score?: number | null
           updated_at?: string
         }
         Update: {
           assessment_id?: string
+          cbc_level?: string | null
           comment?: string | null
+          core_competencies?: string[]
           id?: string
           learner_id?: string
+          pcis?: string[]
           school_id?: string
           score?: number | null
           updated_at?: string
@@ -2131,6 +2140,7 @@ export type Database = {
         Row: {
           admission_number: string
           assessment_number: string
+          county_of_origin: string | null
           created_at: string
           date_of_birth: string | null
           enrollment_date: string
@@ -2146,10 +2156,12 @@ export type Database = {
           school_id: string
           status: string
           stream: string
+          sub_county: string | null
         }
         Insert: {
           admission_number: string
           assessment_number: string
+          county_of_origin?: string | null
           created_at?: string
           date_of_birth?: string | null
           enrollment_date?: string
@@ -2165,10 +2177,12 @@ export type Database = {
           school_id: string
           status?: string
           stream?: string
+          sub_county?: string | null
         }
         Update: {
           admission_number?: string
           assessment_number?: string
+          county_of_origin?: string | null
           created_at?: string
           date_of_birth?: string | null
           enrollment_date?: string
@@ -2184,6 +2198,7 @@ export type Database = {
           school_id?: string
           status?: string
           stream?: string
+          sub_county?: string | null
         }
         Relationships: [
           {
@@ -3660,6 +3675,17 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      assessment_class_metrics: {
+        Args: { _assessment: string }
+        Returns: {
+          ae: number
+          be: number
+          ee: number
+          me: number
+          missing: number
+          recorded: number
+        }[]
+      }
       can_manage_school: {
         Args: { _school: string; _uid: string }
         Returns: boolean
