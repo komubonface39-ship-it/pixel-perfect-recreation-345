@@ -967,6 +967,64 @@ export type Database = {
           },
         ]
       }
+      club_evidence: {
+        Row: {
+          caption: string | null
+          club_id: string
+          created_at: string
+          file_name: string
+          id: string
+          learner_id: string | null
+          path: string
+          school_id: string
+          uploaded_by: string | null
+        }
+        Insert: {
+          caption?: string | null
+          club_id: string
+          created_at?: string
+          file_name: string
+          id?: string
+          learner_id?: string | null
+          path: string
+          school_id: string
+          uploaded_by?: string | null
+        }
+        Update: {
+          caption?: string | null
+          club_id?: string
+          created_at?: string
+          file_name?: string
+          id?: string
+          learner_id?: string | null
+          path?: string
+          school_id?: string
+          uploaded_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "club_evidence_club_id_fkey"
+            columns: ["club_id"]
+            isOneToOne: false
+            referencedRelation: "clubs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "club_evidence_learner_id_fkey"
+            columns: ["learner_id"]
+            isOneToOne: false
+            referencedRelation: "learners"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "club_evidence_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       club_meetings: {
         Row: {
           club_id: string
