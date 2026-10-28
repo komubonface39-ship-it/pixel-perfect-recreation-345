@@ -2195,6 +2195,75 @@ export type Database = {
           },
         ]
       }
+      lesson_plans: {
+        Row: {
+          assessment_methods: string | null
+          core_competencies: string | null
+          created_at: string
+          id: string
+          lesson: number
+          pcis: string | null
+          resources: string | null
+          scheme_id: string
+          school_id: string
+          specific_outcomes: string | null
+          status: string
+          strand: string
+          sub_strand: string | null
+          taught_at: string | null
+          week: number
+        }
+        Insert: {
+          assessment_methods?: string | null
+          core_competencies?: string | null
+          created_at?: string
+          id?: string
+          lesson: number
+          pcis?: string | null
+          resources?: string | null
+          scheme_id: string
+          school_id: string
+          specific_outcomes?: string | null
+          status?: string
+          strand: string
+          sub_strand?: string | null
+          taught_at?: string | null
+          week: number
+        }
+        Update: {
+          assessment_methods?: string | null
+          core_competencies?: string | null
+          created_at?: string
+          id?: string
+          lesson?: number
+          pcis?: string | null
+          resources?: string | null
+          scheme_id?: string
+          school_id?: string
+          specific_outcomes?: string | null
+          status?: string
+          strand?: string
+          sub_strand?: string | null
+          taught_at?: string | null
+          week?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lesson_plans_scheme_id_fkey"
+            columns: ["scheme_id"]
+            isOneToOne: false
+            referencedRelation: "schemes_of_work"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lesson_plans_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       library_copies: {
         Row: {
           accession_number: string
@@ -2862,6 +2931,58 @@ export type Database = {
         }
         Relationships: []
       }
+      records_of_work_covered: {
+        Row: {
+          id: string
+          lesson_plan_id: string
+          reflections: string | null
+          scheme_id: string
+          school_id: string
+          taught_at: string
+          taught_by: string
+        }
+        Insert: {
+          id?: string
+          lesson_plan_id: string
+          reflections?: string | null
+          scheme_id: string
+          school_id: string
+          taught_at?: string
+          taught_by?: string
+        }
+        Update: {
+          id?: string
+          lesson_plan_id?: string
+          reflections?: string | null
+          scheme_id?: string
+          school_id?: string
+          taught_at?: string
+          taught_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "records_of_work_covered_lesson_plan_id_fkey"
+            columns: ["lesson_plan_id"]
+            isOneToOne: true
+            referencedRelation: "lesson_plans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "records_of_work_covered_scheme_id_fkey"
+            columns: ["scheme_id"]
+            isOneToOne: false
+            referencedRelation: "schemes_of_work"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "records_of_work_covered_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       report_cards: {
         Row: {
           approved_at: string | null
@@ -2916,6 +3037,89 @@ export type Database = {
             columns: ["term_id"]
             isOneToOne: false
             referencedRelation: "academic_terms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      schemes_of_work: {
+        Row: {
+          created_at: string
+          created_by: string
+          grade: string
+          id: string
+          learning_area: string
+          school_id: string
+          subject_id: string | null
+          teacher_name: string
+          term: number
+          year: number
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string
+          grade: string
+          id?: string
+          learning_area: string
+          school_id: string
+          subject_id?: string | null
+          teacher_name: string
+          term: number
+          year: number
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          grade?: string
+          id?: string
+          learning_area?: string
+          school_id?: string
+          subject_id?: string | null
+          teacher_name?: string
+          term?: number
+          year?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "schemes_of_work_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "schemes_of_work_subject_id_fkey"
+            columns: ["subject_id"]
+            isOneToOne: false
+            referencedRelation: "subjects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      school_print_settings: {
+        Row: {
+          logo_path: string | null
+          school_id: string
+          show_logo: boolean
+          updated_at: string
+        }
+        Insert: {
+          logo_path?: string | null
+          school_id: string
+          show_logo?: boolean
+          updated_at?: string
+        }
+        Update: {
+          logo_path?: string | null
+          school_id?: string
+          show_logo?: boolean
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "school_print_settings_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: true
+            referencedRelation: "schools"
             referencedColumns: ["id"]
           },
         ]
