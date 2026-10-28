@@ -193,7 +193,13 @@ function CatalogueTab({ sid, resources, copies, canManage, refresh }: {
             ))}
           </div>
         </div>
-        <Button onClick={add} disabled={!draft.title.trim()}><Plus className="mr-2 h-4 w-4" />Add to catalogue</Button>
+        <div className="flex flex-wrap gap-2">
+          <ScanImageButton schoolId={sid} kind="book" applyLabel="Fill book details" onApply={(r) => {
+            setDraft((d) => ({ ...d, ...Object.fromEntries(r.fields.filter((x) => x.value.trim()).map((x) => [x.key, x.value.trim()])) }));
+            toast.info("Scanned book details filled in — review, then Add to catalogue.");
+          }} />
+          <Button onClick={add} disabled={!draft.title.trim()}><Plus className="mr-2 h-4 w-4" />Add to catalogue</Button>
+        </div>
       </div>
     </div>
   );
