@@ -1,0 +1,773 @@
+{
+  "meta": {
+    "name": "Pixel Perfect Recreation",
+    "package": "@ws-46213cdb04aa9bc00ba7/292d5a55-c137-47bd-b5c9-02fe56458b70",
+    "version": "1.0.0",
+    "framework": "react",
+    "css_framework": "tailwind",
+    "starter_template": "custom_design_system_tailwind",
+    "theme_files": [
+      "src/styles.css"
+    ],
+    "source_type": "local",
+    "source_manifest": {
+      "#enrichment": "ea454f21b9b1036c39daab2694fc9df6d1f409a0553a194f4d1edd3141eeae9d",
+      ".gitignore": "6d9e901a692b46a83707c245fb03bc91",
+      ".lovable/project.json": "ad60a410ef7fc7b7dc703f91d5be753a",
+      ".prettierignore": "7279a476f196a2da5f7edd18db568dc6",
+      ".prettierrc": "185ef0234746ab738ac1ab6cec5e2bd9",
+      "AGENTS.md": "5e390d41dfd7862a435a35ae2abb0fb4",
+      "README.md": "15ccc2c959c0bff2136261ce044c418f",
+      "bunfig.toml": "44f440fc23b426e3176ee72e92f8f9f0",
+      "components.json": "30d3d035361ce807021f5c54620962e9",
+      "drizzle.config.ts": "c2b6029fa56b49433380b7263b06e3f7",
+      "drizzle/migrations/0000_migration.sql": "7789f45d0a77fd8b229a297473adaa1f",
+      "drizzle/migrations/0001_learner_history.sql": "34c24e07765a17109713a06b0ad598b1",
+      "drizzle/migrations/0002_subjects_terms_attendance.sql": "aa9933a0a7834647815c1458196785dd",
+      "drizzle/migrations/0003_assessments_reports.sql": "2fcac167866d604fd6816b624ed7fde4",
+      "drizzle/migrations/0004_report_integrity.sql": "bd8fa97110cfaa9b2757deadc5a89953",
+      "drizzle/migrations/0005_learner_documents.sql": "c1cad5120e6ae28c29a2b03e731e052e",
+      "drizzle/migrations/0006_audit_learner_documents.sql": "38dbb8688657372885445f575ecc87c3",
+      "drizzle/migrations/0007_absence_notifications.sql": "d4fadb04df59e7d13eb5de31270fc166",
+      "drizzle/migrations/0008_learner_guardian_email.sql": "ae92c8b52fdae9439d85c4c1ef62ed35",
+      "drizzle/migrations/0009_audit_without_id_column.sql": "518b42270d9a396f6130d79d4534ad48",
+      "drizzle/migrations/0010_audit_json_field_access.sql": "9863f0040a7199bdc0751a52cba5c3eb",
+      "drizzle/migrations/0011_career_guidance.sql": "49ef316c963ce76695474de79f238a24",
+      "drizzle/migrations/0012_sports_competitions.sql": "7249bc860ff3d6bd541e22c0331177dc",
+      "drizzle/migrations/0013_clubs_cocurricular.sql": "0f55e738824cffe215a87d8c13e0fb37",
+      "drizzle/migrations/0014_educational_trips.sql": "1d72db9e2826d12aaad5d2b8f6c527e7",
+      "drizzle/migrations/0015_community_service_learning.sql": "6e6f2d525baca25203f1b2c5b4753fd9",
+      "drizzle/migrations/0016_csl_evidence_storage_policies.sql": "bf69f637543885690254cdb3006208ce",
+      "drizzle/migrations/0017_library_management.sql": "f15b3ce9e9d24a2b95076bb350154c6c",
+      "drizzle/migrations/0018_parent_portal.sql": "514c03bc91f592e5831c6c40da25082d",
+      "drizzle/migrations/0019_parent_portal_volatile_logging.sql": "95e65de163e6b7c9b3c92f0186acd163",
+      "drizzle/migrations/0020_learner_portal.sql": "5e72e1b0d60d5dceabb993c9a2993518",
+      "drizzle/migrations/0021_central_notifications.sql": "b80701c9c7a461ee56a0a991c3caff6d",
+      "drizzle/migrations/0022_harden_security_definer_functions.sql": "d1e8ee7a0acc20749c90d37b2c7c1a8b",
+      "drizzle/migrations/0023_revoke_public_function_execute.sql": "a4d01a0713bc8872f17ee4aefe2cd542",
+      "drizzle/migrations/0024_pin_trigger_search_paths.sql": "0d08bc82567261deddfa8ae10cab05e5",
+      "drizzle/migrations/0025_career_assessment_results.sql": "4f365a5886a372835eece0f7ab01ccd9",
+      "drizzle/migrations/0026_club_evidence.sql": "53d5248516d0497c870c0c112969868a",
+      "drizzle/migrations/meta/0000_snapshot.json": "e55eaf99f27fed98ba4a5c70314001e9",
+      "drizzle/migrations/meta/0001_snapshot.json": "bd604ab27b3bff6e315e50e0b280a162",
+      "drizzle/migrations/meta/0002_snapshot.json": "9df70546c2674d46ce48b2b85bcc6f0a",
+      "drizzle/migrations/meta/0003_snapshot.json": "6f62ceb08448c4e7cc67e47d5e1d4d90",
+      "drizzle/migrations/meta/0004_snapshot.json": "1ce9472bd856f068372ceafa7c9819c0",
+      "drizzle/migrations/meta/0005_snapshot.json": "cf12bc1c7b3d38dfbb4394e3b57bd063",
+      "drizzle/migrations/meta/0006_snapshot.json": "7ba03f9a485af88a661fba2a37fd72de",
+      "drizzle/migrations/meta/0007_snapshot.json": "f06330e7dff310c9fdca98d077bf4a6d",
+      "drizzle/migrations/meta/0008_snapshot.json": "3dc529ee68d241330aa95693a290a6f2",
+      "drizzle/migrations/meta/0009_snapshot.json": "1cfdd6ece0f22334d6cc61319f03b34a",
+      "drizzle/migrations/meta/0010_snapshot.json": "5cb023f21c0fe2d82b0eb0326e7f8d1d",
+      "drizzle/migrations/meta/0011_snapshot.json": "575fc180d2a54e4205c1ce5810fb5711",
+      "drizzle/migrations/meta/0012_snapshot.json": "9d4f8350f679e5326442832379882ca9",
+      "drizzle/migrations/meta/0013_snapshot.json": "fa3dcf8c5ad3e7118b41177f923c8b1c",
+      "drizzle/migrations/meta/0014_snapshot.json": "0a4702fd50a0d6579467761dc69ff6a4",
+      "drizzle/migrations/meta/0015_snapshot.json": "e6e8601275527f3359696c5775233e3e",
+      "drizzle/migrations/meta/0016_snapshot.json": "b91ea95e7ae21993ecc284d91c885d40",
+      "drizzle/migrations/meta/0017_snapshot.json": "7f4d78575bfc6ab884e615476fdaab6f",
+      "drizzle/migrations/meta/0018_snapshot.json": "4b7afeb3dbfe5b4b818cc4635b245191",
+      "drizzle/migrations/meta/0019_snapshot.json": "9b81319b59c730f97fe9d76bb6016827",
+      "drizzle/migrations/meta/0020_snapshot.json": "f69ef3078a59cdbffd43a635994522ae",
+      "drizzle/migrations/meta/0021_snapshot.json": "6015cd3a78780ca931f947ad3e4b8225",
+      "drizzle/migrations/meta/0022_snapshot.json": "a849133f9d79586cc6ee5379e6ca4640",
+      "drizzle/migrations/meta/0023_snapshot.json": "1a1f7a8b8174afe91fb4a624b53e3ada",
+      "drizzle/migrations/meta/0024_snapshot.json": "bf24d9f83361afc1865ce9923334c2cc",
+      "drizzle/migrations/meta/0025_snapshot.json": "382c301b8e4fa654b3b13afce08faf5d",
+      "drizzle/migrations/meta/0026_snapshot.json": "2ebadd97aa786acfdebd1b091b88bef4",
+      "drizzle/migrations/meta/_journal.json": "1b5d4e1c4131485f300b7ad696076463",
+      "drizzle/schema.ts": "a60267d05d7dd11572f02686241f37c6",
+      "eslint.config.js": "345bdd57e188e0e4525edcd00e5003f5",
+      "package.json": "a52b9235ec4644908983b9c4e2c707c6",
+      "public/favicon.svg": "a1423dc2d0ade056a6f9f95475d615db",
+      "public/robots.txt": "f9dff89adf98833e676de2205921996a",
+      "roadmap.md": "e33aaaebe83eea0b0e08a686acbe5e2b",
+      "src/assets/coat-of-arms.png": "5c83138cfd78094adfe80cfea1022d13",
+      "src/assets/hero/cleanup.jpg": "be7628e7041de1773a2c55adc41ebcfc",
+      "src/assets/hero/shamba.jpg": "9715072fd8f6966559b5194612586615",
+      "src/assets/hero/tree-planting.jpg": "3e41f0b1a92c559769f6a864d6c1b5c5",
+      "src/assets/hero/workshop.jpg": "8c90a2c5fa2901d689e250e429d6ab92",
+      "src/components/absence-notifications.tsx": "9c4de503d83a1f6f479012312711e18b",
+      "src/components/brand-identity.tsx": "c42c9c71c4e43384f59254a0d3b5407d",
+      "src/components/club-evidence-upload.tsx": "fec6e448bbacce230c88afebbc09f813",
+      "src/components/combined-report-cards.tsx": "1a3c91b3edac99cb09e9f6d4e2c3eedd",
+      "src/components/evidence-photos.tsx": "7cffafabf053bbf90955ead32328ba34",
+      "src/components/hero-carousel.tsx": "34f0db396d4acf08b31230a54a05d157",
+      "src/components/learner-documents.tsx": "b6732742a4e40ec862024925bfdcffe7",
+      "src/components/page-header.tsx": "9d75da5dfe279f3db4a2a10025c98a66",
+      "src/components/ui/accordion.tsx": "55f9dda62b4e3913c9b23e5015a86aef",
+      "src/components/ui/alert-dialog.tsx": "96350e949e9b7b674545430a410ab89c",
+      "src/components/ui/alert.tsx": "f993d7e96b1e25ce50e68ed97e11d2a8",
+      "src/components/ui/aspect-ratio.tsx": "c5c364545e1b25a94e9e752cd67ad048",
+      "src/components/ui/avatar.tsx": "72989cd32f72c4122802540ef32525a5",
+      "src/components/ui/badge.tsx": "81cade001fc4260f9943e18dcd79449b",
+      "src/components/ui/breadcrumb.tsx": "bb9ac254f12662b20d5d50b84308bf3a",
+      "src/components/ui/button.tsx": "7d07d520f486b12bd47373d694ecd2ee",
+      "src/components/ui/calendar.tsx": "d849cc610e2683271f3f1c47d093cf30",
+      "src/components/ui/card.tsx": "d6c48ea36221b9cdc3576d305d12d5d5",
+      "src/components/ui/carousel.tsx": "e324c68ae00cd5aed49317638abd429a",
+      "src/components/ui/chart.tsx": "6a3baf94f2e89f1f97d4d7a28f3622d2",
+      "src/components/ui/checkbox.tsx": "f78aac270ca482c8c2cb907ef6260462",
+      "src/components/ui/collapsible.tsx": "767631bbc344945c236f185f4078d71d",
+      "src/components/ui/command.tsx": "014782599cc838b021ec68b07ad4ea02",
+      "src/components/ui/context-menu.tsx": "3ba8244ea23df34a1dba92f3a1230dad",
+      "src/components/ui/dialog.tsx": "ef4fe8e7de8675730afe3d633b260e09",
+      "src/components/ui/drawer.tsx": "8be333e8fd8e42576b1b5f72f07f4337",
+      "src/components/ui/dropdown-menu.tsx": "28d6e98d3c7811fc0514bfa69416f087",
+      "src/components/ui/form.tsx": "1b0aa6302b9017ea2a1307c22a1d2983",
+      "src/components/ui/hover-card.tsx": "1442794c5ca2a78d69e4e613b315ed3d",
+      "src/components/ui/input-otp.tsx": "65625f2f1c4d731a760aeed7b54459d1",
+      "src/components/ui/input.tsx": "1d4cc52a4cd8afb3e18e45bda942bb8a",
+      "src/components/ui/label.tsx": "7e35df4ca8edd0835efd97ca7937ef92",
+      "src/components/ui/menubar.tsx": "3c4121a1e78d3f424a7295381a8997d3",
+      "src/components/ui/navigation-menu.tsx": "e85351147a02b29577ff83d188b63c24",
+      "src/components/ui/pagination.tsx": "fac6cdbb4bbf78b273d85cd36d6cbb49",
+      "src/components/ui/popover.tsx": "f18aa1da2144f25ee60795c539c51bcd",
+      "src/components/ui/progress.tsx": "55c462e5c9dd678dcf2c0c510b014ac4",
+      "src/components/ui/radio-group.tsx": "0e1ace237a5da3197e3eb1e6683faba9",
+      "src/components/ui/resizable.tsx": "d9fcb9203c749fcab4e125a99bb12a86",
+      "src/components/ui/scroll-area.tsx": "87b65d3eb26f2b02ff35a7acea585ba5",
+      "src/components/ui/select.tsx": "31ea1bbd6671833b010b2e852c8a55d0",
+      "src/components/ui/separator.tsx": "433d163c4ffa00b59398a0c293198b5e",
+      "src/components/ui/sheet.tsx": "0221fbf97b69611b47fcbc10bb27669a",
+      "src/components/ui/sidebar.tsx": "83c1623eb50ebc370d7b1b84a542e369",
+      "src/components/ui/skeleton.tsx": "41b182e6e2fc3805960d41e767d4a972",
+      "src/components/ui/slider.tsx": "4752f1bfa26426988d325599e01c335b",
+      "src/components/ui/sonner.tsx": "97f59f60be3413196d095fcbf7383216",
+      "src/components/ui/switch.tsx": "82f5d8b0c59bb7ff305caa9f502e79ff",
+      "src/components/ui/table.tsx": "7cc889989d53894b659903c73aded96e",
+      "src/components/ui/tabs.tsx": "56e725558c2ce72c18243bf51717f385",
+      "src/components/ui/textarea.tsx": "c7aad96fb9545210d53135a96c76ed6b",
+      "src/components/ui/toggle-group.tsx": "ac26383acf721d116ca8e3ab5c5355d5",
+      "src/components/ui/toggle.tsx": "ee8c5adac74e7242b85b544db1a8fbad",
+      "src/components/ui/tooltip.tsx": "67d71db5a1ab935695d1def497f5b8a6",
+      "src/components/weighted-guidance-table.tsx": "0ef2bba109183cb6f5dd7774c82007c7",
+      "src/hooks/use-mobile.tsx": "c0a0bdd4638c391a1dd06ac82074e60b",
+      "src/integrations/lovable/index.ts": "e9cf6e6968dd0392b2222ee0745ecece",
+      "src/integrations/supabase/auth-attacher.ts": "dad043cda134d909e52de0346c16625e",
+      "src/integrations/supabase/auth-middleware.ts": "eabaf8c8ba32205717921ce5f255185e",
+      "src/integrations/supabase/client.server.ts": "23f838ab7633e0a97e695f3c500d91aa",
+      "src/integrations/supabase/client.ts": "2e72a87ed578e0084537f2646f2d7e6a",
+      "src/integrations/supabase/cron-auth.ts": "6c04781ff98ada5977945fae55d39385",
+      "src/integrations/supabase/previewAuthStorage.ts": "315e4ae3473d92766e0d6d4d83945aef",
+      "src/integrations/supabase/types.ts": "3e8ac572ca7ba200bbd8ec0e047ba8b5",
+      "src/lib/analytics.ts": "8203de68c6fa7e1697a48b5698cc1049",
+      "src/lib/announce.functions.ts": "9c51aae17609cfed851d26f6b0b005ec",
+      "src/lib/announce.ts": "e1ded2540529d1746f0f8892fae65f19",
+      "src/lib/attendance-summary.ts": "2721baacda11af5a13dc55419489fa3c",
+      "src/lib/brand.ts": "c90864923a65c13bfd378810b1f42911",
+      "src/lib/career-guidance.ts": "06da1edf5956e42e2d79104739a05315",
+      "src/lib/cbc.ts": "4a1c5af58b4effd9fbb3608b42445022",
+      "src/lib/class-match.ts": "5014960a4453a5bcdb10b54edce33057",
+      "src/lib/clubs.ts": "c62d60b319ac40accba80bcaf78e639a",
+      "src/lib/combined-reports.ts": "13702ef8e05e6e1a17674357fab0496a",
+      "src/lib/csl.ts": "05a89f03a7d6443c52b197f3a99de93b",
+      "src/lib/email-templates/send-email.ts": "d6e2f7e13c2f06e6f97bb59c0ef824fd",
+      "src/lib/error-capture.ts": "f630d9686a9a989170f22eff4de7b30d",
+      "src/lib/error-page.ts": "8da0ddd7569bac2676b9a5c8edff8a36",
+      "src/lib/grades.ts": "66ee25356bd54e7d579b63e623a91d7a",
+      "src/lib/kjsea.ts": "d713ced9a1de3ab573cbd0f111266f27",
+      "src/lib/learner-portal.ts": "96c86265548040fbc6ca9c3612335321",
+      "src/lib/learner.functions.ts": "21fd323da066bd7454945d01cb60ed8a",
+      "src/lib/library.ts": "5e9ef69045b41464169f52f1e6db796f",
+      "src/lib/lovable-error-reporting.ts": "920280997099588d609de792663bcbf0",
+      "src/lib/notify-message.ts": "8d55b139a422d4ac5a0618ac17a113ed",
+      "src/lib/notify.functions.ts": "f66a03fe5636108c0efa582369515b09",
+      "src/lib/parent-portal.ts": "470bcb1448c603d80f3cf7f2647f82eb",
+      "src/lib/parent.functions.ts": "9f61f45541d6717e6defe27d94bffe5f",
+      "src/lib/report-comments.ts": "6e5176a8f77cba5c57af79433ede015c",
+      "src/lib/report-summary.ts": "93988c3ce57776f48734cdced52fd5b4",
+      "src/lib/school-context.tsx": "6d198854b9cdf3d84e01a73f2a83e782",
+      "src/lib/sports.ts": "84296de2d5417bf904ff64b2a8b813fa",
+      "src/lib/staff.functions.ts": "e20454ac4c2bbbc04fc474fb92cd4d07",
+      "src/lib/trips.ts": "69eec654e6940b9b71bc52efb3e24ab1",
+      "src/lib/utils.ts": "d9837f38cc05303254571985e3164050",
+      "src/routeTree.gen.ts": "e23882380b0e4ddcac10d1e08f02b53d",
+      "src/router.tsx": "8f905e713b0eba7fa8148b7995a708c9",
+      "src/routes/README.md": "b3a2f259b66fd1a11f54b6d5ac83bf57",
+      "src/routes/__root.tsx": "cfe34d46ce8f7e3cba5d50068984867e",
+      "src/routes/_authenticated/academics.tsx": "b5322f8113aac8d12ed52feea3e2ab92",
+      "src/routes/_authenticated/analytics.tsx": "2d2429cda75f4b0afb86479ddfb08c3d",
+      "src/routes/_authenticated/assessments.tsx": "5bbb1bbc4a9f101c8364bd8d5f0ca821",
+      "src/routes/_authenticated/attendance-report.tsx": "03549973b91b50d52f3de88bef48fc80",
+      "src/routes/_authenticated/attendance.tsx": "f8e901825f8489679e9686c995b6b67c",
+      "src/routes/_authenticated/career.tsx": "09daf2ea97ace2a4e3a79cb6f204900c",
+      "src/routes/_authenticated/classes.tsx": "7388e49fe8bb5f034916c4527ab86e9d",
+      "src/routes/_authenticated/clubs.tsx": "8ac06ef828729cb7d8d92fc9f2693368",
+      "src/routes/_authenticated/community-service.tsx": "6f14fd94c1c80a9f115b41e12a3e3060",
+      "src/routes/_authenticated/dashboard.tsx": "318294dbbed322091590e49306c977bf",
+      "src/routes/_authenticated/learner-access.tsx": "cad014f2544bd354098fb2adb5d8b6a4",
+      "src/routes/_authenticated/learner-portal.tsx": "da9acab529234bd68696de4d7c6b4263",
+      "src/routes/_authenticated/learners.tsx": "b0c1df151b3942a56c4dd1d6dd2d6c96",
+      "src/routes/_authenticated/learners_.$id.tsx": "d5c3a057400b8a6ecd0278b904a623b6",
+      "src/routes/_authenticated/library.tsx": "c39db6ad1b33d23d71db4539addd3ff0",
+      "src/routes/_authenticated/notifications.tsx": "f4d3010a026481dcfcf6ae2b2660dbec",
+      "src/routes/_authenticated/parent-portal.tsx": "cc4b65a37bea767a2af6600575d11c3e",
+      "src/routes/_authenticated/parents.tsx": "e5da72dda5af3951963168a4ed25d7fd",
+      "src/routes/_authenticated/reports.tsx": "b92d0906faaa6959025ef1478943bdb5",
+      "src/routes/_authenticated/route.tsx": "20ae3a55eae79f533b491baf09dbcc62",
+      "src/routes/_authenticated/schools.tsx": "9b16b2734f095ad5b9608304de69fe74",
+      "src/routes/_authenticated/sports.tsx": "8929d2c8f455acfc4943e57c74c99517",
+      "src/routes/_authenticated/staff.tsx": "4a820939cf3d7c79c8c83236162e1c8f",
+      "src/routes/_authenticated/teachers.tsx": "a924a3c8ad8c0592cb64bb0c5401210e",
+      "src/routes/_authenticated/trips.tsx": "785f616f4fac3a63781af7c2cb45052e",
+      "src/routes/api/public/jobs/absence-notifications.ts": "8f299d050388f7e45f5d6ffbac9b8026",
+      "src/routes/auth.tsx": "c623834e72ff27b2c91ed1b53edf6092",
+      "src/routes/index.tsx": "cc9407bd9ad87c1e1d7b33628167990f",
+      "src/routes/reset-password.tsx": "ebbb55e1a406d30d0147835cc2460e98",
+      "src/server.ts": "c7bbc49bb70e318af618d92775ee0f27",
+      "src/start.ts": "d77c1c12904be5077c6955d9b30071af",
+      "src/styles.css": "19910bbf1c7ab35b2d80d091a2b957f8",
+      "src/test/analytics.test.ts": "bb60551e4e9346d20198111813eff829",
+      "src/test/announce.test.ts": "4b4976803da9308a69cf5cfe213814ee",
+      "src/test/app-routing.test.tsx": "dda0393c89450a1e5b7874b424dca80d",
+      "src/test/attendance-summary.test.ts": "bd4f381d6e21bf363b29b6b61d9972e5",
+      "src/test/auto-comment.test.ts": "8a7137d65f1f19c6125ca29763ce9a04",
+      "src/test/career-guidance.test.ts": "b468402dae6dc11b54ec1a160936d2ce",
+      "src/test/career-scores.test.ts": "f348f83103744932f1ad8535f83f8d79",
+      "src/test/career-weighted.test.ts": "0cbb174deb8c49fa938a4e767ba7f5cc",
+      "src/test/cbc.test.ts": "ee15eab8bb24763cacd9a1782d11a2b9",
+      "src/test/class-match.test.ts": "e2ac0a820120d249e179ea321dca8980",
+      "src/test/clubs.test.ts": "40cc85bae49489e69782d98fff0cb080",
+      "src/test/combined-reports.test.ts": "c4c2975d32512c1875edc6d459688665",
+      "src/test/csl.test.ts": "7878e2b09febc9a7fd3ff0c9f5e57a8d",
+      "src/test/grades.test.ts": "53923ec3c8f685df0e5dbc790f027f83",
+      "src/test/head-remark.test.ts": "c5584a4e9817bc85e32bcde4170b247d",
+      "src/test/kjsea.test.ts": "572e680f9376757aad7727e71ef38f85",
+      "src/test/learner-documents.test.ts": "dc545ba6882ff5a969316761478f22d9",
+      "src/test/learner-portal.test.ts": "2170018f0d6a7f69c087a1f7f0bcb0d8",
+      "src/test/library.test.ts": "1542463b43801cc76e8e4c925a7e8d3b",
+      "src/test/notify-message.test.ts": "636c25f651508e532fd9aca7e75a236a",
+      "src/test/parent-portal.test.ts": "3e89983b0f56b415a528fd5f6a442c08",
+      "src/test/report-comments.test.ts": "b3014b0df7abafc2eac04bb963ac4b34",
+      "src/test/report-summary.test.ts": "11dc20643202a2dce8224fb58ecb4dcc",
+      "src/test/setup.ts": "ef5807c07db57482ab718e40246688a2",
+      "src/test/sports.test.ts": "64b4b540cd4a61d738d87be66c482c15",
+      "src/test/stream-scope.test.ts": "fe7d8edcc626f9712e6bd11f971b531f",
+      "src/test/trips.test.ts": "19e7d0bb395af18c61281148bc1dc6d9",
+      "supabase/config.toml": "b6af47bb7b3a18ea96e8f50dbedd1662",
+      "tsconfig.json": "3d34aff71739a382bec105bad1c6948f",
+      "vite.config.ts": "d67e8217e5f31b87c276b6357c9aedcf",
+      "vitest.config.ts": "cdf9aff9538e6bc3eb92842264b030a9"
+    },
+    "pipeline_version": 8
+  },
+  "tokens": {
+    "color": [
+      {
+        "name": "--background",
+        "raw": "oklch(0.985 0.002 260)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--foreground",
+        "raw": "oklch(0.25 0.035 260)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--card",
+        "raw": "oklch(1 0 0)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--card-foreground",
+        "raw": "oklch(0.25 0.035 260)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--popover",
+        "raw": "oklch(1 0 0)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--popover-foreground",
+        "raw": "oklch(0.25 0.035 260)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--primary",
+        "raw": "oklch(0.28 0.068 258)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--primary-foreground",
+        "raw": "oklch(1 0 0)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--secondary",
+        "raw": "oklch(0.95 0.008 260)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--secondary-foreground",
+        "raw": "oklch(0.28 0.068 258)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--muted",
+        "raw": "oklch(0.96 0.004 260)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--muted-foreground",
+        "raw": "oklch(0.46 0.025 260)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--accent",
+        "raw": "oklch(0.79 0.13 85)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--accent-foreground",
+        "raw": "oklch(0.23 0.04 258)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--destructive",
+        "raw": "oklch(0.55 0.2 27)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--destructive-foreground",
+        "raw": "oklch(1 0 0)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--success",
+        "raw": "oklch(0.6 0.13 150)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--warning",
+        "raw": "oklch(0.75 0.15 70)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--border",
+        "raw": "oklch(0.87 0.008 260)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--input",
+        "raw": "oklch(0.78 0.015 260)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--ring",
+        "raw": "oklch(0.55 0.10 85)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--chart-1",
+        "raw": "oklch(0.38 0.08 258)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--chart-2",
+        "raw": "oklch(0.73 0.13 85)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--chart-3",
+        "raw": "oklch(0.55 0.2 27)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--chart-4",
+        "raw": "oklch(0.6 0.08 230)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--chart-5",
+        "raw": "oklch(0.65 0.1 120)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--sidebar",
+        "raw": "oklch(0.25 0.065 258)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--sidebar-foreground",
+        "raw": "oklch(0.97 0.003 260)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--sidebar-primary",
+        "raw": "oklch(0.79 0.13 85)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--sidebar-primary-foreground",
+        "raw": "oklch(0.23 0.04 258)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--sidebar-accent",
+        "raw": "oklch(0.33 0.065 258)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--sidebar-accent-foreground",
+        "raw": "oklch(1 0 0)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--sidebar-border",
+        "raw": "oklch(0.40 0.055 258)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--sidebar-ring",
+        "raw": "oklch(0.79 0.13 85)",
+        "source": "src/styles.css"
+      }
+    ],
+    "typography": [
+      {
+        "name": "--font-sans",
+        "raw": "\"Manrope\", ui-sans-serif, system-ui, sans-serif",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--font-display",
+        "raw": "\"Fraunces\", Georgia, serif",
+        "source": "src/styles.css"
+      }
+    ],
+    "radius": [
+      {
+        "name": "--radius-sm",
+        "raw": "calc(var(--radius) - 4px)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--radius-md",
+        "raw": "calc(var(--radius) - 2px)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--radius-xl",
+        "raw": "calc(var(--radius) + 4px)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--radius-2xl",
+        "raw": "calc(var(--radius) + 8px)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--radius",
+        "raw": "0.5rem",
+        "source": "src/styles.css"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "AbsenceNotifications",
+      "file": "src/components/absence-notifications",
+      "import_path": ""
+    },
+    {
+      "name": "BrandIdentity",
+      "file": "src/components/brand-identity",
+      "import_path": ""
+    },
+    {
+      "name": "BrandAttribution",
+      "file": "src/components/brand-identity",
+      "import_path": ""
+    },
+    {
+      "name": "ClubEvidenceUpload",
+      "file": "src/components/club-evidence-upload",
+      "import_path": ""
+    },
+    {
+      "name": "CombinedReportCards",
+      "file": "src/components/combined-report-cards",
+      "import_path": "",
+      "props": [
+        {
+          "name": "schoolId",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "schoolName",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "schoolCode",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "klass",
+          "type": "object",
+          "required": true
+        },
+        {
+          "name": "term",
+          "type": "object",
+          "required": true
+        },
+        {
+          "name": "subjects",
+          "type": "object",
+          "required": true
+        },
+        {
+          "name": "learners",
+          "type": "any",
+          "required": true
+        },
+        {
+          "name": "assessments",
+          "type": "any",
+          "required": true
+        },
+        {
+          "name": "reports",
+          "type": "any",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "EvidencePhotoGrid",
+      "file": "src/components/evidence-photos",
+      "import_path": ""
+    },
+    {
+      "name": "HeroCarousel",
+      "file": "src/components/hero-carousel",
+      "import_path": ""
+    },
+    {
+      "name": "LearnerDocuments",
+      "file": "src/components/learner-documents",
+      "import_path": ""
+    },
+    {
+      "name": "PageHeader",
+      "file": "src/components/page-header",
+      "import_path": ""
+    },
+    {
+      "name": "EmptyState",
+      "file": "src/components/page-header",
+      "import_path": ""
+    },
+    {
+      "name": "Badge",
+      "file": "src/components/ui/badge",
+      "import_path": "",
+      "props": [
+        {
+          "name": "variant",
+          "type": "enum",
+          "values": [
+            "default",
+            "secondary",
+            "destructive",
+            "outline"
+          ],
+          "default": "default"
+        }
+      ]
+    },
+    {
+      "name": "Button",
+      "file": "src/components/ui/button",
+      "import_path": "",
+      "props": [
+        {
+          "name": "variant",
+          "type": "enum",
+          "values": [
+            "default",
+            "destructive",
+            "outline",
+            "secondary",
+            "ghost",
+            "link"
+          ],
+          "default": "default"
+        },
+        {
+          "name": "size",
+          "type": "enum",
+          "values": [
+            "default",
+            "sm",
+            "lg",
+            "icon"
+          ],
+          "default": "default"
+        },
+        {
+          "name": "asChild",
+          "type": "boolean",
+          "default": "false"
+        }
+      ]
+    },
+    {
+      "name": "Dialog",
+      "file": "src/components/ui/dialog",
+      "import_path": ""
+    },
+    {
+      "name": "DialogPortal",
+      "file": "src/components/ui/dialog",
+      "import_path": ""
+    },
+    {
+      "name": "DialogOverlay",
+      "file": "src/components/ui/dialog",
+      "import_path": ""
+    },
+    {
+      "name": "DialogTrigger",
+      "file": "src/components/ui/dialog",
+      "import_path": ""
+    },
+    {
+      "name": "DialogClose",
+      "file": "src/components/ui/dialog",
+      "import_path": ""
+    },
+    {
+      "name": "DialogContent",
+      "file": "src/components/ui/dialog",
+      "import_path": ""
+    },
+    {
+      "name": "DialogHeader",
+      "file": "src/components/ui/dialog",
+      "import_path": ""
+    },
+    {
+      "name": "DialogFooter",
+      "file": "src/components/ui/dialog",
+      "import_path": ""
+    },
+    {
+      "name": "DialogTitle",
+      "file": "src/components/ui/dialog",
+      "import_path": ""
+    },
+    {
+      "name": "DialogDescription",
+      "file": "src/components/ui/dialog",
+      "import_path": ""
+    },
+    {
+      "name": "Input",
+      "file": "src/components/ui/input",
+      "import_path": ""
+    },
+    {
+      "name": "Label",
+      "file": "src/components/ui/label",
+      "import_path": ""
+    },
+    {
+      "name": "Select",
+      "file": "src/components/ui/select",
+      "import_path": ""
+    },
+    {
+      "name": "SelectGroup",
+      "file": "src/components/ui/select",
+      "import_path": ""
+    },
+    {
+      "name": "SelectValue",
+      "file": "src/components/ui/select",
+      "import_path": ""
+    },
+    {
+      "name": "SelectTrigger",
+      "file": "src/components/ui/select",
+      "import_path": ""
+    },
+    {
+      "name": "SelectContent",
+      "file": "src/components/ui/select",
+      "import_path": ""
+    },
+    {
+      "name": "SelectLabel",
+      "file": "src/components/ui/select",
+      "import_path": ""
+    },
+    {
+      "name": "SelectItem",
+      "file": "src/components/ui/select",
+      "import_path": ""
+    },
+    {
+      "name": "SelectSeparator",
+      "file": "src/components/ui/select",
+      "import_path": ""
+    },
+    {
+      "name": "SelectScrollUpButton",
+      "file": "src/components/ui/select",
+      "import_path": ""
+    },
+    {
+      "name": "SelectScrollDownButton",
+      "file": "src/components/ui/select",
+      "import_path": ""
+    },
+    {
+      "name": "WeightedGuidanceTable",
+      "file": "src/components/weighted-guidance-table",
+      "import_path": ""
+    },
+    {
+      "name": "Constants",
+      "file": "src/integrations/supabase/types",
+      "import_path": ""
+    },
+    {
+      "name": "SchoolProvider",
+      "file": "src/lib/school-context",
+      "import_path": ""
+    }
+  ],
+  "assets": [
+    {
+      "file": "src/assets/coat-of-arms.png",
+      "kind": "image",
+      "format": "png"
+    },
+    {
+      "file": "src/assets/hero/cleanup.jpg",
+      "kind": "image",
+      "format": "jpg"
+    },
+    {
+      "file": "src/assets/hero/shamba.jpg",
+      "kind": "image",
+      "format": "jpg"
+    },
+    {
+      "file": "src/assets/hero/tree-planting.jpg",
+      "kind": "image",
+      "format": "jpg"
+    },
+    {
+      "file": "src/assets/hero/workshop.jpg",
+      "kind": "image",
+      "format": "jpg"
+    }
+  ]
+}
