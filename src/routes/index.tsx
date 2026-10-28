@@ -1,4 +1,5 @@
 import { BrandIdentity } from "@/components/brand-identity";
+import { HeroCarousel } from "@/components/hero-carousel";
 import { BRAND, brandTitle } from "@/lib/brand";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
@@ -30,6 +31,7 @@ const features = [
 function Landing() {
   return (
     <div className="min-h-screen">
+      <HeroCarousel />
       <header className="bg-hero text-primary-foreground">
         <nav className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5">
           <BrandIdentity provider />
