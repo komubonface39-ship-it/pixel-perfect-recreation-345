@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 
-export type EvidencePhoto = { id: string; path: string; file_name: string; caption?: string | null; label?: string };
+export type EvidencePhoto = { id: string; path: string; file_name: string; caption?: string | null | undefined; label?: string | undefined };
 
 const IMAGE_RE = /\.(jpe?g|png|webp|gif)$/i;
 export const isImageEvidence = (name: string) => IMAGE_RE.test(name);
@@ -29,7 +29,7 @@ export function EvidencePhotoGrid({ bucket, photos, title, empty }: { bucket: st
           {images.map((p) => (
             <figure key={p.id} className="evidence-photo overflow-hidden rounded-lg border bg-muted">
               {urls?.get(p.path) ? (
-                <img src={urls.get(p.path)} alt={p.caption || p.file_name} className="aspect-[4/3] w-full object-cover" />
+                <img src={urls.get(p.path)} alt={p.caption ?? p.file_name} className="aspect-[4/3] w-full object-cover" />
               ) : (
                 <div className="aspect-[4/3] w-full animate-pulse" />
               )}
