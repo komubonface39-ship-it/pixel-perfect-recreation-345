@@ -5,11 +5,12 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useSchool } from "@/lib/school-context";
-import { levelFor, percent } from "@/lib/cbc";
+import { autoEvaluate, nextComment, LEVELS } from "@/lib/cbc";
 import { streamMatches, streamLabel, learnersOutsideScope, normStream } from "@/lib/class-match";
 import { PageHeader, EmptyState } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -225,29 +226,56 @@ function MarksGrid({ assessmentId, classId, grade, stream, schoolId }: { assessm
   if (!data.learners.length) return <EmptyState>No active learners registered in this grade and stream.</EmptyState>;
   return (
     <div className="rounded-xl border bg-card">
-      <div className="flex items-center justify-between border-b p-4">
-        <p className="font-semibold">{data.a.title} <span className="text-sm font-normal text-muted-foreground">· out of {max}</span></p>
-        <Button onClick={save} disabled={busy}>Save all</Button>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b p-4">
+        <div>
+          <p className="font-semibold">{data.a.title} <span className="text-sm font-normal text-muted-foreground">· out of {max} · {data.learners.length} learners</span></p>
+          <p className="text-xs text-muted-foreground">Level and comment fill in automatically as you type a mark (EE ≥ 80%, ME 50–79%, AE 30–49%, BE &lt; 30%). Edit any comment to personalise it — edited comments are kept.</p>
+        </div>
+        <Button onClick={save} disabled={busy}>{busy ? "Saving…" : "Save All Marks"}</Button>
       </div>
-      <div className="divide-y">
-        {data.learners.map((l, i) => {
-          const v = vals[l.id] ?? { score: "", comment: "" };
-          const lvl = v.score !== "" && !isNaN(+v.score) ? levelFor(percent(+v.score, max)) : null;
-          return (
-            <div key={l.id} className="grid grid-cols-[1fr_5rem_3rem] items-center gap-2 p-3 sm:grid-cols-[1fr_5rem_3rem_1fr]">
-              <div className="min-w-0">
-                <p className="truncate text-sm font-medium">{l.first_name} {l.last_name}</p>
-                <p className="text-xs text-muted-foreground">Assess. No. {l.assessment_number}</p>
-              </div>
-              <Input inputMode="decimal" aria-label="Score" value={v.score}
-                onKeyDown={(e) => { if (e.key === "Enter") (document.querySelectorAll<HTMLInputElement>("[data-score]")[i + 1])?.focus(); }}
-                data-score onChange={(e) => setVals({ ...vals, [l.id]: { ...v, score: e.target.value } })} />
-              <span>{lvl && <Badge variant="secondary">{lvl}</Badge>}</span>
-              <Input placeholder="Comment" className="col-span-3 sm:col-span-1" value={v.comment} onChange={(e) => setVals({ ...vals, [l.id]: { ...v, comment: e.target.value } })} />
-            </div>
-          );
-        })}
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[720px] text-sm">
+          <thead className="border-b bg-muted/50 text-left text-muted-foreground">
+            <tr>
+              <th className="w-10 p-2 font-medium">#</th>
+              <th className="p-2 font-medium">Learner</th>
+              <th className="w-24 p-2 font-medium">Mark /{max}</th>
+              <th className="w-44 p-2 font-medium">Performance level</th>
+              <th className="p-2 font-medium">Comment (editable)</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y">
+            {data.learners.map((l, i) => {
+              const v = vals[l.id] ?? { score: "", comment: "" };
+              const ev = autoEvaluate(v.score, max);
+              const invalid = v.score !== "" && !ev;
+              return (
+                <tr key={l.id} className="align-top">
+                  <td className="p-2 text-muted-foreground">{i + 1}</td>
+                  <td className="p-2">
+                    <p className="font-medium">{l.first_name} {l.last_name}</p>
+                    <p className="text-xs text-muted-foreground">Assess. No. {l.assessment_number}</p>
+                  </td>
+                  <td className="p-2">
+                    <Input inputMode="decimal" aria-label={`Mark for ${l.first_name} ${l.last_name}`} value={v.score} aria-invalid={invalid}
+                      className={invalid ? "border-destructive" : ""}
+                      onKeyDown={(e) => { if (e.key === "Enter") (document.querySelectorAll<HTMLInputElement>("[data-score]")[i + 1])?.focus(); }}
+                      data-score onChange={(e) => { const score = e.target.value; setVals((prev) => ({ ...prev, [l.id]: { score, comment: nextComment(v.comment, score, max) } })); }} />
+                  </td>
+                  <td className="p-2">
+                    {ev ? <Badge variant="secondary">{ev.level} · {LEVELS[ev.level].label}</Badge> : invalid ? <span className="text-xs text-destructive">0–{max} only</span> : <span className="text-xs text-muted-foreground">—</span>}
+                  </td>
+                  <td className="p-2">
+                    <Textarea rows={2} aria-label={`Comment for ${l.first_name} ${l.last_name}`} placeholder="Comment" value={v.comment}
+                      onChange={(e) => { const comment = e.target.value; setVals((prev) => ({ ...prev, [l.id]: { ...v, comment } })); }} />
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
       </div>
+      <div className="flex justify-end border-t p-4"><Button onClick={save} disabled={busy}>{busy ? "Saving…" : "Save All Marks"}</Button></div>
     </div>
   );
 }

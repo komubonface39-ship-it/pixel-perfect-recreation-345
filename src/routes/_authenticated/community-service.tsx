@@ -13,6 +13,7 @@ import {
   type CslStatus, type CslLevel,
 } from "@/lib/csl";
 import { PageHeader, EmptyState } from "@/components/page-header";
+import { EvidencePhotoGrid } from "@/components/evidence-photos";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -694,7 +695,12 @@ function SummaryTab({ sid, userId, schoolName, project, learners, teachers, crit
       const att = sessionIds.length
         ? await supabase.from("csl_attendance").select("*").in("session_id", sessionIds)
         : { data: [] as never[] };
+      const learnerIds = [...new Set((p.data ?? []).map((x) => x.learner_id))];
+      const ce = learnerIds.length
+        ? await supabase.from("club_evidence").select("id, path, file_name, caption, learner_id, club_id, clubs(name)").eq("school_id", sid).in("learner_id", learnerIds).order("created_at")
+        : { data: [] as never[] };
       return {
+        clubEvidence: ce.data ?? [],
         participants: p.data ?? [], groups: g.data ?? [], supervisors: s.data ?? [],
         reflections: r.data ?? [], assessments: a.data ?? [], evidence: e.data ?? [],
         attendance: att.data ?? [], sessionCount: sessionIds.length,
@@ -841,6 +847,13 @@ function SummaryTab({ sid, userId, schoolName, project, learners, teachers, crit
             </div>
           </>
         )}
+
+        <EvidencePhotoGrid bucket="csl-evidence" title="Community project field photos"
+          empty="No field photos uploaded for this project yet."
+          photos={(data?.evidence ?? []).map((e) => ({ id: e.id, path: e.path, file_name: e.file_name, caption: e.caption, label: e.learner_id ? learnerName.get(e.learner_id) : undefined }))} />
+        <EvidencePhotoGrid bucket="club-evidence" title="Clubs & Societies Evidence"
+          empty="No club or society photos recorded for these learners."
+          photos={(data?.clubEvidence ?? []).map((e) => ({ id: e.id, path: e.path, file_name: e.file_name, caption: e.caption, label: [(e.clubs as { name: string } | null)?.name, e.learner_id ? learnerName.get(e.learner_id) : undefined].filter(Boolean).join(" · ") }))} />
       </div>
     </div>
   );
