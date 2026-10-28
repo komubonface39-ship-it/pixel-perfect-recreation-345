@@ -168,6 +168,12 @@ import { Input } from "@ws-46213cdb04aa9bc00ba7/292d5a55-c137-47bd-b5c9-02fe5645
 import { Label } from "@ws-46213cdb04aa9bc00ba7/292d5a55-c137-47bd-b5c9-02fe56458b70"
 ```
 
+### LearnerBooks
+
+```ts
+import { LearnerBooks } from "@ws-46213cdb04aa9bc00ba7/292d5a55-c137-47bd-b5c9-02fe56458b70"
+```
+
 ### LearnerDocuments
 
 ```ts
@@ -178,6 +184,12 @@ import { LearnerDocuments } from "@ws-46213cdb04aa9bc00ba7/292d5a55-c137-47bd-b5
 
 ```ts
 import { PageHeader } from "@ws-46213cdb04aa9bc00ba7/292d5a55-c137-47bd-b5c9-02fe56458b70"
+```
+
+### ScanImageButton
+
+```ts
+import { ScanImageButton } from "@ws-46213cdb04aa9bc00ba7/292d5a55-c137-47bd-b5c9-02fe56458b70"
 ```
 
 ### SchoolProvider
