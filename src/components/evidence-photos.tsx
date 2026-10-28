@@ -29,11 +29,11 @@ export function EvidencePhotoGrid({ bucket, photos, title, empty }: { bucket: st
           {images.map((p) => (
             <figure key={p.id} className="evidence-photo overflow-hidden rounded-lg border bg-muted">
               {urls?.get(p.path) ? (
-                <img src={urls.get(p.path)} alt={p.caption ?? p.file_name} className="aspect-[4/3] w-full object-cover" />
+                <img src={urls.get(p.path) ?? undefined} alt={p.caption ?? p.file_name} className="aspect-[4/3] w-full object-cover" />
               ) : (
                 <div className="aspect-[4/3] w-full animate-pulse" />
               )}
-              <figcaption className="p-1.5 text-xs text-muted-foreground">{p.label ? `${p.label} · ` : ""}{p.caption || p.file_name}</figcaption>
+              <figcaption className="p-1.5 text-xs text-muted-foreground">{p.label ? `${p.label} · ` : ""}{p.caption ?? p.file_name}</figcaption>
             </figure>
           ))}
         </div>
