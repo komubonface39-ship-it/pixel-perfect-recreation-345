@@ -27,12 +27,12 @@ describe("learner directory database queries", () => {
     const result = await fetchLearnerPage(client, scope, 201);
     expect(result.count).toBe(10051);
     expect(result.learners.map((row) => row.id)).toEqual(["learner-10050"]);
-    expect(requests[0].searchParams.get("offset")).toBe("10050");
-    expect(requests[0].searchParams.get("limit")).toBe("50");
-    expect(requests[0].searchParams.get("school_id")).toBe("eq.school-one");
-    expect(requests[0].searchParams.get("grade")).toBe("eq.Grade 7");
-    expect(requests[0].searchParams.get("order")).toBe("last_name.asc,first_name.asc,id.asc");
-    expect(requests[0].searchParams.getAll("or")).toHaveLength(2);
+    expect(requests[0]?.searchParams.get("offset")).toBe("10050");
+    expect(requests[0]?.searchParams.get("limit")).toBe("50");
+    expect(requests[0]?.searchParams.get("school_id")).toBe("eq.school-one");
+    expect(requests[0]?.searchParams.get("grade")).toBe("eq.Grade 7");
+    expect(requests[0]?.searchParams.get("order")).toBe("last_name.asc,first_name.asc,id.asc");
+    expect(requests[0]?.searchParams.getAll("or")).toHaveLength(2);
   });
   it("searches name and identifier columns in the database, with literal punctuation/wildcards", () => {
     expect(learnerSearchFilters("Jane")[0]).toBe('first_name.ilike."%Jane%",last_name.ilike."%Jane%",admission_number.ilike."%Jane%",assessment_number.ilike."%Jane%"');
@@ -43,9 +43,9 @@ describe("learner directory database queries", () => {
   it("keeps all-grades scoped to the school and handles empty results", async () => {
     const { client, requests } = fixture(0);
     expect(await fetchLearnerPage(client, { ...scope, grade: "all", search: "" }, 0)).toEqual({ learners: [], count: 0 });
-    expect(requests[0].searchParams.has("grade")).toBe(false);
-    expect(requests[0].searchParams.get("school_id")).toBe("eq.school-one");
-    expect(requests[0].searchParams.has("or")).toBe(false);
+    expect(requests[0]?.searchParams.has("grade")).toBe(false);
+    expect(requests[0]?.searchParams.get("school_id")).toBe("eq.school-one");
+    expect(requests[0]?.searchParams.has("or")).toBe(false);
   });
   it("collects all active promotion candidates across pages, not just the visible fifty", async () => {
     const { client, requests } = fixture(1001);
