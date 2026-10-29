@@ -1,4 +1,5 @@
 # Roadmap (from CBC master spec)
+- [x] Learners directory: database search, grade filtering and 50-row pagination; promotion covers all matching pages. Eight focused tests pass, including 10,051-row pagination; signed-in page loads without errors, but live populated-directory verification requires an account with school access.
 - [x] Worshipper Edu branding: shared identity, navy/gold/white theme, navigation/auth/metadata, school-safe report attribution and responsive checks (179 tests pass; reference logo absent; live PDFs unverified because accessible schools have no classes)
 - [x] Phase 1: sign-in, roles, multi-school, dashboard, learners, teachers, classes/streams, staff access, audit log
 - [x] Learner profiles, editing, transfers, grade progression, history
