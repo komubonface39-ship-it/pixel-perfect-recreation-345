@@ -1,7 +1,9 @@
 import { brandTitle } from "@/lib/brand";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { nextGrade } from "@/lib/grades";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { fetchLearnerPage, fetchPromotionIds, LEARNERS_PAGE_SIZE } from "@/lib/learner-directory";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -28,29 +30,39 @@ function Learners() {
   const qc = useQueryClient();
   const [q, setQ] = useState("");
   const [grade, setGrade] = useState("all");
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(0);
+  const [promoting, setPromoting] = useState(false);
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState(empty);
   const sid = school?.id;
 
-  const { data: learners = [] } = useQuery({
-    queryKey: ["learners", sid],
-    enabled: !!sid,
-    queryFn: async () => {
-      const { data, error } = await supabase.from("learners").select("*").eq("school_id", sid!).order("last_name");
-      if (error) throw error;
-      return data;
+  useEffect(() => {
+    const timer = setTimeout(() => { setSearch(q.trim()); setPage(0); }, 300);
+    return () => clearTimeout(timer);
+  }, [q]);
+
+  const { data, isPending, isError, isFetching, refetch } = useQuery({
+    queryKey: ["learners", sid, grade, search, page],
+    enabled: Boolean(sid),
+    queryFn: ({ signal }) => {
+      if (!sid) throw new Error("Choose a school first.");
+      return fetchLearnerPage(supabase, { schoolId: sid, grade, search }, page, signal);
     },
   });
-
-  const filtered = learners.filter((l) => {
-    const s = `${l.first_name} ${l.last_name} ${l.admission_number} ${l.assessment_number}`.toLowerCase();
-    return s.includes(q.toLowerCase()) && (grade === "all" || l.grade === grade);
-  });
+  const learners = data?.learners ?? [];
+  const total = data?.count ?? 0;
+  const pages = Math.max(1, Math.ceil(total / LEARNERS_PAGE_SIZE));
+  useEffect(() => {
+    if (data && page >= pages) setPage(pages - 1);
+  }, [data, page, pages]);
+  const searchPending = q.trim() !== search;
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
+    if (!sid || !canManage) return;
     const cleaned = Object.fromEntries(Object.entries(form).map(([k, v]) => [k, v.trim()])) as typeof empty;
-    const { error } = await supabase.from("learners").insert({ ...cleaned, date_of_birth: form.date_of_birth || null, school_id: sid! });
+    const { error } = await supabase.from("learners").insert({ ...cleaned, date_of_birth: form.date_of_birth || null, school_id: sid });
     if (error) {
       if (error.code === "23505") { toast.error("A learner with this assessment or admission number already exists."); return; }
       { toast.error(error.message); return; }
@@ -62,14 +74,25 @@ function Learners() {
   }
 
   async function promote() {
+    if (!sid || !canManage || grade === "all" || searchPending || promoting) return;
     const next = nextGrade(grade);
-    const ids = filtered.filter((l) => l.status === "active").map((l) => l.id);
-    if (!ids.length) return;
-    if (!confirm(`${next ? `Promote ${ids.length} learner(s) to ${next}` : `Mark ${ids.length} learner(s) as graduated`}?`)) return;
-    const { error } = await supabase.from("learners").update(next ? { grade: next } : { status: "graduated" }).in("id", ids);
-    if (error) { toast.error(error.message); return; }
-    toast.success("Done");
-    qc.invalidateQueries({ queryKey: ["learners", sid] });
+    setPromoting(true);
+    try {
+      const ids = await fetchPromotionIds(supabase, { schoolId: sid, grade, search });
+      if (!ids.length) { toast.info("No active learners match these filters."); return; }
+      if (!confirm(`${next ? `Promote ${ids.length} learner(s) to ${next}` : `Mark ${ids.length} learner(s) as graduated`}? This includes all matching pages.`)) return;
+      for (let i = 0; i < ids.length; i += LEARNERS_PAGE_SIZE) {
+        const { error } = await supabase.from("learners").update(next ? { grade: next } : { status: "graduated" })
+          .eq("school_id", sid).eq("grade", grade).eq("status", "active").in("id", ids.slice(i, i + LEARNERS_PAGE_SIZE));
+        if (error) throw error;
+      }
+      toast.success("Done");
+    } catch {
+      toast.error("Promotion could not be completed. Check the register before retrying; earlier batches may have saved.");
+    } finally {
+      setPromoting(false);
+      qc.invalidateQueries({ queryKey: ["learners", sid] });
+    }
   }
 
   if (!school) return <EmptyState>Choose or register a school first.</EmptyState>;
@@ -79,7 +102,7 @@ function Learners() {
     <>
       <PageHeader
         title="Learners"
-        subtitle={`${learners.length} enrolled at ${school.name}`}
+        subtitle={`${data ? `${total} matching learner(s)` : "Learner register"} at ${school.name}`}
         action={
           canManage && (
             <Dialog open={open} onOpenChange={setOpen}>
@@ -119,23 +142,27 @@ function Learners() {
         }
       />
       <div className="mb-4 flex flex-wrap gap-3">
-        <Input placeholder="Search name, admission or assessment no." value={q} onChange={(e) => setQ(e.target.value)} className="max-w-xs" />
-        <Select value={grade} onValueChange={setGrade}>
-          <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
+        <Input aria-label="Search learners" placeholder="Search name, admission or assessment no." value={q} onChange={(e) => setQ(e.target.value)} className="max-w-xs" />
+        <Select value={grade} onValueChange={(value) => { setGrade(value); setPage(0); }}>
+          <SelectTrigger aria-label="Filter by grade" className="w-40"><SelectValue /></SelectTrigger>
           <SelectContent><SelectItem value="all">All grades</SelectItem>{GRADES.map((g) => <SelectItem key={g} value={g}>{g}</SelectItem>)}</SelectContent>
         </Select>
-        {canManage && grade !== "all" && filtered.length > 0 && (
-          <Button variant="outline" onClick={promote}>{nextGrade(grade) ? `Promote to ${nextGrade(grade)}` : "Mark as graduated"}</Button>
+        {canManage && grade !== "all" && total > 0 && (
+          <Button variant="outline" disabled={promoting || isFetching || searchPending} onClick={promote}>{promoting ? "Promoting…" : nextGrade(grade) ? `Promote to ${nextGrade(grade)}` : "Mark as graduated"}</Button>
         )}
       </div>
-      {filtered.length === 0 ? (
+      {isError ? (
+        <div role="alert" className="space-y-3 py-8"><p>Could not load learners. Please try again.</p><Button variant="outline" onClick={() => refetch()}>Try again</Button></div>
+      ) : isPending ? (
+        <div role="status" className="py-8 text-muted-foreground">Loading learners…</div>
+      ) : learners.length === 0 ? (
         <EmptyState>No learners found.</EmptyState>
       ) : (
         <div className="overflow-x-auto rounded-xl border bg-card">
           <Table>
             <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Assessment no.</TableHead><TableHead>Adm.</TableHead><TableHead>Class</TableHead><TableHead>Guardian</TableHead><TableHead>Status</TableHead></TableRow></TableHeader>
             <TableBody>
-              {filtered.map((l) => (
+              {learners.map((l) => (
                 <TableRow key={l.id}>
                   <TableCell className="font-medium"><Link to="/learners/$id" params={{ id: l.id }} className="text-primary hover:underline">{l.first_name} {l.last_name}</Link></TableCell>
                   <TableCell>{l.assessment_number}</TableCell>
@@ -147,6 +174,15 @@ function Learners() {
               ))}
             </TableBody>
           </Table>
+        </div>
+      )}
+      {!isError && !isPending && total > 0 && (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3" aria-label="Learner pagination">
+          <p role="status" className="text-sm text-muted-foreground">{page * LEARNERS_PAGE_SIZE + 1}–{Math.min((page + 1) * LEARNERS_PAGE_SIZE, total)} of {total} · Page {page + 1} of {pages}</p>
+          <div className="flex gap-2">
+            <Button variant="outline" size="icon" aria-label="Previous page" title="Previous page" disabled={page === 0 || isFetching || searchPending || promoting} onClick={() => setPage(page - 1)}><ChevronLeft /></Button>
+            <Button variant="outline" size="icon" aria-label="Next page" title="Next page" disabled={page + 1 >= pages || isFetching || searchPending || promoting} onClick={() => setPage(page + 1)}><ChevronRight /></Button>
+          </div>
         </div>
       )}
     </>
