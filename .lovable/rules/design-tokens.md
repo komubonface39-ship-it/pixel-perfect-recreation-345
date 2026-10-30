@@ -8,6 +8,10 @@ Apply with any color utility: `bg-<name>`, `text-<name>`, `border-<name>`, `ring
 
 | Name | CSS variable |
 |---|---|
+| `scheme-ink` | `--scheme-ink` |
+| `scheme-paper` | `--scheme-paper` |
+| `scheme-rule` | `--scheme-rule` |
+| `scheme-stripe` | `--scheme-stripe` |
 | `background` | `--background` |
 | `foreground` | `--foreground` |
 | `card` | `--card` |
@@ -51,6 +55,16 @@ Typography classes (`font-*` for families, `text-*` for sizes):
 |---|---|
 | `font-sans` | `--font-sans` |
 | `font-display` | `--font-display` |
+| — | `--scheme-text` |
+| — | `--scheme-font-size` |
+
+## Spacing
+
+Apply with any spacing utility: `p-<name>`, `m-<name>`, `gap-<name>`, `space-<name>`, `w-<name>`, `h-<name>`, etc.
+
+| Name | CSS variable |
+|---|---|
+| — | `--scheme-cell-space` |
 
 ## Border Radius
 
