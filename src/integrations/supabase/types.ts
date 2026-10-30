@@ -1784,6 +1784,47 @@ export type Database = {
           },
         ]
       }
+      curriculum_designs: {
+        Row: {
+          created_at: string
+          created_by: string
+          entries: Json
+          file_name: string
+          grade: string
+          id: string
+          learning_area: string
+          school_id: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string
+          entries?: Json
+          file_name: string
+          grade: string
+          id?: string
+          learning_area: string
+          school_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          entries?: Json
+          file_name?: string
+          grade?: string
+          id?: string
+          learning_area?: string
+          school_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "curriculum_designs_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       disciplinary_incidents: {
         Row: {
           action_taken: string | null
