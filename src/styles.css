@@ -50,6 +50,13 @@
 }
 
 :root {
+  --scheme-ink: #195575;
+  --scheme-paper: #ffffff;
+  --scheme-text: #303b47;
+  --scheme-rule: #c4cbd0;
+  --scheme-stripe: #f6f8f9;
+  --scheme-font-size: 8pt;
+  --scheme-cell-space: 1.5mm;
   --radius: 0.5rem;
   --background: oklch(0.985 0.002 260);
   --foreground: oklch(0.25 0.035 260);
@@ -137,4 +144,29 @@
 @media print {
   .kicd-table thead { display: table-header-group; }
   .kicd-table tr { break-inside: avoid; }
+}
+
+/* Uploaded CBC scheme template; named page keeps other report sizes unchanged. */
+@page scheme { size: A4 landscape; margin: 8mm; }
+.scheme-template { background: var(--scheme-paper); color: var(--scheme-text); }
+.scheme-template .scheme-heading { border-color: var(--scheme-ink); }
+.scheme-template .scheme-title { color: var(--scheme-ink); }
+.scheme-table th, .scheme-table td { border: 1px solid var(--scheme-rule); padding: var(--scheme-cell-space); white-space: pre-wrap; overflow-wrap: anywhere; }
+.scheme-table th { background: var(--scheme-ink); color: var(--scheme-paper); text-align: left; font-weight: 700; }
+.scheme-table tbody tr:nth-child(even) { background: var(--scheme-stripe); }
+.scheme-table p { margin: 0; }
+.scheme-col-4 { width: 3.5%; }
+.scheme-col-7 { width: 6%; }
+.scheme-col-8 { width: 7%; }
+.scheme-col-9 { width: 8.5%; }
+.scheme-col-10 { width: 9.5%; }
+.scheme-col-13 { width: 12%; }
+.scheme-col-14 { width: 13%; }
+@media print {
+  .scheme-template { page: scheme; max-width: none; }
+  .scheme-template .overflow-x-auto { overflow: visible !important; }
+  .scheme-table { min-width: 0 !important; width: 100%; table-layout: fixed; font-size: var(--scheme-font-size); line-height: 1.25; }
+  .scheme-details { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .scheme-heading { break-inside: avoid; break-after: avoid; }
+  .scheme-template footer { break-inside: avoid; }
 }

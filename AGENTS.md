@@ -10,6 +10,7 @@
 <!-- LOVABLE:END -->
 
 ## Architecture rules
+- Schemes use the existing planning route and lesson tables with nullable template fields; named landscape print pages isolate scheme sizing from other reports.
 - Learners directory reads use the shared learner-directory query helper with database filters, stable ordering and bounded range queries; bulk promotion collects all matching active IDs before updates so pagination never silently limits the operation.
 - Platform identity is centralized in src/lib/brand.ts and shared branding components; school identity is always sourced separately from school records to prevent provider branding from replacing institutions.
 - School data isolation is enforced in database policies via security-definer helpers (is_school_staff, can_manage_school, is_system_admin); never rely on UI hiding alone.
