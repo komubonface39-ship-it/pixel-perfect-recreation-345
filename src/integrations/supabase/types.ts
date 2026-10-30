@@ -2219,8 +2219,11 @@ export type Database = {
           core_competencies: string | null
           created_at: string
           id: string
+          key_inquiry_questions: string | null
+          learning_experiences: string | null
           lesson: number
           pcis: string | null
+          reflection: string | null
           resources: string | null
           scheme_id: string
           school_id: string
@@ -2229,6 +2232,7 @@ export type Database = {
           strand: string
           sub_strand: string | null
           taught_at: string | null
+          values: string | null
           week: number
         }
         Insert: {
@@ -2236,8 +2240,11 @@ export type Database = {
           core_competencies?: string | null
           created_at?: string
           id?: string
+          key_inquiry_questions?: string | null
+          learning_experiences?: string | null
           lesson: number
           pcis?: string | null
+          reflection?: string | null
           resources?: string | null
           scheme_id: string
           school_id: string
@@ -2246,6 +2253,7 @@ export type Database = {
           strand: string
           sub_strand?: string | null
           taught_at?: string | null
+          values?: string | null
           week: number
         }
         Update: {
@@ -2253,8 +2261,11 @@ export type Database = {
           core_competencies?: string | null
           created_at?: string
           id?: string
+          key_inquiry_questions?: string | null
+          learning_experiences?: string | null
           lesson?: number
           pcis?: string | null
+          reflection?: string | null
           resources?: string | null
           scheme_id?: string
           school_id?: string
@@ -2263,6 +2274,7 @@ export type Database = {
           strand?: string
           sub_strand?: string | null
           taught_at?: string | null
+          values?: string | null
           week?: number
         }
         Relationships: [
@@ -3073,6 +3085,7 @@ export type Database = {
           subject_id: string | null
           teacher_name: string
           term: number
+          tsc_number: string | null
           year: number
         }
         Insert: {
@@ -3085,6 +3098,7 @@ export type Database = {
           subject_id?: string | null
           teacher_name: string
           term: number
+          tsc_number?: string | null
           year: number
         }
         Update: {
@@ -3097,6 +3111,7 @@ export type Database = {
           subject_id?: string | null
           teacher_name?: string
           term?: number
+          tsc_number?: string | null
           year?: number
         }
         Relationships: [

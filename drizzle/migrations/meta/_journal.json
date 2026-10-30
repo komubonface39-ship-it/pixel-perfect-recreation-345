@@ -218,6 +218,13 @@
       "when": 1793209530547,
       "tag": "0030_progress_talents_timetable",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1793349196964,
+      "tag": "0031_scheme_template_fields",
+      "breakpoints": true
     }
   ]
 }

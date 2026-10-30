@@ -24,18 +24,18 @@ export const Route = createFileRoute("/_authenticated/planning")({
   component: Planning,
 });
 
-type Scheme = { id: string; learning_area: string; grade: string; term: number; year: number; teacher_name: string; subject_id: string | null };
-type Lesson = { id: string; scheme_id: string; week: number; lesson: number; strand: string; sub_strand: string | null; specific_outcomes: string | null; core_competencies: string | null; pcis: string | null; resources: string | null; assessment_methods: string | null; status: string; taught_at: string | null };
+type Scheme = { id: string; learning_area: string; grade: string; term: number; year: number; teacher_name: string; tsc_number: string | null; subject_id: string | null };
+type Lesson = { id: string; scheme_id: string; week: number; lesson: number; strand: string; sub_strand: string | null; specific_outcomes: string | null; key_inquiry_questions: string | null; core_competencies: string | null; values: string | null; pcis: string | null; learning_experiences: string | null; resources: string | null; assessment_methods: string | null; reflection: string | null; status: string; taught_at: string | null };
 type Rwc = { id: string; lesson_plan_id: string; taught_at: string; reflections: string | null };
 
 const LESSON_FIELDS: [keyof Lesson, string][] = [
   ["strand", "Strand"], ["sub_strand", "Sub-strand"], ["specific_outcomes", "Specific Learning Outcomes"],
-  ["core_competencies", "Core Competencies"], ["pcis", "PCIs"], ["resources", "Resources"], ["assessment_methods", "Assessment Methods"],
+  ["key_inquiry_questions", "Key Inquiry Questions"], ["core_competencies", "Core Competencies"], ["values", "Values"], ["pcis", "PCIs"],
+  ["learning_experiences", "Suggested Learning Experiences"], ["resources", "Learning Resources"], ["assessment_methods", "Assessment Methods"], ["reflection", "Reflection"],
 ];
 
 function Planning() {
   const { school, canManage } = useSchool();
-  const sid = school?.id;
   const [schemeId, setSchemeId] = useState("");
   if (!school) return <EmptyState>Select a school first.</EmptyState>;
   return (
@@ -43,8 +43,8 @@ function Planning() {
       <div className="print:hidden"><PageHeader title="Schemes & Lesson Plans" subtitle="KICD-format schemes of work, lesson plans and records of work covered." /></div>
       <Tabs defaultValue="schemes">
         <TabsList className="print:hidden"><TabsTrigger value="schemes">Schemes & lessons</TabsTrigger>{canManage && <TabsTrigger value="settings">Print settings</TabsTrigger>}</TabsList>
-        <TabsContent value="schemes"><Schemes sid={sid!} schemeId={schemeId} setSchemeId={setSchemeId} /></TabsContent>
-        {canManage && <TabsContent value="settings"><PrintSettings sid={sid!} /></TabsContent>}
+        <TabsContent value="schemes"><Schemes sid={school.id} schemeId={schemeId} setSchemeId={setSchemeId} /></TabsContent>
+        {canManage && <TabsContent value="settings"><PrintSettings sid={school.id} /></TabsContent>}
       </Tabs>
     </>
   );
@@ -108,11 +108,11 @@ function Schemes({ sid, schemeId, setSchemeId }: { sid: string; schemeId: string
     },
   });
   const year = new Date().getFullYear();
-  const [f, setF] = useState({ subject_id: "", grade: "", term: "1", year: String(year), teacher_name: "" });
+  const [f, setF] = useState({ subject_id: "", grade: "", term: "1", year: String(year), teacher_name: "", tsc_number: "" });
   async function create() {
     const subj = data?.subjects.find((s) => s.id === f.subject_id);
     if (!subj || !f.grade || !f.teacher_name.trim()) { toast.error("Choose learning area, grade and teacher's name."); return; }
-    const { data: row, error } = await supabase.from("schemes_of_work").insert({ school_id: sid, subject_id: subj.id, learning_area: subj.name, grade: f.grade, term: +f.term, year: +f.year, teacher_name: f.teacher_name.trim() }).select("id").single();
+    const { data: row, error } = await supabase.from("schemes_of_work").insert({ school_id: sid, subject_id: subj.id, learning_area: subj.name, grade: f.grade, term: +f.term, year: +f.year, teacher_name: f.teacher_name.trim(), tsc_number: f.tsc_number.trim() || null }).select("id").single();
     if (error) { toast.error(error.message); return; }
     toast.success("Scheme of work created."); qc.invalidateQueries({ queryKey: ["schemes", sid] }); setSchemeId(row.id);
   }
@@ -125,6 +125,7 @@ function Schemes({ sid, schemeId, setSchemeId }: { sid: string; schemeId: string
         <Select value={f.term} onValueChange={(v) => setF({ ...f, term: v })}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{["1", "2", "3"].map((t) => <SelectItem key={t} value={t}>Term {t}</SelectItem>)}</SelectContent></Select>
         <Input type="number" value={f.year} onChange={(e) => setF({ ...f, year: e.target.value })} aria-label="Year" />
         <Input placeholder="Teacher's name" value={f.teacher_name} onChange={(e) => setF({ ...f, teacher_name: e.target.value })} />
+        <Input placeholder="TSC number (optional)" aria-label="TSC number" value={f.tsc_number} onChange={(e) => setF({ ...f, tsc_number: e.target.value })} />
         <Button onClick={create}><Plus className="mr-1 h-4 w-4" />New scheme</Button>
       </div>
       <div className="print:hidden">
@@ -133,7 +134,7 @@ function Schemes({ sid, schemeId, setSchemeId }: { sid: string; schemeId: string
             <SelectContent>{data.schemes.map((s) => <SelectItem key={s.id} value={s.id}>{s.learning_area} · {s.grade} · Term {s.term} {s.year} · {s.teacher_name}</SelectItem>)}</SelectContent></Select>
         )}
       </div>
-      {scheme && <SchemeWorkspace sid={sid} scheme={scheme} />}
+      {scheme && <SchemeWorkspace key={scheme.id} sid={sid} scheme={scheme} />}
     </div>
   );
 }
@@ -147,14 +148,21 @@ function SchemeWorkspace({ sid, scheme }: { sid: string; scheme: Scheme }) {
     queryKey: key,
     queryFn: async () => {
       const [l, r] = await Promise.all([
-        supabase.from("lesson_plans").select("*").eq("scheme_id", scheme.id).order("week").order("lesson"),
-        supabase.from("records_of_work_covered").select("*").eq("scheme_id", scheme.id).order("taught_at"),
+        supabase.from("lesson_plans").select("*").eq("school_id", sid).eq("scheme_id", scheme.id).order("week").order("lesson"),
+        supabase.from("records_of_work_covered").select("*").eq("school_id", sid).eq("scheme_id", scheme.id).order("taught_at"),
       ]);
       if (l.error) throw l.error;
+      if (r.error) throw r.error;
       return { lessons: (l.data ?? []) as Lesson[], rwc: (r.data ?? []) as Rwc[] };
     },
   });
-  const blank = { week: "1", lesson: "1", strand: "", sub_strand: "", specific_outcomes: "", core_competencies: "", pcis: "", resources: "", assessment_methods: "" };
+  const blank = { week: "1", lesson: "1", strand: "", sub_strand: "", specific_outcomes: "", key_inquiry_questions: "", core_competencies: "", values: "", pcis: "", learning_experiences: "", resources: "", assessment_methods: "", reflection: "" };
+  const [tsc, setTsc] = useState(scheme.tsc_number ?? "");
+  async function saveTsc() {
+    const { error } = await supabase.from("schemes_of_work").update({ tsc_number: tsc.trim() || null }).eq("school_id", sid).eq("id", scheme.id);
+    if (error) toast.error(error.message);
+    else { toast.success("TSC number saved."); qc.invalidateQueries({ queryKey: ["schemes", sid] }); }
+  }
   const [d, setD] = useState(blank);
   const [doc, setDoc] = useState<"scheme" | "rwc">("scheme");
   const [teach, setTeach] = useState<Lesson | null>(null);
@@ -199,29 +207,43 @@ function SchemeWorkspace({ sid, scheme }: { sid: string; scheme: Scheme }) {
         <Button variant={doc === "rwc" ? "default" : "outline"} onClick={() => setDoc("rwc")}>Records of work covered</Button>
         <Button variant="outline" onClick={() => window.print()}><Printer className="mr-1 h-4 w-4" />Print / PDF</Button>
       </div>
+      <div className="flex flex-wrap items-center gap-2 print:hidden">
+        <Label htmlFor="scheme-tsc">Teacher's TSC number</Label>
+        <Input id="scheme-tsc" className="w-48" value={tsc} onChange={(e) => setTsc(e.target.value)} />
+        <Button variant="outline" onClick={saveTsc}>Save TSC number</Button>
+      </div>
 
-      <div className="kicd-doc rounded-xl border bg-white p-4 text-black print:border-0 print:p-0">
-        <header className="mb-3 flex items-center gap-4 border-b-2 border-black pb-2">
-          {showLogo && <img src={print!.logoUrl!} alt="School logo" className="h-[60px] w-auto shrink-0" />}
+      <div className={`kicd-doc rounded-lg border bg-card p-4 text-foreground print:border-0 print:p-0 ${doc === "scheme" ? "scheme-template" : ""}`}>
+        <header className="scheme-heading mb-4 border-b-2 border-primary pb-4">
+          <div className="flex items-center gap-4">
+          {showLogo && print?.logoUrl && <img src={print.logoUrl} alt="School logo" className="h-16 w-auto shrink-0" />}
           <div className={`flex-1 ${showLogo ? "text-left" : "text-center"}`}>
             <p className="text-xs font-bold tracking-wide">REPUBLIC OF KENYA — MINISTRY OF EDUCATION</p>
-            <p className="text-lg font-bold uppercase">{school?.name}</p>
-            <p className="text-sm font-semibold">{doc === "scheme" ? "SCHEME OF WORK" : "RECORD OF WORK COVERED"}</p>
-            <p className="text-xs">Learning Area: <b>{scheme.learning_area}</b> · Grade: <b>{scheme.grade}</b> · Term: <b>{scheme.term}</b> ({scheme.year}) · Teacher: <b>{scheme.teacher_name}</b></p>
+            <p className="scheme-title text-xl font-bold text-primary">{doc === "scheme" ? "COMPETENCY-BASED CURRICULUM (CBC) SCHEMES OF WORK" : "RECORD OF WORK COVERED"}</p>
+          </div>
+          </div>
+          <div className="scheme-details mt-4 grid grid-cols-1 gap-x-6 gap-y-3 text-xs sm:grid-cols-2 lg:grid-cols-4">
+            <p><b>School:</b> {school?.name}</p><p><b>Learning Area:</b> {scheme.learning_area}</p>
+            <p><b>Grade Level:</b> {scheme.grade}</p><p><b>Term / Year:</b> {scheme.term} / {scheme.year}</p>
+            <p><b>Teacher's Name:</b> {scheme.teacher_name}</p><p><b>TSC Number:</b> {scheme.tsc_number || "________________"}</p>
           </div>
         </header>
 
         {doc === "scheme" ? (
           !lessons.length ? <p className="p-4 text-center text-sm text-gray-500">No lessons yet.</p> : (
             <div className="overflow-x-auto">
-              <table className="kicd-table w-full min-w-[900px] border-collapse text-xs">
-                <thead><tr>{["Wk", "Lsn", ...LESSON_FIELDS.map((x) => x[1]), "Status"].map((h) => <th key={h} className="border border-black p-1 text-left">{h}</th>)}<th className="border border-black p-1 print:hidden" /></tr></thead>
+              <table className="kicd-table scheme-table w-full min-w-[1100px] border-collapse text-xs">
+                <colgroup>{[4, 4, 8, 9, 13, 10, 13, 14, 9, 9, 7].map((width, i) => <col key={i} span={1} className={`scheme-col-${width}`} />)}<col className="print:hidden" /></colgroup>
+                <thead><tr>{["WK", "LES", "STRAND", "SUB-STRAND", "SPECIFIC LEARNING OUTCOMES", "KEY INQUIRY QUESTIONS", "CORE COMPETENCIES / VALUES / PCIS", "SUGGESTED LEARNING EXPERIENCES", "LEARNING RESOURCES", "ASSESSMENT METHODS", "REFLECTION"].map((h) => <th key={h}>{h}</th>)}<th className="print:hidden">Actions</th></tr></thead>
                 <tbody>{lessons.map((l) => (
                   <tr key={l.id} className="align-top">
-                    <td className="border border-black p-1">{l.week}</td><td className="border border-black p-1">{l.lesson}</td>
-                    {LESSON_FIELDS.map(([k]) => <td key={k} className="whitespace-pre-wrap border border-black p-1">{(l[k] as string) ?? ""}</td>)}
-                    <td className="border border-black p-1">{l.status === "Taught" ? <Badge className="bg-green-700">Taught</Badge> : "Planned"}</td>
-                    <td className="border border-black p-1 print:hidden">
+                    <td>{l.week}</td><td>{l.lesson}</td><td>{l.strand}</td><td>{l.sub_strand}</td>
+                    <td>{l.specific_outcomes}</td><td>{l.key_inquiry_questions}</td>
+                    <td>{l.core_competencies && <p><b>Competency:</b> {l.core_competencies}</p>}{l.values && <p><b>Value:</b> {l.values}</p>}{l.pcis && <p><b>PCI:</b> {l.pcis}</p>}</td>
+                    <td>{l.learning_experiences}</td><td>{l.resources}</td><td>{l.assessment_methods}</td>
+                    <td>{data?.rwc.find((r) => r.lesson_plan_id === l.id)?.reflections || l.reflection}</td>
+                    <td className="print:hidden">
+                      <Badge variant="secondary">{l.status}</Badge>
                       {l.status !== "Taught" && <div className="flex gap-1">
                         <Button size="sm" variant="outline" onClick={() => setTeach(l)}><CheckCircle2 className="mr-1 h-3 w-3" />Mark as Taught</Button>
                         <Button size="icon" variant="ghost" aria-label="Delete lesson" onClick={() => remove(l.id)}><Trash2 className="h-3 w-3" /></Button>
