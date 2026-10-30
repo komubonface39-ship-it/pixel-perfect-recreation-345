@@ -163,7 +163,7 @@
 .scheme-col-13 { width: 12%; }
 .scheme-col-14 { width: 11%; }
 @media print {
-  body:has(.scheme-template) { background: var(--scheme-paper); }
+  body:has(.scheme-template) { background: var(--scheme-paper); page: scheme; }
   body:has(.scheme-template) .min-h-screen { min-height: 0 !important; }
   body:has(.scheme-template) main { flex: initial !important; }
   .scheme-template { page: scheme; max-width: none; }
