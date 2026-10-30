@@ -156,13 +156,16 @@
 .scheme-table tbody tr:nth-child(even) { background: var(--scheme-stripe); }
 .scheme-table p { margin: 0; }
 .scheme-col-4 { width: 3.5%; }
-.scheme-col-7 { width: 6%; }
+.scheme-col-7 { width: 8%; }
 .scheme-col-8 { width: 7%; }
 .scheme-col-9 { width: 8.5%; }
 .scheme-col-10 { width: 9.5%; }
 .scheme-col-13 { width: 12%; }
-.scheme-col-14 { width: 13%; }
+.scheme-col-14 { width: 11%; }
 @media print {
+  body:has(.scheme-template) { background: var(--scheme-paper); }
+  body:has(.scheme-template) .min-h-screen { min-height: 0 !important; }
+  body:has(.scheme-template) main { flex: initial !important; }
   .scheme-template { page: scheme; max-width: none; }
   .scheme-template .overflow-x-auto { overflow: visible !important; }
   .scheme-table { min-width: 0 !important; width: 100%; table-layout: fixed; font-size: var(--scheme-font-size); line-height: 1.25; }
