@@ -225,6 +225,13 @@
       "when": 1793349196964,
       "tag": "0031_scheme_template_fields",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1793350296699,
+      "tag": "0032_curriculum_designs",
+      "breakpoints": true
     }
   ]
 }
