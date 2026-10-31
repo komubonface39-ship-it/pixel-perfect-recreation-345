@@ -8,6 +8,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useSchool } from "@/lib/school-context";
 import { GRADES } from "@/lib/grades";
 import { PageHeader, EmptyState } from "@/components/page-header";
+import { CurriculumDesigns } from "@/components/curriculum-design-upload";
+import { findDesign, parseEntries, strandsOf, subStrandsOf, type CurriculumDesign } from "@/lib/curriculum";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -42,8 +44,9 @@ function Planning() {
     <>
       <div className="print:hidden"><PageHeader title="Schemes & Lesson Plans" subtitle="KICD-format schemes of work, lesson plans and records of work covered." /></div>
       <Tabs defaultValue="schemes">
-        <TabsList className="print:hidden"><TabsTrigger value="schemes">Schemes & lessons</TabsTrigger>{canManage && <TabsTrigger value="settings">Print settings</TabsTrigger>}</TabsList>
+        <TabsList className="print:hidden"><TabsTrigger value="schemes">Schemes & lessons</TabsTrigger><TabsTrigger value="designs">Curriculum designs</TabsTrigger>{canManage && <TabsTrigger value="settings">Print settings</TabsTrigger>}</TabsList>
         <TabsContent value="schemes"><Schemes sid={school.id} schemeId={schemeId} setSchemeId={setSchemeId} /></TabsContent>
+        <TabsContent value="designs"><DesignsTab sid={school.id} /></TabsContent>
         {canManage && <TabsContent value="settings"><PrintSettings sid={school.id} /></TabsContent>}
       </Tabs>
     </>
