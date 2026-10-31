@@ -2,7 +2,7 @@
   "meta": {
     "name": "Pixel Perfect Recreation",
     "package": "@ws-46213cdb04aa9bc00ba7/292d5a55-c137-47bd-b5c9-02fe56458b70",
-    "version": "1.4.0",
+    "version": "1.5.0",
     "framework": "react",
     "css_framework": "tailwind",
     "starter_template": "custom_design_system_tailwind",
@@ -19,7 +19,7 @@
       ".prettierignore": "7279a476f196a2da5f7edd18db568dc6",
       ".prettierrc": "185ef0234746ab738ac1ab6cec5e2bd9",
       "AGENTS.md": "54cb4b900206729f5a0aa7520ad5c4fd",
-      "README.md": "15ccc2c959c0bff2136261ce044c418f",
+      "README.md": "7d9083f130ecf9aef1c0874b49d54ee5",
       "bunfig.toml": "44f440fc23b426e3176ee72e92f8f9f0",
       "components.json": "30d3d035361ce807021f5c54620962e9",
       "drizzle.config.ts": "c2b6029fa56b49433380b7263b06e3f7",
