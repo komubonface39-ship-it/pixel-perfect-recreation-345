@@ -53,6 +53,18 @@ function Planning() {
   );
 }
 
+function DesignsTab({ sid }: { sid: string }) {
+  const { data: subjects } = useQuery({
+    queryKey: ["design-subjects", sid],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("subjects").select("id, name").eq("school_id", sid).eq("active", true).order("name");
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+  return <CurriculumDesigns sid={sid} subjects={subjects ?? []} />;
+}
+
 function usePrintSettings(sid: string) {
   return useQuery({
     queryKey: ["print-settings", sid],
@@ -160,6 +172,15 @@ function SchemeWorkspace({ sid, scheme }: { sid: string; scheme: Scheme }) {
     },
   });
   const blank = { week: "1", lesson: "1", strand: "", sub_strand: "", specific_outcomes: "", key_inquiry_questions: "", core_competencies: "", values: "", pcis: "", learning_experiences: "", resources: "", assessment_methods: "", reflection: "" };
+  const { data: design } = useQuery({
+    queryKey: ["curriculum-design", sid, scheme.learning_area, scheme.grade],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("curriculum_designs").select("*").eq("school_id", sid);
+      if (error) throw error;
+      const designs = (data ?? []).map((d) => ({ ...d, entries: parseEntries(d.entries) })) as CurriculumDesign[];
+      return findDesign(designs, scheme.learning_area, scheme.grade);
+    },
+  });
   const [tsc, setTsc] = useState(scheme.tsc_number ?? "");
   async function saveTsc() {
     const { error } = await supabase.from("schemes_of_work").update({ tsc_number: tsc.trim() || null }).eq("school_id", sid).eq("id", scheme.id);
