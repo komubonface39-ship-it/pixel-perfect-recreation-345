@@ -220,9 +220,30 @@ function SchemeWorkspace({ sid, scheme }: { sid: string; scheme: Scheme }) {
     <div className="space-y-4">
       <div className="grid gap-2 rounded-xl border bg-card p-3 sm:grid-cols-2 lg:grid-cols-3 print:hidden">
         <div className="grid grid-cols-2 gap-2"><Input type="number" min={1} value={d.week} onChange={(e) => setD({ ...d, week: e.target.value })} aria-label="Week" placeholder="Week" /><Input type="number" min={1} value={d.lesson} onChange={(e) => setD({ ...d, lesson: e.target.value })} aria-label="Lesson" placeholder="Lesson" /></div>
-        {LESSON_FIELDS.map(([k, label]) => k === "strand" || k === "sub_strand"
-          ? <Input key={k} placeholder={label} value={d[k as keyof typeof d]} onChange={(e) => setD({ ...d, [k]: e.target.value })} />
-          : <Textarea key={k} rows={2} placeholder={label} value={d[k as keyof typeof d]} onChange={(e) => setD({ ...d, [k]: e.target.value })} />)}
+        {design ? (
+          <>
+            <Select value={d.strand} onValueChange={(v) => setD({ ...d, strand: v, sub_strand: "" })}>
+              <SelectTrigger><SelectValue placeholder="Strand (from curriculum design)" /></SelectTrigger>
+              <SelectContent>{strandsOf(design).map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
+            </Select>
+            <Select value={d.sub_strand} disabled={!d.strand} onValueChange={(v) => {
+              const entry = subStrandsOf(design, d.strand).find((e) => e.sub_strand === v);
+              setD({ ...d, sub_strand: v, ...(entry ? { specific_outcomes: entry.specific_outcomes, key_inquiry_questions: entry.key_inquiry_questions, learning_experiences: entry.learning_experiences, resources: entry.resources, assessment_methods: entry.assessment_methods } : {}) });
+            }}>
+              <SelectTrigger><SelectValue placeholder={d.strand ? "Sub-strand (from curriculum design)" : "Choose a strand first"} /></SelectTrigger>
+              <SelectContent>{subStrandsOf(design, d.strand).map((e) => <SelectItem key={e.sub_strand} value={e.sub_strand}>{e.sub_strand}</SelectItem>)}</SelectContent>
+            </Select>
+            <p className="text-xs text-muted-foreground sm:col-span-2 lg:col-span-3">Choosing a sub-strand fills in the outcomes, inquiry questions, experiences, resources and assessment methods from the uploaded curriculum design — edit them freely before adding the lesson.</p>
+          </>
+        ) : (
+          <>
+            <Input placeholder="Strand" value={d.strand} onChange={(e) => setD({ ...d, strand: e.target.value })} />
+            <Input placeholder="Sub-strand" value={d.sub_strand} onChange={(e) => setD({ ...d, sub_strand: e.target.value })} />
+          </>
+        )}
+        {LESSON_FIELDS.filter(([k]) => k !== "strand" && k !== "sub_strand").map(([k, label]) => (
+          <Textarea key={k} rows={2} placeholder={label} value={d[k as keyof typeof d]} onChange={(e) => setD({ ...d, [k]: e.target.value })} />
+        ))}
         <Button onClick={add}><Plus className="mr-1 h-4 w-4" />Add lesson</Button>
       </div>
 
