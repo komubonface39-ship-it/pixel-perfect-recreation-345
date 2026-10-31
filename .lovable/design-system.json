@@ -2,7 +2,7 @@
   "meta": {
     "name": "Pixel Perfect Recreation",
     "package": "@ws-46213cdb04aa9bc00ba7/292d5a55-c137-47bd-b5c9-02fe56458b70",
-    "version": "1.5.0",
+    "version": "1.6.0",
     "framework": "react",
     "css_framework": "tailwind",
     "starter_template": "custom_design_system_tailwind",
@@ -11,7 +11,7 @@
     ],
     "source_type": "local",
     "source_manifest": {
-      "#enrichment": "2356fac83e620ae62bcaa26836798a72d92c848c661549f96df5b297de16cd6a",
+      "#enrichment": "759972f8f39f197ee00ad2588a4ecdb0d514f50b9d12bb486e8d6278718a0176",
       ".gitignore": "6d9e901a692b46a83707c245fb03bc91",
       ".lovable/meta.yaml": "954a981e8847ec1692669dbb04ae9ae9",
       ".lovable/project.json": "ad60a410ef7fc7b7dc703f91d5be753a",
@@ -105,6 +105,7 @@
       "src/components/brand-identity.tsx": "c42c9c71c4e43384f59254a0d3b5407d",
       "src/components/club-evidence-upload.tsx": "fec6e448bbacce230c88afebbc09f813",
       "src/components/combined-report-cards.tsx": "1a3c91b3edac99cb09e9f6d4e2c3eedd",
+      "src/components/curriculum-design-upload.tsx": "f5426cd2d257b859cc2adc6a8005e7af",
       "src/components/evidence-photos.tsx": "7cffafabf053bbf90955ead32328ba34",
       "src/components/hero-carousel.tsx": "34f0db396d4acf08b31230a54a05d157",
       "src/components/learner-books.tsx": "112b4f1fa81b66fd9338df9e6b98103a",
@@ -179,6 +180,8 @@
       "src/lib/clubs.ts": "c62d60b319ac40accba80bcaf78e639a",
       "src/lib/combined-reports.ts": "13702ef8e05e6e1a17674357fab0496a",
       "src/lib/csl.ts": "05a89f03a7d6443c52b197f3a99de93b",
+      "src/lib/curriculum.functions.ts": "ee510d4882dd4cc201dbbc418941b73a",
+      "src/lib/curriculum.ts": "fe0907d29f50cd988e8926bd5dda9730",
       "src/lib/email-templates/send-email.ts": "d6e2f7e13c2f06e6f97bb59c0ef824fd",
       "src/lib/error-capture.ts": "f630d9686a9a989170f22eff4de7b30d",
       "src/lib/error-page.ts": "8da0ddd7569bac2676b9a5c8edff8a36",
@@ -225,7 +228,7 @@
       "src/routes/_authenticated/notifications.tsx": "f4d3010a026481dcfcf6ae2b2660dbec",
       "src/routes/_authenticated/parent-portal.tsx": "cc4b65a37bea767a2af6600575d11c3e",
       "src/routes/_authenticated/parents.tsx": "e5da72dda5af3951963168a4ed25d7fd",
-      "src/routes/_authenticated/planning.tsx": "4acc241dbeeb1ebd9376f24ec5ad03ae",
+      "src/routes/_authenticated/planning.tsx": "67e0a885a73ec9f859624d13906ed89e",
       "src/routes/_authenticated/progress.tsx": "94a2002c65cb1efc8b8e922b758f8472",
       "src/routes/_authenticated/reports.tsx": "b92d0906faaa6959025ef1478943bdb5",
       "src/routes/_authenticated/route.tsx": "13d606b1eebbc03881746e7bde4b629b",
@@ -256,6 +259,7 @@
       "src/test/clubs.test.ts": "40cc85bae49489e69782d98fff0cb080",
       "src/test/combined-reports.test.ts": "c4c2975d32512c1875edc6d459688665",
       "src/test/csl.test.ts": "7878e2b09febc9a7fd3ff0c9f5e57a8d",
+      "src/test/curriculum.test.ts": "8b1f4071d9a9f8eb0b840fe8a49ab5e9",
       "src/test/grades.test.ts": "53923ec3c8f685df0e5dbc790f027f83",
       "src/test/head-remark.test.ts": "c5584a4e9817bc85e32bcde4170b247d",
       "src/test/kjsea.test.ts": "572e680f9376757aad7727e71ef38f85",
@@ -604,6 +608,11 @@
       ]
     },
     {
+      "name": "CurriculumDesigns",
+      "file": "src/components/curriculum-design-upload",
+      "import_path": ""
+    },
+    {
       "name": "EvidencePhotoGrid",
       "file": "src/components/evidence-photos",
       "import_path": ""
@@ -800,6 +809,11 @@
     {
       "name": "SelectScrollDownButton",
       "file": "src/components/ui/select",
+      "import_path": ""
+    },
+    {
+      "name": "Textarea",
+      "file": "src/components/ui/textarea",
       "import_path": ""
     },
     {

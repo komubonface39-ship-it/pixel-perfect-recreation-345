@@ -78,6 +78,12 @@ import { CombinedReportCards } from "@ws-46213cdb04aa9bc00ba7/292d5a55-c137-47bd
 import { Constants } from "@ws-46213cdb04aa9bc00ba7/292d5a55-c137-47bd-b5c9-02fe56458b70"
 ```
 
+### CurriculumDesigns
+
+```ts
+import { CurriculumDesigns } from "@ws-46213cdb04aa9bc00ba7/292d5a55-c137-47bd-b5c9-02fe56458b70"
+```
+
 ### Dialog
 
 ```ts
@@ -256,6 +262,12 @@ import { SelectTrigger } from "@ws-46213cdb04aa9bc00ba7/292d5a55-c137-47bd-b5c9-
 
 ```ts
 import { SelectValue } from "@ws-46213cdb04aa9bc00ba7/292d5a55-c137-47bd-b5c9-02fe56458b70"
+```
+
+### Textarea
+
+```ts
+import { Textarea } from "@ws-46213cdb04aa9bc00ba7/292d5a55-c137-47bd-b5c9-02fe56458b70"
 ```
 
 ### WeightedGuidanceTable
