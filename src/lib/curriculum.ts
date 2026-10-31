@@ -62,14 +62,14 @@ export function parseEntries(raw: unknown): CurriculumEntry[] {
   return raw
     .filter((e): e is Record<string, unknown> => !!e && typeof e === "object")
     .map((e) => ({
-      strand: String(e.strand ?? ""),
-      sub_strand: String(e.sub_strand ?? ""),
-      specific_outcomes: String(e.specific_outcomes ?? ""),
-      key_inquiry_questions: String(e.key_inquiry_questions ?? ""),
-      learning_experiences: String(e.learning_experiences ?? ""),
-      resources: String(e.resources ?? ""),
-      assessment_methods: String(e.assessment_methods ?? ""),
-      confidence: typeof e.confidence === "number" ? e.confidence : 0,
+      strand: String(e["strand"] ?? ""),
+      sub_strand: String(e["sub_strand"] ?? ""),
+      specific_outcomes: String(e["specific_outcomes"] ?? ""),
+      key_inquiry_questions: String(e["key_inquiry_questions"] ?? ""),
+      learning_experiences: String(e["learning_experiences"] ?? ""),
+      resources: String(e["resources"] ?? ""),
+      assessment_methods: String(e["assessment_methods"] ?? ""),
+      confidence: typeof e["confidence"] === "number" ? e["confidence"] : 0,
     }))
     .filter((e) => e.strand.trim() !== "");
 }
