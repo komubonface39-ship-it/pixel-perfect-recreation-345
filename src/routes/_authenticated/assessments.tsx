@@ -1,3 +1,4 @@
+import { usePerformanceSettings } from "@/hooks/use-performance-settings";
 import { brandTitle } from "@/lib/brand";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -5,7 +6,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useSchool } from "@/lib/school-context";
-import { autoEvaluate, nextComment, LEVELS } from "@/lib/cbc";
+import { autoEvaluate, nextComment } from "@/lib/cbc";
 import { streamMatches, streamLabel, learnersOutsideScope, normStream } from "@/lib/class-match";
 import { PageHeader, EmptyState } from "@/components/page-header";
 import { ScanImageButton } from "@/components/scan-image-dialog";
@@ -168,6 +169,8 @@ function Assessments() {
 
 function MarksGrid({ assessmentId, classId, grade, stream, schoolId }: { assessmentId: string; classId: string; grade: string; stream: string; schoolId: string }) {
   const qc = useQueryClient();
+  const performance = usePerformanceSettings(schoolId);
+  const bands = performance.forGrade(grade);
   const [vals, setVals] = useState<Record<string, { score: string; comment: string }>>({});
   const [busy, setBusy] = useState(false);
   const { data } = useQuery({
@@ -195,7 +198,8 @@ function MarksGrid({ assessmentId, classId, grade, stream, schoolId }: { assessm
     setVals(v);
   }, [data]);
 
-  if (!data) return <p className="text-muted-foreground">Loading…</p>;
+  if (performance.error) return <EmptyState>Could not load performance settings.</EmptyState>;
+  if (!data || performance.isPending) return <p className="text-muted-foreground">Loading…</p>;
   const max = Number(data.a.max_score);
 
   async function save() {
@@ -231,7 +235,7 @@ function MarksGrid({ assessmentId, classId, grade, stream, schoolId }: { assessm
       <div className="flex flex-wrap items-center justify-between gap-2 border-b p-4">
         <div>
           <p className="font-semibold">{data.a.title} <span className="text-sm font-normal text-muted-foreground">· out of {max} · {data.learners.length} learners</span></p>
-          <p className="text-xs text-muted-foreground">Level and comment fill in automatically as you type a mark (EE ≥ 80%, ME 50–79%, AE 30–49%, BE &lt; 30%). Edit any comment to personalise it — edited comments are kept.</p>
+          <p className="text-xs text-muted-foreground">Level and comment fill in automatically as you type a mark using this school’s saved performance settings. Edit any comment to personalise it — edited comments are kept.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <ScanImageButton schoolId={schoolId} kind="marks" applyLabel="Fill marks grid" onApply={(r) => {
@@ -256,7 +260,7 @@ function MarksGrid({ assessmentId, classId, grade, stream, schoolId }: { assessm
           <tbody className="divide-y">
             {data.learners.map((l, i) => {
               const v = vals[l.id] ?? { score: "", comment: "" };
-              const ev = autoEvaluate(v.score, max);
+              const ev = autoEvaluate(v.score, max, bands);
               const invalid = v.score !== "" && !ev;
               return (
                 <tr key={l.id} className="align-top">
@@ -269,10 +273,10 @@ function MarksGrid({ assessmentId, classId, grade, stream, schoolId }: { assessm
                     <Input inputMode="decimal" aria-label={`Mark for ${l.first_name} ${l.last_name}`} value={v.score} aria-invalid={invalid}
                       className={invalid ? "border-destructive" : ""}
                       onKeyDown={(e) => { if (e.key === "Enter") (document.querySelectorAll<HTMLInputElement>("[data-score]")[i + 1])?.focus(); }}
-                      data-score onChange={(e) => { const score = e.target.value; setVals((prev) => ({ ...prev, [l.id]: { score, comment: nextComment(v.comment, score, max) } })); }} />
+                      data-score onChange={(e) => { const score = e.target.value; setVals((prev) => ({ ...prev, [l.id]: { score, comment: nextComment(v.comment, score, max, bands) } })); }} />
                   </td>
                   <td className="p-2">
-                    {ev ? <Badge variant="secondary">{ev.level} · {LEVELS[ev.level].label}</Badge> : invalid ? <span className="text-xs text-destructive">0–{max} only</span> : <span className="text-xs text-muted-foreground">—</span>}
+                    {ev ? <Badge variant="secondary">{ev.level} · {ev.label}</Badge> : invalid ? <span className="text-xs text-destructive">0–{max} only</span> : <span className="text-xs text-muted-foreground">—</span>}
                   </td>
                   <td className="p-2">
                     <Textarea rows={2} aria-label={`Comment for ${l.first_name} ${l.last_name}`} placeholder="Comment" value={v.comment}

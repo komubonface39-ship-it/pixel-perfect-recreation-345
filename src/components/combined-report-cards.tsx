@@ -1,3 +1,4 @@
+import { usePerformanceSettings } from "@/hooks/use-performance-settings";
 import { BRAND } from "@/lib/brand";
 import { useMemo, useState } from "react";
 import { FileDown, Loader2 } from "lucide-react";
@@ -31,6 +32,8 @@ async function loadImage(src: string) {
 }
 
 export function CombinedReportCards(p: Props) {
+  const performance = usePerformanceSettings(p.schoolId);
+  const bands = performance.forGrade(p.klass.grade);
   const [sort, setSort] = useState<"name" | "admission">("name");
   const [kind, setKind] = useState("all");
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
@@ -40,6 +43,7 @@ export function CombinedReportCards(p: Props) {
   const busy = !!progress && !result;
 
   async function generate() {
+    if (!bands.length) { toast.error("Performance settings are not available."); return; }
     if (!p.term) { toast.error("Choose a valid term and academic year."); return; }
     if (!learners.length) { toast.error("No learners are registered for this class."); return; }
     setResult(null); setProgress({ done: 0, total: learners.length });
@@ -60,7 +64,7 @@ export function CombinedReportCards(p: Props) {
       const byLearner = new Map<string, typeof marks>();
       for (const m of marks) (byLearner.get(m.learner_id) ?? byLearner.set(m.learner_id, []).get(m.learner_id)!).push(m);
       const subjectCols = p.subjects.filter((s) => assessments.some((a) => a.subject_id === s.id));
-      const merit = buildMerit(learners.map((l) => ({ learnerId: l.id, scores: Object.fromEntries(summarizeSubjects(assessments, byLearner.get(l.id) ?? []).map((x) => [x.subjectId, Math.round(x.percentage)])) }))).filter((r) => Object.keys(r.scores).length);
+      const merit = buildMerit(learners.map((l) => ({ learnerId: l.id, scores: Object.fromEntries(summarizeSubjects(assessments, byLearner.get(l.id) ?? [], bands).map((x) => [x.subjectId, Math.round(x.percentage)])) })), bands).filter((r) => Object.keys(r.scores).length);
 
       const [{ jsPDF }, { default: autoTable }, logo] = await Promise.all([import("jspdf"), import("jspdf-autotable"), loadImage(coatOfArms).catch(() => null)]);
       const doc = new jsPDF({ unit: "mm", format: "a4", orientation: "portrait" });
@@ -93,7 +97,7 @@ export function CombinedReportCards(p: Props) {
             startY: y, margin: { left: M, right: M }, theme: "grid", styles: { font: "times", fontSize: 9, textColor: 20, lineColor: 20, lineWidth: 0.2, cellPadding: 1.4 },
             headStyles: { fillColor: [235, 235, 235], textColor: 20, fontStyle: "bold" },
             head: [["Subject", "Score", "Performance Level", "Performance Description"]],
-            body: subjectCols.map((s) => { const v = me?.scores[s.id]; return v == null ? [s.name, "Missing", "–", "No marks recorded"] : [s.name, String(v), String(bandFor(v).pl), bandFor(v).label]; }),
+            body: subjectCols.map((s) => { const v = me?.scores[s.id]; return v == null ? [s.name, "Missing", "–", "No marks recorded"] : [s.name, String(v), String(bandFor(v, bands).pl), bandFor(v, bands).label]; }),
             columnStyles: { 1: { halign: "center", cellWidth: 20 }, 2: { halign: "center", cellWidth: 32 } },
           });
           y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 3;
@@ -102,14 +106,14 @@ export function CombinedReportCards(p: Props) {
             startY: y, margin: { left: M, right: M }, theme: "grid", styles: { font: "times", fontSize: 9, textColor: 20, lineColor: 20, lineWidth: 0.2, cellPadding: 1.4 },
             body: [
               ["Total Score:", me ? String(me.total) : "—", "Out of", me ? String(count * 100) : "—"],
-              ["Average Mark:", me ? (me.total / count).toFixed(2) : "—", "AVPL:", me ? `${me.avpl.toFixed(2)} (${bandForAvpl(me.avpl).code})` : "—"],
+              ["Average Mark:", me ? (me.total / count).toFixed(2) : "—", "AVPL:", me ? `${me.avpl.toFixed(2)} (${bandForAvpl(me.avpl, bands).code})` : "—"],
               ["Position:", me ? String(me.position) : "—", "Out of", String(merit.length)],
             ],
             columnStyles: { 0: { fontStyle: "bold" }, 2: { fontStyle: "bold" } },
           });
           y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 5;
           const rep = p.reports.find((r) => r.learner_id === l.id);
-          const auto = headRemarkFor(me?.scores);
+          const auto = headRemarkFor(me?.scores, bands);
           const block = (title: string, text: string, note?: string) => {
             doc.setFont("times", "bold"); doc.setFontSize(9); doc.text(title, M, y);
             if (note) { doc.setFont("times", "italic"); doc.setFontSize(7); doc.text(note, W - M, y, { align: "right" }); }
@@ -159,7 +163,7 @@ export function CombinedReportCards(p: Props) {
       <div className="space-y-1"><Label className="text-xs">Assessment type</Label><Select value={kind} onValueChange={(v) => { setKind(v); setResult(null); setProgress(null); }}><SelectTrigger className="h-9"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All assessments</SelectItem>{kinds.map((k) => <SelectItem key={k} value={k} className="capitalize">{k}</SelectItem>)}</SelectContent></Select></div>
       <div className="space-y-1"><Label className="text-xs">Sort by</Label><Select value={sort} onValueChange={(v) => { setSort(v as "name" | "admission"); setResult(null); setProgress(null); }}><SelectTrigger className="h-9"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="name">Learner name</SelectItem><SelectItem value="admission">Admission number</SelectItem></SelectContent></Select></div>
       <div className="flex items-end gap-2">
-        <Button onClick={generate} disabled={busy || !learners.length} className="flex-1">{busy ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : null}Generate Combined PDF</Button>
+        <Button onClick={generate} disabled={busy || !learners.length || !bands.length} className="flex-1">{busy ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : null}Generate Combined PDF</Button>
       </div>
     </div>
     {progress && <div className="space-y-1"><div className="h-2 overflow-hidden rounded bg-muted"><div className="h-full bg-primary transition-all" style={{ width: `${(progress.done / progress.total) * 100}%` }} /></div><p className="text-xs text-muted-foreground">{result ? `${result.included} of ${progress.total} report cards included.` : `Preparing ${progress.done} of ${progress.total}…`}</p></div>}
