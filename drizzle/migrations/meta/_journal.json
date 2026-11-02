@@ -232,6 +232,13 @@
       "when": 1793350296699,
       "tag": "0032_curriculum_designs",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1793594711579,
+      "tag": "0033_school_performance_level_settings",
+      "breakpoints": true
     }
   ]
 }
