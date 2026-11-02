@@ -1,3 +1,4 @@
+import { resolvePerformance, type PerformanceBand } from "./performance-settings";
 /** 8-point CBC performance levels used on the Summary Assessment Report and Merit List. */
 export const PL_BANDS = [
   { pl: 8, min: 90, code: "EE1", label: "Exceeding Expectations 1" },
@@ -10,12 +11,20 @@ export const PL_BANDS = [
   { pl: 1, min: 0, code: "BE2", label: "Below Expectations 2" },
 ] as const;
 
-export function bandFor(score: number) {
+export function bandFor(score: number, bands?: PerformanceBand[]) {
+  if (bands) {
+    const b = resolvePerformance(score, bands);
+    return b ? { ...b, pl: b.points, label: b.descriptor || b.label } : { pl: 0, min: 0, code: "—", label: "Performance settings unavailable" };
+  }
   return PL_BANDS.find((b) => score >= b.min) ?? PL_BANDS[7];
 }
 
 /** Band for an average performance level (e.g. 6.4 → ME1). */
-export function bandForAvpl(avpl: number) {
+export function bandForAvpl(avpl: number, bands?: PerformanceBand[]) {
+  if (bands) {
+    const b = [...bands].sort((a, b) => Math.abs(a.points - avpl) - Math.abs(b.points - avpl) || b.points - a.points)[0];
+    return b ? { ...b, pl: b.points } : { pl: 0, min: 0, code: "—", label: "Performance settings unavailable" };
+  }
   const r = Math.max(1, Math.min(8, Math.round(avpl)));
   return PL_BANDS.find((b) => b.pl === r)!;
 }
@@ -23,11 +32,11 @@ export function bandForAvpl(avpl: number) {
 export type MeritRow = { learnerId: string; scores: Record<string, number>; total: number; avpl: number; position: number };
 
 /** Build merit rows from per-subject scores (out of 100). Missing subjects are left out, not counted as zero. Positions are competition-ranked by total (ties share). */
-export function buildMerit(entries: { learnerId: string; scores: Record<string, number> }[]): MeritRow[] {
+export function buildMerit(entries: { learnerId: string; scores: Record<string, number> }[], bands?: PerformanceBand[]): MeritRow[] {
   const rows = entries.map((e) => {
     const vals: number[] = Object.values(e.scores);
     const total = vals.reduce((a, b) => a + b, 0);
-    const avpl = vals.length ? vals.reduce((a, v) => a + bandFor(v).pl, 0) / vals.length : 0;
+    const avpl = vals.length ? vals.reduce((a, v) => a + bandFor(v, bands).pl, 0) / vals.length : 0;
     return { learnerId: e.learnerId, scores: e.scores, total, avpl, position: 0 };
   }).sort((a, b) => b.total - a.total);
   rows.forEach((r, i) => { r.position = i > 0 && rows[i - 1]!.total === r.total ? rows[i - 1]!.position : i + 1; });
@@ -78,10 +87,11 @@ export const HEAD_REMARKS: Record<string, string> = {
 export const HEAD_REMARK_PENDING = "Overall performance remark will be available when sufficient assessment data is recorded.";
 
 /** Remark from the learner's overall AVPL across all recorded subjects (missing marks excluded, never zero). */
-export function headRemarkFor(scores: Record<string, number> | null | undefined): { code: string | null; text: string } {
+export function headRemarkFor(scores: Record<string, number> | null | undefined, bands?: PerformanceBand[]): { code: string | null; text: string } {
   const vals = Object.values(scores ?? {});
   if (!vals.length) return { code: null, text: HEAD_REMARK_PENDING };
-  const avpl = vals.reduce((a, v) => a + bandFor(v).pl, 0) / vals.length;
-  const code = bandForAvpl(avpl).code;
-  return { code, text: HEAD_REMARKS[code]! };
+  const avpl = vals.reduce((a, v) => a + bandFor(v, bands).pl, 0) / vals.length;
+  const code = bandForAvpl(avpl, bands).code;
+  const b = bands?.find((b) => b.code === code);
+  return { code, text: b && b.descriptor !== b.label ? b.descriptor : HEAD_REMARKS[code] ?? b?.descriptor ?? HEAD_REMARK_PENDING };
 }

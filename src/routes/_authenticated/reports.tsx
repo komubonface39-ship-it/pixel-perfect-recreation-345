@@ -1,3 +1,4 @@
+import { usePerformanceSettings } from "@/hooks/use-performance-settings";
 import { BrandAttribution } from "@/components/brand-identity";
 import { brandTitle } from "@/lib/brand";
 import { createFileRoute } from "@tanstack/react-router";
@@ -75,19 +76,21 @@ function Reports() {
       return { learners: (l.data ?? []).filter((x) => streamMatches(x.stream, klass.stream)), assessments: a.data ?? [], marks: m.data ?? [], reports: r.data ?? [] };
     },
   });
+  const performance = usePerformanceSettings(sid);
+  const bands = performance.forGrade(klass?.grade ?? "");
   const learner = data?.learners.find((l) => l.id === learnerId);
   const report = learner ? data?.reports.find((r) => r.learner_id === learner.id) : undefined;
   useEffect(() => { setTeacherComment(report?.teacher_comment ?? ""); setHeadComment(report?.head_comment ?? ""); }, [learnerId, report]);
   const term = base?.terms.find((t) => t.id === termId);
-  const summary = summarizeSubjects(data?.assessments ?? [], data?.marks.filter((m) => m.learner_id === learnerId) ?? []);
+  const summary = summarizeSubjects(data?.assessments ?? [], data?.marks.filter((m) => m.learner_id === learnerId) ?? [], bands);
   const locked = report?.status === "approved";
   const subjectCols = (base?.subjects ?? []).filter((x) => x.active && (!klass || !x.grades?.length || x.grades.includes(klass.grade)) && data?.assessments.some((a) => a.subject_id === x.id));
   const merit = buildMerit((data?.learners ?? []).map((l) => {
-    const sums = summarizeSubjects(data?.assessments ?? [], data?.marks.filter((m) => m.learner_id === l.id) ?? []);
+    const sums = summarizeSubjects(data?.assessments ?? [], data?.marks.filter((m) => m.learner_id === l.id) ?? [], bands);
     return { learnerId: l.id, scores: Object.fromEntries(sums.map((x) => [x.subjectId, Math.round(x.percentage)])) };
-  })).filter((r) => Object.keys(r.scores).length);
+  }), bands).filter((r) => Object.keys(r.scores).length);
   const myMerit = merit.find((r) => r.learnerId === learnerId);
-  const autoHead = headRemarkFor(myMerit?.scores);
+  const autoHead = headRemarkFor(myMerit?.scores, bands);
   const headManual = headComment.trim() !== "" && headComment.trim() !== autoHead.text;
   const schoolCode = (school as { school_code?: string } | null)?.school_code ?? "";
   const abbr = abbrFor;
@@ -144,7 +147,7 @@ function Reports() {
   }, [career, learner, term, termId, base]);
   function exportCsv() {
     const head = ["LEARNER NAME", "ASSESSMENT NO", ...subjectCols.flatMap((x) => [abbr(x.name, x.code), abbr(x.name, x.code) + " PL"]), "TOT", "AVPL", "POS"];
-    const lines = merit.map((r) => { const l = data!.learners.find((x) => x.id === r.learnerId)!; return [`${l.first_name} ${l.last_name}`, l.assessment_number, ...subjectCols.flatMap((x) => { const v = r.scores[x.id]; return v == null ? ["", ""] : [String(v), String(bandFor(v).pl)]; }), r.total, bandForAvpl(r.avpl).code, r.position]; });
+    const lines = merit.map((r) => { const l = data!.learners.find((x) => x.id === r.learnerId)!; return [`${l.first_name} ${l.last_name}`, l.assessment_number, ...subjectCols.flatMap((x) => { const v = r.scores[x.id]; return v == null ? ["", ""] : [String(v), String(bandFor(v, bands).pl)]; }), r.total, bandForAvpl(r.avpl, bands).code, r.position]; });
     const csv = [head, ...lines].map((row) => row.map((c) => `"${String(c ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = `Merit_List_${schoolCode}_${klass?.grade}_Term_${term?.term}_${term?.year}.csv`; a.click();
   }
@@ -172,7 +175,7 @@ function Reports() {
     <p className="text-xs font-bold uppercase">State Department of Middle Learning and Basic Education</p>
   </div>;
   if (!school) return <EmptyState>Choose or register a school first.</EmptyState>;
-  if (baseError || error) return <EmptyState>Could not load report cards. <Button variant="outline" onClick={() => qc.invalidateQueries({ queryKey: ["report-data"] })}>Retry</Button></EmptyState>;
+  if (baseError || error || performance.error) return <EmptyState>Could not load report cards. <Button variant="outline" onClick={() => qc.invalidateQueries({ queryKey: ["report-data"] })}>Retry</Button></EmptyState>;
   return <>
     <div className="print:hidden"><PageHeader title="CBC Report Cards" subtitle={`${school.name} · Term reports`} />
       <div className="mb-4 grid gap-2 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-center">
@@ -183,10 +186,10 @@ function Reports() {
       </div>
     </div>
     {sid && klass && data && view === "form" && <CombinedReportCards schoolId={sid} schoolName={school.name} schoolCode={schoolCode} klass={klass} term={term} subjects={(base?.subjects ?? []).filter((x) => x.active && (!x.grades?.length || x.grades.includes(klass.grade)))} learners={data.learners} assessments={data.assessments} reports={data.reports} />}
-    {!base ? <EmptyState>Loading…</EmptyState> : !base.terms.length ? <EmptyState>Add an academic term first.</EmptyState> : !klass ? <EmptyState>Choose a class.</EmptyState> : isFetching && !data ? <EmptyState>Loading reports…</EmptyState> : !data?.learners.length ? <EmptyState>No active learners in this class.</EmptyState> : view === "merit" ? <article className="merit-print mx-auto space-y-3 font-serif">
+    {!base || performance.isPending ? <EmptyState>Loading…</EmptyState> : !base.terms.length ? <EmptyState>Add an academic term first.</EmptyState> : !klass ? <EmptyState>Choose a class.</EmptyState> : isFetching && !data ? <EmptyState>Loading reports…</EmptyState> : !data?.learners.length ? <EmptyState>No active learners in this class.</EmptyState> : view === "merit" ? <article className="merit-print mx-auto space-y-3 font-serif">
       <div className="text-center"><h2 className="text-lg font-bold uppercase">School Merit List</h2><p className="font-bold uppercase">{school.name}</p><p className="text-sm">School ID: {schoolCode}</p><p className="text-sm">{klass.grade} | Stream: {klass.stream?.trim() || "None"} | Term {term?.term} | Year {term?.year}</p></div>
       {!merit.length ? <EmptyState>No recorded marks for this class this term.</EmptyState> : <div className="overflow-x-auto"><table className="merit-table w-full border-collapse text-xs"><thead><tr><th className="border border-foreground px-2 py-1 text-left">LEARNER NAME</th><th className="border border-foreground px-2 py-1">ASSESSMENT NO</th>{subjectCols.map((x) => <Fragment key={x.id}><th className="border border-foreground px-2 py-1">{abbr(x.name, x.code)}</th><th className="border border-foreground px-2 py-1">{abbr(x.name, x.code)} PL</th></Fragment>)}<th className="border border-foreground px-2 py-1">TOT</th><th className="border border-foreground px-2 py-1">AVPL</th><th className="border border-foreground px-2 py-1">POS</th></tr></thead>
-      <tbody>{merit.map((r) => { const l = data.learners.find((x) => x.id === r.learnerId)!; return <tr key={r.learnerId}><td className="border border-foreground px-2 py-1 font-semibold uppercase">{l.first_name} {l.last_name}</td><td className="border border-foreground px-2 py-1 text-center tabular-nums">{l.assessment_number ?? "–"}</td>{subjectCols.map((x) => <Fragment key={x.id}><td className="border border-foreground px-2 py-1 text-center tabular-nums">{r.scores[x.id] ?? "–"}</td><td className="border border-foreground px-2 py-1 text-center tabular-nums">{(() => { const v = r.scores[x.id]; return v == null ? "–" : bandFor(v).pl; })()}</td></Fragment>)}<td className="border border-foreground px-2 py-1 text-center font-semibold tabular-nums">{r.total}</td><td className="border border-foreground px-2 py-1 text-center">{bandForAvpl(r.avpl).code}</td><td className="border border-foreground px-2 py-1 text-center font-semibold">{r.position}</td></tr>; })}</tbody></table></div>}
+      <tbody>{merit.map((r) => { const l = data.learners.find((x) => x.id === r.learnerId)!; return <tr key={r.learnerId}><td className="border border-foreground px-2 py-1 font-semibold uppercase">{l.first_name} {l.last_name}</td><td className="border border-foreground px-2 py-1 text-center tabular-nums">{l.assessment_number ?? "–"}</td>{subjectCols.map((x) => <Fragment key={x.id}><td className="border border-foreground px-2 py-1 text-center tabular-nums">{r.scores[x.id] ?? "–"}</td><td className="border border-foreground px-2 py-1 text-center tabular-nums">{(() => { const v = r.scores[x.id]; return v == null ? "–" : bandFor(v, bands).pl; })()}</td></Fragment>)}<td className="border border-foreground px-2 py-1 text-center font-semibold tabular-nums">{r.total}</td><td className="border border-foreground px-2 py-1 text-center">{bandForAvpl(r.avpl, bands).code}</td><td className="border border-foreground px-2 py-1 text-center font-semibold">{r.position}</td></tr>; })}</tbody></table></div>}
       <p className="text-xs text-muted-foreground print:hidden">Scores are each learning area's recorded marks as a percentage. Missing marks show “–” and are not counted as zero. Position ranks by total; equal totals share a position.</p>
       <div className="flex gap-3 print:hidden"><Button variant="outline" onClick={() => window.print()}><Printer className="mr-2 h-4 w-4" />Print merit list</Button><Button variant="outline" onClick={exportCsv} disabled={!merit.length}><Download className="mr-2 h-4 w-4" />Export CSV</Button></div>
       <BrandAttribution />
@@ -196,11 +199,11 @@ function Reports() {
         <div className="mt-2 grid grid-cols-[auto_1fr] sm:grid-cols-[auto_1fr_auto_auto] gap-x-3 gap-y-1 text-xs font-bold"><span>Learner Name:</span><span className="min-w-0 break-words border-b border-foreground uppercase">{learner.first_name} {learner.last_name}</span><span>School Code:</span><span className="border-b border-foreground">{schoolCode}</span><span>Assessment Number:</span><span className="border-b border-foreground">{learner.assessment_number}</span><span>Grade:</span><span className="border-b border-foreground">{klass.grade} · Term {term?.term} {term?.year}</span></div>
       </header>
       <table className="w-full border-collapse text-xs"><thead><tr><th className="border border-foreground px-2 py-1 text-left">Subject</th><th className="border border-foreground px-2 py-1">Score</th><th className="border border-foreground px-2 py-1">Performance Level</th><th className="border border-foreground px-2 py-1 text-left">Performance Description</th></tr></thead>
-        <tbody>{subjectCols.map((x) => { const sc = myMerit?.scores[x.id]; const b = sc == null ? null : bandFor(sc); return <tr key={x.id}><td className="border border-foreground px-2 py-1 font-semibold">{x.name}</td><td className="border border-foreground px-2 py-1 text-center tabular-nums">{sc ?? ""}</td><td className="border border-foreground px-2 py-1 text-center">{b?.pl ?? ""}</td><td className="border border-foreground px-2 py-1">{b?.label ?? ""}</td></tr>; })}</tbody></table>
+        <tbody>{subjectCols.map((x) => { const sc = myMerit?.scores[x.id]; const b = sc == null ? null : bandFor(sc, bands); return <tr key={x.id}><td className="border border-foreground px-2 py-1 font-semibold">{x.name}</td><td className="border border-foreground px-2 py-1 text-center tabular-nums">{sc ?? ""}</td><td className="border border-foreground px-2 py-1 text-center">{b?.pl ?? ""}</td><td className="border border-foreground px-2 py-1">{b?.label ?? ""}</td></tr>; })}</tbody></table>
       <table className="w-full border-collapse text-xs"><tbody>
         <tr><td className="border border-foreground px-2 py-1 w-1/4 font-semibold">Total Score:</td><td className="border border-foreground px-2 py-1 text-center">{myMerit?.total ?? ""}</td><td className="border border-foreground px-2 py-1 text-center font-semibold">Out of</td><td className="border border-foreground px-2 py-1 text-center">{myMerit ? Object.keys(myMerit.scores).length * 100 : ""}</td></tr>
         <tr><td className="border border-foreground px-2 py-1 font-semibold">Average Mark:</td><td className="border border-foreground px-2 py-1 text-center">{myMerit ? (myMerit.total / Object.keys(myMerit.scores).length).toFixed(2) : ""}</td><td className="border border-foreground px-2 py-1" /><td className="border border-foreground px-2 py-1" /></tr>
-        <tr><td className="border border-foreground px-2 py-1 font-semibold">AVPL:</td><td className="border border-foreground px-2 py-1 text-center">{myMerit ? `${myMerit.avpl.toFixed(2)} (${bandForAvpl(myMerit.avpl).code})` : ""}</td><td className="border border-foreground px-2 py-1" /><td className="border border-foreground px-2 py-1" /></tr>
+        <tr><td className="border border-foreground px-2 py-1 font-semibold">AVPL:</td><td className="border border-foreground px-2 py-1 text-center">{myMerit ? `${myMerit.avpl.toFixed(2)} (${bandForAvpl(myMerit.avpl, bands).code})` : ""}</td><td className="border border-foreground px-2 py-1" /><td className="border border-foreground px-2 py-1" /></tr>
         <tr><td className="border border-foreground px-2 py-1 font-semibold">Position:</td><td className="border border-foreground px-2 py-1 text-center">{myMerit?.position ?? ""}</td><td className="border border-foreground px-2 py-1 text-center font-semibold">Out of</td><td className="border border-foreground px-2 py-1 text-center">{merit.length}</td></tr>
       </tbody></table>
       <div><p className="mb-1 text-xs font-bold uppercase">Career Assessment &amp; Guidance</p>
@@ -212,7 +215,7 @@ function Reports() {
       </div>
       <div className="grid gap-3">
         <div className="space-y-1"><div className="flex items-center justify-between"><Label htmlFor="teacher-comment">Facilitator Remarks</Label>{!locked && <Button type="button" variant="ghost" size="sm" className="h-7 text-xs print:hidden" onClick={() => {
-          const suggestion = overallComment(summary, new Map((base?.subjects ?? []).map((s) => [s.id, s.name])));
+          const suggestion = overallComment(summary, new Map((base?.subjects ?? []).map((s) => [s.id, s.name])), bands);
           if (!suggestion) { toast.warning("No recorded marks yet — cannot suggest a comment."); return; }
           if (teacherComment.trim() && !window.confirm("Replace the current facilitator remarks with the suggested comment?")) return;
           setTeacherComment(suggestion);

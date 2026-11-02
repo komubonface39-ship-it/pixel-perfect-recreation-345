@@ -1,3 +1,4 @@
+import { resolvePerformance, type PerformanceBand } from "./performance-settings";
 export type Level = "EE" | "ME" | "AE" | "BE";
 
 export const LEVELS: Record<Level, { label: string; points: number }> = {
@@ -28,15 +29,19 @@ export const LEVEL_COMMENTS: Record<Level, string> = {
 };
 
 /** Level + suggested comment for a raw score, or null when the score is blank/invalid. */
-export function autoEvaluate(score: string, max: number): { level: Level; comment: string } | null {
-  if (score.trim() === "" || isNaN(+score) || +score < 0 || +score > max) return null;
+export function autoEvaluate(score: string, max: number, bands?: PerformanceBand[]): { level: string; label: string; color?: string; comment: string } | null {
+  if (max <= 0 || !Number.isFinite(max) || score.trim() === "" || isNaN(+score) || +score < 0 || +score > max) return null;
+  if (bands) {
+    const b = resolvePerformance(percent(+score, max), bands);
+    return b ? { level: b.code, label: b.label, color: b.color, comment: b.descriptor } : null;
+  }
   const level = levelFor(percent(+score, max));
-  return { level, comment: LEVEL_COMMENTS[level] };
+  return { level, label: LEVELS[level].label, comment: LEVEL_COMMENTS[level] };
 }
 
 /** Replace the comment only when it is empty or still an untouched auto-generated one. */
-export function nextComment(current: string, score: string, max: number): string {
-  const isAuto = current.trim() === "" || Object.values(LEVEL_COMMENTS).includes(current);
+export function nextComment(current: string, score: string, max: number, bands?: PerformanceBand[]): string {
+  const isAuto = current.trim() === "" || Object.values(LEVEL_COMMENTS).includes(current) || !!bands?.some((b) => b.descriptor === current);
   if (!isAuto) return current;
-  return autoEvaluate(score, max)?.comment ?? "";
+  return autoEvaluate(score, max, bands)?.comment ?? "";
 }

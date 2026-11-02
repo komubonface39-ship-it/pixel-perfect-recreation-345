@@ -20,3 +20,5 @@
 - Report previews derive learning-area totals from recorded term assessments; shared pure calculation helpers keep previews and tests consistent, while database triggers enforce report approval permissions.
 
 - Absence notifications: per-school settings + deduped notification log (unique learner/date/channel); sending is gated on provider config (Twilio env for SMS, email scaffold for email) and failures are recorded, never faked. End-of-day sends run via the managed schedule hitting /api/public/jobs/absence-notifications.
+
+- Performance display uses school-scoped stage bands via usePerformanceSettings; mappings are pure and receive bands explicitly, preserving raw marks and numeric rankings. Percentage ranges are inclusive whole-number bands; fractional percentages are classified by their floor to avoid gaps. PP1/PP2 use Lower Primary.

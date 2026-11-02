@@ -34,6 +34,7 @@ import { Route as AuthenticatedPlanningRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedProgressRouteImport } from './routes/_authenticated/progress'
 import { Route as AuthenticatedReportsRouteImport } from './routes/_authenticated/reports'
 import { Route as AuthenticatedSchoolsRouteImport } from './routes/_authenticated/schools'
+import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedSportsRouteImport } from './routes/_authenticated/sports'
 import { Route as AuthenticatedStaffRouteImport } from './routes/_authenticated/staff'
 import { Route as AuthenticatedTalentsRouteImport } from './routes/_authenticated/talents'
@@ -174,6 +175,11 @@ const AuthenticatedSchoolsRoute = AuthenticatedSchoolsRouteImport.update({
   path: '/schools',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedSettingsRoute = AuthenticatedSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedSportsRoute = AuthenticatedSportsRouteImport.update({
   id: '/sports',
   path: '/sports',
@@ -241,6 +247,7 @@ export interface FileRoutesByFullPath {
   '/progress': typeof AuthenticatedProgressRoute
   '/reports': typeof AuthenticatedReportsRoute
   '/schools': typeof AuthenticatedSchoolsRoute
+  '/settings': typeof AuthenticatedSettingsRoute
   '/sports': typeof AuthenticatedSportsRoute
   '/staff': typeof AuthenticatedStaffRoute
   '/talents': typeof AuthenticatedTalentsRoute
@@ -275,6 +282,7 @@ export interface FileRoutesByTo {
   '/progress': typeof AuthenticatedProgressRoute
   '/reports': typeof AuthenticatedReportsRoute
   '/schools': typeof AuthenticatedSchoolsRoute
+  '/settings': typeof AuthenticatedSettingsRoute
   '/sports': typeof AuthenticatedSportsRoute
   '/staff': typeof AuthenticatedStaffRoute
   '/talents': typeof AuthenticatedTalentsRoute
@@ -311,6 +319,7 @@ export interface FileRoutesById {
   '/_authenticated/progress': typeof AuthenticatedProgressRoute
   '/_authenticated/reports': typeof AuthenticatedReportsRoute
   '/_authenticated/schools': typeof AuthenticatedSchoolsRoute
+  '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/_authenticated/sports': typeof AuthenticatedSportsRoute
   '/_authenticated/staff': typeof AuthenticatedStaffRoute
   '/_authenticated/talents': typeof AuthenticatedTalentsRoute
@@ -347,6 +356,7 @@ export interface FileRouteTypes {
     | '/progress'
     | '/reports'
     | '/schools'
+    | '/settings'
     | '/sports'
     | '/staff'
     | '/talents'
@@ -381,6 +391,7 @@ export interface FileRouteTypes {
     | '/progress'
     | '/reports'
     | '/schools'
+    | '/settings'
     | '/sports'
     | '/staff'
     | '/talents'
@@ -416,6 +427,7 @@ export interface FileRouteTypes {
     | '/_authenticated/progress'
     | '/_authenticated/reports'
     | '/_authenticated/schools'
+    | '/_authenticated/settings'
     | '/_authenticated/sports'
     | '/_authenticated/staff'
     | '/_authenticated/talents'
@@ -611,6 +623,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSchoolsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/settings': {
+      id: '/_authenticated/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof AuthenticatedSettingsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/sports': {
       id: '/_authenticated/sports'
       path: '/sports'
@@ -692,6 +711,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedProgressRoute: typeof AuthenticatedProgressRoute
   AuthenticatedReportsRoute: typeof AuthenticatedReportsRoute
   AuthenticatedSchoolsRoute: typeof AuthenticatedSchoolsRoute
+  AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
   AuthenticatedSportsRoute: typeof AuthenticatedSportsRoute
   AuthenticatedStaffRoute: typeof AuthenticatedStaffRoute
   AuthenticatedTalentsRoute: typeof AuthenticatedTalentsRoute
@@ -723,6 +743,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedProgressRoute: AuthenticatedProgressRoute,
   AuthenticatedReportsRoute: AuthenticatedReportsRoute,
   AuthenticatedSchoolsRoute: AuthenticatedSchoolsRoute,
+  AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
   AuthenticatedSportsRoute: AuthenticatedSportsRoute,
   AuthenticatedStaffRoute: AuthenticatedStaffRoute,
   AuthenticatedTalentsRoute: AuthenticatedTalentsRoute,

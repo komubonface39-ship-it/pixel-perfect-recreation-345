@@ -1,3 +1,4 @@
+import { resolvePerformance, type PerformanceBand } from "./performance-settings";
 // Automatic CBC report comments — pure helpers shared by the report form and tests.
 // Comments are derived from the school's own recorded marks and the existing
 // 8-level performance bands in kjsea.ts. This is a school-configured wording
@@ -32,12 +33,13 @@ export function subjectComment(percentage: number | null): string | null {
 export function overallComment(
   summaries: { subjectId: string; percentage: number }[],
   subjectNames: Map<string, string>,
+  bands?: PerformanceBand[],
 ): string | null {
   if (!summaries.length) return null;
   const name = (id: string) => subjectNames.get(id) ?? "a learning area";
   const sorted = [...summaries].sort((a, b) => b.percentage - a.percentage);
-  const strong = sorted.filter((s) => bandFor(s.percentage).pl >= 5);
-  const support = sorted.filter((s) => bandFor(s.percentage).pl <= 2);
+  const strong = sorted.filter((s) => (bands ? ["EE", "ME"].some((prefix) => resolvePerformance(s.percentage, bands)?.code.startsWith(prefix)) : bandFor(s.percentage).pl >= 5));
+  const support = sorted.filter((s) => (bands ? resolvePerformance(s.percentage, bands)?.code.startsWith("BE") : bandFor(s.percentage).pl <= 2));
 
   const parts: string[] = [];
   if (strong.length) {

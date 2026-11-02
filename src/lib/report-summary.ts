@@ -1,9 +1,10 @@
+import { resolvePerformance, type PerformanceBand } from "./performance-settings";
 import { levelFor, percent } from "./cbc";
 
 type Assessment = { id: string; subject_id: string; max_score: number };
 type Mark = { assessment_id: string; score: number | null };
 
-export function summarizeSubjects(assessments: Assessment[], marks: Mark[]) {
+export function summarizeSubjects(assessments: Assessment[], marks: Mark[], bands?: PerformanceBand[]) {
   const totals = new Map<string, { score: number; max: number; count: number }>();
   for (const assessment of assessments) {
     const mark = marks.find((m) => m.assessment_id === assessment.id);
@@ -16,6 +17,6 @@ export function summarizeSubjects(assessments: Assessment[], marks: Mark[]) {
   }
   return [...totals].map(([subjectId, total]) => {
     const percentage = percent(total.score, total.max);
-    return { subjectId, ...total, percentage, level: levelFor(percentage) };
+    return { subjectId, ...total, percentage, level: bands ? resolvePerformance(percentage, bands)?.code ?? null : levelFor(percentage) };
   });
 }

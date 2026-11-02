@@ -2984,6 +2984,38 @@ export type Database = {
           },
         ]
       }
+      performance_level_settings: {
+        Row: {
+          bands: Json
+          id: string
+          level: string
+          school_id: string
+          updated_at: string
+        }
+        Insert: {
+          bands?: Json
+          id?: string
+          level: string
+          school_id: string
+          updated_at?: string
+        }
+        Update: {
+          bands?: Json
+          id?: string
+          level?: string
+          school_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "performance_level_settings_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           created_at: string
