@@ -3,7 +3,7 @@ import { BrandIdentity } from "@/components/brand-identity";
 import { createFileRoute, redirect, Outlet, Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { LayoutDashboard, NotebookPen, Grid3x3, CalendarClock, Medal, School, GraduationCap, Users, Layers, UserCog, LogOut, Menu, BookOpen, CalendarCheck, ClipboardList, FileText, BarChart3, Compass, Trophy, Drama, Bus, HeartHandshake, LibraryBig, UsersRound, ContactRound, Backpack, KeyRound, Megaphone, PieChart } from "lucide-react";
+import { LayoutDashboard, NotebookPen, Grid3x3, CalendarClock, Medal, School, GraduationCap, Users, Layers, UserCog, LogOut, Menu, BookOpen, CalendarCheck, ClipboardList, FileText, BarChart3, Compass, Trophy, Drama, Bus, HeartHandshake, LibraryBig, UsersRound, ContactRound, Backpack, KeyRound, Megaphone, PieChart, Settings } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { SchoolProvider, useSchool } from "@/lib/school-context";
 import { Button } from "@/components/ui/button";
@@ -51,6 +51,7 @@ const nav = [
   { to: "/learner-access", label: "Learner Access", icon: KeyRound },
   { to: "/notifications", label: "Notifications", icon: Megaphone },
   { to: "/analytics", label: "Reports & Analytics", icon: PieChart },
+  { to: "/settings", label: "Settings", icon: Settings },
   { to: "/staff", label: "Staff Access", icon: UserCog },
 ] as const;
 
