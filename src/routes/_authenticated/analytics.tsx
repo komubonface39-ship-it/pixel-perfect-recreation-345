@@ -1,3 +1,4 @@
+import { usePerformanceSettings } from "@/hooks/use-performance-settings";
 import { brandTitle } from "@/lib/brand";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
@@ -59,6 +60,7 @@ function downloadCsv(filename: string, csv: string) {
 function AnalyticsPage() {
   const { school } = useSchool();
   const sid = school?.id;
+  const performance = usePerformanceSettings(sid);
 
   const [year, setYear] = useState("all");
   const [termId, setTermId] = useState("all");
@@ -122,6 +124,7 @@ function AnalyticsPage() {
       if (subject !== "all" && a.subjects?.name !== subject) return [];
       if (kind !== "all" && a.kind !== kind) return [];
       return [{
+        grade: a.classes?.grade,
         learner_id: m.learner_id,
         score: m.score,
         max_score: a.max_score,
@@ -151,9 +154,11 @@ function AnalyticsPage() {
 
   if (!school) return <EmptyState>Choose a school first.</EmptyState>;
 
-  const summaries = summarizeClassPerformance(marks, contextLearners);
+  if (performance.error) return <EmptyState>Could not load performance settings.</EmptyState>;
+  if (performance.isPending) return <EmptyState>Loading performance settings…</EmptyState>;
+  const summaries = summarizeClassPerformance(marks, contextLearners, performance.settings);
   const avg = classAverage(summaries);
-  const subjectsCmp = compareSubjects(marks);
+  const subjectsCmp = compareSubjects(marks, performance.settings);
   const trend = attendanceTrend(filteredAttendance);
   const enrolment = enrolmentByGrade(data?.learners ?? []);
   const participation = participationSummary(data?.memberships ?? [], data?.clubs ?? [], data?.registrations ?? [], data?.events ?? []);

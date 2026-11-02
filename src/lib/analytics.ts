@@ -1,8 +1,10 @@
+import { bandsForGrade, resolvePerformance, type PerformanceSettings } from "./performance-settings";
 // Advanced Reports & Analytics helpers — pure functions shared by the page and tests.
 // All queries feeding these helpers are already school-scoped by database policies;
 // these functions only shape and explain the numbers.
 
 export type MarkRow = {
+  grade?: string;
   learner_id: string;
   score: number | null; // null = mark not recorded (missing), 0 = a real zero
   max_score: number;
@@ -37,7 +39,7 @@ export type LearnerSummary = {
  * lowers an average. A recorded 0 is a real score and counts. Ranking is by
  * mean percentage of assessed work; learners with no marks are unranked.
  */
-export function summarizeClassPerformance(marks: MarkRow[], learners: LearnerInfo[]): LearnerSummary[] {
+export function summarizeClassPerformance(marks: MarkRow[], learners: LearnerInfo[], settings?: PerformanceSettings): LearnerSummary[] {
   const byLearner = new Map<string, MarkRow[]>();
   for (const m of marks) {
     const list = byLearner.get(m.learner_id) ?? [];
@@ -57,7 +59,7 @@ export function summarizeClassPerformance(marks: MarkRow[], learners: LearnerInf
       assessed: assessed.length,
       missing,
       totalPct,
-      level: totalPct == null ? null : performanceLevel(totalPct),
+      level: totalPct == null ? null : settings ? resolvePerformance(totalPct, bandsForGrade(settings, l.grade))?.label ?? "Unknown grade" : performanceLevel(totalPct),
       rank: null,
     };
   });
@@ -88,12 +90,13 @@ export type SubjectComparison = {
 };
 
 /** Compare learning areas by mean percentage of recorded marks. */
-export function compareSubjects(marks: MarkRow[]): SubjectComparison[] {
+export function compareSubjects(marks: MarkRow[], settings?: PerformanceSettings): SubjectComparison[] {
   const bySubject = new Map<string, MarkRow[]>();
   for (const m of marks) {
-    const list = bySubject.get(m.subject) ?? [];
+    const key = settings ? `${m.subject} · ${m.grade ?? "Unknown grade"}` : m.subject;
+    const list = bySubject.get(key) ?? [];
     list.push(m);
-    bySubject.set(m.subject, list);
+    bySubject.set(key, list);
   }
   return [...bySubject.entries()]
     .map(([subject, rows]) => {
@@ -101,7 +104,7 @@ export function compareSubjects(marks: MarkRow[]): SubjectComparison[] {
       const avgPct = assessed.length
         ? Math.round((assessed.reduce((s, r) => s + (r.score! / r.max_score) * 100, 0) / assessed.length) * 10) / 10
         : null;
-      return { subject, assessed: assessed.length, missing: rows.length - assessed.length, avgPct, level: avgPct == null ? null : performanceLevel(avgPct) };
+      return { subject, assessed: assessed.length, missing: rows.length - assessed.length, avgPct, level: avgPct == null ? null : settings ? resolvePerformance(avgPct, bandsForGrade(settings, rows[0]?.grade ?? ""))?.label ?? "Unknown grade" : performanceLevel(avgPct) };
     })
     .sort((a, b) => (b.avgPct ?? -1) - (a.avgPct ?? -1));
 }
