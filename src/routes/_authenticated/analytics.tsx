@@ -124,7 +124,7 @@ function AnalyticsPage() {
       if (subject !== "all" && a.subjects?.name !== subject) return [];
       if (kind !== "all" && a.kind !== kind) return [];
       return [{
-        grade: a.classes?.grade,
+        grade: a.classes?.grade ?? "",
         learner_id: m.learner_id,
         score: m.score,
         max_score: a.max_score,

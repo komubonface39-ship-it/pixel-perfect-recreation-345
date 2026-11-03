@@ -1,8 +1,10 @@
+import { MeritInsights } from "@/routes/-merit-insights";
+import { examKey, examResults, type ExamAssessment, type ExamMark } from "@/lib/merit-analysis";
 import { usePerformanceSettings } from "@/hooks/use-performance-settings";
 import { BrandAttribution } from "@/components/brand-identity";
 import { brandTitle } from "@/lib/brand";
-import { createFileRoute } from "@tanstack/react-router";
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { Fragment, useEffect, useMemo, useState, type CSSProperties } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Printer, Save, Send, CheckCheck, Download, Sparkles } from "lucide-react";
 import { toast } from "sonner";
@@ -45,8 +47,10 @@ function Reports() {
   const [teacherComment, setTeacherComment] = useState("");
   const [headComment, setHeadComment] = useState("");
   const [busy, setBusy] = useState(false);
+  const [exam, setExam] = useState("");
+  const [previousExam, setPreviousExam] = useState("");
   const [view, setView] = useState<"form" | "merit">("form");
-  useEffect(() => { setTermId(""); setClassId(""); setLearnerId(""); }, [sid]);
+  useEffect(() => { setTermId(""); setClassId(""); setLearnerId(""); setExam(""); setPreviousExam(""); }, [sid]);
   const { data: base, error: baseError } = useQuery({
     queryKey: ["report-base", sid], enabled: !!sid,
     queryFn: async () => {
@@ -78,15 +82,50 @@ function Reports() {
   });
   const performance = usePerformanceSettings(sid);
   const bands = performance.forGrade(klass?.grade ?? "");
+  const { data: examData, error: examError } = useQuery({
+    queryKey: ["merit-exams", sid], enabled: !!sid && view === "merit",
+    queryFn: async () => {
+      if (!sid) throw new Error("Choose a school.");
+      const assessments: ExamAssessment[] = [], marks: ExamMark[] = [];
+      const learners: {id:string;first_name:string;last_name:string;assessment_number:string | null;grade:string;stream:string}[] = [];
+      for (let from=0;;from+=1000) {
+        const {data,error}=await supabase.from("assessments").select("id,class_id,subject_id,title,kind,term_id,max_score,created_at").eq("school_id",sid).order("id").range(from,from+999);
+        if(error) throw error; assessments.push(...(data??[])); if(!data||data.length<1000) break;
+      }
+      for (let from=0;;from+=1000) {
+        const {data,error}=await supabase.from("assessment_marks").select("learner_id,assessment_id,score").eq("school_id",sid).order("id").range(from,from+999);
+        if(error) throw error; marks.push(...(data??[])); if(!data||data.length<1000) break;
+      }
+      for (let from=0;;from+=1000) {
+        const {data,error}=await supabase.from("learners").select("id,first_name,last_name,assessment_number,grade,stream").eq("school_id",sid).eq("status","active").order("id").range(from,from+999);
+        if(error) throw error; learners.push(...(data??[])); if(!data||data.length<1000) break;
+      }
+      return {assessments,marks,learners};
+    },
+  });
+  const exams=[...new Map((examData?.assessments??[]).filter((a)=>a.class_id===classId).sort((a,b)=>b.created_at.localeCompare(a.created_at)).map((a)=>[examKey(a),a])).values()];
+  const latestExam=exams.find((a)=>a.term_id===termId);
+  const currentExam=exam || (latestExam ? examKey(latestExam) : "");
+  const currentIndex=exams.findIndex((a)=>examKey(a)===currentExam);
+  const priorExam=exams[currentIndex+1];
+  const previousKey=previousExam || (priorExam ? examKey(priorExam) : "");
+  const examLearners=(examData?.learners??[]).flatMap((l)=>{const c=base?.classes.find((c)=>c.grade===l.grade && streamMatches(c.stream,l.stream));return c?[{id:l.id,classId:c.id,name:`${l.first_name} ${l.last_name}`}]:[];});
+  const schoolExamResults=examResults(examData?.assessments??[],examData?.marks??[],examLearners,currentExam);
+  const currentResults=schoolExamResults.filter((r)=>r.classId===classId);
+  const previousResults=examResults(examData?.assessments??[],examData?.marks??[],examLearners,previousKey).filter((r)=>r.classId===classId);
+  const selectedExam=exams.find((a)=>examKey(a)===currentExam);
+  const displayedAssessments=view==="merit" ? (examData?.assessments??[]).filter((a)=>a.class_id===classId && examKey(a)===currentExam) : data?.assessments??[];
+  const displayedMarks=view==="merit" ? examData?.marks??[] : data?.marks??[];
+  const displayedLearners=view==="merit" ? (examData?.learners??[]).filter((l)=>klass && l.grade===klass.grade && streamMatches(l.stream,klass.stream)) : data?.learners??[];
   const learner = data?.learners.find((l) => l.id === learnerId);
   const report = learner ? data?.reports.find((r) => r.learner_id === learner.id) : undefined;
   useEffect(() => { setTeacherComment(report?.teacher_comment ?? ""); setHeadComment(report?.head_comment ?? ""); }, [learnerId, report]);
   const term = base?.terms.find((t) => t.id === termId);
   const summary = summarizeSubjects(data?.assessments ?? [], data?.marks.filter((m) => m.learner_id === learnerId) ?? [], bands);
   const locked = report?.status === "approved";
-  const subjectCols = (base?.subjects ?? []).filter((x) => x.active && (!klass || !x.grades?.length || x.grades.includes(klass.grade)) && data?.assessments.some((a) => a.subject_id === x.id));
-  const merit = buildMerit((data?.learners ?? []).map((l) => {
-    const sums = summarizeSubjects(data?.assessments ?? [], data?.marks.filter((m) => m.learner_id === l.id) ?? [], bands);
+  const subjectCols = (base?.subjects ?? []).filter((x) => x.active && (!klass || !x.grades?.length || x.grades.includes(klass.grade)) && displayedAssessments.some((a) => a.subject_id === x.id));
+  const merit = buildMerit(displayedLearners.map((l) => {
+    const sums = summarizeSubjects(displayedAssessments, displayedMarks.filter((m) => m.learner_id === l.id), bands);
     return { learnerId: l.id, scores: Object.fromEntries(sums.map((x) => [x.subjectId, Math.round(x.percentage)])) };
   }), bands).filter((r) => Object.keys(r.scores).length);
   const myMerit = merit.find((r) => r.learnerId === learnerId);
@@ -147,7 +186,7 @@ function Reports() {
   }, [career, learner, term, termId, base]);
   function exportCsv() {
     const head = ["LEARNER NAME", "ASSESSMENT NO", ...subjectCols.flatMap((x) => [abbr(x.name, x.code), abbr(x.name, x.code) + " PL"]), "TOT", "AVPL", "POS"];
-    const lines = merit.map((r) => { const l = data!.learners.find((x) => x.id === r.learnerId)!; return [`${l.first_name} ${l.last_name}`, l.assessment_number, ...subjectCols.flatMap((x) => { const v = r.scores[x.id]; return v == null ? ["", ""] : [String(v), String(bandFor(v, bands).pl)]; }), r.total, bandForAvpl(r.avpl, bands).code, r.position]; });
+    const lines = merit.map((r) => { const l = displayedLearners.find((x) => x.id === r.learnerId); return [`${l?.first_name} ${l?.last_name}`, l?.assessment_number, ...subjectCols.flatMap((x) => { const v = r.scores[x.id]; return v == null ? ["", ""] : [String(v), String(bandFor(v, bands).pl)]; }), r.total, bandForAvpl(r.avpl, bands).code, r.position]; });
     const csv = [head, ...lines].map((row) => row.map((c) => `"${String(c ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = `Merit_List_${schoolCode}_${klass?.grade}_Term_${term?.term}_${term?.year}.csv`; a.click();
   }
@@ -180,18 +219,22 @@ function Reports() {
     <div className="print:hidden"><PageHeader title="CBC Report Cards" subtitle={`${school.name} · Term reports`} />
       <div className="mb-4 grid gap-2 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-center">
         <div className="flex rounded-md border p-1 sm:col-span-2 lg:col-span-1"><Button size="sm" variant={view === "form" ? "default" : "ghost"} onClick={() => setView("form")}>Report form</Button><Button size="sm" variant={view === "merit" ? "default" : "ghost"} onClick={() => setView("merit")}>Merit list</Button></div>
-        <Select value={termId} onValueChange={(v) => { setTermId(v); setLearnerId(""); }}><SelectTrigger className="h-9 w-full lg:w-44" aria-label="Report term"><SelectValue placeholder="Choose term" /></SelectTrigger><SelectContent>{base?.terms.map((t) => <SelectItem key={t.id} value={t.id}>{t.year} · Term {t.term}</SelectItem>)}</SelectContent></Select>
-        <Select value={classId} onValueChange={(v) => { setClassId(v); setLearnerId(""); }}><SelectTrigger className="h-9 w-full lg:w-52" aria-label="Report class"><SelectValue placeholder="Choose class" /></SelectTrigger><SelectContent>{base?.classes.map((c) => <SelectItem key={c.id} value={c.id}>{c.grade} · {c.stream}</SelectItem>)}</SelectContent></Select>
+        <Select value={termId} onValueChange={(v) => { setTermId(v); setLearnerId(""); setExam(""); setPreviousExam(""); }}><SelectTrigger className="h-9 w-full lg:w-44" aria-label="Report term"><SelectValue placeholder="Choose term" /></SelectTrigger><SelectContent>{base?.terms.map((t) => <SelectItem key={t.id} value={t.id}>{t.year} · Term {t.term}</SelectItem>)}</SelectContent></Select>
+        <Select value={classId} onValueChange={(v) => { setClassId(v); setLearnerId(""); setExam(""); setPreviousExam(""); }}><SelectTrigger className="h-9 w-full lg:w-52" aria-label="Report class"><SelectValue placeholder="Choose class" /></SelectTrigger><SelectContent>{base?.classes.map((c) => <SelectItem key={c.id} value={c.id}>{c.grade} · {c.stream}</SelectItem>)}</SelectContent></Select>
         <Select value={learnerId} onValueChange={setLearnerId} disabled={!data?.learners.length || view === "merit"}><SelectTrigger className="h-9 w-full sm:col-span-2 lg:w-64" aria-label="Report learner"><SelectValue placeholder="Choose learner" /></SelectTrigger><SelectContent>{data?.learners.map((l) => <SelectItem key={l.id} value={l.id}>{l.first_name} {l.last_name} · {data.reports.find((r) => r.learner_id === l.id)?.status ?? "Not started"}</SelectItem>)}</SelectContent></Select>
+        {view==="merit" && <><Select value={currentExam} onValueChange={setExam}><SelectTrigger className="w-full lg:w-64" aria-label="Current exam"><SelectValue placeholder="Current exam" /></SelectTrigger><SelectContent>{exams.filter((a)=>a.term_id===termId).map((a)=><SelectItem key={examKey(a)} value={examKey(a)}>{a.title} · {a.kind}</SelectItem>)}</SelectContent></Select><Select value={previousKey || "none"} onValueChange={setPreviousExam}><SelectTrigger className="w-full lg:w-64" aria-label="Previous exam"><SelectValue placeholder="Previous exam" /></SelectTrigger><SelectContent><SelectItem value="none">No previous exam</SelectItem>{exams.filter((a)=>examKey(a)!==currentExam).map((a)=><SelectItem key={examKey(a)} value={examKey(a)}>{a.title} · {base?.terms.find((t)=>t.id===a.term_id)?.year} Term {base?.terms.find((t)=>t.id===a.term_id)?.term}</SelectItem>)}</SelectContent></Select></>}
       </div>
     </div>
     {sid && klass && data && view === "form" && <CombinedReportCards schoolId={sid} schoolName={school.name} schoolCode={schoolCode} klass={klass} term={term} subjects={(base?.subjects ?? []).filter((x) => x.active && (!x.grades?.length || x.grades.includes(klass.grade)))} learners={data.learners} assessments={data.assessments} reports={data.reports} />}
-    {!base || performance.isPending ? <EmptyState>Loading…</EmptyState> : !base.terms.length ? <EmptyState>Add an academic term first.</EmptyState> : !klass ? <EmptyState>Choose a class.</EmptyState> : isFetching && !data ? <EmptyState>Loading reports…</EmptyState> : !data?.learners.length ? <EmptyState>No active learners in this class.</EmptyState> : view === "merit" ? <article className="merit-print mx-auto space-y-3 font-serif">
-      <div className="text-center"><h2 className="text-lg font-bold uppercase">School Merit List</h2><p className="font-bold uppercase">{school.name}</p><p className="text-sm">School ID: {schoolCode}</p><p className="text-sm">{klass.grade} | Stream: {klass.stream?.trim() || "None"} | Term {term?.term} | Year {term?.year}</p></div>
+    {!base || performance.isPending ? <EmptyState>Loading…</EmptyState> : !base.terms.length ? <EmptyState>Add an academic term first. <Button variant="outline" asChild><Link to="/academics">Add terms</Link></Button> <Button variant="outline" asChild><Link to="/assessments">Enter / scan exam marks</Link></Button></EmptyState> : !klass ? <EmptyState>Choose a class. <Button variant="outline" asChild><Link to="/classes">Add classes</Link></Button></EmptyState> : view === "merit" && examError ? <EmptyState>Could not load exam scores. <Button variant="outline" onClick={() => qc.invalidateQueries({queryKey:["merit-exams",sid]})}>Retry</Button></EmptyState> : view === "merit" && !examData ? <EmptyState>Loading exam scores…</EmptyState> : isFetching && !data ? <EmptyState>Loading reports…</EmptyState> : !(view==="merit"?displayedLearners.length:data?.learners.length) ? <EmptyState>No active learners in this class.</EmptyState> : view === "merit" ? <article className="merit-print w-full space-y-2 font-serif" style={{ "--merit-rows": Math.max(merit.length + 2, 3) } as CSSProperties}>
+      <div className="text-center"><h2 className="text-lg font-bold uppercase">School Merit List</h2><p className="font-bold uppercase">{school.name}</p><p className="text-sm">School ID: {schoolCode}</p><p className="text-sm">{klass.grade} | Stream: {klass.stream?.trim() || "None"} | Term {term?.term} | Year {term?.year} | Exam: {selectedExam?.title ?? "Not selected"}</p></div>
       {!merit.length ? <EmptyState>No recorded marks for this class this term.</EmptyState> : <div className="overflow-x-auto"><table className="merit-table w-full border-collapse text-xs"><thead><tr><th className="border border-foreground px-2 py-1 text-left">LEARNER NAME</th><th className="border border-foreground px-2 py-1">ASSESSMENT NO</th>{subjectCols.map((x) => <Fragment key={x.id}><th className="border border-foreground px-2 py-1">{abbr(x.name, x.code)}</th><th className="border border-foreground px-2 py-1">{abbr(x.name, x.code)} PL</th></Fragment>)}<th className="border border-foreground px-2 py-1">TOT</th><th className="border border-foreground px-2 py-1">AVPL</th><th className="border border-foreground px-2 py-1">POS</th></tr></thead>
-      <tbody>{merit.map((r) => { const l = data.learners.find((x) => x.id === r.learnerId)!; return <tr key={r.learnerId}><td className="border border-foreground px-2 py-1 font-semibold uppercase">{l.first_name} {l.last_name}</td><td className="border border-foreground px-2 py-1 text-center tabular-nums">{l.assessment_number ?? "–"}</td>{subjectCols.map((x) => <Fragment key={x.id}><td className="border border-foreground px-2 py-1 text-center tabular-nums">{r.scores[x.id] ?? "–"}</td><td className="border border-foreground px-2 py-1 text-center tabular-nums">{(() => { const v = r.scores[x.id]; return v == null ? "–" : bandFor(v, bands).pl; })()}</td></Fragment>)}<td className="border border-foreground px-2 py-1 text-center font-semibold tabular-nums">{r.total}</td><td className="border border-foreground px-2 py-1 text-center">{bandForAvpl(r.avpl, bands).code}</td><td className="border border-foreground px-2 py-1 text-center font-semibold">{r.position}</td></tr>; })}</tbody></table></div>}
+      <tbody>{merit.map((r) => { const l = displayedLearners.find((x) => x.id === r.learnerId); return <tr key={r.learnerId}><td className="border border-foreground px-2 py-1 font-semibold uppercase">{l?.first_name} {l?.last_name}</td><td className="border border-foreground px-2 py-1 text-center tabular-nums">{l?.assessment_number ?? "–"}</td>{subjectCols.map((x) => <Fragment key={x.id}><td className="border border-foreground px-2 py-1 text-center tabular-nums">{r.scores[x.id] ?? "–"}</td><td className="border border-foreground px-2 py-1 text-center tabular-nums">{(() => { const v = r.scores[x.id]; return v == null ? "–" : bandFor(v, bands).pl; })()}</td></Fragment>)}<td className="border border-foreground px-2 py-1 text-center font-semibold tabular-nums">{r.total}</td><td className="border border-foreground px-2 py-1 text-center">{bandForAvpl(r.avpl, bands).code}</td><td className="border border-foreground px-2 py-1 text-center font-semibold">{r.position}</td></tr>; })}</tbody></table></div>}
       <p className="text-xs text-muted-foreground print:hidden">Scores are each learning area's recorded marks as a percentage. Missing marks show “–” and are not counted as zero. Position ranks by total; equal totals share a position.</p>
-      <div className="flex gap-3 print:hidden"><Button variant="outline" onClick={() => window.print()}><Printer className="mr-2 h-4 w-4" />Print merit list</Button><Button variant="outline" onClick={exportCsv} disabled={!merit.length}><Download className="mr-2 h-4 w-4" />Export CSV</Button></div>
+      <div className="flex flex-wrap gap-3 print:hidden"><Button variant="outline" onClick={() => window.print()}><Printer className="mr-2 h-4 w-4" />Print / Download PDF</Button><Button variant="outline" onClick={exportCsv} disabled={!merit.length}><Download className="mr-2 h-4 w-4" />Export CSV</Button></div>
+      {examError && <p role="alert" className="text-destructive print:hidden">Could not load exam analysis. Please retry.</p>}
+      <MeritInsights current={currentResults} previous={previousResults} schoolResults={schoolExamResults} classId={classId} classSize={displayedLearners.length} classes={base.classes} subjects={Object.fromEntries(base.subjects.map((s)=>[s.id,s.name]))} bands={bands} />
+      <p className="text-xs text-muted-foreground print:hidden">Printing includes the full merit table. Large classes continue onto additional pages rather than using unreadable text; analysis stays on screen.</p>
       <BrandAttribution />
     </article> : !learner ? <EmptyState>Choose a learner.</EmptyState> : <article className="report-form-print mx-auto max-w-4xl space-y-3 font-serif text-sm">
       <div className="flex justify-end print:hidden"><Badge variant={locked ? "default" : "secondary"} className="capitalize">{report?.status ?? "draft"}</Badge></div>

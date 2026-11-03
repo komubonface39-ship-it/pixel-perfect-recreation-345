@@ -611,6 +611,17 @@
           "type": "any",
           "required": true
         }
+      ],
+      "usage": "Generate a combined school-scoped PDF for a selected class and term using the current saved performance settings.",
+      "examples": [
+        {
+          "label": "Export class reports",
+          "code": "<CombinedReportCards schoolId={school.id} schoolName={school.name} schoolCode={school.school_code} klass={selectedClass} term={selectedTerm} subjects={subjects} learners={learners} assessments={assessments} reports={reports} />"
+        }
+      ],
+      "antipatterns": [
+        "Do not supply learners or marks from another school.",
+        "Do not overwrite raw scores or manually approved comments when performance settings change."
       ]
     },
     {
