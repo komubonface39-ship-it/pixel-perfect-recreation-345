@@ -57,6 +57,8 @@ Typography classes (`font-*` for families, `text-*` for sizes):
 | `font-display` | `--font-display` |
 | — | `--scheme-text` |
 | — | `--scheme-font-size` |
+| — | `--merit-print-min-font` |
+| — | `--merit-print-max-font` |
 
 ## Spacing
 
@@ -77,4 +79,12 @@ Border-radius classes:
 | `rounded-xl` | `--radius-xl` |
 | `rounded-2xl` | `--radius-2xl` |
 | `rounded` | `--radius` |
+
+## Other
+
+Reference via `var(--name)` in inline styles or CSS.
+
+| CSS variable |
+|---|
+| `--merit-print-table-height` |
 

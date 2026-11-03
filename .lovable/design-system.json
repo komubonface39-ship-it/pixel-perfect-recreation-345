@@ -2,7 +2,7 @@
   "meta": {
     "name": "Pixel Perfect Recreation",
     "package": "@ws-46213cdb04aa9bc00ba7/292d5a55-c137-47bd-b5c9-02fe56458b70",
-    "version": "1.7.0",
+    "version": "1.8.0",
     "framework": "react",
     "css_framework": "tailwind",
     "starter_template": "custom_design_system_tailwind",
@@ -11,14 +11,14 @@
     ],
     "source_type": "local",
     "source_manifest": {
-      "#enrichment": "759972f8f39f197ee00ad2588a4ecdb0d514f50b9d12bb486e8d6278718a0176",
+      "#enrichment": "3b7b9d31406bdf3395030747a2061baeb9f76b25c345231bc9ddfc9511629b0e",
       ".gitignore": "6d9e901a692b46a83707c245fb03bc91",
       ".lovable/meta.yaml": "954a981e8847ec1692669dbb04ae9ae9",
       ".lovable/project.json": "ad60a410ef7fc7b7dc703f91d5be753a",
       ".lovable/sources.yaml": "ee6247f6fe77fe1387244cd3c757e6a3",
       ".prettierignore": "7279a476f196a2da5f7edd18db568dc6",
       ".prettierrc": "185ef0234746ab738ac1ab6cec5e2bd9",
-      "AGENTS.md": "583f360bd3420e1490f8e666f8255753",
+      "AGENTS.md": "e626639f97bab1d3b60ff22a6b382afc",
       "README.md": "7d9083f130ecf9aef1c0874b49d54ee5",
       "bunfig.toml": "44f440fc23b426e3176ee72e92f8f9f0",
       "components.json": "30d3d035361ce807021f5c54620962e9",
@@ -97,7 +97,7 @@
       "package.json": "a52b9235ec4644908983b9c4e2c707c6",
       "public/favicon.svg": "a1423dc2d0ade056a6f9f95475d615db",
       "public/robots.txt": "f9dff89adf98833e676de2205921996a",
-      "roadmap.md": "69d35b5adff7a1d114d69e513c5ffebd",
+      "roadmap.md": "2f355dc1d88979dcd625858aafb2f120",
       "src/assets/coat-of-arms.png": "5c83138cfd78094adfe80cfea1022d13",
       "src/assets/hero/cleanup.jpg": "be7628e7041de1773a2c55adc41ebcfc",
       "src/assets/hero/shamba.jpg": "9715072fd8f6966559b5194612586615",
@@ -106,7 +106,7 @@
       "src/components/absence-notifications.tsx": "9c4de503d83a1f6f479012312711e18b",
       "src/components/brand-identity.tsx": "c42c9c71c4e43384f59254a0d3b5407d",
       "src/components/club-evidence-upload.tsx": "fec6e448bbacce230c88afebbc09f813",
-      "src/components/combined-report-cards.tsx": "6062da020544df1f5f0ab105d54015d8",
+      "src/components/combined-report-cards.tsx": "91f9670222e1402526c4cf716e9020f4",
       "src/components/curriculum-design-upload.tsx": "f5426cd2d257b859cc2adc6a8005e7af",
       "src/components/evidence-photos.tsx": "7cffafabf053bbf90955ead32328ba34",
       "src/components/hero-carousel.tsx": "34f0db396d4acf08b31230a54a05d157",
@@ -195,6 +195,7 @@
       "src/lib/learner.functions.ts": "21fd323da066bd7454945d01cb60ed8a",
       "src/lib/library.ts": "5e9ef69045b41464169f52f1e6db796f",
       "src/lib/lovable-error-reporting.ts": "920280997099588d609de792663bcbf0",
+      "src/lib/merit-analysis.ts": "a3edfbfe9473246626787352f9bf8abc",
       "src/lib/notify-message.ts": "8d55b139a422d4ac5a0618ac17a113ed",
       "src/lib/notify.functions.ts": "f66a03fe5636108c0efa582369515b09",
       "src/lib/ocr.functions.ts": "57c088321c963a801d378f3ead639f86",
@@ -212,10 +213,11 @@
       "src/lib/utils.ts": "d9837f38cc05303254571985e3164050",
       "src/routeTree.gen.ts": "241d9e8db7ef11296561fc612630bd36",
       "src/router.tsx": "8f905e713b0eba7fa8148b7995a708c9",
+      "src/routes/-merit-insights.tsx": "39be16f9375e3f56d00095baed8bdfd7",
       "src/routes/README.md": "b3a2f259b66fd1a11f54b6d5ac83bf57",
       "src/routes/__root.tsx": "cfe34d46ce8f7e3cba5d50068984867e",
       "src/routes/_authenticated/academics.tsx": "b5322f8113aac8d12ed52feea3e2ab92",
-      "src/routes/_authenticated/analytics.tsx": "b29077ccd81c17bf61d9007d2dff8c84",
+      "src/routes/_authenticated/analytics.tsx": "d6b1e73d627357e82859d3eac5993ec6",
       "src/routes/_authenticated/assessments.tsx": "48b461b57f88cc064c6716d6335db717",
       "src/routes/_authenticated/attendance-report.tsx": "03549973b91b50d52f3de88bef48fc80",
       "src/routes/_authenticated/attendance.tsx": "f8e901825f8489679e9686c995b6b67c",
@@ -233,8 +235,8 @@
       "src/routes/_authenticated/parent-portal.tsx": "cc4b65a37bea767a2af6600575d11c3e",
       "src/routes/_authenticated/parents.tsx": "e5da72dda5af3951963168a4ed25d7fd",
       "src/routes/_authenticated/planning.tsx": "67e0a885a73ec9f859624d13906ed89e",
-      "src/routes/_authenticated/progress.tsx": "94a2002c65cb1efc8b8e922b758f8472",
-      "src/routes/_authenticated/reports.tsx": "cb379a782b93de2dc62b3f6299b0f4dc",
+      "src/routes/_authenticated/progress.tsx": "7f6f1ab807583fb0d6cc70f1ded2f895",
+      "src/routes/_authenticated/reports.tsx": "1ed02fee7ef335d1abe42bf08fd348ff",
       "src/routes/_authenticated/route.tsx": "bc945c3963dc79cc3578bc381da26115",
       "src/routes/_authenticated/schools.tsx": "9b16b2734f095ad5b9608304de69fe74",
       "src/routes/_authenticated/settings.tsx": "9215e9fee743a13c279e8f640f8d821c",
@@ -250,7 +252,7 @@
       "src/routes/reset-password.tsx": "ebbb55e1a406d30d0147835cc2460e98",
       "src/server.ts": "c7bbc49bb70e318af618d92775ee0f27",
       "src/start.ts": "d77c1c12904be5077c6955d9b30071af",
-      "src/styles.css": "6b6adbefdba149f08ed31efff7356a90",
+      "src/styles.css": "417488df560d3e7959ab3e9551f974bf",
       "src/test/analytics.test.ts": "bb60551e4e9346d20198111813eff829",
       "src/test/announce.test.ts": "4b4976803da9308a69cf5cfe213814ee",
       "src/test/app-routing.test.tsx": "dda0393c89450a1e5b7874b424dca80d",
@@ -272,10 +274,11 @@
       "src/test/learner-documents.test.ts": "dc545ba6882ff5a969316761478f22d9",
       "src/test/learner-portal.test.ts": "2170018f0d6a7f69c087a1f7f0bcb0d8",
       "src/test/library.test.ts": "1542463b43801cc76e8e4c925a7e8d3b",
+      "src/test/merit-analysis.test.ts": "bb66cd3581c50e54dc6f5c8e8a0521b7",
       "src/test/notify-message.test.ts": "636c25f651508e532fd9aca7e75a236a",
       "src/test/ocr.test.ts": "2745d334fce046934df38cd6a6accb28",
       "src/test/parent-portal.test.ts": "3e89983b0f56b415a528fd5f6a442c08",
-      "src/test/performance-settings.test.ts": "bf9593c93a019191f87e530d14929894",
+      "src/test/performance-settings.test.ts": "68514313f7f41515c7648d376c762d61",
       "src/test/report-comments.test.ts": "b3014b0df7abafc2eac04bb963ac4b34",
       "src/test/report-summary.test.ts": "11dc20643202a2dce8224fb58ecb4dcc",
       "src/test/setup.ts": "ef5807c07db57482ab718e40246688a2",
@@ -510,6 +513,16 @@
         "name": "--scheme-font-size",
         "raw": "8pt",
         "source": "src/styles.css"
+      },
+      {
+        "name": "--merit-print-min-font",
+        "raw": "6pt",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--merit-print-max-font",
+        "raw": "10pt",
+        "source": "src/styles.css"
       }
     ],
     "radius": [
@@ -536,6 +549,13 @@
       {
         "name": "--radius",
         "raw": "0.5rem",
+        "source": "src/styles.css"
+      }
+    ],
+    "other": [
+      {
+        "name": "--merit-print-table-height",
+        "raw": "160mm",
         "source": "src/styles.css"
       }
     ]
@@ -616,7 +636,7 @@
       "examples": [
         {
           "label": "Export class reports",
-          "code": "<CombinedReportCards schoolId={school.id} schoolName={school.name} schoolCode={school.school_code} klass={selectedClass} term={selectedTerm} subjects={subjects} learners={learners} assessments={assessments} reports={reports} />"
+          "code": "\u003cCombinedReportCards schoolId={school.id} schoolName={school.name} schoolCode={school.school_code} klass={selectedClass} term={selectedTerm} subjects={subjects} learners={learners} assessments={assessments} reports={reports} /\u003e"
         }
       ],
       "antipatterns": [

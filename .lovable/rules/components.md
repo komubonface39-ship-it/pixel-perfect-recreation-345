@@ -58,6 +58,8 @@ import { ClubEvidenceUpload } from "@ws-46213cdb04aa9bc00ba7/292d5a55-c137-47bd-
 import { CombinedReportCards } from "@ws-46213cdb04aa9bc00ba7/292d5a55-c137-47bd-b5c9-02fe56458b70"
 ```
 
+Generate a combined school-scoped PDF for a selected class and term using the current saved performance settings.
+
 **Props:**
 
 | Prop | Type | Default |
@@ -71,6 +73,18 @@ import { CombinedReportCards } from "@ws-46213cdb04aa9bc00ba7/292d5a55-c137-47bd
 | `learners` | any | `—` |
 | `assessments` | any | `—` |
 | `reports` | any | `—` |
+
+**Examples:**
+
+_Export class reports_
+```tsx
+<CombinedReportCards schoolId={school.id} schoolName={school.name} schoolCode={school.school_code} klass={selectedClass} term={selectedTerm} subjects={subjects} learners={learners} assessments={assessments} reports={reports} />
+```
+
+**Avoid:**
+
+- Do not supply learners or marks from another school.
+- Do not overwrite raw scores or manually approved comments when performance settings change.
 
 ### Constants
 
