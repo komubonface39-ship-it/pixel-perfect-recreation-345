@@ -1,3 +1,5 @@
+import { usePerformanceSettings } from "@/hooks/use-performance-settings";
+import { resolvePerformance } from "@/lib/performance-settings";
 import { brandTitle } from "@/lib/brand";
 import { createFileRoute } from "@tanstack/react-router";
 import { memo, useState } from "react";
@@ -25,7 +27,7 @@ const LEVEL_CLASS: Record<string, string> = {
 };
 
 type Learner = { id: string; first_name: string; last_name: string; assessment_number: string };
-type Assessment = { id: string; title: string; kind: string; created_at: string; subjects: { name: string } | null };
+type Assessment = { id: string; title: string; kind: string; created_at: string; max_score: number; subjects: { name: string } | null };
 
 function Progress() {
   const { school } = useSchool();
@@ -64,21 +66,23 @@ function Progress() {
 function Matrix({ sid, classId, grade, stream, termId }: { sid: string; classId: string; grade: string; stream: string; termId: string }) {
   const qc = useQueryClient();
   const key = ["progress", classId, termId];
+  const performance = usePerformanceSettings(sid);
+  const bands = performance.forGrade(grade);
   const [chart, setChart] = useState<Learner | null>(null);
   const { data } = useQuery({
     queryKey: key,
     queryFn: async () => {
       const [l, a] = await Promise.all([
         supabase.from("learners").select("id, first_name, last_name, assessment_number, stream").eq("school_id", sid).eq("grade", grade).eq("status", "active").order("last_name"),
-        supabase.from("assessments").select("id, title, kind, created_at, subjects(name)").eq("class_id", classId).eq("term_id", termId).order("created_at"),
+        supabase.from("assessments").select("id, title, kind, created_at, max_score, subjects(name)").eq("class_id", classId).eq("term_id", termId).order("created_at"),
       ]);
       const learners = (l.data ?? []).filter((x) => streamMatches(x.stream, stream)) as Learner[];
       const assessments = (a.data ?? []) as unknown as Assessment[];
       const ids = assessments.map((x) => x.id);
-      const marks = ids.length ? (await supabase.from("assessment_marks").select("assessment_id, learner_id, cbc_level").in("assessment_id", ids)).data ?? [] : [];
+      const marks = ids.length ? (await supabase.from("assessment_marks").select("assessment_id, learner_id, cbc_level, score").in("assessment_id", ids)).data ?? [] : [];
       const levels: Record<string, string> = {};
       for (const m of marks) if (m.cbc_level) levels[`${m.learner_id}:${m.assessment_id}`] = m.cbc_level;
-      return { learners, assessments, levels };
+      return { learners, assessments, levels, marks };
     },
   });
 
@@ -88,9 +92,16 @@ function Matrix({ sid, classId, grade, stream, termId }: { sid: string; classId:
     if (error) { toast.error(error.message); qc.invalidateQueries({ queryKey: key }); }
   }
 
-  if (!data) return <p className="text-muted-foreground">Loading…</p>;
+  if (!data || performance.isPending) return <p className="text-muted-foreground">Loading…</p>;
+  if (performance.error) return <EmptyState>Could not load performance settings.</EmptyState>;
   if (!data.learners.length) return <EmptyState>No active learners in this class.</EmptyState>;
   if (!data.assessments.length) return <EmptyState>No assessments for this class and term yet. Create them in Assessments & Marks.</EmptyState>;
+  const displayedLevels={...data.levels};
+  const scoredKeys: string[]=[];
+  for (const m of data.marks) {
+    const a=data.assessments.find((a)=>a.id===m.assessment_id);
+    if (m.score!=null && a && a.max_score>0) {const key=`${m.learner_id}:${m.assessment_id}`;displayedLevels[key]=resolvePerformance(m.score/a.max_score*100,bands)?.code??"";scoredKeys.push(key);}
+  }
   return (
     <>
       <div className="overflow-auto rounded-xl border bg-card" style={{ maxHeight: "70vh" }}>
@@ -103,7 +114,7 @@ function Matrix({ sid, classId, grade, stream, termId }: { sid: string; classId:
           </thead>
           <tbody className="divide-y">
             {data.learners.map((l) => (
-              <MatrixRow key={l.id} learner={l} assessments={data.assessments} levels={data.levels} onSet={setLevel} onOpen={setChart} />
+              <MatrixRow key={l.id} learner={l} assessments={data.assessments} levels={displayedLevels} scoredKeys={scoredKeys} onSet={setLevel} onOpen={setChart} />
             ))}
           </tbody>
         </table>
@@ -118,8 +129,9 @@ function Matrix({ sid, classId, grade, stream, termId }: { sid: string; classId:
   );
 }
 
-const MatrixRow = memo(function MatrixRow({ learner, assessments, levels, onSet, onOpen }: {
+const MatrixRow = memo(function MatrixRow({ learner, assessments, levels, scoredKeys, onSet, onOpen }: {
   learner: Learner; assessments: Assessment[]; levels: Record<string, string>;
+  scoredKeys: string[];
   onSet: (l: string, a: string, v: string) => void; onOpen: (l: Learner) => void;
 }) {
   return (
@@ -130,6 +142,7 @@ const MatrixRow = memo(function MatrixRow({ learner, assessments, levels, onSet,
       </td>
       {assessments.map((a) => {
         const v = levels[`${learner.id}:${a.id}`] ?? "";
+        if (scoredKeys.includes(`${learner.id}:${a.id}`)) return <td key={a.id} className="p-2 font-semibold">{v || "—"}</td>;
         return (
           <td key={a.id} className="p-1">
             <select aria-label={`${learner.first_name} ${learner.last_name} — ${a.title}`} value={v} onChange={(e) => onSet(learner.id, a.id, e.target.value)}
