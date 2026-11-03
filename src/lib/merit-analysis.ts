@@ -25,7 +25,7 @@ export function learnerImprovements(previous: ExamResult[], current: ExamResult[
     const common=Object.keys(c.scores).filter((s)=>p.scores[s]!=null); if (!common.length) return [];
     const avg=(r:ExamResult)=>common.reduce((sum,s)=>sum+(r.scores[s]??0),0)/common.length;
     const before=avg(p),after=avg(c);
-    return [{id:c.learnerId,name:c.name,previous:before,current:after,difference:after-before}];
+    return [{id:c.learnerId,name:c.name,previous:before,current:after,difference:Math.round((after-before)*1000000)/1000000}];
   }).sort((a,b)=>b.difference-a.difference || a.name.localeCompare(b.name));
 }
 export function subjectImprovements(previous: ExamResult[], current: ExamResult[], names: Record<string,string>): Improvement[] {
@@ -34,7 +34,7 @@ export function subjectImprovements(previous: ExamResult[], current: ExamResult[
     const pairs=current.flatMap((c)=>{const p=previous.find((p)=>p.learnerId===c.learnerId);return p?.scores[s]!=null && c.scores[s]!=null ? [{before:p.scores[s],after:c.scores[s]}]:[];});
     if (!pairs.length) return [];
     const previousMean=pairs.reduce((a,p)=>a+p.before,0)/pairs.length,currentMean=pairs.reduce((a,p)=>a+p.after,0)/pairs.length;
-    return [{id:s,name:names[s]??s,previous:previousMean,current:currentMean,difference:currentMean-previousMean}];
+    return [{id:s,name:names[s]??s,previous:previousMean,current:currentMean,difference:Math.round((currentMean-previousMean)*1000000)/1000000}];
   }).sort((a,b)=>b.difference-a.difference || a.name.localeCompare(b.name));
 }
 export function rankClasses(results: ExamResult[], classes: {id:string;grade:string;stream:string}[], subjectId?: string) {

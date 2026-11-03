@@ -104,9 +104,11 @@ function Reports() {
     },
   });
   const exams=[...new Map((examData?.assessments??[]).filter((a)=>a.class_id===classId).sort((a,b)=>b.created_at.localeCompare(a.created_at)).map((a)=>[examKey(a),a])).values()];
-  const currentExam=exam || (exams.find((a)=>a.term_id===termId) ? examKey(exams.find((a)=>a.term_id===termId) as ExamAssessment) : "");
+  const latestExam=exams.find((a)=>a.term_id===termId);
+  const currentExam=exam || (latestExam ? examKey(latestExam) : "");
   const currentIndex=exams.findIndex((a)=>examKey(a)===currentExam);
-  const previousKey=previousExam || (exams[currentIndex+1] ? examKey(exams[currentIndex+1] as ExamAssessment) : "");
+  const priorExam=exams[currentIndex+1];
+  const previousKey=previousExam || (priorExam ? examKey(priorExam) : "");
   const examLearners=(examData?.learners??[]).flatMap((l)=>{const c=base?.classes.find((c)=>c.grade===l.grade && streamMatches(c.stream,l.stream));return c?[{id:l.id,classId:c.id,name:`${l.first_name} ${l.last_name}`}]:[];});
   const schoolExamResults=examResults(examData?.assessments??[],examData?.marks??[],examLearners,currentExam);
   const currentResults=schoolExamResults.filter((r)=>r.classId===classId);
