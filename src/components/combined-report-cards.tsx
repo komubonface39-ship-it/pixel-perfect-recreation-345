@@ -14,7 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 
 type Assessment = { id: string; subject_id: string; max_score: number; kind: string };
 type Report = { learner_id: string; teacher_comment: string | null; head_comment: string | null };
-type Props = {
+export interface CombinedReportCardsProps {
   schoolId: string; schoolName: string; schoolCode: string;
   klass: { id: string; grade: string; stream: string | null };
   term: { id: string; term: number; year: number; end_date?: string | null } | undefined;
@@ -31,7 +31,7 @@ async function loadImage(src: string) {
   return { data: c.toDataURL("image/png"), ratio: img.naturalWidth / img.naturalHeight };
 }
 
-export function CombinedReportCards(p: Props) {
+export function CombinedReportCards(p: CombinedReportCardsProps) {
   const performance = usePerformanceSettings(p.schoolId);
   const bands = performance.forGrade(p.klass.grade);
   const [sort, setSort] = useState<"name" | "admission">("name");
