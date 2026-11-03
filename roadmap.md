@@ -1,4 +1,5 @@
 # Roadmap (from CBC master spec)
+- [ ] Merit list: exam-scoped full-width print, performance counts, two-exam improvements/declines, school class/subject rankings and real-data entry/import access.
 - [ ] School performance settings: four stage editors, database validation/permissions, shared displayed grading, tests and live checks.
 - [x] Match existing schemes of work to uploaded CBC template: eleven columns, TSC number, saved inquiry/values/experiences/reflection, school heading, landscape print. 192 tests passed; sample mobile/PDF checked, blank-page print issue corrected. Real-school save verification is blocked by the current account having no school access.
 - [x] Learners directory: database search, grade filtering and 50-row pagination; promotion covers all matching pages. Eight focused tests pass, including 10,051-row pagination; signed-in page loads without errors, but live populated-directory verification requires an account with school access.
