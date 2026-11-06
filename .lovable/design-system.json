@@ -2,7 +2,7 @@
   "meta": {
     "name": "Pixel Perfect Recreation",
     "package": "@ws-46213cdb04aa9bc00ba7/292d5a55-c137-47bd-b5c9-02fe56458b70",
-    "version": "1.9.0",
+    "version": "1.10.0",
     "framework": "react",
     "css_framework": "tailwind",
     "starter_template": "custom_design_system_tailwind",
@@ -104,7 +104,7 @@
       "src/assets/hero/shamba.jpg": "9715072fd8f6966559b5194612586615",
       "src/assets/hero/tree-planting.jpg": "3e41f0b1a92c559769f6a864d6c1b5c5",
       "src/assets/hero/workshop.jpg": "8c90a2c5fa2901d689e250e429d6ab92",
-      "src/assets/logos/worshipper-online-cybers.png": "76f7c6733e63f27a78e6c1454a580df6",
+      "src/assets/logos/worshipper-logo.jpg": "2e97420b0d6a9f04e4ac1a100ec7e151",
       "src/components/absence-notifications.tsx": "9c4de503d83a1f6f479012312711e18b",
       "src/components/brand-identity.tsx": "639314c5f0367d43c46cadd1d765b0b8",
       "src/components/club-evidence-upload.tsx": "fec6e448bbacce230c88afebbc09f813",
@@ -178,7 +178,7 @@
       "src/lib/announce.functions.ts": "9c51aae17609cfed851d26f6b0b005ec",
       "src/lib/announce.ts": "e1ded2540529d1746f0f8892fae65f19",
       "src/lib/attendance-summary.ts": "2721baacda11af5a13dc55419489fa3c",
-      "src/lib/brand.ts": "a741365214a20e1ce68e6f8c269de513",
+      "src/lib/brand.ts": "2a6b4359dc62a2ae71e51ac367eb06f8",
       "src/lib/career-guidance.ts": "06da1edf5956e42e2d79104739a05315",
       "src/lib/cbc.ts": "074648bb25af1aae52439b58ca9a29e7",
       "src/lib/class-match.ts": "5014960a4453a5bcdb10b54edce33057",
@@ -898,9 +898,9 @@
       "format": "jpg"
     },
     {
-      "file": "src/assets/logos/worshipper-online-cybers.png",
+      "file": "src/assets/logos/worshipper-logo.jpg",
       "kind": "logo",
-      "format": "png"
+      "format": "jpg"
     }
   ]
 }

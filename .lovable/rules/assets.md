@@ -11,7 +11,7 @@ The full machine-readable catalog lives in this library's `design-system.json` (
 
 ## Logos
 
-- `@/design-system/{slug}/assets/logos/worshipper-online-cybers.png` (png)
+- `@/design-system/{slug}/assets/logos/worshipper-logo.jpg` (jpg)
 
 ## Images
 
