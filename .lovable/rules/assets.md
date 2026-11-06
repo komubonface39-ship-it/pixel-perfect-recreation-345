@@ -9,6 +9,10 @@ These files are copied into `src/design-system/{slug}/assets/` in this project â
 Raw files import directly, e.g. `import logo from "@/design-system/{slug}/assets/logos/logo.svg"`.
 The full machine-readable catalog lives in this library's `design-system.json` (`assets` array).
 
+## Logos
+
+- `@/design-system/{slug}/assets/logos/worshipper-online-cybers.png` (png)
+
 ## Images
 
 - `@/design-system/{slug}/assets/coat-of-arms.png` (png)
