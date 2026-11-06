@@ -1,3 +1,4 @@
+import "./styles.css"
 export { AbsenceNotifications } from "./components/absence-notifications"
 export { BrandIdentity, BrandAttribution } from "./components/brand-identity"
 export { ClubEvidenceUpload } from "./components/club-evidence-upload"
