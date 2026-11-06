@@ -1,4 +1,4 @@
-import worshipperLogo from "@/assets/logos/worshipper-online-cybers.png";
+import worshipperLogo from "@/assets/logos/worshipper-logo.jpg";
 
 /** Platform identity only. Never substitute these values for a school's identity. */
 export const BRAND = {
