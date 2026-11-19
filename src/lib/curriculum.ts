@@ -49,11 +49,18 @@ export function strandsOf(design: CurriculumDesign | null): string[] {
   return out;
 }
 
-/** Entries for one strand, in document order. */
+/** Selectable entries for one strand, in document order, with safe unique dropdown values. */
 export function subStrandsOf(design: CurriculumDesign | null, strand: string): CurriculumEntry[] {
   if (!design) return [];
   const key = norm(strand);
-  return design.entries.filter((e) => norm(e.strand) === key);
+  const seen = new Set<string>();
+  return design.entries.filter((e) => {
+    if (norm(e.strand) !== key) return false;
+    const subStrand = norm(e.sub_strand);
+    if (!subStrand || seen.has(subStrand)) return false;
+    seen.add(subStrand);
+    return true;
+  });
 }
 
 /** Parse the jsonb entries column defensively — old or malformed rows must not crash the page. */

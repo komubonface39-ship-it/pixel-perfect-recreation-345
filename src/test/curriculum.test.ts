@@ -38,6 +38,30 @@ describe("curriculum design helpers", () => {
     expect(subStrandsOf(design(), "Unknown")).toEqual([]);
   });
 
+  it("omits blank sub-strands so they cannot become empty dropdown values", () => {
+    const d = design({
+      entries: [
+        ...design().entries,
+        { strand: "Safety", sub_strand: "", specific_outcomes: "blank", key_inquiry_questions: "", learning_experiences: "", resources: "", assessment_methods: "", confidence: 0.4 },
+        { strand: "Safety", sub_strand: "   ", specific_outcomes: "spaces", key_inquiry_questions: "", learning_experiences: "", resources: "", assessment_methods: "", confidence: 0.4 },
+      ],
+    });
+    expect(subStrandsOf(d, "Safety").map((s) => s.sub_strand)).toEqual(["Workshop safety", "Protective gear"]);
+  });
+
+  it("keeps only the first entry when sub-strand names repeat", () => {
+    const first = design().entries[0]!;
+    const d = design({
+      entries: [
+        first,
+        { ...first, sub_strand: "  workshop   SAFETY ", specific_outcomes: "duplicate" },
+      ],
+    });
+    const subs = subStrandsOf(d, "Safety");
+    expect(subs).toHaveLength(1);
+    expect(subs[0]?.specific_outcomes).toBe("a");
+  });
+
   it("parseEntries tolerates malformed jsonb and drops strand-less entries", () => {
     expect(parseEntries(null)).toEqual([]);
     expect(parseEntries("junk")).toEqual([]);
