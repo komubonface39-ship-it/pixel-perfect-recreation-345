@@ -1,0 +1,187 @@
+import { useEffect, useMemo, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { ArrowLeft, Copy, Eye, FileDown, History, Plus, Printer, Save, Sparkles, Trash2 } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import type { LessonPlanContent, SchemeContent, SchemeRow } from "@/lib/curriculum-planner";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { EmptyState } from "@/components/page-header";
+import { FieldBlock, SimpleSelect, statusTone, STATUS_LABEL, useClSettings, useGeneratedDocs, type ClGenerated } from "./shared";
+import { PrintView } from "./print-view";
+
+const KIND_LABEL: Record<string, string> = { scheme: "Scheme of work", lesson_plan: "Lesson plan" };
+
+export function DocumentsTab({ onOpen }: { onOpen: (id: string) => void }) {
+  const qc = useQueryClient();
+  const { data: docs = [], isLoading } = useGeneratedDocs();
+  const [q, setQ] = useState(""); const [kind, setKind] = useState("all");
+  const [removing, setRemoving] = useState<{ id: string; title: string } | null>(null);
+  const shown = useMemo(() => docs.filter((d) => (kind === "all" || d.kind === kind) && (!q.trim() || `${d.title} ${d.grade} ${d.learning_area}`.toLowerCase().includes(q.trim().toLowerCase()))), [docs, q, kind]);
+
+  async function duplicate(id: string) {
+    const { data: d } = await supabase.from("cl_generated_docs").select("*").eq("id", id).single();
+    if (!d) return void toast.error("Could not copy the document.");
+    const { id: _i, created_at: _c, updated_at: _u, version: _v, approved_at: _a, created_by: _b, ...rest } = d;
+    const { data: n, error } = await supabase.from("cl_generated_docs").insert({ ...rest, title: `${d.title} (copy)`, status: "draft" }).select("id").single();
+    if (error || !n) return void toast.error("Could not copy the document.");
+    toast.success("Copy created as a draft."); qc.invalidateQueries({ queryKey: ["cl-generated"] }); onOpen(n.id);
+  }
+  async function remove() {
+    if (!removing) return;
+    const { error } = await supabase.from("cl_generated_docs").delete().eq("id", removing.id);
+    if (error) return void toast.error("Could not delete the document.");
+    toast.success("Document deleted."); setRemoving(null); qc.invalidateQueries({ queryKey: ["cl-generated"] });
+  }
+
+  return (
+    <div className="space-y-3">
+      <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_14rem]">
+        <Input aria-label="Search my documents" placeholder="Search title, grade, learning area…" value={q} onChange={(e) => setQ(e.target.value)} />
+        <SimpleSelect value={kind} onChange={setKind} options={[{ value: "all", label: "All documents" }, { value: "scheme", label: "Schemes of work" }, { value: "lesson_plan", label: "Lesson plans" }]} />
+      </div>
+      {isLoading ? <p className="text-sm text-muted-foreground">Loading…</p> : !shown.length ? <EmptyState>No documents yet. Generate a scheme of work to get started.</EmptyState> : (
+        <ul className="space-y-2">
+          {shown.map((d) => (
+            <li key={d.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl border bg-card p-3 sm:flex">
+              <button type="button" className="min-w-0 flex-1 text-left" onClick={() => onOpen(d.id)}>
+                <p className="truncate font-medium">{d.title}</p>
+                <p className="text-xs text-muted-foreground">{KIND_LABEL[d.kind]} · v{d.version} · updated {new Date(d.updated_at).toLocaleString()}</p>
+              </button>
+              <div className="flex shrink-0 items-center gap-1">
+                <Badge variant={statusTone(d.status)}>{STATUS_LABEL[d.status] ?? d.status}</Badge>
+                <Button size="icon" variant="ghost" aria-label={`Duplicate ${d.title}`} onClick={() => duplicate(d.id)}><Copy className="h-4 w-4" /></Button>
+                <Button size="icon" variant="ghost" aria-label={`Delete ${d.title}`} onClick={() => setRemoving({ id: d.id, title: d.title })}><Trash2 className="h-4 w-4" /></Button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      <AlertDialog open={!!removing} onOpenChange={(o) => !o && setRemoving(null)}>
+        <AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Delete this document?</AlertDialogTitle>
+          <AlertDialogDescription>“{removing?.title}” and its saved history will be permanently removed. Lesson plans made from a scheme are kept.</AlertDialogDescription></AlertDialogHeader>
+          <AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={remove}>Delete</AlertDialogAction></AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}
+
+const ROW_FIELDS: [keyof SchemeRow, string][] = [["strand", "Strand"], ["sub_strand", "Sub-strand"], ["specific_outcomes", "Specific learning outcomes"], ["learning_experiences", "Learning experiences"], ["key_inquiry_questions", "Key inquiry questions"], ["resources", "Learning resources"], ["assessment_methods", "Assessment methods"], ["remarks", "Remarks"]];
+const PLAN_FIELDS: [keyof LessonPlanContent, string][] = [["date", "Date"], ["duration", "Duration"], ["strand", "Strand"], ["sub_strand", "Sub-strand"], ["specific_outcomes", "Specific learning outcomes"], ["key_inquiry_questions", "Key inquiry questions"], ["core_competencies", "Core competencies"], ["values", "Values"], ["pcis", "PCIs"], ["resources", "Learning resources"]];
+const PLAN_EXTRA: [keyof LessonPlanContent, string][] = [["differentiated_learning", "Differentiated learning"], ["remedial_activities", "Remedial activities"], ["enrichment_activities", "Enrichment activities"], ["homework", "Homework"], ["teacher_reflection", "Teacher reflection"], ["lesson_evaluation", "Lesson evaluation"]];
+
+export function DocumentEditor({ id, onBack, onLessonFromScheme }: { id: string; onBack: () => void; onLessonFromScheme: (schemeId: string) => void }) {
+  const qc = useQueryClient();
+  const { data: settings } = useClSettings();
+  const q = useQuery({ queryKey: ["cl-doc", id], queryFn: async () => { const { data, error } = await supabase.from("cl_generated_docs").select("*").eq("id", id).single(); if (error) throw error; return data; } });
+  const [doc, setDoc] = useState<ClGenerated | null>(null);
+  const [preview, setPreview] = useState(false);
+  const [history, setHistory] = useState(false);
+  useEffect(() => { if (q.data) setDoc(q.data); }, [q.data]);
+  const versions = useQuery({ queryKey: ["cl-versions", id], enabled: history, queryFn: async () => (await supabase.from("cl_doc_versions").select("*").eq("doc_id", id).order("version", { ascending: false })).data ?? [] });
+
+  if (q.isError) return <EmptyState>This document could not be opened.</EmptyState>;
+  if (!doc || !q.data) return <p className="text-sm text-muted-foreground">Loading…</p>;
+  const original = q.data;
+  const dirty = JSON.stringify(doc.content) !== JSON.stringify(original.content) || doc.title !== original.title;
+
+  async function save(status?: "draft" | "approved") {
+    if (!doc) return;
+    if (!doc.title.trim()) return void toast.error("Enter a title.");
+    const { data, error } = await supabase.from("cl_generated_docs").update({ title: doc.title.trim(), content: doc.content, status: status ?? doc.status }).eq("id", doc.id).eq("version", original.version).select("id");
+    if (error) return void toast.error("Could not save. Please try again.");
+    if (!data?.length) return void toast.error("This document was changed elsewhere. Reload it before saving so nothing is overwritten.");
+    toast.success(status === "approved" ? "Document approved." : "Saved. The previous version is kept in history.");
+    qc.invalidateQueries({ queryKey: ["cl-doc", id] }); qc.invalidateQueries({ queryKey: ["cl-generated"] }); qc.invalidateQueries({ queryKey: ["cl-versions", id] });
+  }
+
+  const teacher = settings?.teacher_name ?? "";
+  if (preview) return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap gap-2 print:hidden">
+        <Button variant="outline" onClick={() => setPreview(false)}><ArrowLeft className="mr-1 h-4 w-4" />Back to editing</Button>
+        <Button onClick={() => window.print()}><Printer className="mr-1 h-4 w-4" />Print</Button>
+        <Button variant="outline" onClick={() => window.print()}><FileDown className="mr-1 h-4 w-4" />Download PDF</Button>
+        <p className="w-full text-xs text-muted-foreground">To download a PDF, choose “Save as PDF” as the printer. Paper size is A4{doc.kind === "scheme" ? " landscape" : ""}.</p>
+      </div>
+      <div className="overflow-x-auto rounded-xl border"><PrintView doc={doc} teacher={teacher} /></div>
+    </div>
+  );
+
+  const scheme = doc.kind === "scheme" ? (doc.content as unknown as SchemeContent) : null;
+  const plan = doc.kind === "lesson_plan" ? (doc.content as unknown as LessonPlanContent) : null;
+  const setContent = (c: SchemeContent | LessonPlanContent) => setDoc({ ...doc, content: c as never });
+  const setRow = (i: number, k: keyof SchemeRow, v: string) => scheme && setContent({ ...scheme, rows: scheme.rows.map((r, j) => (j === i ? { ...r, [k]: v } : r)) });
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <Button variant="ghost" onClick={onBack}><ArrowLeft className="mr-1 h-4 w-4" />My documents</Button>
+        <Badge variant={statusTone(original.status)}>{STATUS_LABEL[original.status] ?? original.status}</Badge>
+        <span className="text-xs text-muted-foreground">Version {original.version}</span>
+      </div>
+      <FieldBlock label="Title" htmlFor="doc-title"><Input id="doc-title" value={doc.title} onChange={(e) => setDoc({ ...doc, title: e.target.value })} /></FieldBlock>
+      <div className="flex flex-wrap gap-2">
+        <Button onClick={() => save("draft")} disabled={!dirty && original.status === "draft"}><Save className="mr-1 h-4 w-4" />Save draft</Button>
+        <Button variant="outline" onClick={() => save("approved")} disabled={original.status === "approved" && !dirty}>Approve</Button>
+        <Button variant="outline" onClick={() => setPreview(true)}><Eye className="mr-1 h-4 w-4" />Print preview</Button>
+        <Button variant="outline" onClick={() => setHistory(true)}><History className="mr-1 h-4 w-4" />History</Button>
+        {scheme && <Button variant="outline" onClick={() => onLessonFromScheme(doc.id)}><Sparkles className="mr-1 h-4 w-4" />Generate lesson plan</Button>}
+      </div>
+      {dirty && <p className="text-xs text-muted-foreground">You have unsaved changes.</p>}
+
+      {scheme && scheme.rows.map((r, i) => (
+        <details key={i} className="rounded-xl border bg-card p-3" open={i < 2}>
+          <summary className="cursor-pointer font-medium">Week {r.week}, Lesson {r.lesson} — {r.sub_strand}</summary>
+          <div className="mt-3 grid gap-3 md:grid-cols-2">
+            {ROW_FIELDS.map(([k, label]) => <FieldBlock key={k} label={label} htmlFor={`r${i}-${k}`}>
+              <Textarea id={`r${i}-${k}`} rows={k === "strand" || k === "sub_strand" ? 1 : 3} value={String(r[k])} onChange={(e) => setRow(i, k, e.target.value)} />
+            </FieldBlock>)}
+          </div>
+        </details>
+      ))}
+      {scheme && <Button variant="outline" size="sm" onClick={() => { const last = scheme.rows[scheme.rows.length - 1]; setContent({ ...scheme, rows: [...scheme.rows, { week: last?.week ?? 1, lesson: (last?.lesson ?? 0) + 1, strand: last?.strand ?? "", sub_strand: last?.sub_strand ?? "", specific_outcomes: "", learning_experiences: "", key_inquiry_questions: "", resources: "", assessment_methods: "", remarks: "" }] }); }}><Plus className="mr-1 h-4 w-4" />Add lesson row</Button>}
+
+      {plan && (
+        <div className="space-y-4">
+          <section className="grid gap-3 rounded-xl border bg-card p-3 md:grid-cols-2">
+            {PLAN_FIELDS.map(([k, label]) => <FieldBlock key={k} label={label} htmlFor={`p-${k}`}><Textarea id={`p-${k}`} rows={k === "date" || k === "duration" ? 1 : 3} value={String(plan[k] ?? "")} onChange={(e) => setContent({ ...plan, [k]: e.target.value })} /></FieldBlock>)}
+          </section>
+          <section className="space-y-3 rounded-xl border bg-card p-3">
+            <h3 className="font-semibold">Teaching procedure</h3>
+            {plan.procedure.map((s, i) => (
+              <div key={i} className="grid gap-3 border-t pt-3 md:grid-cols-3">
+                <p className="font-medium md:col-span-3">{s.stage}</p>
+                {(["teacher_activities", "learner_activities", "assessment"] as const).map((k) => (
+                  <FieldBlock key={k} label={k === "teacher_activities" ? "Teacher activities" : k === "learner_activities" ? "Learner activities" : "Assessment"} htmlFor={`st${i}-${k}`}>
+                    <Textarea id={`st${i}-${k}`} rows={6} value={s[k]} onChange={(e) => setContent({ ...plan, procedure: plan.procedure.map((x, j) => (j === i ? { ...x, [k]: e.target.value } : x)) })} />
+                  </FieldBlock>
+                ))}
+              </div>
+            ))}
+          </section>
+          <section className="grid gap-3 rounded-xl border bg-card p-3 md:grid-cols-2">
+            {PLAN_EXTRA.map(([k, label]) => <FieldBlock key={k} label={label} htmlFor={`px-${k}`}><Textarea id={`px-${k}`} rows={3} value={String(plan[k] ?? "")} onChange={(e) => setContent({ ...plan, [k]: e.target.value })} /></FieldBlock>)}
+          </section>
+        </div>
+      )}
+
+      <Dialog open={history} onOpenChange={setHistory}>
+        <DialogContent className="max-w-lg"><DialogHeader><DialogTitle>Saved versions</DialogTitle></DialogHeader>
+          {!versions.data?.length ? <p className="text-sm text-muted-foreground">No earlier versions yet.</p> : (
+            <ul className="max-h-[60vh] space-y-2 overflow-y-auto">{versions.data.map((v) => (
+              <li key={v.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded border p-2 text-sm">
+                <span className="min-w-0 truncate">v{v.version} · {STATUS_LABEL[v.status] ?? v.status} · {new Date(v.saved_at).toLocaleString()}</span>
+                <Button size="sm" variant="outline" onClick={() => { setDoc({ ...doc, title: v.title, content: v.content }); setHistory(false); toast.info("Earlier version loaded. Save to keep it."); }}>Load</Button>
+              </li>))}</ul>
+          )}
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

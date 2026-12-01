@@ -22,6 +22,7 @@ import { Route as AuthenticatedCareerRouteImport } from './routes/_authenticated
 import { Route as AuthenticatedClassesRouteImport } from './routes/_authenticated/classes'
 import { Route as AuthenticatedClubsRouteImport } from './routes/_authenticated/clubs'
 import { Route as AuthenticatedCommunityServiceRouteImport } from './routes/_authenticated/community-service'
+import { Route as AuthenticatedCurriculumPlannerRouteImport } from './routes/_authenticated/curriculum-planner'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedLearnerAccessRouteImport } from './routes/_authenticated/learner-access'
 import { Route as AuthenticatedLearnerPortalRouteImport } from './routes/_authenticated/learner-portal'
@@ -109,6 +110,12 @@ const AuthenticatedCommunityServiceRoute =
   AuthenticatedCommunityServiceRouteImport.update({
     id: '/community-service',
     path: '/community-service',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedCurriculumPlannerRoute =
+  AuthenticatedCurriculumPlannerRouteImport.update({
+    id: '/curriculum-planner',
+    path: '/curriculum-planner',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
@@ -235,6 +242,7 @@ export interface FileRoutesByFullPath {
   '/classes': typeof AuthenticatedClassesRoute
   '/clubs': typeof AuthenticatedClubsRoute
   '/community-service': typeof AuthenticatedCommunityServiceRoute
+  '/curriculum-planner': typeof AuthenticatedCurriculumPlannerRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/learner-access': typeof AuthenticatedLearnerAccessRoute
   '/learner-portal': typeof AuthenticatedLearnerPortalRoute
@@ -270,6 +278,7 @@ export interface FileRoutesByTo {
   '/classes': typeof AuthenticatedClassesRoute
   '/clubs': typeof AuthenticatedClubsRoute
   '/community-service': typeof AuthenticatedCommunityServiceRoute
+  '/curriculum-planner': typeof AuthenticatedCurriculumPlannerRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/learner-access': typeof AuthenticatedLearnerAccessRoute
   '/learner-portal': typeof AuthenticatedLearnerPortalRoute
@@ -307,6 +316,7 @@ export interface FileRoutesById {
   '/_authenticated/classes': typeof AuthenticatedClassesRoute
   '/_authenticated/clubs': typeof AuthenticatedClubsRoute
   '/_authenticated/community-service': typeof AuthenticatedCommunityServiceRoute
+  '/_authenticated/curriculum-planner': typeof AuthenticatedCurriculumPlannerRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/learner-access': typeof AuthenticatedLearnerAccessRoute
   '/_authenticated/learner-portal': typeof AuthenticatedLearnerPortalRoute
@@ -344,6 +354,7 @@ export interface FileRouteTypes {
     | '/classes'
     | '/clubs'
     | '/community-service'
+    | '/curriculum-planner'
     | '/dashboard'
     | '/learner-access'
     | '/learner-portal'
@@ -379,6 +390,7 @@ export interface FileRouteTypes {
     | '/classes'
     | '/clubs'
     | '/community-service'
+    | '/curriculum-planner'
     | '/dashboard'
     | '/learner-access'
     | '/learner-portal'
@@ -415,6 +427,7 @@ export interface FileRouteTypes {
     | '/_authenticated/classes'
     | '/_authenticated/clubs'
     | '/_authenticated/community-service'
+    | '/_authenticated/curriculum-planner'
     | '/_authenticated/dashboard'
     | '/_authenticated/learner-access'
     | '/_authenticated/learner-portal'
@@ -537,6 +550,13 @@ declare module '@tanstack/react-router' {
       path: '/community-service'
       fullPath: '/community-service'
       preLoaderRoute: typeof AuthenticatedCommunityServiceRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/curriculum-planner': {
+      id: '/_authenticated/curriculum-planner'
+      path: '/curriculum-planner'
+      fullPath: '/curriculum-planner'
+      preLoaderRoute: typeof AuthenticatedCurriculumPlannerRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/dashboard': {
@@ -699,6 +719,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedClassesRoute: typeof AuthenticatedClassesRoute
   AuthenticatedClubsRoute: typeof AuthenticatedClubsRoute
   AuthenticatedCommunityServiceRoute: typeof AuthenticatedCommunityServiceRoute
+  AuthenticatedCurriculumPlannerRoute: typeof AuthenticatedCurriculumPlannerRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedLearnerAccessRoute: typeof AuthenticatedLearnerAccessRoute
   AuthenticatedLearnerPortalRoute: typeof AuthenticatedLearnerPortalRoute
@@ -731,6 +752,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedClassesRoute: AuthenticatedClassesRoute,
   AuthenticatedClubsRoute: AuthenticatedClubsRoute,
   AuthenticatedCommunityServiceRoute: AuthenticatedCommunityServiceRoute,
+  AuthenticatedCurriculumPlannerRoute: AuthenticatedCurriculumPlannerRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedLearnerAccessRoute: AuthenticatedLearnerAccessRoute,
   AuthenticatedLearnerPortalRoute: AuthenticatedLearnerPortalRoute,

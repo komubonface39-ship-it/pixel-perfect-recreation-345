@@ -1,0 +1,1 @@
+REVOKE ALL ON public.cl_documents, public.cl_curriculum_entries, public.cl_generated_docs, public.cl_doc_versions, public.cl_settings FROM anon;

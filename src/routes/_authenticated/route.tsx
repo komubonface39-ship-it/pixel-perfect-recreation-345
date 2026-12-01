@@ -3,7 +3,7 @@ import { BrandIdentity } from "@/components/brand-identity";
 import { createFileRoute, redirect, Outlet, Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { LayoutDashboard, NotebookPen, Grid3x3, CalendarClock, Medal, School, GraduationCap, Users, Layers, UserCog, LogOut, Menu, BookOpen, CalendarCheck, ClipboardList, FileText, BarChart3, Compass, Trophy, Drama, Bus, HeartHandshake, LibraryBig, UsersRound, ContactRound, Backpack, KeyRound, Megaphone, PieChart, Settings } from "lucide-react";
+import { LayoutDashboard, NotebookPen, Grid3x3, CalendarClock, Medal, School, GraduationCap, Users, Layers, UserCog, LogOut, Menu, BookOpen, CalendarCheck, ClipboardList, FileText, BarChart3, Compass, Trophy, Drama, Bus, HeartHandshake, LibraryBig, UsersRound, ContactRound, Backpack, KeyRound, Megaphone, PieChart, Settings, Sparkles } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { SchoolProvider, useSchool } from "@/lib/school-context";
 import { Button } from "@/components/ui/button";
@@ -36,6 +36,7 @@ const nav = [
   { to: "/assessments", label: "Assessments & Marks", icon: ClipboardList },
   { to: "/reports", label: "Report Cards", icon: FileText },
   { to: "/planning", label: "Schemes & Lessons", icon: NotebookPen },
+  { to: "/curriculum-planner", label: "Curriculum AI Planner", icon: Sparkles, adminOnly: true },
   { to: "/progress", label: "Progress Matrix", icon: Grid3x3 },
   { to: "/timetable", label: "Timetable", icon: CalendarClock },
   { to: "/career", label: "Career Guidance", icon: Compass },
@@ -81,7 +82,7 @@ function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
         </Select>
       )}
       <nav className="flex flex-1 flex-col gap-1">
-        {nav.map((n) => (
+        {nav.filter((n) => !("adminOnly" in n) || isSystemAdmin).map((n) => (
           <Link
             key={n.to}
             to={n.to}

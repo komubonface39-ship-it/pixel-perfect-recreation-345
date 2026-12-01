@@ -23,3 +23,6 @@
 
 - Performance display uses school-scoped stage bands via usePerformanceSettings; mappings are pure and receive bands explicitly, preserving raw marks and numeric rankings. Percentage ranges are inclusive whole-number bands; fractional percentages are classified by their floor to avoid gaps. PP1/PP2 use Lower Primary.
 - Merit exam analysis groups assessments by term, normalized title and kind; comparisons use common recorded subjects/learners, and school rankings exclude classes without scores rather than inventing values.
+- Curriculum Library & AI Planner (/curriculum-planner, cl_* tables, curriculum-library bucket) is System Administrator-only: RLS uses is_system_admin and every server function re-checks the role, because the module is platform-wide rather than school-scoped.
+- Generated schemes take strand/sub-strand from approved cl_curriculum_entries via allocateSlots; the AI only writes per-lesson wording, so official structure is never invented.
+- cl_generated_docs saves use an optimistic version check and a trigger copies the prior version into cl_doc_versions, so edits never silently overwrite.

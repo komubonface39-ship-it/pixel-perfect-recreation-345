@@ -1,0 +1,159 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { aiJson, ENTRY_SCHEMA, SLOT_SCHEMA, LESSON_SCHEMA } from "./curriculum-planner.server";
+import { allocateSlots, type ClEntryFields, type SchemeContent, type SchemeRow, type LessonPlanContent } from "./curriculum-planner";
+
+const MAX_EXTRACT_BYTES = 15 * 1024 * 1024;
+type Ctx = { supabase: import("@supabase/supabase-js").SupabaseClient<import("@/integrations/supabase/types").Database>; userId: string };
+
+async function isSystemAdmin(ctx: Ctx) {
+  const { data } = await ctx.supabase.from("user_roles").select("role").eq("user_id", ctx.userId).eq("role", "system_admin").limit(1);
+  return (data ?? []).length > 0;
+}
+const DENIED = { ok: false as const, error: "Only the System Administrator can use the curriculum planner." };
+
+/** Reads a stored curriculum design PDF (including scanned pages) and saves the entries as drafts for review. */
+export const extractLibraryDocument = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ documentId: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }): Promise<{ ok: true; count: number } | { ok: false; error: string }> => {
+    if (!(await isSystemAdmin(context))) return DENIED;
+    const sb = context.supabase;
+    const { data: doc } = await sb.from("cl_documents").select("*").eq("id", data.documentId).maybeSingle();
+    if (!doc) return { ok: false, error: "Document not found." };
+    if (doc.file_size > MAX_EXTRACT_BYTES) return { ok: false, error: "This PDF is over 15 MB. Split it into smaller parts to read it." };
+    await sb.from("cl_documents").update({ extraction_status: "processing", extraction_error: null, updated_at: new Date().toISOString() }).eq("id", doc.id);
+    const fail = async (error: string) => {
+      await sb.from("cl_documents").update({ extraction_status: "failed", extraction_error: error }).eq("id", doc.id);
+      return { ok: false as const, error };
+    };
+    const file = await sb.storage.from("curriculum-library").download(doc.file_path);
+    if (file.error || !file.data) return fail("The stored PDF could not be opened.");
+    const b64 = Buffer.from(await file.data.arrayBuffer()).toString("base64");
+    const result = await aiJson<{ entries: (ClEntryFields & { confidence: number })[] }>({
+      schemaName: "curriculum_design",
+      schema: { type: "object", additionalProperties: false, required: ["entries"], properties: { entries: { type: "array", items: ENTRY_SCHEMA } } },
+      instructions: [
+        "You read Kenyan KICD CBC curriculum design documents, including scanned pages (read them with OCR).",
+        `This is the curriculum design for ${doc.learning_area}, ${doc.grade}.`,
+        "For EVERY sub-strand produce one entry, in document order, with: strand, sub_strand, specific_outcomes, key_inquiry_questions, learning_experiences (suggested learning experiences), core_competencies, values_text (values), pcis (pertinent and contemporary issues), resources (suggested learning resources), assessment_methods, suggested_lessons (the number of lessons the design allocates, or null).",
+        "Copy the official wording. Never invent, summarise into new content, or fill gaps from general knowledge: leave a field as an empty string when the document does not state it.",
+        "List items on separate lines. confidence is 0-1 for how clearly the entry was read.",
+      ].join(" "),
+      content: [
+        { type: "input_text", text: "Extract every strand and sub-strand from this curriculum design." },
+        { type: "input_file", filename: doc.file_name, file_data: `data:application/pdf;base64,${b64}` },
+      ],
+    });
+    if (!result.ok) return fail(result.error);
+    const entries = (result.value.entries ?? []).filter((e) => e.strand.trim() && e.sub_strand.trim());
+    if (!entries.length) return fail("No strands or sub-strands could be read from this PDF.");
+    await sb.from("cl_curriculum_entries").delete().eq("document_id", doc.id).eq("status", "draft");
+    const { count } = await sb.from("cl_curriculum_entries").select("id", { count: "exact", head: true }).eq("document_id", doc.id);
+    const offset = count ?? 0;
+    const { error } = await sb.from("cl_curriculum_entries").insert(entries.map((e, i) => ({
+      document_id: doc.id, position: offset + i, strand: e.strand, sub_strand: e.sub_strand, specific_outcomes: e.specific_outcomes,
+      key_inquiry_questions: e.key_inquiry_questions, learning_experiences: e.learning_experiences, core_competencies: e.core_competencies,
+      values_text: e.values_text, pcis: e.pcis, resources: e.resources, assessment_methods: e.assessment_methods,
+      suggested_lessons: e.suggested_lessons, confidence: Math.max(0, Math.min(1, e.confidence)), status: "draft",
+    })));
+    if (error) return fail("The extracted entries could not be saved.");
+    await sb.from("cl_documents").update({ extraction_status: "review", extraction_error: null }).eq("id", doc.id);
+    return { ok: true, count: entries.length };
+  });
+
+const schemeInput = z.object({
+  designId: z.string().uuid(), schoolId: z.string().uuid().nullable(), academicYear: z.number().int().min(2000).max(2100),
+  term: z.number().int().min(1).max(3), weeks: z.number().int().min(1).max(16), lessonsPerWeek: z.number().int().min(1).max(12),
+});
+
+/** Builds a weekly scheme from APPROVED entries only. Strands and sub-strands come from the design, never the AI. */
+export const generateScheme = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => schemeInput.parse(d))
+  .handler(async ({ data, context }): Promise<{ ok: true; id: string } | { ok: false; error: string }> => {
+    if (!(await isSystemAdmin(context))) return DENIED;
+    const sb = context.supabase;
+    const { data: doc } = await sb.from("cl_documents").select("*").eq("id", data.designId).maybeSingle();
+    if (!doc) return { ok: false, error: "Curriculum design not found." };
+    const { data: entries } = await sb.from("cl_curriculum_entries").select("*").eq("document_id", doc.id).eq("status", "approved").order("position");
+    if (!entries?.length) return { ok: false, error: "This design has no approved strands yet. Review and approve them first." };
+    const slots = allocateSlots(entries.map((e) => e.suggested_lessons), data.weeks * data.lessonsPerWeek);
+    const plan = slots.map((ei, slot) => ({ slot, week: Math.floor(slot / data.lessonsPerWeek) + 1, lesson: (slot % data.lessonsPerWeek) + 1, entry: entries[ei]! }));
+    const uniq = [...new Set(slots)];
+    const source = uniq.map((ei) => {
+      const e = entries[ei]!;
+      return `ENTRY ${ei}: Strand: ${e.strand} | Sub-strand: ${e.sub_strand}\nOutcomes: ${e.specific_outcomes}\nInquiry questions: ${e.key_inquiry_questions}\nExperiences: ${e.learning_experiences}\nResources: ${e.resources}\nAssessment: ${e.assessment_methods}`;
+    }).join("\n\n");
+    const slotList = plan.map((p) => `slot ${p.slot}: week ${p.week} lesson ${p.lesson} -> ENTRY ${slots[p.slot]}`).join("\n");
+    const result = await aiJson<{ rows: (Omit<SchemeRow, "week" | "lesson" | "strand" | "sub_strand"> & { slot: number })[] }>({
+      schemaName: "scheme_rows", schema: SLOT_SCHEMA, effort: "low",
+      instructions: [
+        `You prepare a Kenyan CBC scheme of work for ${doc.learning_area}, ${doc.grade}, Term ${data.term} ${data.academicYear}.`,
+        "Each slot is already assigned to one official curriculum entry. For each slot write the lesson's specific_outcomes, learning_experiences, key_inquiry_questions, resources and assessment_methods, using ONLY that entry's official content, spreading the entry's outcomes and experiences progressively across its consecutive slots.",
+        "Start specific_outcomes with 'By the end of the lesson, the learner should be able to:'. Never invent outcomes, strands or content not in the entry. remarks is an empty string.",
+        "Return exactly one row per slot.",
+      ].join(" "),
+      content: [{ type: "input_text", text: `OFFICIAL CURRICULUM ENTRIES:\n${source}\n\nSLOTS:\n${slotList}` }],
+    });
+    if (!result.ok) return result;
+    const bySlot = new Map(result.value.rows.map((r) => [r.slot, r]));
+    const rows: SchemeRow[] = plan.map((p) => {
+      const r = bySlot.get(p.slot);
+      return {
+        week: p.week, lesson: p.lesson, strand: p.entry.strand, sub_strand: p.entry.sub_strand,
+        specific_outcomes: r?.specific_outcomes || p.entry.specific_outcomes,
+        learning_experiences: r?.learning_experiences || p.entry.learning_experiences,
+        key_inquiry_questions: r?.key_inquiry_questions || p.entry.key_inquiry_questions,
+        resources: r?.resources || p.entry.resources, assessment_methods: r?.assessment_methods || p.entry.assessment_methods, remarks: "",
+      };
+    });
+    const content: SchemeContent = { rows, weeks: data.weeks, lessons_per_week: data.lessonsPerWeek };
+    const { data: saved, error } = await sb.from("cl_generated_docs").insert({
+      kind: "scheme", title: `${doc.learning_area} ${doc.grade} — Term ${data.term} ${data.academicYear} Scheme of Work`,
+      school_id: data.schoolId, design_id: doc.id, grade: doc.grade, learning_area: doc.learning_area,
+      academic_year: data.academicYear, term: data.term, content: content as never,
+    }).select("id").single();
+    if (error || !saved) return { ok: false, error: "The scheme was generated but could not be saved. Please try again." };
+    return { ok: true, id: saved.id };
+  });
+
+/** Generates a detailed lesson plan for one scheme row, grounded in the scheme and its official entry. */
+export const generateLessonPlan = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ schemeId: z.string().uuid(), week: z.number().int().min(1), lesson: z.number().int().min(1), date: z.string().max(20), duration: z.string().max(40) }).parse(d))
+  .handler(async ({ data, context }): Promise<{ ok: true; id: string } | { ok: false; error: string }> => {
+    if (!(await isSystemAdmin(context))) return DENIED;
+    const sb = context.supabase;
+    const { data: scheme } = await sb.from("cl_generated_docs").select("*").eq("id", data.schemeId).eq("kind", "scheme").maybeSingle();
+    if (!scheme) return { ok: false, error: "Scheme of work not found." };
+    const row = ((scheme.content as unknown as SchemeContent).rows ?? []).find((r) => r.week === data.week && r.lesson === data.lesson);
+    if (!row) return { ok: false, error: "That week and lesson are not in the scheme." };
+    let entry: { core_competencies: string; values_text: string; pcis: string; learning_experiences: string } | null = null;
+    if (scheme.design_id) {
+      const { data: e } = await sb.from("cl_curriculum_entries").select("core_competencies, values_text, pcis, learning_experiences")
+        .eq("document_id", scheme.design_id).eq("status", "approved").eq("sub_strand", row.sub_strand).limit(1).maybeSingle();
+      entry = e;
+    }
+    const result = await aiJson<Omit<LessonPlanContent, "date" | "duration" | "strand" | "sub_strand">>({
+      schemaName: "lesson_plan", schema: LESSON_SCHEMA, effort: "medium",
+      instructions: [
+        `You are an experienced Kenyan CBC teacher writing a detailed lesson plan for ${scheme.learning_area}, ${scheme.grade}, lesson duration ${data.duration}.`,
+        "Base everything on the scheme row and the official curriculum entry provided. Keep official outcomes, competencies, values and PCIs; do not invent new ones (leave a field empty if none is given).",
+        "procedure must have exactly three stages named 'Introduction', 'Lesson development' and 'Conclusion'. Write practical, specific, step-by-step classroom activities with timings, questions the teacher asks, materials used and what learners do in groups/pairs. Never write generic lines like 'Teacher explains while learners listen'.",
+        "Lesson development should contain numbered steps drawn from the suggested learning experiences. Give concrete assessment for each stage (observation, oral questions, checklist items).",
+        "Write differentiated learning, remedial and enrichment activities specific to this content; homework only when appropriate (else empty). teacher_reflection and lesson_evaluation are short prompts the teacher completes after teaching.",
+      ].join(" "),
+      content: [{ type: "input_text", text: `SCHEME ROW:\nStrand: ${row.strand}\nSub-strand: ${row.sub_strand}\nOutcomes: ${row.specific_outcomes}\nExperiences: ${row.learning_experiences}\nInquiry questions: ${row.key_inquiry_questions}\nResources: ${row.resources}\nAssessment: ${row.assessment_methods}\n\nOFFICIAL ENTRY:\nCore competencies: ${entry?.core_competencies ?? ""}\nValues: ${entry?.values_text ?? ""}\nPCIs: ${entry?.pcis ?? ""}\nSuggested learning experiences: ${entry?.learning_experiences ?? ""}` }],
+    });
+    if (!result.ok) return result;
+    const content: LessonPlanContent = { ...result.value, date: data.date, duration: data.duration, strand: row.strand, sub_strand: row.sub_strand };
+    const { data: saved, error } = await sb.from("cl_generated_docs").insert({
+      kind: "lesson_plan", title: `${scheme.learning_area} ${scheme.grade} — Week ${data.week} Lesson ${data.lesson}`,
+      school_id: scheme.school_id, design_id: scheme.design_id, scheme_id: scheme.id, grade: scheme.grade, learning_area: scheme.learning_area,
+      academic_year: scheme.academic_year, term: scheme.term, week: data.week, lesson: data.lesson, content: content as never,
+    }).select("id").single();
+    if (error || !saved) return { ok: false, error: "The lesson plan was generated but could not be saved. Please try again." };
+    return { ok: true, id: saved.id };
+  });

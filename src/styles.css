@@ -179,3 +179,12 @@
   .scheme-heading { break-inside: avoid; break-after: avoid; }
   .scheme-template footer { break-inside: avoid; }
 }
+
+/* Curriculum planner printouts: lesson plans A4 portrait, schemes A4 landscape. */
+@page clscheme { size: A4 landscape; margin: 8mm; }
+@media print {
+  body:has(.cl-print) main > div > :not(:has(.cl-print)) { display: none; }
+  .cl-print { padding: 0 !important; }
+  .cl-print-landscape { page: clscheme; }
+  body:has(.cl-print) .rounded-xl.border { border: 0; }
+}

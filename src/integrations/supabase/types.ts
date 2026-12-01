@@ -842,6 +842,301 @@ export type Database = {
           },
         ]
       }
+      cl_curriculum_entries: {
+        Row: {
+          approved_at: string | null
+          approved_by: string | null
+          assessment_methods: string
+          confidence: number | null
+          core_competencies: string
+          created_at: string
+          document_id: string
+          id: string
+          key_inquiry_questions: string
+          learning_experiences: string
+          pcis: string
+          position: number
+          resources: string
+          specific_outcomes: string
+          status: string
+          strand: string
+          sub_strand: string
+          suggested_lessons: number | null
+          updated_at: string
+          values_text: string
+        }
+        ComputedFields: never
+        Insert: {
+          approved_at?: string | null
+          approved_by?: string | null
+          assessment_methods?: string
+          confidence?: number | null
+          core_competencies?: string
+          created_at?: string
+          document_id: string
+          id?: string
+          key_inquiry_questions?: string
+          learning_experiences?: string
+          pcis?: string
+          position?: number
+          resources?: string
+          specific_outcomes?: string
+          status?: string
+          strand?: string
+          sub_strand?: string
+          suggested_lessons?: number | null
+          updated_at?: string
+          values_text?: string
+        }
+        Update: {
+          approved_at?: string | null
+          approved_by?: string | null
+          assessment_methods?: string
+          confidence?: number | null
+          core_competencies?: string
+          created_at?: string
+          document_id?: string
+          id?: string
+          key_inquiry_questions?: string
+          learning_experiences?: string
+          pcis?: string
+          position?: number
+          resources?: string
+          specific_outcomes?: string
+          status?: string
+          strand?: string
+          sub_strand?: string
+          suggested_lessons?: number | null
+          updated_at?: string
+          values_text?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cl_curriculum_entries_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "cl_documents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      cl_doc_versions: {
+        Row: {
+          content: NonNullable<Json>
+          doc_id: string
+          id: string
+          saved_at: string
+          saved_by: string | null
+          status: string
+          title: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          content: NonNullable<Json>
+          doc_id: string
+          id?: string
+          saved_at?: string
+          saved_by?: string | null
+          status: string
+          title: string
+          version: number
+        }
+        Update: {
+          content?: NonNullable<Json>
+          doc_id?: string
+          id?: string
+          saved_at?: string
+          saved_by?: string | null
+          status?: string
+          title?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cl_doc_versions_doc_id_fkey"
+            columns: ["doc_id"]
+            isOneToOne: false
+            referencedRelation: "cl_generated_docs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      cl_documents: {
+        Row: {
+          academic_year: number | null
+          created_at: string
+          curriculum_level: string
+          description: string
+          doc_type: string
+          extraction_error: string | null
+          extraction_status: string
+          file_name: string
+          file_path: string
+          file_size: number
+          grade: string
+          id: string
+          learning_area: string
+          title: string
+          updated_at: string
+          uploaded_by: string
+        }
+        ComputedFields: never
+        Insert: {
+          academic_year?: number | null
+          created_at?: string
+          curriculum_level?: string
+          description?: string
+          doc_type?: string
+          extraction_error?: string | null
+          extraction_status?: string
+          file_name: string
+          file_path: string
+          file_size?: number
+          grade: string
+          id?: string
+          learning_area: string
+          title: string
+          updated_at?: string
+          uploaded_by?: string
+        }
+        Update: {
+          academic_year?: number | null
+          created_at?: string
+          curriculum_level?: string
+          description?: string
+          doc_type?: string
+          extraction_error?: string | null
+          extraction_status?: string
+          file_name?: string
+          file_path?: string
+          file_size?: number
+          grade?: string
+          id?: string
+          learning_area?: string
+          title?: string
+          updated_at?: string
+          uploaded_by?: string
+        }
+        Relationships: []
+      }
+      cl_generated_docs: {
+        Row: {
+          academic_year: number | null
+          approved_at: string | null
+          content: NonNullable<Json>
+          created_at: string
+          created_by: string
+          design_id: string | null
+          grade: string
+          id: string
+          kind: string
+          learning_area: string
+          lesson: number | null
+          scheme_id: string | null
+          school_id: string | null
+          status: string
+          term: number | null
+          title: string
+          updated_at: string
+          version: number
+          week: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          academic_year?: number | null
+          approved_at?: string | null
+          content?: NonNullable<Json>
+          created_at?: string
+          created_by?: string
+          design_id?: string | null
+          grade: string
+          id?: string
+          kind: string
+          learning_area: string
+          lesson?: number | null
+          scheme_id?: string | null
+          school_id?: string | null
+          status?: string
+          term?: number | null
+          title: string
+          updated_at?: string
+          version?: number
+          week?: number | null
+        }
+        Update: {
+          academic_year?: number | null
+          approved_at?: string | null
+          content?: NonNullable<Json>
+          created_at?: string
+          created_by?: string
+          design_id?: string | null
+          grade?: string
+          id?: string
+          kind?: string
+          learning_area?: string
+          lesson?: number | null
+          scheme_id?: string | null
+          school_id?: string | null
+          status?: string
+          term?: number | null
+          title?: string
+          updated_at?: string
+          version?: number
+          week?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cl_generated_docs_design_id_fkey"
+            columns: ["design_id"]
+            isOneToOne: false
+            referencedRelation: "cl_documents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cl_generated_docs_scheme_id_fkey"
+            columns: ["scheme_id"]
+            isOneToOne: false
+            referencedRelation: "cl_generated_docs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cl_generated_docs_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      cl_settings: {
+        Row: {
+          default_duration_minutes: number
+          default_lessons_per_week: number
+          default_weeks: number
+          id: boolean
+          teacher_name: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          default_duration_minutes?: number
+          default_lessons_per_week?: number
+          default_weeks?: number
+          id?: boolean
+          teacher_name?: string
+          updated_at?: string
+        }
+        Update: {
+          default_duration_minutes?: number
+          default_lessons_per_week?: number
+          default_weeks?: number
+          id?: boolean
+          teacher_name?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       classes: {
         Row: {
           class_teacher_id: string | null

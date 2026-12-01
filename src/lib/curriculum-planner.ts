@@ -1,0 +1,94 @@
+// Shared, client-safe types and pure helpers for the Curriculum Library & AI Planner.
+
+export const CL_GRADES = ["PP1", "PP2", ...Array.from({ length: 12 }, (_, i) => `Grade ${i + 1}`)] as const;
+
+export const CL_DOC_TYPES = [
+  { value: "curriculum_design", label: "KICD curriculum design" },
+  { value: "textbook", label: "Approved textbook" },
+  { value: "teacher_guide", label: "Teacher reference material" },
+  { value: "revision", label: "Revision material" },
+  { value: "other", label: "Other resource" },
+] as const;
+
+export const CL_LEVELS = ["Pre-Primary", "Lower Primary", "Upper Primary", "Junior School", "Senior School"] as const;
+
+export function docTypeLabel(v: string): string {
+  return CL_DOC_TYPES.find((d) => d.value === v)?.label ?? v;
+}
+
+/** Fields read from a curriculum design for one sub-strand. */
+export interface ClEntryFields {
+  strand: string;
+  sub_strand: string;
+  specific_outcomes: string;
+  key_inquiry_questions: string;
+  learning_experiences: string;
+  core_competencies: string;
+  values_text: string;
+  pcis: string;
+  resources: string;
+  assessment_methods: string;
+  suggested_lessons: number | null;
+}
+
+export interface SchemeRow {
+  week: number;
+  lesson: number;
+  strand: string;
+  sub_strand: string;
+  specific_outcomes: string;
+  learning_experiences: string;
+  key_inquiry_questions: string;
+  resources: string;
+  assessment_methods: string;
+  remarks: string;
+}
+
+export interface SchemeContent { rows: SchemeRow[]; lessons_per_week: number; weeks: number }
+
+export interface LessonStage { stage: string; teacher_activities: string; learner_activities: string; assessment: string }
+
+export interface LessonPlanContent {
+  date: string;
+  duration: string;
+  strand: string;
+  sub_strand: string;
+  specific_outcomes: string;
+  key_inquiry_questions: string;
+  core_competencies: string;
+  values: string;
+  pcis: string;
+  resources: string;
+  procedure: LessonStage[];
+  differentiated_learning: string;
+  remedial_activities: string;
+  enrichment_activities: string;
+  homework: string;
+  teacher_reflection: string;
+  lesson_evaluation: string;
+}
+
+/**
+ * Assigns each teaching slot (week × lesson) to a curriculum entry, in curriculum order.
+ * Entries with a suggested lesson count get that weight; others weigh 1. Every entry gets at
+ * least one slot when there are enough slots; returns entry indexes, one per slot.
+ */
+export function allocateSlots(weights: (number | null)[], totalSlots: number): number[] {
+  const n = weights.length;
+  if (n === 0 || totalSlots <= 0) return [];
+  if (totalSlots <= n) return Array.from({ length: totalSlots }, (_, i) => Math.floor((i * n) / totalSlots));
+  const w = weights.map((x) => (x && x > 0 ? x : 1));
+  const sum = w.reduce((a, b) => a + b, 0);
+  const counts = w.map((x) => Math.max(1, Math.floor((x / sum) * totalSlots)));
+  let used = counts.reduce((a, b) => a + b, 0);
+  // Hand out remaining slots by largest fractional share, then trim any excess from the largest.
+  const order = w.map((x, i) => ({ i, f: (x / sum) * totalSlots - Math.floor((x / sum) * totalSlots) })).sort((a, b) => b.f - a.f);
+  let k = 0;
+  while (used < totalSlots) { counts[order[k % n]!.i]! += 1; used++; k++; }
+  while (used > totalSlots) {
+    let max = 0;
+    counts.forEach((c, i) => { if (c > (counts[max] ?? 0)) max = i; });
+    counts[max]! -= 1; used--;
+  }
+  return counts.flatMap((c, i) => Array.from({ length: c }, () => i));
+}

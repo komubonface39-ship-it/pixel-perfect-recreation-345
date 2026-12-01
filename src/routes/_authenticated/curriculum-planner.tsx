@@ -1,0 +1,65 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { ShieldAlert } from "lucide-react";
+import { useSchool } from "@/lib/school-context";
+import { PageHeader, EmptyState } from "@/components/page-header";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { PlannerDashboard } from "@/components/curriculum-planner/dashboard";
+import { LibraryTab } from "@/components/curriculum-planner/library";
+import { DesignsTab } from "@/components/curriculum-planner/designs";
+import { SchemeGeneratorTab, LessonGeneratorTab } from "@/components/curriculum-planner/generators";
+import { DocumentsTab, DocumentEditor } from "@/components/curriculum-planner/documents";
+import { PlannerSettings } from "@/components/curriculum-planner/settings";
+
+const TABS = ["dashboard", "library", "designs", "scheme", "lesson", "documents", "settings"] as const;
+type Tab = (typeof TABS)[number];
+const TITLE = "Curriculum Library & AI Planner";
+const DESC = "Upload KICD curriculum designs and generate CBC schemes of work and detailed lesson plans.";
+
+export const Route = createFileRoute("/_authenticated/curriculum-planner")({
+  validateSearch: (s: Record<string, unknown>): { tab?: Tab; doc?: string; scheme?: string } => {
+    const tab = TABS.find((t) => t === s["tab"]);
+    const doc = typeof s["doc"] === "string" ? s["doc"] : undefined;
+    const scheme = typeof s["scheme"] === "string" ? s["scheme"] : undefined;
+    return { ...(tab ? { tab } : {}), ...(doc ? { doc } : {}), ...(scheme ? { scheme } : {}) };
+  },
+  head: () => ({ meta: [{ title: `${TITLE} — Worshipper Edu` }, { name: "description", content: DESC }, { property: "og:title", content: TITLE }, { property: "og:description", content: DESC }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
+  component: CurriculumPlanner,
+});
+
+function CurriculumPlanner() {
+  const { isSystemAdmin, loading } = useSchool();
+  const { tab = "dashboard", doc, scheme } = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const go = (s: { tab?: Tab; doc?: string; scheme?: string }) => navigate({ to: ".", search: s });
+  const open = (id: string) => go({ tab: "documents", doc: id });
+
+  if (loading) return <p className="text-sm text-muted-foreground">Loading…</p>;
+  if (!isSystemAdmin) return (
+    <EmptyState><ShieldAlert className="mx-auto mb-2 h-6 w-6" />The Curriculum Library &amp; AI Planner is available to the System Administrator only.</EmptyState>
+  );
+  return (
+    <div className="mx-auto max-w-7xl">
+      <div className="print:hidden"><PageHeader title={TITLE} subtitle={DESC} /></div>
+      <Tabs value={tab} onValueChange={(v) => go({ tab: v as Tab })}>
+        <TabsList className="h-auto flex-wrap justify-start print:hidden">
+          <TabsTrigger value="dashboard">Dashboard</TabsTrigger>
+          <TabsTrigger value="library">Curriculum Library</TabsTrigger>
+          <TabsTrigger value="designs">Curriculum Designs</TabsTrigger>
+          <TabsTrigger value="scheme">Generate Scheme of Work</TabsTrigger>
+          <TabsTrigger value="lesson">Generate Lesson Plan</TabsTrigger>
+          <TabsTrigger value="documents">My Documents</TabsTrigger>
+          <TabsTrigger value="settings">Settings</TabsTrigger>
+        </TabsList>
+        <TabsContent value="dashboard" className="mt-4"><PlannerDashboard onOpen={open} /></TabsContent>
+        <TabsContent value="library" className="mt-4"><LibraryTab /></TabsContent>
+        <TabsContent value="designs" className="mt-4"><DesignsTab /></TabsContent>
+        <TabsContent value="scheme" className="mt-4"><SchemeGeneratorTab onOpen={open} /></TabsContent>
+        <TabsContent value="lesson" className="mt-4"><LessonGeneratorTab onOpen={open} {...(scheme ? { presetScheme: scheme } : {})} /></TabsContent>
+        <TabsContent value="documents" className="mt-4">
+          {doc ? <DocumentEditor key={doc} id={doc} onBack={() => go({ tab: "documents" })} onLessonFromScheme={(s) => go({ tab: "lesson", scheme: s })} /> : <DocumentsTab onOpen={open} />}
+        </TabsContent>
+        <TabsContent value="settings" className="mt-4"><PlannerSettings /></TabsContent>
+      </Tabs>
+    </div>
+  );
+}

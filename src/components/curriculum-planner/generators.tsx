@@ -1,0 +1,136 @@
+import { useEffect, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { toast } from "sonner";
+import { Loader2, RotateCcw, Sparkles } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { useSchool } from "@/lib/school-context";
+import { generateLessonPlan, generateScheme } from "@/lib/curriculum-planner.functions";
+import type { SchemeContent } from "@/lib/curriculum-planner";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { EmptyState } from "@/components/page-header";
+import { FieldBlock, SimpleSelect, useClDocuments, useClSettings, useGeneratedDocs } from "./shared";
+
+const TERMS = [{ value: "1", label: "Term 1" }, { value: "2", label: "Term 2" }, { value: "3", label: "Term 3" }];
+
+function useElapsed(running: boolean) {
+  const [s, setS] = useState(0);
+  useEffect(() => { if (!running) { setS(0); return; } const t = setInterval(() => setS((x) => x + 1), 1000); return () => clearInterval(t); }, [running]);
+  return s;
+}
+
+function Status({ busy, error, onRetry, label }: { busy: boolean; error: string | null; onRetry: () => void; label: string }) {
+  const secs = useElapsed(busy);
+  if (busy) return <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />{label}… {secs}s — please keep this page open.</p>;
+  if (error) return <div role="alert" className="flex flex-wrap items-center gap-2 rounded-lg border border-destructive/50 p-3 text-sm text-destructive">{error}<Button size="sm" variant="outline" onClick={onRetry}><RotateCcw className="mr-1 h-4 w-4" />Retry</Button></div>;
+  return null;
+}
+
+export function SchemeGeneratorTab({ onOpen }: { onOpen: (id: string) => void }) {
+  const qc = useQueryClient();
+  const run = useServerFn(generateScheme);
+  const { school } = useSchool();
+  const { data: docs = [] } = useClDocuments();
+  const { data: settings } = useClSettings();
+  const approvedIds = useQuery({
+    queryKey: ["cl-approved-designs"],
+    queryFn: async () => {
+      const { data } = await supabase.from("cl_curriculum_entries").select("document_id").eq("status", "approved");
+      return new Set((data ?? []).map((r) => r.document_id));
+    },
+  });
+  const designs = docs.filter((d) => d.doc_type === "curriculum_design" && approvedIds.data?.has(d.id));
+  const [f, setF] = useState({ grade: "", area: "", design: "", year: String(new Date().getFullYear()), term: "1", weeks: "", lpw: "" });
+  const [busy, setBusy] = useState(false); const [error, setError] = useState<string | null>(null);
+  const weeks = f.weeks || String(settings?.default_weeks ?? 12);
+  const lpw = f.lpw || String(settings?.default_lessons_per_week ?? 5);
+  const grades = [...new Set(designs.map((d) => d.grade))];
+  const areas = [...new Set(designs.filter((d) => !f.grade || d.grade === f.grade).map((d) => d.learning_area))];
+  const matching = designs.filter((d) => (!f.grade || d.grade === f.grade) && (!f.area || d.learning_area === f.area));
+
+  async function go() {
+    setError(null);
+    const w = Number(weeks), l = Number(lpw), y = Number(f.year);
+    if (!f.design) return setError("Choose an approved curriculum design.");
+    if (!(w >= 1 && w <= 16)) return setError("Teaching weeks must be between 1 and 16.");
+    if (!(l >= 1 && l <= 12)) return setError("Lessons per week must be between 1 and 12.");
+    if (!(y >= 2000 && y <= 2100)) return setError("Enter a valid academic year.");
+    setBusy(true);
+    try {
+      const r = await run({ data: { designId: f.design, schoolId: school?.id ?? null, academicYear: y, term: Number(f.term), weeks: w, lessonsPerWeek: l } });
+      if (!r.ok) return setError(r.error);
+      toast.success("Scheme of work generated. Review and edit it below.");
+      qc.invalidateQueries({ queryKey: ["cl-generated"] });
+      onOpen(r.id);
+    } catch { setError("Generation failed. Please try again."); }
+    finally { setBusy(false); }
+  }
+
+  if (approvedIds.isSuccess && !designs.length) return <EmptyState>No approved curriculum designs yet. Read and approve a design under Curriculum Designs first.</EmptyState>;
+  return (
+    <section className="space-y-4 rounded-xl border bg-card p-4">
+      <p className="text-sm text-muted-foreground">Only approved strands and sub-strands from the chosen design are used. Printed headers use the school selected in the sidebar{school ? ` (${school.name})` : ""}.</p>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <FieldBlock label="Grade" htmlFor="sg-grade"><SimpleSelect id="sg-grade" value={f.grade} onChange={(v) => setF({ ...f, grade: v, area: "", design: "" })} options={grades.map((g) => ({ value: g, label: g }))} /></FieldBlock>
+        <FieldBlock label="Learning area" htmlFor="sg-area"><SimpleSelect id="sg-area" value={f.area} onChange={(v) => setF({ ...f, area: v, design: "" })} options={areas.map((a) => ({ value: a, label: a }))} /></FieldBlock>
+        <FieldBlock label="Curriculum design" htmlFor="sg-design"><SimpleSelect id="sg-design" value={f.design} onChange={(v) => setF({ ...f, design: v })} options={matching.map((d) => ({ value: d.id, label: d.title }))} /></FieldBlock>
+        <FieldBlock label="Academic year" htmlFor="sg-year"><Input id="sg-year" inputMode="numeric" value={f.year} onChange={(e) => setF({ ...f, year: e.target.value.replace(/\D/g, "").slice(0, 4) })} /></FieldBlock>
+        <FieldBlock label="Term" htmlFor="sg-term"><SimpleSelect id="sg-term" value={f.term} onChange={(v) => setF({ ...f, term: v })} options={TERMS} /></FieldBlock>
+        <FieldBlock label="Teaching weeks" htmlFor="sg-weeks"><Input id="sg-weeks" inputMode="numeric" value={weeks} onChange={(e) => setF({ ...f, weeks: e.target.value.replace(/\D/g, "") })} /></FieldBlock>
+        <FieldBlock label="Lessons per week" htmlFor="sg-lpw"><Input id="sg-lpw" inputMode="numeric" value={lpw} onChange={(e) => setF({ ...f, lpw: e.target.value.replace(/\D/g, "") })} /></FieldBlock>
+      </div>
+      <Button onClick={go} disabled={busy}><Sparkles className="mr-2 h-4 w-4" />Generate scheme of work</Button>
+      <Status busy={busy} error={error} onRetry={go} label="Generating the scheme" />
+    </section>
+  );
+}
+
+export function LessonGeneratorTab({ onOpen, presetScheme }: { onOpen: (id: string) => void; presetScheme?: string }) {
+  const qc = useQueryClient();
+  const run = useServerFn(generateLessonPlan);
+  const { data: all = [] } = useGeneratedDocs();
+  const { data: settings } = useClSettings();
+  const schemes = all.filter((d) => d.kind === "scheme");
+  const [schemeId, setSchemeId] = useState(presetScheme ?? "");
+  const [slot, setSlot] = useState("");
+  const [date, setDate] = useState(""); const [duration, setDuration] = useState("");
+  const [busy, setBusy] = useState(false); const [error, setError] = useState<string | null>(null);
+  useEffect(() => { if (presetScheme) setSchemeId(presetScheme); }, [presetScheme]);
+  const content = useQuery({
+    queryKey: ["cl-doc", schemeId], enabled: !!schemeId,
+    queryFn: async () => (await supabase.from("cl_generated_docs").select("*").eq("id", schemeId).single()).data,
+  });
+  const rows = ((content.data?.content as unknown as SchemeContent | undefined)?.rows ?? []);
+  const dur = duration || `${settings?.default_duration_minutes ?? 40} minutes`;
+
+  async function go() {
+    setError(null);
+    const [w, l] = slot.split("-").map(Number);
+    if (!schemeId) return setError("Choose a scheme of work.");
+    if (!w || !l) return setError("Choose the week and lesson.");
+    setBusy(true);
+    try {
+      const r = await run({ data: { schemeId, week: w, lesson: l, date, duration: dur.slice(0, 40) } });
+      if (!r.ok) return setError(r.error);
+      toast.success("Lesson plan generated.");
+      qc.invalidateQueries({ queryKey: ["cl-generated"] });
+      onOpen(r.id);
+    } catch { setError("Generation failed. Please try again."); }
+    finally { setBusy(false); }
+  }
+
+  if (!schemes.length) return <EmptyState>Generate a scheme of work first, then create lesson plans from it.</EmptyState>;
+  return (
+    <section className="space-y-4 rounded-xl border bg-card p-4">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="sm:col-span-2"><FieldBlock label="Scheme of work" htmlFor="lg-scheme"><SimpleSelect id="lg-scheme" value={schemeId} onChange={(v) => { setSchemeId(v); setSlot(""); }} options={schemes.map((s) => ({ value: s.id, label: s.title }))} /></FieldBlock></div>
+        <div className="sm:col-span-2"><FieldBlock label="Week and lesson" htmlFor="lg-slot"><SimpleSelect id="lg-slot" value={slot} onChange={setSlot} options={rows.map((r) => ({ value: `${r.week}-${r.lesson}`, label: `Week ${r.week}, Lesson ${r.lesson} — ${r.sub_strand}` }))} /></FieldBlock></div>
+        <FieldBlock label="Date" htmlFor="lg-date"><Input id="lg-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></FieldBlock>
+        <FieldBlock label="Duration" htmlFor="lg-dur"><Input id="lg-dur" value={dur} onChange={(e) => setDuration(e.target.value)} /></FieldBlock>
+      </div>
+      <Button onClick={go} disabled={busy}><Sparkles className="mr-2 h-4 w-4" />Generate lesson plan</Button>
+      <Status busy={busy} error={error} onRetry={go} label="Writing the lesson plan" />
+    </section>
+  );
+}
