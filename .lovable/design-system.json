@@ -2,7 +2,7 @@
   "meta": {
     "name": "Pixel Perfect Recreation",
     "package": "@ws-46213cdb04aa9bc00ba7/292d5a55-c137-47bd-b5c9-02fe56458b70",
-    "version": "1.11.0",
+    "version": "1.12.0",
     "framework": "react",
     "css_framework": "tailwind",
     "starter_template": "custom_design_system_tailwind",
@@ -11,16 +11,17 @@
     ],
     "source_type": "local",
     "source_manifest": {
-      "#enrichment": "3b7b9d31406bdf3395030747a2061baeb9f76b25c345231bc9ddfc9511629b0e",
+      "#enrichment": "4abcdca6e7e5b9784e9ef9304869d95442dd2c107bf2787416413221b8b8a0c2",
       ".gitignore": "6d9e901a692b46a83707c245fb03bc91",
-      ".lovable/meta.yaml": "c21b40c0e3c9c92a322a6d68ac4f1081",
+      ".lovable/meta.yaml": "954a981e8847ec1692669dbb04ae9ae9",
       ".lovable/north-star/north-star.md": "7ba7cd7255299ac48c93fdc93f5b9131",
       ".lovable/plan/ai-curriculum-knowledge-library-implementation-plan-2026-11-06.md": "437965d698dd5c8444751c0160b616b2",
+      ".lovable/plan/digital-curriculum-library-ai-planner-system-administrator-o-2026-12-01.md": "04103ff35cb258f91ba1a525e13a3dd3",
       ".lovable/project.json": "ad60a410ef7fc7b7dc703f91d5be753a",
       ".lovable/sources.yaml": "ee6247f6fe77fe1387244cd3c757e6a3",
       ".prettierignore": "7279a476f196a2da5f7edd18db568dc6",
       ".prettierrc": "185ef0234746ab738ac1ab6cec5e2bd9",
-      "AGENTS.md": "e626639f97bab1d3b60ff22a6b382afc",
+      "AGENTS.md": "2fa63a4d1a85e5372c44fd8569f43a2a",
       "README.md": "7d9083f130ecf9aef1c0874b49d54ee5",
       "bunfig.toml": "44f440fc23b426e3176ee72e92f8f9f0",
       "components.json": "30d3d035361ce807021f5c54620962e9",
@@ -59,6 +60,8 @@
       "drizzle/migrations/0031_scheme_template_fields.sql": "5f8676a6b57d87f5fab1b1ba9f61be00",
       "drizzle/migrations/0032_curriculum_designs.sql": "e0223d90b5ad9e715d30ce4e57ce8ae2",
       "drizzle/migrations/0033_school_performance_level_settings.sql": "66b37b20bac498232877493fe45daf82",
+      "drizzle/migrations/0034_curriculum_library_planner.sql": "04f0c34aa199a4f5446db539fc3de3e7",
+      "drizzle/migrations/0035_curriculum_planner_revoke_anon.sql": "f0b1ff8f109a587c60d18f64ee9849f9",
       "drizzle/migrations/meta/0000_snapshot.json": "e55eaf99f27fed98ba4a5c70314001e9",
       "drizzle/migrations/meta/0001_snapshot.json": "bd604ab27b3bff6e315e50e0b280a162",
       "drizzle/migrations/meta/0002_snapshot.json": "9df70546c2674d46ce48b2b85bcc6f0a",
@@ -93,10 +96,12 @@
       "drizzle/migrations/meta/0031_snapshot.json": "1f621ce47f4adb7ae2e36f1c7aee4090",
       "drizzle/migrations/meta/0032_snapshot.json": "198939dbb879ef80da57af570f0b0932",
       "drizzle/migrations/meta/0033_snapshot.json": "12e2d109942381b55023a6d25ee2fb2f",
-      "drizzle/migrations/meta/_journal.json": "bb26556d7da9d0269a2a778203485a9b",
+      "drizzle/migrations/meta/0034_snapshot.json": "801ffe2054c12f891dd5c25434768547",
+      "drizzle/migrations/meta/0035_snapshot.json": "e2b98143fb56a3aa0120ca93f0898a34",
+      "drizzle/migrations/meta/_journal.json": "c16c230ac1a5731614fa6153ee8bb040",
       "drizzle/schema.ts": "a60267d05d7dd11572f02686241f37c6",
       "eslint.config.js": "345bdd57e188e0e4525edcd00e5003f5",
-      "package.json": "53d38f89f634e680fc4861c9345e3408",
+      "package.json": "ab94d87a8d4498ab6211b217ec6f4bf1",
       "public/favicon.svg": "a1423dc2d0ade056a6f9f95475d615db",
       "public/robots.txt": "f9dff89adf98833e676de2205921996a",
       "roadmap.md": "2f355dc1d88979dcd625858aafb2f120",
@@ -111,6 +116,14 @@
       "src/components/club-evidence-upload.tsx": "fec6e448bbacce230c88afebbc09f813",
       "src/components/combined-report-cards.tsx": "91f9670222e1402526c4cf716e9020f4",
       "src/components/curriculum-design-upload.tsx": "f5426cd2d257b859cc2adc6a8005e7af",
+      "src/components/curriculum-planner/dashboard.tsx": "9d1fe79adf741b0ba2796685e26749cb",
+      "src/components/curriculum-planner/designs.tsx": "0c9fcfa6ff93d93da3f406672f1da99c",
+      "src/components/curriculum-planner/documents.tsx": "1a182e91b8be4085c55ef4908f6e2be3",
+      "src/components/curriculum-planner/generators.tsx": "01a45609ba6e5b2219b3eee0c81fdc68",
+      "src/components/curriculum-planner/library.tsx": "22e25775462be81156d8cc6f80a58fdc",
+      "src/components/curriculum-planner/print-view.tsx": "c9bc9f077b95fff4dd14bb3e52f81a63",
+      "src/components/curriculum-planner/settings.tsx": "e9784ae070570d7fb9125068df089877",
+      "src/components/curriculum-planner/shared.tsx": "06e00331f29ac57e110d74d366281938",
       "src/components/evidence-photos.tsx": "7cffafabf053bbf90955ead32328ba34",
       "src/components/hero-carousel.tsx": "34f0db396d4acf08b31230a54a05d157",
       "src/components/learner-books.tsx": "112b4f1fa81b66fd9338df9e6b98103a",
@@ -173,8 +186,8 @@
       "src/integrations/supabase/client.server.ts": "23f838ab7633e0a97e695f3c500d91aa",
       "src/integrations/supabase/client.ts": "2e72a87ed578e0084537f2646f2d7e6a",
       "src/integrations/supabase/cron-auth.ts": "6c04781ff98ada5977945fae55d39385",
-      "src/integrations/supabase/previewAuthStorage.ts": "91a2fb985d2b9c9cf27a5151806d0d50",
-      "src/integrations/supabase/types.ts": "3c7b4c041c21708ade038f104b4a520f",
+      "src/integrations/supabase/previewAuthStorage.ts": "7fa87af409c117727cb07bb38bd773e8",
+      "src/integrations/supabase/types.ts": "046df63e946fdf878583df577326b0e6",
       "src/lib/analytics.ts": "a41533160eebeb9e07278d00c27b158b",
       "src/lib/announce.functions.ts": "9c51aae17609cfed851d26f6b0b005ec",
       "src/lib/announce.ts": "e1ded2540529d1746f0f8892fae65f19",
@@ -186,6 +199,9 @@
       "src/lib/clubs.ts": "c62d60b319ac40accba80bcaf78e639a",
       "src/lib/combined-reports.ts": "13702ef8e05e6e1a17674357fab0496a",
       "src/lib/csl.ts": "05a89f03a7d6443c52b197f3a99de93b",
+      "src/lib/curriculum-planner.functions.ts": "52b875f12667f70cf2e2a437d3ba487b",
+      "src/lib/curriculum-planner.server.ts": "0d410fb3ce330f112d5f4ceaa5f56a4b",
+      "src/lib/curriculum-planner.ts": "cce80be8a6f9c2e2ad4544a2413d4da5",
       "src/lib/curriculum.functions.ts": "ee510d4882dd4cc201dbbc418941b73a",
       "src/lib/curriculum.ts": "7b0ebdc19fa665b3667a1da15daadc02",
       "src/lib/email-templates/send-email.ts": "d6e2f7e13c2f06e6f97bb59c0ef824fd",
@@ -214,7 +230,7 @@
       "src/lib/timetable.ts": "510ca30cdc3d33ac1ec348e009f72b6d",
       "src/lib/trips.ts": "69eec654e6940b9b71bc52efb3e24ab1",
       "src/lib/utils.ts": "d9837f38cc05303254571985e3164050",
-      "src/routeTree.gen.ts": "241d9e8db7ef11296561fc612630bd36",
+      "src/routeTree.gen.ts": "2f59f4bb304b99bc446748ec379cdcf1",
       "src/router.tsx": "8f905e713b0eba7fa8148b7995a708c9",
       "src/routes/-merit-insights.tsx": "39be16f9375e3f56d00095baed8bdfd7",
       "src/routes/README.md": "b3a2f259b66fd1a11f54b6d5ac83bf57",
@@ -228,6 +244,7 @@
       "src/routes/_authenticated/classes.tsx": "7388e49fe8bb5f034916c4527ab86e9d",
       "src/routes/_authenticated/clubs.tsx": "8ac06ef828729cb7d8d92fc9f2693368",
       "src/routes/_authenticated/community-service.tsx": "6f14fd94c1c80a9f115b41e12a3e3060",
+      "src/routes/_authenticated/curriculum-planner.tsx": "816b44d7d93f667c32929d562a562187",
       "src/routes/_authenticated/dashboard.tsx": "318294dbbed322091590e49306c977bf",
       "src/routes/_authenticated/learner-access.tsx": "cad014f2544bd354098fb2adb5d8b6a4",
       "src/routes/_authenticated/learner-portal.tsx": "da9acab529234bd68696de4d7c6b4263",
@@ -240,7 +257,7 @@
       "src/routes/_authenticated/planning.tsx": "67e0a885a73ec9f859624d13906ed89e",
       "src/routes/_authenticated/progress.tsx": "7f6f1ab807583fb0d6cc70f1ded2f895",
       "src/routes/_authenticated/reports.tsx": "1ed02fee7ef335d1abe42bf08fd348ff",
-      "src/routes/_authenticated/route.tsx": "bc945c3963dc79cc3578bc381da26115",
+      "src/routes/_authenticated/route.tsx": "4ad3c10a6a881217daf1550188961e31",
       "src/routes/_authenticated/schools.tsx": "9b16b2734f095ad5b9608304de69fe74",
       "src/routes/_authenticated/settings.tsx": "9215e9fee743a13c279e8f640f8d821c",
       "src/routes/_authenticated/sports.tsx": "8929d2c8f455acfc4943e57c74c99517",
@@ -255,7 +272,7 @@
       "src/routes/reset-password.tsx": "ebbb55e1a406d30d0147835cc2460e98",
       "src/server.ts": "c7bbc49bb70e318af618d92775ee0f27",
       "src/start.ts": "d77c1c12904be5077c6955d9b30071af",
-      "src/styles.css": "417488df560d3e7959ab3e9551f974bf",
+      "src/styles.css": "ed213b103b94d97d5b22f874c9e40a6b",
       "src/test/analytics.test.ts": "bb60551e4e9346d20198111813eff829",
       "src/test/announce.test.ts": "4b4976803da9308a69cf5cfe213814ee",
       "src/test/app-routing.test.tsx": "dda0393c89450a1e5b7874b424dca80d",
@@ -269,6 +286,7 @@
       "src/test/clubs.test.ts": "40cc85bae49489e69782d98fff0cb080",
       "src/test/combined-reports.test.ts": "c4c2975d32512c1875edc6d459688665",
       "src/test/csl.test.ts": "7878e2b09febc9a7fd3ff0c9f5e57a8d",
+      "src/test/curriculum-planner.test.ts": "2608163385d998c3de6c59a8bad5ba4b",
       "src/test/curriculum.test.ts": "0dd94a43399b349249993d7333fbc374",
       "src/test/grades.test.ts": "53923ec3c8f685df0e5dbc790f027f83",
       "src/test/head-remark.test.ts": "c5584a4e9817bc85e32bcde4170b247d",
@@ -653,6 +671,61 @@
       "import_path": ""
     },
     {
+      "name": "PlannerDashboard",
+      "file": "src/components/curriculum-planner/dashboard",
+      "import_path": ""
+    },
+    {
+      "name": "DesignsTab",
+      "file": "src/components/curriculum-planner/designs",
+      "import_path": ""
+    },
+    {
+      "name": "DocumentsTab",
+      "file": "src/components/curriculum-planner/documents",
+      "import_path": ""
+    },
+    {
+      "name": "DocumentEditor",
+      "file": "src/components/curriculum-planner/documents",
+      "import_path": ""
+    },
+    {
+      "name": "SchemeGeneratorTab",
+      "file": "src/components/curriculum-planner/generators",
+      "import_path": ""
+    },
+    {
+      "name": "LessonGeneratorTab",
+      "file": "src/components/curriculum-planner/generators",
+      "import_path": ""
+    },
+    {
+      "name": "LibraryTab",
+      "file": "src/components/curriculum-planner/library",
+      "import_path": ""
+    },
+    {
+      "name": "PrintView",
+      "file": "src/components/curriculum-planner/print-view",
+      "import_path": ""
+    },
+    {
+      "name": "PlannerSettings",
+      "file": "src/components/curriculum-planner/settings",
+      "import_path": ""
+    },
+    {
+      "name": "FieldBlock",
+      "file": "src/components/curriculum-planner/shared",
+      "import_path": ""
+    },
+    {
+      "name": "SimpleSelect",
+      "file": "src/components/curriculum-planner/shared",
+      "import_path": ""
+    },
+    {
       "name": "EvidencePhotoGrid",
       "file": "src/components/evidence-photos",
       "import_path": ""
@@ -685,6 +758,61 @@
     {
       "name": "ScanImageButton",
       "file": "src/components/scan-image-dialog",
+      "import_path": ""
+    },
+    {
+      "name": "AlertDialog",
+      "file": "src/components/ui/alert-dialog",
+      "import_path": ""
+    },
+    {
+      "name": "AlertDialogPortal",
+      "file": "src/components/ui/alert-dialog",
+      "import_path": ""
+    },
+    {
+      "name": "AlertDialogOverlay",
+      "file": "src/components/ui/alert-dialog",
+      "import_path": ""
+    },
+    {
+      "name": "AlertDialogTrigger",
+      "file": "src/components/ui/alert-dialog",
+      "import_path": ""
+    },
+    {
+      "name": "AlertDialogContent",
+      "file": "src/components/ui/alert-dialog",
+      "import_path": ""
+    },
+    {
+      "name": "AlertDialogHeader",
+      "file": "src/components/ui/alert-dialog",
+      "import_path": ""
+    },
+    {
+      "name": "AlertDialogFooter",
+      "file": "src/components/ui/alert-dialog",
+      "import_path": ""
+    },
+    {
+      "name": "AlertDialogTitle",
+      "file": "src/components/ui/alert-dialog",
+      "import_path": ""
+    },
+    {
+      "name": "AlertDialogDescription",
+      "file": "src/components/ui/alert-dialog",
+      "import_path": ""
+    },
+    {
+      "name": "AlertDialogAction",
+      "file": "src/components/ui/alert-dialog",
+      "import_path": ""
+    },
+    {
+      "name": "AlertDialogCancel",
+      "file": "src/components/ui/alert-dialog",
       "import_path": ""
     },
     {
@@ -799,6 +927,11 @@
     {
       "name": "Label",
       "file": "src/components/ui/label",
+      "import_path": ""
+    },
+    {
+      "name": "Progress",
+      "file": "src/components/ui/progress",
       "import_path": ""
     },
     {

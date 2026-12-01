@@ -8,6 +8,72 @@ Component catalog for **Pixel Perfect Recreation**. Import all components from `
 import { AbsenceNotifications } from "@ws-46213cdb04aa9bc00ba7/292d5a55-c137-47bd-b5c9-02fe56458b70"
 ```
 
+### AlertDialog
+
+```ts
+import { AlertDialog } from "@ws-46213cdb04aa9bc00ba7/292d5a55-c137-47bd-b5c9-02fe56458b70"
+```
+
+### AlertDialogAction
+
+```ts
+import { AlertDialogAction } from "@ws-46213cdb04aa9bc00ba7/292d5a55-c137-47bd-b5c9-02fe56458b70"
+```
+
+### AlertDialogCancel
+
+```ts
+import { AlertDialogCancel } from "@ws-46213cdb04aa9bc00ba7/292d5a55-c137-47bd-b5c9-02fe56458b70"
+```
+
+### AlertDialogContent
+
+```ts
+import { AlertDialogContent } from "@ws-46213cdb04aa9bc00ba7/292d5a55-c137-47bd-b5c9-02fe56458b70"
+```
+
+### AlertDialogDescription
+
+```ts
+import { AlertDialogDescription } from "@ws-46213cdb04aa9bc00ba7/292d5a55-c137-47bd-b5c9-02fe56458b70"
+```
+
+### AlertDialogFooter
+
+```ts
+import { AlertDialogFooter } from "@ws-46213cdb04aa9bc00ba7/292d5a55-c137-47bd-b5c9-02fe56458b70"
+```
+
+### AlertDialogHeader
+
+```ts
+import { AlertDialogHeader } from "@ws-46213cdb04aa9bc00ba7/292d5a55-c137-47bd-b5c9-02fe56458b70"
+```
+
+### AlertDialogOverlay
+
+```ts
+import { AlertDialogOverlay } from "@ws-46213cdb04aa9bc00ba7/292d5a55-c137-47bd-b5c9-02fe56458b70"
+```
+
+### AlertDialogPortal
+
+```ts
+import { AlertDialogPortal } from "@ws-46213cdb04aa9bc00ba7/292d5a55-c137-47bd-b5c9-02fe56458b70"
+```
+
+### AlertDialogTitle
+
+```ts
+import { AlertDialogTitle } from "@ws-46213cdb04aa9bc00ba7/292d5a55-c137-47bd-b5c9-02fe56458b70"
+```
+
+### AlertDialogTrigger
+
+```ts
+import { AlertDialogTrigger } from "@ws-46213cdb04aa9bc00ba7/292d5a55-c137-47bd-b5c9-02fe56458b70"
+```
+
 ### Badge
 
 ```ts
@@ -98,6 +164,12 @@ import { Constants } from "@ws-46213cdb04aa9bc00ba7/292d5a55-c137-47bd-b5c9-02fe
 import { CurriculumDesigns } from "@ws-46213cdb04aa9bc00ba7/292d5a55-c137-47bd-b5c9-02fe56458b70"
 ```
 
+### DesignsTab
+
+```ts
+import { DesignsTab } from "@ws-46213cdb04aa9bc00ba7/292d5a55-c137-47bd-b5c9-02fe56458b70"
+```
+
 ### Dialog
 
 ```ts
@@ -158,6 +230,18 @@ import { DialogTitle } from "@ws-46213cdb04aa9bc00ba7/292d5a55-c137-47bd-b5c9-02
 import { DialogTrigger } from "@ws-46213cdb04aa9bc00ba7/292d5a55-c137-47bd-b5c9-02fe56458b70"
 ```
 
+### DocumentEditor
+
+```ts
+import { DocumentEditor } from "@ws-46213cdb04aa9bc00ba7/292d5a55-c137-47bd-b5c9-02fe56458b70"
+```
+
+### DocumentsTab
+
+```ts
+import { DocumentsTab } from "@ws-46213cdb04aa9bc00ba7/292d5a55-c137-47bd-b5c9-02fe56458b70"
+```
+
 ### EmptyState
 
 ```ts
@@ -168,6 +252,12 @@ import { EmptyState } from "@ws-46213cdb04aa9bc00ba7/292d5a55-c137-47bd-b5c9-02f
 
 ```ts
 import { EvidencePhotoGrid } from "@ws-46213cdb04aa9bc00ba7/292d5a55-c137-47bd-b5c9-02fe56458b70"
+```
+
+### FieldBlock
+
+```ts
+import { FieldBlock } from "@ws-46213cdb04aa9bc00ba7/292d5a55-c137-47bd-b5c9-02fe56458b70"
 ```
 
 ### HeroCarousel
@@ -200,16 +290,58 @@ import { LearnerBooks } from "@ws-46213cdb04aa9bc00ba7/292d5a55-c137-47bd-b5c9-0
 import { LearnerDocuments } from "@ws-46213cdb04aa9bc00ba7/292d5a55-c137-47bd-b5c9-02fe56458b70"
 ```
 
+### LessonGeneratorTab
+
+```ts
+import { LessonGeneratorTab } from "@ws-46213cdb04aa9bc00ba7/292d5a55-c137-47bd-b5c9-02fe56458b70"
+```
+
+### LibraryTab
+
+```ts
+import { LibraryTab } from "@ws-46213cdb04aa9bc00ba7/292d5a55-c137-47bd-b5c9-02fe56458b70"
+```
+
 ### PageHeader
 
 ```ts
 import { PageHeader } from "@ws-46213cdb04aa9bc00ba7/292d5a55-c137-47bd-b5c9-02fe56458b70"
 ```
 
+### PlannerDashboard
+
+```ts
+import { PlannerDashboard } from "@ws-46213cdb04aa9bc00ba7/292d5a55-c137-47bd-b5c9-02fe56458b70"
+```
+
+### PlannerSettings
+
+```ts
+import { PlannerSettings } from "@ws-46213cdb04aa9bc00ba7/292d5a55-c137-47bd-b5c9-02fe56458b70"
+```
+
+### PrintView
+
+```ts
+import { PrintView } from "@ws-46213cdb04aa9bc00ba7/292d5a55-c137-47bd-b5c9-02fe56458b70"
+```
+
+### Progress
+
+```ts
+import { Progress } from "@ws-46213cdb04aa9bc00ba7/292d5a55-c137-47bd-b5c9-02fe56458b70"
+```
+
 ### ScanImageButton
 
 ```ts
 import { ScanImageButton } from "@ws-46213cdb04aa9bc00ba7/292d5a55-c137-47bd-b5c9-02fe56458b70"
+```
+
+### SchemeGeneratorTab
+
+```ts
+import { SchemeGeneratorTab } from "@ws-46213cdb04aa9bc00ba7/292d5a55-c137-47bd-b5c9-02fe56458b70"
 ```
 
 ### SchoolProvider
@@ -276,6 +408,12 @@ import { SelectTrigger } from "@ws-46213cdb04aa9bc00ba7/292d5a55-c137-47bd-b5c9-
 
 ```ts
 import { SelectValue } from "@ws-46213cdb04aa9bc00ba7/292d5a55-c137-47bd-b5c9-02fe56458b70"
+```
+
+### SimpleSelect
+
+```ts
+import { SimpleSelect } from "@ws-46213cdb04aa9bc00ba7/292d5a55-c137-47bd-b5c9-02fe56458b70"
 ```
 
 ### Textarea
