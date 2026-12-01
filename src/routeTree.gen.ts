@@ -33,6 +33,7 @@ import { Route as AuthenticatedParentPortalRouteImport } from './routes/_authent
 import { Route as AuthenticatedParentsRouteImport } from './routes/_authenticated/parents'
 import { Route as AuthenticatedPlanningRouteImport } from './routes/_authenticated/planning'
 import { Route as AuthenticatedProgressRouteImport } from './routes/_authenticated/progress'
+import { Route as AuthenticatedRecordsOfWorkRouteImport } from './routes/_authenticated/records-of-work'
 import { Route as AuthenticatedReportsRouteImport } from './routes/_authenticated/reports'
 import { Route as AuthenticatedSchoolsRouteImport } from './routes/_authenticated/schools'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
@@ -172,6 +173,12 @@ const AuthenticatedProgressRoute = AuthenticatedProgressRouteImport.update({
   path: '/progress',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedRecordsOfWorkRoute =
+  AuthenticatedRecordsOfWorkRouteImport.update({
+    id: '/records-of-work',
+    path: '/records-of-work',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedReportsRoute = AuthenticatedReportsRouteImport.update({
   id: '/reports',
   path: '/reports',
@@ -253,6 +260,7 @@ export interface FileRoutesByFullPath {
   '/parents': typeof AuthenticatedParentsRoute
   '/planning': typeof AuthenticatedPlanningRoute
   '/progress': typeof AuthenticatedProgressRoute
+  '/records-of-work': typeof AuthenticatedRecordsOfWorkRoute
   '/reports': typeof AuthenticatedReportsRoute
   '/schools': typeof AuthenticatedSchoolsRoute
   '/settings': typeof AuthenticatedSettingsRoute
@@ -289,6 +297,7 @@ export interface FileRoutesByTo {
   '/parents': typeof AuthenticatedParentsRoute
   '/planning': typeof AuthenticatedPlanningRoute
   '/progress': typeof AuthenticatedProgressRoute
+  '/records-of-work': typeof AuthenticatedRecordsOfWorkRoute
   '/reports': typeof AuthenticatedReportsRoute
   '/schools': typeof AuthenticatedSchoolsRoute
   '/settings': typeof AuthenticatedSettingsRoute
@@ -327,6 +336,7 @@ export interface FileRoutesById {
   '/_authenticated/parents': typeof AuthenticatedParentsRoute
   '/_authenticated/planning': typeof AuthenticatedPlanningRoute
   '/_authenticated/progress': typeof AuthenticatedProgressRoute
+  '/_authenticated/records-of-work': typeof AuthenticatedRecordsOfWorkRoute
   '/_authenticated/reports': typeof AuthenticatedReportsRoute
   '/_authenticated/schools': typeof AuthenticatedSchoolsRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
@@ -365,6 +375,7 @@ export interface FileRouteTypes {
     | '/parents'
     | '/planning'
     | '/progress'
+    | '/records-of-work'
     | '/reports'
     | '/schools'
     | '/settings'
@@ -401,6 +412,7 @@ export interface FileRouteTypes {
     | '/parents'
     | '/planning'
     | '/progress'
+    | '/records-of-work'
     | '/reports'
     | '/schools'
     | '/settings'
@@ -438,6 +450,7 @@ export interface FileRouteTypes {
     | '/_authenticated/parents'
     | '/_authenticated/planning'
     | '/_authenticated/progress'
+    | '/_authenticated/records-of-work'
     | '/_authenticated/reports'
     | '/_authenticated/schools'
     | '/_authenticated/settings'
@@ -629,6 +642,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedProgressRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/records-of-work': {
+      id: '/_authenticated/records-of-work'
+      path: '/records-of-work'
+      fullPath: '/records-of-work'
+      preLoaderRoute: typeof AuthenticatedRecordsOfWorkRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/reports': {
       id: '/_authenticated/reports'
       path: '/reports'
@@ -730,6 +750,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedParentsRoute: typeof AuthenticatedParentsRoute
   AuthenticatedPlanningRoute: typeof AuthenticatedPlanningRoute
   AuthenticatedProgressRoute: typeof AuthenticatedProgressRoute
+  AuthenticatedRecordsOfWorkRoute: typeof AuthenticatedRecordsOfWorkRoute
   AuthenticatedReportsRoute: typeof AuthenticatedReportsRoute
   AuthenticatedSchoolsRoute: typeof AuthenticatedSchoolsRoute
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
@@ -763,6 +784,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedParentsRoute: AuthenticatedParentsRoute,
   AuthenticatedPlanningRoute: AuthenticatedPlanningRoute,
   AuthenticatedProgressRoute: AuthenticatedProgressRoute,
+  AuthenticatedRecordsOfWorkRoute: AuthenticatedRecordsOfWorkRoute,
   AuthenticatedReportsRoute: AuthenticatedReportsRoute,
   AuthenticatedSchoolsRoute: AuthenticatedSchoolsRoute,
   AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,

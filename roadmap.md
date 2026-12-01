@@ -32,5 +32,6 @@
 - [x] 23 focused tests passed; generated four real lessons, checked blank reflections, edited/saved/read back, and verified mobile/desktop plus four-page A4 landscape PDF with repeated headers. Supporting PDF text reading and citation validation tested; live enrichment awaits suitable supporting PDFs in the library. No deployment or push.
 
 ## Records of Work printing
+- [x] Added direct Records of Work navigation reusing the shared planning workspace. Verified mobile/desktop navigation signed in as requester, selected a populated school scheme, and confirmed its saved Covered status, teaching date and comments in the table and PDF. Original planning page works; 17 focused tests pass. No data changes or deployment.
 - [x] Print current saved lesson status as Covered / Partially Covered / Not Covered / Postponed; print actual teaching date, lesson CBC remark and teaching-log comments separately without changing stored records.
 - [x] 17 focused tests passed; five-page A4 landscape sample PDF verified with repeated headers and all four statuses. Live school-record verification unavailable: the requester's signed-in account has no accessible school. No migrations, deployment or push.
