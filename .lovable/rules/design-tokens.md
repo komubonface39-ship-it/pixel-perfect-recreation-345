@@ -59,6 +59,7 @@ Typography classes (`font-*` for families, `text-*` for sizes):
 | — | `--scheme-font-size` |
 | — | `--merit-print-min-font` |
 | — | `--merit-print-max-font` |
+| — | `--cl-scheme-font-size` |
 
 ## Spacing
 
@@ -87,4 +88,5 @@ Reference via `var(--name)` in inline styles or CSS.
 | CSS variable |
 |---|
 | `--merit-print-table-height` |
+| `--cl-scheme-preview-width` |
 
