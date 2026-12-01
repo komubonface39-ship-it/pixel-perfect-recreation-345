@@ -71,7 +71,7 @@ export function DocumentsTab({ onOpen }: { onOpen: (id: string) => void }) {
   );
 }
 
-const ROW_FIELDS: [keyof SchemeRow, string][] = [["strand", "Strand"], ["sub_strand", "Sub-strand"], ["specific_outcomes", "Specific learning outcomes"], ["learning_experiences", "Learning experiences"], ["key_inquiry_questions", "Key inquiry questions"], ["resources", "Learning resources"], ["assessment_methods", "Assessment methods"], ["remarks", "Remarks"]];
+const ROW_FIELDS: [keyof SchemeRow, string][] = [["strand", "Strand"], ["sub_strand", "Sub-strand"], ["specific_outcomes", "Lesson Learning Outcomes"], ["learning_experiences", "Learning Experiences"], ["key_inquiry_questions", "Key Inquiry Questions"], ["resources", "Learning Resources"], ["assessment_methods", "Assessment Methods"], ["remarks", "Reflection"]];
 const PLAN_FIELDS: [keyof LessonPlanContent, string][] = [["date", "Date"], ["duration", "Duration"], ["strand", "Strand"], ["sub_strand", "Sub-strand"], ["specific_outcomes", "Specific learning outcomes"], ["key_inquiry_questions", "Key inquiry questions"], ["core_competencies", "Core competencies"], ["values", "Values"], ["pcis", "PCIs"], ["resources", "Learning resources"]];
 const PLAN_EXTRA: [keyof LessonPlanContent, string][] = [["differentiated_learning", "Differentiated learning"], ["remedial_activities", "Remedial activities"], ["enrichment_activities", "Enrichment activities"], ["homework", "Homework"], ["teacher_reflection", "Teacher reflection"], ["lesson_evaluation", "Lesson evaluation"]];
 
@@ -109,14 +109,14 @@ export function DocumentEditor({ id, onBack, onLessonFromScheme }: { id: string;
         <Button variant="outline" onClick={() => window.print()}><FileDown className="mr-1 h-4 w-4" />Download PDF</Button>
         <p className="w-full text-xs text-muted-foreground">To download a PDF, choose “Save as PDF” as the printer. Paper size is A4{doc.kind === "scheme" ? " landscape" : ""}.</p>
       </div>
-      <div className="overflow-x-auto rounded-xl border"><PrintView doc={doc} teacher={teacher} /></div>
+      <div className="cl-preview-scroll overflow-x-auto rounded-xl border"><PrintView doc={doc} teacher={teacher} /></div>
     </div>
   );
 
   const scheme = doc.kind === "scheme" ? (doc.content as unknown as SchemeContent) : null;
   const plan = doc.kind === "lesson_plan" ? (doc.content as unknown as LessonPlanContent) : null;
   const setContent = (c: SchemeContent | LessonPlanContent) => setDoc({ ...doc, content: c as never });
-  const setRow = (i: number, k: keyof SchemeRow, v: string) => scheme && setContent({ ...scheme, rows: scheme.rows.map((r, j) => (j === i ? { ...r, [k]: v } : r)) });
+  const setRow = (i: number, k: keyof SchemeRow, v: string | number) => scheme && setContent({ ...scheme, rows: scheme.rows.map((r, j) => (j === i ? { ...r, [k]: v } : r)) });
 
   return (
     <div className="space-y-4">
@@ -139,8 +139,11 @@ export function DocumentEditor({ id, onBack, onLessonFromScheme }: { id: string;
         <details key={i} className="rounded-xl border bg-card p-3" open={i < 2}>
           <summary className="cursor-pointer font-medium">Week {r.week}, Lesson {r.lesson} — {r.sub_strand}</summary>
           <div className="mt-3 grid gap-3 md:grid-cols-2">
+            {(["week", "lesson"] as const).map((k) => <FieldBlock key={k} label={k === "week" ? "Week" : "L.SN"} htmlFor={`r${i}-${k}`}>
+              <Input id={`r${i}-${k}`} type="number" min={1} value={r[k]} onChange={(e) => { const v = Number(e.target.value); if (Number.isInteger(v) && v > 0) setRow(i, k, v); }} />
+            </FieldBlock>)}
             {ROW_FIELDS.map(([k, label]) => <FieldBlock key={k} label={label} htmlFor={`r${i}-${k}`}>
-              <Textarea id={`r${i}-${k}`} rows={k === "strand" || k === "sub_strand" ? 1 : 3} value={String(r[k])} onChange={(e) => setRow(i, k, e.target.value)} />
+              <Textarea id={`r${i}-${k}`} rows={k === "strand" || k === "sub_strand" ? 1 : k === "learning_experiences" ? 8 : 5} value={String(r[k] ?? "")} onChange={(e) => setRow(i, k, e.target.value)} />
             </FieldBlock>)}
           </div>
         </details>

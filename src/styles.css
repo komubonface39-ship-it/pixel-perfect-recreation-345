@@ -60,6 +60,8 @@
   --merit-print-max-font: 10pt;
   --merit-print-table-height: 160mm;
   --scheme-cell-space: 1.5mm;
+  --cl-scheme-font-size: 9pt;
+  --cl-scheme-preview-width: 1120px;
   --radius: 0.5rem;
   --background: oklch(0.985 0.002 260);
   --foreground: oklch(0.25 0.035 260);
@@ -182,9 +184,29 @@
 
 /* Curriculum planner printouts: lesson plans A4 portrait, schemes A4 landscape. */
 @page clscheme { size: A4 landscape; margin: 8mm; }
+.cl-print-landscape { min-width: var(--cl-scheme-preview-width); background: var(--scheme-paper); color: var(--foreground); }
+.cl-scheme-table { table-layout: fixed; font-family: Georgia, "Times New Roman", serif; font-size: var(--cl-scheme-font-size); line-height: 1.3; }
+.cl-scheme-table th, .cl-scheme-table td { padding: var(--scheme-cell-space); border-color: var(--foreground); overflow-wrap: anywhere; white-space: pre-wrap; }
+.cl-scheme-table td div + div { margin-top: var(--scheme-cell-space); }
+.cl-col-week { width: 4%; }
+.cl-col-lesson { width: 3.5%; }
+.cl-col-strand { width: 6.5%; }
+.cl-col-substrand { width: 10%; }
+.cl-col-outcomes { width: 18%; }
+.cl-col-experiences { width: 23%; }
+.cl-col-inquiry { width: 10%; }
+.cl-col-resources, .cl-col-assessment { width: 9%; }
+.cl-col-reflection { width: 7%; }
 @media print {
   body:has(.cl-print) main > div > :not(:has(.cl-print)) { display: none; }
   .cl-print { padding: 0 !important; }
-  .cl-print-landscape { page: clscheme; }
+  body:has(.cl-print-landscape) { page: clscheme; background: var(--scheme-paper); }
+  body:has(.cl-print) .min-h-screen { min-height: 0 !important; }
+  body:has(.cl-print) main { flex: initial !important; }
+  .cl-preview-scroll { overflow: visible !important; }
+  .cl-print-landscape { page: clscheme; min-width: 0; width: 100%; }
+  .cl-scheme-table thead { display: table-header-group; }
+  .cl-scheme-table tr { break-inside: auto; }
+  .cl-print-landscape header { break-inside: avoid; break-after: avoid; }
   body:has(.cl-print) .rounded-xl.border { border: 0; }
 }

@@ -25,3 +25,8 @@
 - [x] Advanced reports & analytics (class performance with missing-vs-zero marks, learning-area comparison, learner progress, attendance trends, enrolment/graduation, co-curricular participation, report approval status; filters, print, CSV export)
 - [x] QA & launch-readiness review (all 23 pages load signed-in; 135 automated tests pass; security scan clean; hardened helper-function permissions; fixed portal queries firing before session load; mobile layouts verified at 360px; auth/reset/error messages verified)
 - [ ] External config before production: Twilio SMS sender, email sender domain, verify daily backups under More → Database → Manage → Backups
+
+## Detailed CBC AI schemes
+- [x] Detailed individual-lesson generation with approved selections and optional private supporting PDFs; no migrations.
+- [x] Ten-column editable table and paginated A4 landscape printing matching the reference.
+- [x] 23 focused tests passed; generated four real lessons, checked blank reflections, edited/saved/read back, and verified mobile/desktop plus four-page A4 landscape PDF with repeated headers. Supporting PDF text reading and citation validation tested; live enrichment awaits suitable supporting PDFs in the library. No deployment or push.

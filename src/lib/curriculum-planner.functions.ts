@@ -1,8 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { aiJson, ENTRY_SCHEMA, SLOT_SCHEMA, LESSON_SCHEMA } from "./curriculum-planner.server";
+import { aiJson, ENTRY_SCHEMA, LESSON_SCHEMA } from "./curriculum-planner.server";
 import { allocateSlots, selectEntries, type ClEntryFields, type SchemeContent, type SchemeRow, type LessonPlanContent } from "./curriculum-planner";
+import { assembleSchemeRows, DETAILED_SCHEME_INSTRUCTIONS, isSupportingDocument, type SupportingPage } from "./scheme-generation";
 
 const MAX_EXTRACT_BYTES = 15 * 1024 * 1024;
 type Ctx = { supabase: import("@supabase/supabase-js").SupabaseClient<import("@/integrations/supabase/types").Database>; userId: string };
@@ -67,6 +68,7 @@ const schemeInput = z.object({
   designId: z.string().uuid(), schoolId: z.string().uuid().nullable(), academicYear: z.number().int().min(2000).max(2100),
   term: z.number().int().min(1).max(3), weeks: z.number().int().min(1).max(16), lessonsPerWeek: z.number().int().min(1).max(12),
   entryIds: z.array(z.string().uuid()).max(500).optional(),
+  supportingDocumentIds: z.array(z.string().uuid()).max(3).default([]),
 });
 
 /** Builds a weekly scheme from APPROVED entries only. Strands and sub-strands come from the design, never the AI. */
@@ -77,41 +79,55 @@ export const generateScheme = createServerFn({ method: "POST" })
     if (!(await isSystemAdmin(context))) return DENIED;
     const sb = context.supabase;
     const { data: doc } = await sb.from("cl_documents").select("*").eq("id", data.designId).maybeSingle();
-    if (!doc) return { ok: false, error: "Curriculum design not found." };
+    if (!doc || doc.doc_type !== "curriculum_design") return { ok: false, error: "Curriculum design not found." };
     const { data: allEntries } = await sb.from("cl_curriculum_entries").select("*").eq("document_id", doc.id).eq("status", "approved").order("position");
     if (!allEntries?.length) return { ok: false, error: "This design has no approved strands yet. Review and approve them first." };
     const entries = selectEntries(allEntries, data.entryIds);
     if (!entries.length) return { ok: false, error: "Select at least one approved sub-strand to include." };
     const slots = allocateSlots(entries.map((e) => e.suggested_lessons), data.weeks * data.lessonsPerWeek);
-    const plan = slots.map((ei, slot) => ({ slot, week: Math.floor(slot / data.lessonsPerWeek) + 1, lesson: (slot % data.lessonsPerWeek) + 1, entry: entries[ei]! }));
+    const plan = slots.map((ei, slot) => {
+      const entry = entries[ei];
+      if (!entry) throw new Error("Invalid curriculum allocation.");
+      return { slot, week: Math.floor(slot / data.lessonsPerWeek) + 1, lesson: (slot % data.lessonsPerWeek) + 1, entry };
+    });
     const uniq = [...new Set(slots)];
     const source = uniq.map((ei) => {
-      const e = entries[ei]!;
+      const e = entries[ei];
+      if (!e) throw new Error("Invalid curriculum entry.");
       return `ENTRY ${ei}: Strand: ${e.strand} | Sub-strand: ${e.sub_strand}\nOutcomes: ${e.specific_outcomes}\nInquiry questions: ${e.key_inquiry_questions}\nExperiences: ${e.learning_experiences}\nResources: ${e.resources}\nAssessment: ${e.assessment_methods}`;
     }).join("\n\n");
     const slotList = plan.map((p) => `slot ${p.slot}: week ${p.week} lesson ${p.lesson} -> ENTRY ${slots[p.slot]}`).join("\n");
-    const result = await aiJson<{ rows: (Omit<SchemeRow, "week" | "lesson" | "strand" | "sub_strand"> & { slot: number })[] }>({
-      schemaName: "scheme_rows", schema: SLOT_SCHEMA, effort: "low",
-      instructions: [
-        `You prepare a Kenyan CBC scheme of work for ${doc.learning_area}, ${doc.grade}, Term ${data.term} ${data.academicYear}.`,
-        "Each slot is already assigned to one official curriculum entry. For each slot write the lesson's specific_outcomes, learning_experiences, key_inquiry_questions, resources and assessment_methods, using ONLY that entry's official content, spreading the entry's outcomes and experiences progressively across its consecutive slots.",
-        "Start specific_outcomes with 'By the end of the lesson, the learner should be able to:'. Never invent outcomes, strands or content not in the entry. remarks is an empty string.",
-        "Return exactly one row per slot.",
-      ].join(" "),
-      content: [{ type: "input_text", text: `OFFICIAL CURRICULUM ENTRIES:\n${source}\n\nSLOTS:\n${slotList}` }],
-    });
+    const { generateDetailedScheme, readSupportingPdf } = await import("./detailed-scheme.server");
+    const pages: SupportingPage[] = [];
+    const ids = [...new Set(data.supportingDocumentIds)];
+    if (ids.length) {
+      const { data: materials, error } = await sb.from("cl_documents").select("*").in("id", ids);
+      if (error || materials?.length !== ids.length || materials.some((m) => !isSupportingDocument(m, doc))) {
+        return { ok: false, error: "Choose supporting PDFs for this design's grade and learning area." };
+      }
+      if (materials.reduce((sum, m) => sum + m.file_size, 0) > MAX_EXTRACT_BYTES) {
+        return { ok: false, error: "Selected supporting PDFs exceed 15 MB combined. Choose smaller parts." };
+      }
+      try {
+        for (const material of materials) {
+          const file = await sb.storage.from("curriculum-library").download(material.file_path);
+          if (file.error || !file.data) return { ok: false, error: `Could not read “${material.title}”. Your selections are kept.` };
+          const text = await readSupportingPdf(new Uint8Array(await file.data.arrayBuffer()));
+          if (!text.some((t) => t.trim().length >= 24)) return { ok: false, error: `“${material.title}” has no readable text. Upload a searchable/OCR version to use verified page references.` };
+          text.forEach((t, i) => { if (t.trim()) pages.push({ documentId: material.id, title: material.title, page: i + 1, text: t }); });
+        }
+      } catch { return { ok: false, error: "A supporting PDF could not be read. Try an unlocked searchable PDF." }; }
+    }
+    const supportingText = pages.map((p) => `DOCUMENT ${p.documentId} | TITLE ${p.title} | PDF PAGE ${p.page}\n${p.text}`).join("\n\n");
+    if (supportingText.length > 400000) return { ok: false, error: "Supporting materials contain too much text. Select smaller PDF sections and try again." };
+    const result = await generateDetailedScheme(
+      `Prepare ${doc.learning_area}, ${doc.grade}, Term ${data.term} ${data.academicYear}.\n${DETAILED_SCHEME_INSTRUCTIONS}`,
+      `APPROVED KICD ENTRIES:\n${source}\n\nSLOTS:\n${slotList}\n\nSUPPORTING UPLOADED MATERIALS:\n${supportingText || "None selected. Use the approved design only; do not invent textbook references."}`,
+    );
     if (!result.ok) return result;
-    const bySlot = new Map(result.value.rows.map((r) => [r.slot, r]));
-    const rows: SchemeRow[] = plan.map((p) => {
-      const r = bySlot.get(p.slot);
-      return {
-        week: p.week, lesson: p.lesson, strand: p.entry.strand, sub_strand: p.entry.sub_strand,
-        specific_outcomes: r?.specific_outcomes || p.entry.specific_outcomes,
-        learning_experiences: r?.learning_experiences || p.entry.learning_experiences,
-        key_inquiry_questions: r?.key_inquiry_questions || p.entry.key_inquiry_questions,
-        resources: r?.resources || p.entry.resources, assessment_methods: r?.assessment_methods || p.entry.assessment_methods, remarks: "",
-      };
-    });
+    let rows: SchemeRow[];
+    try { rows = assembleSchemeRows(plan, result.value, pages); }
+    catch (error) { return { ok: false, error: error instanceof Error ? error.message : "The scheme is incomplete; please retry." }; }
     const content: SchemeContent = { rows, weeks: data.weeks, lessons_per_week: data.lessonsPerWeek };
     const { data: saved, error } = await sb.from("cl_generated_docs").insert({
       kind: "scheme", title: `${doc.learning_area} ${doc.grade} — Term ${data.term} ${data.academicYear} Scheme of Work`,

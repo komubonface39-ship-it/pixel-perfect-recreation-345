@@ -6,7 +6,8 @@ import { Loader2, RotateCcw, Sparkles } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useSchool } from "@/lib/school-context";
 import { generateLessonPlan, generateScheme } from "@/lib/curriculum-planner.functions";
-import type { SchemeContent } from "@/lib/curriculum-planner";
+import { docTypeLabel, type SchemeContent } from "@/lib/curriculum-planner";
+import { isSupportingDocument } from "@/lib/scheme-generation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { EmptyState } from "@/components/page-header";
@@ -57,7 +58,10 @@ export function SchemeGeneratorTab({ onOpen }: { onOpen: (id: string) => void })
   const strands = [...new Set(entries.map((e) => e.strand))];
   const [pickedStrands, setPickedStrands] = useState<Set<string>>(new Set());
   const [picked, setPicked] = useState<Set<string>>(new Set());
-  useEffect(() => { setPickedStrands(new Set()); setPicked(new Set()); }, [f.design]);
+  const [supportingIds, setSupportingIds] = useState<Set<string>>(new Set());
+  const design = designs.find((d) => d.id === f.design);
+  const supporting = design ? docs.filter((d) => isSupportingDocument(d, design)) : [];
+  useEffect(() => { setPickedStrands(new Set()); setPicked(new Set()); setSupportingIds(new Set()); }, [f.design]);
   function toggleStrand(st: string) {
     const ns = new Set(pickedStrands); const np = new Set(picked);
     const ids = entries.filter((e) => e.strand === st).map((e) => e.id);
@@ -79,7 +83,7 @@ export function SchemeGeneratorTab({ onOpen }: { onOpen: (id: string) => void })
     if (!(y >= 2000 && y <= 2100)) return setError("Enter a valid academic year.");
     setBusy(true);
     try {
-      const r = await run({ data: { designId: f.design, schoolId: school?.id ?? null, academicYear: y, term: Number(f.term), weeks: w, lessonsPerWeek: l, entryIds } });
+      const r = await run({ data: { designId: f.design, schoolId: school?.id ?? null, academicYear: y, term: Number(f.term), weeks: w, lessonsPerWeek: l, entryIds, supportingDocumentIds: [...supportingIds] } });
       if (!r.ok) return setError(r.error);
       toast.success("Scheme of work generated. Review and edit it below.");
       qc.invalidateQueries({ queryKey: ["cl-generated"] });
@@ -129,8 +133,25 @@ export function SchemeGeneratorTab({ onOpen }: { onOpen: (id: string) => void })
           <p className="text-xs text-muted-foreground">{entries.filter((e) => picked.has(e.id) && pickedStrands.has(e.strand)).length} sub-strand(s) selected. Only these will appear in the scheme, spread across the weeks and lessons.</p>
         </fieldset>
       )}
+      {f.design && supporting.length > 0 && (
+        <fieldset disabled={busy} className="space-y-2 rounded-lg border p-3">
+          <legend className="text-sm font-medium">Supporting textbooks, lesson notes and references</legend>
+          <ul className="space-y-2">
+            {supporting.map((d) => (
+              <li key={d.id}>
+                <label className="flex items-start gap-2 text-sm">
+                  <input type="checkbox" className="mt-1 h-4 w-4 shrink-0 accent-primary" checked={supportingIds.has(d.id)} disabled={!supportingIds.has(d.id) && supportingIds.size >= 3}
+                    onChange={() => setSupportingIds((prev) => { const next = new Set(prev); if (next.has(d.id)) next.delete(d.id); else next.add(d.id); return next; })} />
+                  <span className="min-w-0 break-words">{d.title}<span className="block text-xs text-muted-foreground">{docTypeLabel(d.doc_type)}</span></span>
+                </label>
+              </li>
+            ))}
+          </ul>
+          <p className="text-xs text-muted-foreground">{supportingIds.size}/3 selected · 15 MB combined maximum</p>
+        </fieldset>
+      )}
       <Button onClick={go} disabled={busy}><Sparkles className="mr-2 h-4 w-4" />Generate scheme of work</Button>
-      <Status busy={busy} error={error} onRetry={go} label="Generating the scheme" />
+      <Status busy={busy} error={error} onRetry={go} label="Preparing detailed individual lessons" />
     </section>
   );
 }

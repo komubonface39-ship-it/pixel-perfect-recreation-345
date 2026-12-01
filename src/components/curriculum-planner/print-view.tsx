@@ -37,12 +37,13 @@ export function PrintView({ doc, teacher }: { doc: ClGenerated; teacher: string 
   if (doc.kind === "scheme") {
     const c = doc.content as unknown as SchemeContent;
     return (
-      <div className="cl-print cl-print-landscape bg-background p-4 text-foreground">
+      <div className="cl-print cl-print-landscape p-4">
         <Header doc={doc} teacher={teacher} heading="Scheme of work" />
-        <table className="w-full border-collapse text-[10px]">
-          <thead><tr>{["Wk", "Lsn", "Strand", "Sub-strand", "Specific learning outcomes", "Learning experiences", "Key inquiry questions", "Learning resources", "Assessment", "Remarks"].map((h) => <th key={h} className={`${cell} bg-muted text-left`}>{h}</th>)}</tr></thead>
+        <table className="cl-scheme-table w-full border-collapse">
+          <colgroup>{["cl-col-week", "cl-col-lesson", "cl-col-strand", "cl-col-substrand", "cl-col-outcomes", "cl-col-experiences", "cl-col-inquiry", "cl-col-resources", "cl-col-assessment", "cl-col-reflection"].map((c) => <col key={c} className={c} />)}</colgroup>
+          <thead><tr>{["Week", "L.SN", "Strand", "Sub-strand", "Lesson Learning Outcomes", "Learning Experiences", "Key Inquiry Questions", "Learning Resources", "Assessment Methods", "Reflection"].map((h) => <th key={h} scope="col" className={`${cell} text-left`}>{h}</th>)}</tr></thead>
           <tbody>{(c.rows ?? []).map((r) => (
-            <tr key={`${r.week}-${r.lesson}`} style={{ breakInside: "avoid" }}>
+            <tr key={`${r.week}-${r.lesson}`}>
               <td className={cell}>{r.week}</td><td className={cell}>{r.lesson}</td><td className={cell}>{r.strand}</td><td className={cell}>{r.sub_strand}</td>
               <td className={cell}><Lines text={r.specific_outcomes} /></td><td className={cell}><Lines text={r.learning_experiences} /></td>
               <td className={cell}><Lines text={r.key_inquiry_questions} /></td><td className={cell}><Lines text={r.resources} /></td>
