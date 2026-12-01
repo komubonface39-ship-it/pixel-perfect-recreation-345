@@ -1,0 +1,71 @@
+import { z } from 'zod';
+import type { SchemeContent, SchemeRow, ClEntryFields } from './curriculum-planner';
+import { SPECIAL_ENTRY_TYPES, specialEntries } from './scheme-calendar';
+
+export const COVERAGE_STATUSES = ['Covered', 'Partially Covered', 'Not Covered', 'Postponed'] as const;
+export const recordLessonSchema = z.object({
+  week: z.number().int().positive(), lesson: z.number().int().positive(),
+  strand: z.string(), sub_strand: z.string(), entry_id: z.string().uuid(),
+  specific_outcomes: z.string(), learning_experiences: z.string(), assessment_methods: z.string(),
+  planned_content: z.string(), date: z.string().refine(v => !v || /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)), 'Enter a valid date.'),
+  actual_work: z.string().max(12000), actual_activities: z.string().max(12000), assessment_evidence: z.string().max(12000),
+  status: z.enum(COVERAGE_STATUSES), remarks: z.string().max(6000),
+});
+export type RecordLesson = z.infer<typeof recordLessonSchema>;
+export const recordsContentSchema = z.object({
+  scheme_version: z.number().int().positive(), scheme_title: z.string(), design_title: z.string(),
+  teacher: z.string().max(200), class_name: z.string().max(200),
+  rows: z.array(recordLessonSchema).min(1).max(500),
+  special_entries: z.array(z.object({ id: z.string().uuid(), week: z.number().int().positive(), after_lesson: z.number().int().nonnegative(),
+    type: z.enum(SPECIAL_ENTRY_TYPES.map(t => t.value) as [typeof SPECIAL_ENTRY_TYPES[number]['value'], ...typeof SPECIAL_ENTRY_TYPES[number]['value'][]]),
+    title: z.string().max(200), description: z.string().max(6000), counts_as_lesson: z.literal(false),
+  })).max(200),
+});
+export type RecordsContent = z.infer<typeof recordsContentSchema>;
+
+export function coverageProgress(rows: Pick<RecordLesson, 'status'>[]) {
+  const count = (status: RecordLesson['status']) => rows.filter(r => r.status === status).length;
+  const covered = count('Covered');
+  return { total: rows.length, covered, partial: count('Partially Covered'), notCovered: count('Not Covered'), postponed: count('Postponed'), remaining: rows.length - covered, percentage: rows.length ? Math.round(covered / rows.length * 10000) / 100 : 0 };
+}
+export function createRecordRows(scheme: SchemeContent, entries: (ClEntryFields & { id: string })[]): RecordLesson[] {
+  const keys = new Set<string>();
+  return scheme.rows.map(r => {
+    const key = `${r.week}:${r.lesson}`;
+    if (keys.has(key)) throw new Error('The scheme has duplicate lesson numbers. Correct it before creating records.');
+    keys.add(key);
+    const entry = entries.find(e => e.strand === r.strand && e.sub_strand === r.sub_strand);
+    if (!entry) throw new Error(`Week ${r.week}, lesson ${r.lesson} has no matching approved curriculum entry.`);
+    return { week: r.week, lesson: r.lesson, strand: entry.strand, sub_strand: entry.sub_strand, entry_id: entry.id,
+      specific_outcomes: entry.specific_outcomes, learning_experiences: entry.learning_experiences, assessment_methods: entry.assessment_methods,
+      planned_content: [r.specific_outcomes, r.learning_experiences].filter(Boolean).join('\n\n'),
+      date: '', actual_work: '', actual_activities: '', assessment_evidence: '', status: 'Not Covered', remarks: '' };
+  });
+}
+export function recordsCalendar(scheme: SchemeContent): RecordsContent['special_entries'] {
+  return specialEntries(scheme).map(e => ({ ...e, counts_as_lesson: false }));
+}
+export function recordTimeline(content: RecordsContent) {
+  // The existing calendar merger carries row indices, keeping actual teaching data separate from planned content.
+  const rows: SchemeRow[] = content.rows.map(r => ({ ...r, resources: '', key_inquiry_questions: '' }));
+  return { rows, weeks: Math.max(1, ...rows.map(r => r.week)), lessons_per_week: 1, special_entries: content.special_entries };
+}
+/** Without reported assessment evidence, never let AI assert attainment or learner participation. */
+export function safeRemark(row: Pick<RecordLesson, 'status' | 'actual_work' | 'assessment_evidence'>): string | null {
+  if (row.status === 'Postponed') return 'The lesson was postponed; the planned content remains to be taught.';
+  if (row.status === 'Not Covered') return 'The planned lesson was not covered and remains pending.';
+  if (row.status === 'Partially Covered') return 'The lesson was partially covered; outstanding activities and learning outcomes require follow-up.';
+  if (!row.assessment_evidence.trim()) return 'The lesson is recorded as covered. Achievement of the intended learning outcomes has not yet been verified by recorded assessment evidence.';
+  if (!row.actual_work.trim()) return 'The lesson is marked covered, but actual work covered has not been recorded. Verify coverage and learning outcomes before reporting achievement.';
+  return null;
+}
+/** Fixed curriculum snapshots and slot identity cannot be rewritten by a coverage save. */
+export function preserveRecordSources(original: RecordsContent, next: RecordsContent): RecordsContent {
+  if (next.rows.length !== original.rows.length) throw new Error('Coverage edits cannot add or remove planned lessons.');
+  const rows = original.rows.map((source, i) => {
+    const edit = next.rows[i];
+    if (!edit || edit.week !== source.week || edit.lesson !== source.lesson) throw new Error('Planned lesson order changed. Reload before saving.');
+    return { ...source, date: edit.date, actual_work: edit.actual_work, actual_activities: edit.actual_activities, assessment_evidence: edit.assessment_evidence, status: edit.status, remarks: edit.remarks };
+  });
+  return { ...original, teacher: next.teacher, class_name: next.class_name, rows, special_entries: next.special_entries };
+}

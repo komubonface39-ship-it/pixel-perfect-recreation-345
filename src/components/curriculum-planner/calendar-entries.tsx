@@ -13,7 +13,8 @@ export function SchemeSummaryLine({ scheme }: { scheme: SchemeContent }) {
   return <p className="text-sm text-muted-foreground">{s.lessonsPlanned} lessons planned across {s.teachingWeeks} teaching weeks · {s.calendarEntries} calendar entries{s.nonTeachingWeeks ? ` (${s.nonTeachingWeeks} non-teaching weeks)` : ""}</p>;
 }
 
-export function CalendarEntriesEditor({ scheme, onChange }: { scheme: SchemeContent; onChange: (c: SchemeContent) => void }) {
+export interface CalendarEntriesEditorProps { scheme: SchemeContent; onChange: (c: SchemeContent) => void; allowAssessmentAsLesson?: boolean }
+export function CalendarEntriesEditor({ scheme, onChange, allowAssessmentAsLesson = true }: CalendarEntriesEditorProps) {
   const list = specialEntries(scheme);
   const set = (next: SchemeSpecialEntry[]) => onChange({ ...scheme, special_entries: next });
   const patch = (id: string, p: Partial<SchemeSpecialEntry>) => set(list.map((e) => (e.id === id ? { ...e, ...p } : e)));
@@ -43,7 +44,7 @@ export function CalendarEntriesEditor({ scheme, onChange }: { scheme: SchemeCont
           </div>
           <FieldBlock label={e.type === "other" ? "Title" : "Title (optional, replaces the default)"} htmlFor={`se${n}-title`}><Input id={`se${n}-title`} value={e.title} onChange={(ev) => patch(e.id, { title: ev.target.value })} /></FieldBlock>
           <div className="md:col-span-3"><FieldBlock label={e.type === "assessment" ? "Assessment description" : "Description (optional)"} htmlFor={`se${n}-desc`}><Textarea id={`se${n}-desc`} rows={2} value={e.description} onChange={(ev) => patch(e.id, { description: ev.target.value })} /></FieldBlock></div>
-          {e.type === "assessment" && <div className="flex items-center gap-2 md:col-span-4"><Checkbox id={`se${n}-count`} checked={e.counts_as_lesson} onCheckedChange={(v) => patch(e.id, { counts_as_lesson: v === true })} /><Label htmlFor={`se${n}-count`}>Count this assessment as a teaching lesson</Label></div>}
+          {allowAssessmentAsLesson && e.type === "assessment" && <div className="flex items-center gap-2 md:col-span-4"><Checkbox id={`se${n}-count`} checked={e.counts_as_lesson} onCheckedChange={(v) => patch(e.id, { counts_as_lesson: v === true })} /><Label htmlFor={`se${n}-count`}>Count this assessment as a teaching lesson</Label></div>}
         </div>
       ))}
     </section>

@@ -28,7 +28,7 @@ export function PlannerDashboard({ onOpen }: { onOpen: (id: string) => void }) {
           {!docs.length ? <EmptyState>No documents uploaded yet.</EmptyState> : <ul className="divide-y rounded-xl border bg-card">{docs.slice(0, 5).map((d) => <li key={d.id} className="p-3 text-sm"><p className="truncate font-medium">{d.title}</p><p className="text-xs text-muted-foreground">{d.grade} · {d.learning_area} · {docTypeLabel(d.doc_type)}</p></li>)}</ul>}
         </section>
         <section className="space-y-2"><h2 className="font-semibold">Recently generated</h2>
-          {!gen.length ? <EmptyState>No schemes or lesson plans yet.</EmptyState> : <ul className="divide-y rounded-xl border bg-card">{gen.slice(0, 5).map((g) => <li key={g.id}><button type="button" className="w-full p-3 text-left text-sm hover:bg-muted" onClick={() => onOpen(g.id)}><p className="truncate font-medium">{g.title}</p><p className="text-xs text-muted-foreground">{g.kind === "scheme" ? "Scheme of work" : "Lesson plan"} · {new Date(g.updated_at).toLocaleDateString()}</p></button></li>)}</ul>}
+          {!gen.length ? <EmptyState>No schemes or lesson plans yet.</EmptyState> : <ul className="divide-y rounded-xl border bg-card">{gen.slice(0, 5).map((g) => <li key={g.id}><button type="button" className="w-full p-3 text-left text-sm hover:bg-muted" onClick={() => onOpen(g.id)}><p className="truncate font-medium">{g.title}</p><p className="text-xs text-muted-foreground">{g.kind === "scheme" ? "Scheme of work" : g.kind === "records_of_work" ? "Records of Work" : "Lesson plan"} · {new Date(g.updated_at).toLocaleDateString()}</p></button></li>)}</ul>}
         </section>
       </div>
     </div>

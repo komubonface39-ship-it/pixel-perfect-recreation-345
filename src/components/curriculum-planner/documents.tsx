@@ -14,8 +14,9 @@ import { EmptyState } from "@/components/page-header";
 import { FieldBlock, SimpleSelect, statusTone, STATUS_LABEL, useClSettings, useGeneratedDocs, type ClGenerated } from "./shared";
 import { PrintView } from "./print-view";
 import { CalendarEntriesEditor, SchemeSummaryLine } from "./calendar-entries";
+import { PlannerRecords } from "./records";
 
-const KIND_LABEL: Record<string, string> = { scheme: "Scheme of work", lesson_plan: "Lesson plan" };
+const KIND_LABEL: Record<string, string> = { scheme: "Scheme of work", lesson_plan: "Lesson plan", records_of_work: "Records of Work" };
 
 export function DocumentsTab({ onOpen }: { onOpen: (id: string) => void }) {
   const qc = useQueryClient();
@@ -43,7 +44,7 @@ export function DocumentsTab({ onOpen }: { onOpen: (id: string) => void }) {
     <div className="space-y-3">
       <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_14rem]">
         <Input aria-label="Search my documents" placeholder="Search title, grade, learning area…" value={q} onChange={(e) => setQ(e.target.value)} />
-        <SimpleSelect value={kind} onChange={setKind} options={[{ value: "all", label: "All documents" }, { value: "scheme", label: "Schemes of work" }, { value: "lesson_plan", label: "Lesson plans" }]} />
+        <SimpleSelect value={kind} onChange={setKind} options={[{ value: "all", label: "All documents" }, { value: "scheme", label: "Schemes of work" }, { value: "lesson_plan", label: "Lesson plans" }, { value: "records_of_work", label: "Records of Work" }]} />
       </div>
       {isLoading ? <p className="text-sm text-muted-foreground">Loading…</p> : !shown.length ? <EmptyState>No documents yet. Generate a scheme of work to get started.</EmptyState> : (
         <ul className="space-y-2">
@@ -88,6 +89,7 @@ export function DocumentEditor({ id, onBack, onLessonFromScheme }: { id: string;
 
   if (q.isError) return <EmptyState>This document could not be opened.</EmptyState>;
   if (!doc || !q.data) return <p className="text-sm text-muted-foreground">Loading…</p>;
+  if (doc.kind === "records_of_work") return <PlannerRecords presetId={id} onBack={onBack} />;
   const original = q.data;
   const dirty = JSON.stringify(doc.content) !== JSON.stringify(original.content) || doc.title !== original.title;
 

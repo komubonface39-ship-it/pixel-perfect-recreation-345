@@ -9,7 +9,7 @@ import { DesignsTab } from "@/components/curriculum-planner/designs";
 import { SchemeGeneratorTab, LessonGeneratorTab } from "@/components/curriculum-planner/generators";
 import { DocumentsTab, DocumentEditor } from "@/components/curriculum-planner/documents";
 import { PlannerSettings } from "@/components/curriculum-planner/settings";
-import { RecordsOfWorkPage } from "@/components/planning-workspace";
+import { PlannerRecords } from "@/components/curriculum-planner/records";
 
 const TABS = ["dashboard", "library", "designs", "scheme", "lesson", "records", "documents", "settings"] as const;
 type Tab = (typeof TABS)[number];
@@ -57,7 +57,7 @@ function CurriculumPlanner() {
         <TabsContent value="designs" className="mt-4"><DesignsTab /></TabsContent>
         <TabsContent value="scheme" className="mt-4"><SchemeGeneratorTab onOpen={open} /></TabsContent>
         <TabsContent value="lesson" className="mt-4"><LessonGeneratorTab onOpen={open} {...(scheme ? { presetScheme: scheme } : {})} /></TabsContent>
-        <TabsContent value="records" className="mt-4"><RecordsOfWorkPage /></TabsContent>
+        <TabsContent value="records" className="mt-4"><PlannerRecords /></TabsContent>
         <TabsContent value="documents" className="mt-4">
           {doc ? <DocumentEditor key={doc} id={doc} onBack={() => go({ tab: "documents" })} onLessonFromScheme={(s) => go({ tab: "lesson", scheme: s })} /> : <DocumentsTab onOpen={open} />}
         </TabsContent>
