@@ -44,7 +44,7 @@ export interface SchemeRow {
   remarks: string;
 }
 
-export interface SchemeContent { rows: SchemeRow[]; lessons_per_week: number; weeks: number }
+export interface SchemeContent { rows: SchemeRow[]; lessons_per_week: number; weeks: number; special_entries?: import("./scheme-calendar").SchemeSpecialEntry[] }
 
 export interface LessonStage { stage: string; teacher_activities: string; learner_activities: string; assessment: string }
 

@@ -13,6 +13,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { EmptyState } from "@/components/page-header";
 import { FieldBlock, SimpleSelect, statusTone, STATUS_LABEL, useClSettings, useGeneratedDocs, type ClGenerated } from "./shared";
 import { PrintView } from "./print-view";
+import { CalendarEntriesEditor, SchemeSummaryLine } from "./calendar-entries";
 
 const KIND_LABEL: Record<string, string> = { scheme: "Scheme of work", lesson_plan: "Lesson plan" };
 
@@ -135,6 +136,8 @@ export function DocumentEditor({ id, onBack, onLessonFromScheme }: { id: string;
       </div>
       {dirty && <p className="text-xs text-muted-foreground">You have unsaved changes.</p>}
 
+      {scheme && <SchemeSummaryLine scheme={scheme} />}
+      {scheme && <CalendarEntriesEditor scheme={scheme} onChange={setContent} />}
       {scheme && scheme.rows.map((r, i) => (
         <details key={i} className="rounded-xl border bg-card p-3" open={i < 2}>
           <summary className="cursor-pointer font-medium">Week {r.week}, Lesson {r.lesson} — {r.sub_strand}</summary>

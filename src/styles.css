@@ -122,7 +122,7 @@
 @page { size: A4 portrait; margin: 10mm; }
 @page merit { size: A4 landscape; margin: 8mm; }
 @media print {
-  body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { print-color-adjust: exact; }
   main { padding: 0 !important; }
   nav, aside, header button, button, [role="tablist"] { display: none !important; }
   .evidence-section h3 { break-after: avoid; page-break-after: avoid; }
@@ -224,3 +224,5 @@
   .cl-print-landscape header { break-inside: avoid; break-after: avoid; }
   body:has(.cl-print) .rounded-xl.border { border: 0; }
 }
+.cl-special-row td { background: var(--muted); break-inside: avoid; }
+@media print { .cl-special-row td { print-color-adjust: exact; } }
