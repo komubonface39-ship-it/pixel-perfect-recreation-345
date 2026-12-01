@@ -183,6 +183,20 @@
 }
 
 /* Curriculum planner printouts: lesson plans A4 portrait, schemes A4 landscape. */
+@page recordswork { size: A4 landscape; margin: 8mm; }
+.records-work-table th, .records-work-table td { border: 1px solid var(--foreground); padding: var(--scheme-cell-space); text-align: left; white-space: pre-wrap; overflow-wrap: anywhere; }
+.records-work-table th { background: var(--muted); }
+@media print {
+  body:has(.records-work-print) { page: recordswork; background: var(--scheme-paper); }
+  body:has(.records-work-print) .min-h-screen { min-height: 0 !important; }
+  body:has(.records-work-print) main { flex: initial !important; }
+  .records-work-print { page: recordswork; background: var(--scheme-paper); }
+  .records-work-print .overflow-x-auto { overflow: visible !important; }
+  .records-work-table { min-width: 0 !important; width: 100%; font-size: var(--cl-scheme-font-size); line-height: 1.35; }
+  .records-work-table thead { display: table-header-group; }
+  .records-work-table tr { break-inside: auto; }
+  .records-work-print header { break-inside: avoid; break-after: avoid; }
+}
 @page clscheme { size: A4 landscape; margin: 8mm; }
 .cl-print-landscape { min-width: var(--cl-scheme-preview-width); background: var(--scheme-paper); color: var(--foreground); }
 .cl-scheme-table { table-layout: fixed; font-family: Georgia, "Times New Roman", serif; font-size: var(--cl-scheme-font-size); line-height: 1.3; }

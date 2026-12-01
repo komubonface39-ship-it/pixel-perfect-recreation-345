@@ -10,6 +10,7 @@ import { GRADES } from "@/lib/grades";
 import { PageHeader, EmptyState } from "@/components/page-header";
 import { CurriculumDesigns } from "@/components/curriculum-design-upload";
 import { findDesign, parseEntries, strandsOf, subStrandsOf, type CurriculumDesign } from "@/lib/curriculum";
+import { recordsOfWorkRows } from "@/lib/records-of-work";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -213,7 +214,7 @@ function SchemeWorkspace({ sid, scheme }: { sid: string; scheme: Scheme }) {
     if (error) toast.error(error.message); else qc.invalidateQueries({ queryKey: key });
   }
   const lessons = data?.lessons ?? [];
-  const byId = new Map(lessons.map((l) => [l.id, l]));
+  const workRows = recordsOfWorkRows(lessons, data?.rwc ?? []);
   const showLogo = !!(print?.showLogo && print.logoUrl);
 
   return (
@@ -258,7 +259,7 @@ function SchemeWorkspace({ sid, scheme }: { sid: string; scheme: Scheme }) {
         <Button variant="outline" onClick={saveTsc}>Save TSC number</Button>
       </div>
 
-      <div className={`kicd-doc rounded-lg border bg-card p-4 text-foreground print:border-0 print:p-0 ${doc === "scheme" ? "scheme-template" : ""}`}>
+      <div className={`kicd-doc rounded-lg border bg-card p-4 text-foreground print:border-0 print:p-0 ${doc === "scheme" ? "scheme-template" : "records-work-print"}`}>
         <header className="scheme-heading mb-4 border-b-2 border-primary pb-4">
           <div className="flex items-center gap-4">
           {showLogo && print?.logoUrl && <img src={print.logoUrl} alt="School logo" className="h-16 w-auto shrink-0" />}
@@ -300,17 +301,21 @@ function SchemeWorkspace({ sid, scheme }: { sid: string; scheme: Scheme }) {
             </div>
           )
         ) : (
-          !data?.rwc.length ? <p className="p-4 text-center text-sm text-gray-500">No lessons have been marked as taught yet.</p> : (
-            <table className="kicd-table w-full border-collapse text-xs">
-              <thead><tr>{["Date & time taught", "Wk/Lsn", "Strand / Sub-strand", "Reflections on Learner Performance"].map((h) => <th key={h} className="border border-black p-1 text-left">{h}</th>)}</tr></thead>
-              <tbody>{data.rwc.map((r) => { const l = byId.get(r.lesson_plan_id); return (
+          !workRows.length ? <p className="p-4 text-center text-sm text-muted-foreground">No lesson records yet.</p> : (
+            <div className="overflow-x-auto">
+            <table className="records-work-table kicd-table w-full min-w-[900px] border-collapse text-xs">
+              <thead><tr>{["Actual teaching date & time", "Wk/Lsn", "Strand / Sub-strand", "Coverage / Status", "Saved CBC remark", "Additional comments"].map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead>
+              <tbody>{workRows.map((r) => (
                 <tr key={r.id} className="align-top">
-                  <td className="border border-black p-1">{new Date(r.taught_at).toLocaleString("en-GB", { dateStyle: "short", timeStyle: "short" })}</td>
-                  <td className="border border-black p-1">{l ? `${l.week}/${l.lesson}` : ""}</td>
-                  <td className="border border-black p-1">{l ? `${l.strand}${l.sub_strand ? ` — ${l.sub_strand}` : ""}` : ""}</td>
-                  <td className="whitespace-pre-wrap border border-black p-1">{r.reflections ?? ""}</td>
-                </tr>); })}</tbody>
+                  <td>{r.taughtAt ? new Date(r.taughtAt).toLocaleString("en-GB", { dateStyle: "short", timeStyle: "short", timeZone: "Africa/Nairobi" }) : "—"}</td>
+                  <td>{r.weekLesson}</td>
+                  <td>{r.strand}</td>
+                  <td className="font-semibold">{r.status}</td>
+                  <td>{r.cbcRemark}</td>
+                  <td>{r.comments}</td>
+                </tr>))}</tbody>
             </table>
+            </div>
           )
         )}
 

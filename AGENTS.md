@@ -27,3 +27,4 @@
 - Generated schemes take strand/sub-strand from approved cl_curriculum_entries via allocateSlots; the AI only writes per-lesson wording, so official structure is never invented.
 - cl_generated_docs saves use an optimistic version check and a trigger copies the prior version into cl_doc_versions, so edits never silently overwrite.
 - AI planner schemes retain existing JSON field names (including remarks for Reflection) and validate complete per-slot responses before saving; supporting PDFs enrich teaching only and never replace approved curriculum structure.
+- Records of Work printing maps current lesson status to readable coverage text, uses lesson reflection separately from teaching-log reflections, and keeps a named landscape page so other reports remain unchanged.

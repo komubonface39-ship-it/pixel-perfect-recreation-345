@@ -30,3 +30,7 @@
 - [x] Detailed individual-lesson generation with approved selections and optional private supporting PDFs; no migrations.
 - [x] Ten-column editable table and paginated A4 landscape printing matching the reference.
 - [x] 23 focused tests passed; generated four real lessons, checked blank reflections, edited/saved/read back, and verified mobile/desktop plus four-page A4 landscape PDF with repeated headers. Supporting PDF text reading and citation validation tested; live enrichment awaits suitable supporting PDFs in the library. No deployment or push.
+
+## Records of Work printing
+- [x] Print current saved lesson status as Covered / Partially Covered / Not Covered / Postponed; print actual teaching date, lesson CBC remark and teaching-log comments separately without changing stored records.
+- [x] 17 focused tests passed; five-page A4 landscape sample PDF verified with repeated headers and all four statuses. Live school-record verification unavailable: the requester's signed-in account has no accessible school. No migrations, deployment or push.
