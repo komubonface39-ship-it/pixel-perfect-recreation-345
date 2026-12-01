@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { aiJson, ENTRY_SCHEMA, SLOT_SCHEMA, LESSON_SCHEMA } from "./curriculum-planner.server";
-import { allocateSlots, type ClEntryFields, type SchemeContent, type SchemeRow, type LessonPlanContent } from "./curriculum-planner";
+import { allocateSlots, selectEntries, type ClEntryFields, type SchemeContent, type SchemeRow, type LessonPlanContent } from "./curriculum-planner";
 
 const MAX_EXTRACT_BYTES = 15 * 1024 * 1024;
 type Ctx = { supabase: import("@supabase/supabase-js").SupabaseClient<import("@/integrations/supabase/types").Database>; userId: string };
@@ -66,6 +66,7 @@ export const extractLibraryDocument = createServerFn({ method: "POST" })
 const schemeInput = z.object({
   designId: z.string().uuid(), schoolId: z.string().uuid().nullable(), academicYear: z.number().int().min(2000).max(2100),
   term: z.number().int().min(1).max(3), weeks: z.number().int().min(1).max(16), lessonsPerWeek: z.number().int().min(1).max(12),
+  entryIds: z.array(z.string().uuid()).max(500).optional(),
 });
 
 /** Builds a weekly scheme from APPROVED entries only. Strands and sub-strands come from the design, never the AI. */
@@ -77,8 +78,10 @@ export const generateScheme = createServerFn({ method: "POST" })
     const sb = context.supabase;
     const { data: doc } = await sb.from("cl_documents").select("*").eq("id", data.designId).maybeSingle();
     if (!doc) return { ok: false, error: "Curriculum design not found." };
-    const { data: entries } = await sb.from("cl_curriculum_entries").select("*").eq("document_id", doc.id).eq("status", "approved").order("position");
-    if (!entries?.length) return { ok: false, error: "This design has no approved strands yet. Review and approve them first." };
+    const { data: allEntries } = await sb.from("cl_curriculum_entries").select("*").eq("document_id", doc.id).eq("status", "approved").order("position");
+    if (!allEntries?.length) return { ok: false, error: "This design has no approved strands yet. Review and approve them first." };
+    const entries = selectEntries(allEntries, data.entryIds);
+    if (!entries.length) return { ok: false, error: "Select at least one approved sub-strand to include." };
     const slots = allocateSlots(entries.map((e) => e.suggested_lessons), data.weeks * data.lessonsPerWeek);
     const plan = slots.map((ei, slot) => ({ slot, week: Math.floor(slot / data.lessonsPerWeek) + 1, lesson: (slot % data.lessonsPerWeek) + 1, entry: entries[ei]! }));
     const uniq = [...new Set(slots)];

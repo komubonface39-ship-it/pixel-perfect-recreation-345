@@ -49,16 +49,37 @@ export function SchemeGeneratorTab({ onOpen }: { onOpen: (id: string) => void })
   const areas = [...new Set(designs.filter((d) => !f.grade || d.grade === f.grade).map((d) => d.learning_area))];
   const matching = designs.filter((d) => (!f.grade || d.grade === f.grade) && (!f.area || d.learning_area === f.area));
 
+  const entriesQ = useQuery({
+    queryKey: ["cl-approved-entries", f.design], enabled: !!f.design,
+    queryFn: async () => (await supabase.from("cl_curriculum_entries").select("id, strand, sub_strand, position").eq("document_id", f.design).eq("status", "approved").order("position")).data ?? [],
+  });
+  const entries = entriesQ.data ?? [];
+  const strands = [...new Set(entries.map((e) => e.strand))];
+  const [pickedStrands, setPickedStrands] = useState<Set<string>>(new Set());
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  useEffect(() => { setPickedStrands(new Set()); setPicked(new Set()); }, [f.design]);
+  function toggleStrand(st: string) {
+    const ns = new Set(pickedStrands); const np = new Set(picked);
+    const ids = entries.filter((e) => e.strand === st).map((e) => e.id);
+    if (ns.has(st)) { ns.delete(st); ids.forEach((i) => np.delete(i)); } else { ns.add(st); ids.forEach((i) => np.add(i)); }
+    setPickedStrands(ns); setPicked(np);
+  }
+  function toggleEntry(id: string) { const np = new Set(picked); if (np.has(id)) np.delete(id); else np.add(id); setPicked(np); }
+  function selectAll() { setPickedStrands(new Set(strands)); setPicked(new Set(entries.map((e) => e.id))); }
+  function clearAll() { setPickedStrands(new Set()); setPicked(new Set()); }
+
   async function go() {
     setError(null);
     const w = Number(weeks), l = Number(lpw), y = Number(f.year);
     if (!f.design) return setError("Choose an approved curriculum design.");
     if (!(w >= 1 && w <= 16)) return setError("Teaching weeks must be between 1 and 16.");
     if (!(l >= 1 && l <= 12)) return setError("Lessons per week must be between 1 and 12.");
+    const entryIds = entries.filter((e) => picked.has(e.id) && pickedStrands.has(e.strand)).map((e) => e.id);
+    if (!entryIds.length) return setError("Select at least one strand and sub-strand to include.");
     if (!(y >= 2000 && y <= 2100)) return setError("Enter a valid academic year.");
     setBusy(true);
     try {
-      const r = await run({ data: { designId: f.design, schoolId: school?.id ?? null, academicYear: y, term: Number(f.term), weeks: w, lessonsPerWeek: l } });
+      const r = await run({ data: { designId: f.design, schoolId: school?.id ?? null, academicYear: y, term: Number(f.term), weeks: w, lessonsPerWeek: l, entryIds } });
       if (!r.ok) return setError(r.error);
       toast.success("Scheme of work generated. Review and edit it below.");
       qc.invalidateQueries({ queryKey: ["cl-generated"] });
@@ -80,6 +101,34 @@ export function SchemeGeneratorTab({ onOpen }: { onOpen: (id: string) => void })
         <FieldBlock label="Teaching weeks" htmlFor="sg-weeks"><Input id="sg-weeks" inputMode="numeric" value={weeks} onChange={(e) => setF({ ...f, weeks: e.target.value.replace(/\D/g, "") })} /></FieldBlock>
         <FieldBlock label="Lessons per week" htmlFor="sg-lpw"><Input id="sg-lpw" inputMode="numeric" value={lpw} onChange={(e) => setF({ ...f, lpw: e.target.value.replace(/\D/g, "") })} /></FieldBlock>
       </div>
+      {f.design && (
+        <fieldset className="space-y-3 rounded-lg border p-3">
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+            <legend className="min-w-0 text-sm font-medium">Strands and sub-strands to include</legend>
+            <div className="flex shrink-0 gap-2">
+              <Button type="button" size="sm" variant="outline" onClick={selectAll} disabled={!entries.length}>Select all</Button>
+              <Button type="button" size="sm" variant="ghost" onClick={clearAll}>Clear selection</Button>
+            </div>
+          </div>
+          {entriesQ.isLoading ? <p className="text-sm text-muted-foreground">Loading approved strands…</p> : !strands.length ? <p className="text-sm text-muted-foreground">No approved strands in this design.</p> : (
+            <ul className="space-y-2">
+              {strands.map((st) => (
+                <li key={st} className="rounded-md bg-muted/40 p-2">
+                  <label className="flex items-center gap-2 text-sm font-medium"><input type="checkbox" className="h-4 w-4 accent-primary" checked={pickedStrands.has(st)} onChange={() => toggleStrand(st)} />{st}</label>
+                  {pickedStrands.has(st) && (
+                    <ul className="mt-2 space-y-1 pl-6">
+                      {entries.filter((e) => e.strand === st).map((e) => (
+                        <li key={e.id}><label className="flex items-center gap-2 text-sm"><input type="checkbox" className="h-4 w-4 accent-primary" checked={picked.has(e.id)} onChange={() => toggleEntry(e.id)} />{e.sub_strand}</label></li>
+                      ))}
+                    </ul>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="text-xs text-muted-foreground">{entries.filter((e) => picked.has(e.id) && pickedStrands.has(e.strand)).length} sub-strand(s) selected. Only these will appear in the scheme, spread across the weeks and lessons.</p>
+        </fieldset>
+      )}
       <Button onClick={go} disabled={busy}><Sparkles className="mr-2 h-4 w-4" />Generate scheme of work</Button>
       <Status busy={busy} error={error} onRetry={go} label="Generating the scheme" />
     </section>

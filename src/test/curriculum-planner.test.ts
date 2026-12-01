@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { allocateSlots } from "@/lib/curriculum-planner";
+import { allocateSlots, selectEntries } from "@/lib/curriculum-planner";
 
 describe("allocateSlots", () => {
   it("fills every slot exactly, in curriculum order", () => {
@@ -18,4 +18,11 @@ describe("allocateSlots", () => {
     expect(allocateSlots([null, null, null, null, null], 3).every((i) => i >= 0 && i < 5)).toBe(true);
     expect(allocateSlots([], 5)).toEqual([]);
   });
+});
+
+describe("selectEntries", () => {
+  const es = [{ id: "a" }, { id: "b" }, { id: "c" }];
+  it("keeps only selected entries in document order", () => { expect(selectEntries(es, ["c", "a"]).map((e) => e.id)).toEqual(["a", "c"]); });
+  it("excludes everything when nothing is selected", () => { expect(selectEntries(es, [])).toEqual([]); });
+  it("uses all entries when no selection is sent", () => { expect(selectEntries(es, undefined)).toHaveLength(3); });
 });

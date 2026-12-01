@@ -92,3 +92,10 @@ export function allocateSlots(weights: (number | null)[], totalSlots: number): n
   }
   return counts.flatMap((c, i) => Array.from({ length: c }, () => i));
 }
+
+/** Keeps only the selected entries (by id), in document order. No selection list means every approved entry. */
+export function selectEntries<T extends { id: string }>(entries: T[], ids?: string[] | null): T[] {
+  if (!ids) return entries;
+  const set = new Set(ids);
+  return entries.filter((e) => set.has(e.id));
+}
