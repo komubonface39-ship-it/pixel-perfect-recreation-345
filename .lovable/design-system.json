@@ -2,7 +2,7 @@
   "meta": {
     "name": "Pixel Perfect Recreation",
     "package": "@ws-46213cdb04aa9bc00ba7/292d5a55-c137-47bd-b5c9-02fe56458b70",
-    "version": "1.14.0",
+    "version": "1.15.0",
     "framework": "react",
     "css_framework": "tailwind",
     "starter_template": "custom_design_system_tailwind",
@@ -11,7 +11,7 @@
     ],
     "source_type": "local",
     "source_manifest": {
-      "#enrichment": "0703bdbd5fe729a372b067127ea501b3f0f1699a54382394864ed83e73cd1e09",
+      "#enrichment": "0079a255ae43aad701c843d7353938eeaf345eaea2263f871d8117257453a7d6",
       ".gitignore": "6d9e901a692b46a83707c245fb03bc91",
       ".lovable/meta.yaml": "954a981e8847ec1692669dbb04ae9ae9",
       ".lovable/north-star/north-star.md": "7ba7cd7255299ac48c93fdc93f5b9131",
@@ -21,7 +21,7 @@
       ".lovable/sources.yaml": "ee6247f6fe77fe1387244cd3c757e6a3",
       ".prettierignore": "7279a476f196a2da5f7edd18db568dc6",
       ".prettierrc": "185ef0234746ab738ac1ab6cec5e2bd9",
-      "AGENTS.md": "dcf14d3ccabac70ed364791b8322fde9",
+      "AGENTS.md": "a53cf10eb91fed14bfc488d34e8a7522",
       "README.md": "7d9083f130ecf9aef1c0874b49d54ee5",
       "bunfig.toml": "44f440fc23b426e3176ee72e92f8f9f0",
       "components.json": "30d3d035361ce807021f5c54620962e9",
@@ -117,12 +117,13 @@
       "src/components/club-evidence-upload.tsx": "fec6e448bbacce230c88afebbc09f813",
       "src/components/combined-report-cards.tsx": "91f9670222e1402526c4cf716e9020f4",
       "src/components/curriculum-design-upload.tsx": "f5426cd2d257b859cc2adc6a8005e7af",
+      "src/components/curriculum-planner/calendar-entries.tsx": "f2f40fee26890592ad9f1468abdd0866",
       "src/components/curriculum-planner/dashboard.tsx": "9d1fe79adf741b0ba2796685e26749cb",
       "src/components/curriculum-planner/designs.tsx": "0c9fcfa6ff93d93da3f406672f1da99c",
-      "src/components/curriculum-planner/documents.tsx": "7d8f4f077436c78fc1b4eb19a7296706",
+      "src/components/curriculum-planner/documents.tsx": "660f75bc05081620a80ced5d5888c601",
       "src/components/curriculum-planner/generators.tsx": "336dbf6e3be6cfb24cd56104e12071a3",
       "src/components/curriculum-planner/library.tsx": "22e25775462be81156d8cc6f80a58fdc",
-      "src/components/curriculum-planner/print-view.tsx": "e37d2521553e88a2412c01361323c483",
+      "src/components/curriculum-planner/print-view.tsx": "2a66040070160d287f1ce605efc29e78",
       "src/components/curriculum-planner/settings.tsx": "e9784ae070570d7fb9125068df089877",
       "src/components/curriculum-planner/shared.tsx": "06e00331f29ac57e110d74d366281938",
       "src/components/evidence-photos.tsx": "7cffafabf053bbf90955ead32328ba34",
@@ -204,7 +205,7 @@
       "src/lib/csl.ts": "05a89f03a7d6443c52b197f3a99de93b",
       "src/lib/curriculum-planner.functions.ts": "02c8460f60918d6ea9c6dd67f11da606",
       "src/lib/curriculum-planner.server.ts": "0d410fb3ce330f112d5f4ceaa5f56a4b",
-      "src/lib/curriculum-planner.ts": "0de0b7fe7691b9ccc7ff5ed90108f5da",
+      "src/lib/curriculum-planner.ts": "ff45532d8fff77d0b36bed17ba37b322",
       "src/lib/curriculum.functions.ts": "ee510d4882dd4cc201dbbc418941b73a",
       "src/lib/curriculum.ts": "7b0ebdc19fa665b3667a1da15daadc02",
       "src/lib/detailed-scheme.server.ts": "2942859c608f18332c35417443e016a4",
@@ -229,6 +230,7 @@
       "src/lib/records-of-work.ts": "5a04c5179a900b7292fc9694c0130a97",
       "src/lib/report-comments.ts": "e2d1cfba66596be1eed3ca0d0c7fd157",
       "src/lib/report-summary.ts": "b4927133b9773eb3a66c2e3e24d25d5a",
+      "src/lib/scheme-calendar.ts": "856492ce64412aa80a0b8e6bd4986651",
       "src/lib/scheme-generation.ts": "414d1c59cdecc02497a6360547ebadd4",
       "src/lib/school-context.tsx": "6d198854b9cdf3d84e01a73f2a83e782",
       "src/lib/sports.ts": "84296de2d5417bf904ff64b2a8b813fa",
@@ -278,7 +280,7 @@
       "src/routes/reset-password.tsx": "ebbb55e1a406d30d0147835cc2460e98",
       "src/server.ts": "c7bbc49bb70e318af618d92775ee0f27",
       "src/start.ts": "d77c1c12904be5077c6955d9b30071af",
-      "src/styles.css": "2e37c18771823bf1674cd7dc8d29da99",
+      "src/styles.css": "e6eb972a7f14794de39949e3e4da16cf",
       "src/test/analytics.test.ts": "bb60551e4e9346d20198111813eff829",
       "src/test/announce.test.ts": "4b4976803da9308a69cf5cfe213814ee",
       "src/test/app-routing.test.tsx": "dda0393c89450a1e5b7874b424dca80d",
@@ -309,6 +311,7 @@
       "src/test/records-of-work.test.ts": "7f4096443400065f8271ace224b43dfe",
       "src/test/report-comments.test.ts": "b3014b0df7abafc2eac04bb963ac4b34",
       "src/test/report-summary.test.ts": "11dc20643202a2dce8224fb58ecb4dcc",
+      "src/test/scheme-calendar.test.ts": "30ebded015009b668c31504fb9051650",
       "src/test/setup.ts": "ef5807c07db57482ab718e40246688a2",
       "src/test/sports.test.ts": "64b4b540cd4a61d738d87be66c482c15",
       "src/test/stream-scope.test.ts": "fe7d8edcc626f9712e6bd11f971b531f",
@@ -688,6 +691,16 @@
       "import_path": ""
     },
     {
+      "name": "SchemeSummaryLine",
+      "file": "src/components/curriculum-planner/calendar-entries",
+      "import_path": ""
+    },
+    {
+      "name": "CalendarEntriesEditor",
+      "file": "src/components/curriculum-planner/calendar-entries",
+      "import_path": ""
+    },
+    {
       "name": "PlannerDashboard",
       "file": "src/components/curriculum-planner/dashboard",
       "import_path": ""
@@ -885,6 +898,11 @@
           "default": "false"
         }
       ]
+    },
+    {
+      "name": "Checkbox",
+      "file": "src/components/ui/checkbox",
+      "import_path": ""
     },
     {
       "name": "Dialog",
