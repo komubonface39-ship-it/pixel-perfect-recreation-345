@@ -9,8 +9,9 @@ import { DesignsTab } from "@/components/curriculum-planner/designs";
 import { SchemeGeneratorTab, LessonGeneratorTab } from "@/components/curriculum-planner/generators";
 import { DocumentsTab, DocumentEditor } from "@/components/curriculum-planner/documents";
 import { PlannerSettings } from "@/components/curriculum-planner/settings";
+import { RecordsOfWorkPage } from "@/components/planning-workspace";
 
-const TABS = ["dashboard", "library", "designs", "scheme", "lesson", "documents", "settings"] as const;
+const TABS = ["dashboard", "library", "designs", "scheme", "lesson", "records", "documents", "settings"] as const;
 type Tab = (typeof TABS)[number];
 const TITLE = "Curriculum Library & AI Planner";
 const DESC = "Upload KICD curriculum designs and generate CBC schemes of work and detailed lesson plans.";
@@ -47,6 +48,7 @@ function CurriculumPlanner() {
           <TabsTrigger value="designs">Curriculum Designs</TabsTrigger>
           <TabsTrigger value="scheme">Generate Scheme of Work</TabsTrigger>
           <TabsTrigger value="lesson">Generate Lesson Plan</TabsTrigger>
+          <TabsTrigger value="records">Records of Work</TabsTrigger>
           <TabsTrigger value="documents">My Documents</TabsTrigger>
           <TabsTrigger value="settings">Settings</TabsTrigger>
         </TabsList>
@@ -55,6 +57,7 @@ function CurriculumPlanner() {
         <TabsContent value="designs" className="mt-4"><DesignsTab /></TabsContent>
         <TabsContent value="scheme" className="mt-4"><SchemeGeneratorTab onOpen={open} /></TabsContent>
         <TabsContent value="lesson" className="mt-4"><LessonGeneratorTab onOpen={open} {...(scheme ? { presetScheme: scheme } : {})} /></TabsContent>
+        <TabsContent value="records" className="mt-4"><RecordsOfWorkPage /></TabsContent>
         <TabsContent value="documents" className="mt-4">
           {doc ? <DocumentEditor key={doc} id={doc} onBack={() => go({ tab: "documents" })} onLessonFromScheme={(s) => go({ tab: "lesson", scheme: s })} /> : <DocumentsTab onOpen={open} />}
         </TabsContent>
