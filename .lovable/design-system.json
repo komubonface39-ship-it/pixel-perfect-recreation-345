@@ -2,26 +2,26 @@
   "meta": {
     "name": "Pixel Perfect Recreation",
     "package": "@ws-46213cdb04aa9bc00ba7/292d5a55-c137-47bd-b5c9-02fe56458b70",
-    "version": "1.15.0",
+    "version": "1.16.0",
     "framework": "react",
     "css_framework": "tailwind",
-    "starter_template": "custom_design_system_tailwind",
+    "starter_template": "custom_design_system",
     "theme_files": [
       "src/styles.css"
     ],
     "source_type": "local",
     "source_manifest": {
-      "#enrichment": "0079a255ae43aad701c843d7353938eeaf345eaea2263f871d8117257453a7d6",
+      "#enrichment": "aea4b1ad3ba78ede85c1fe034c7665c9a0c52db6a584f978d80f42dc0eeaaa62",
       ".gitignore": "6d9e901a692b46a83707c245fb03bc91",
-      ".lovable/meta.yaml": "954a981e8847ec1692669dbb04ae9ae9",
+      ".lovable/meta.yaml": "86a17ac0d6b10fddfde4cdc325cb93a7",
       ".lovable/north-star/north-star.md": "7ba7cd7255299ac48c93fdc93f5b9131",
       ".lovable/plan/ai-curriculum-knowledge-library-implementation-plan-2026-11-06.md": "437965d698dd5c8444751c0160b616b2",
       ".lovable/plan/digital-curriculum-library-ai-planner-system-administrator-o-2026-12-01.md": "04103ff35cb258f91ba1a525e13a3dd3",
       ".lovable/project.json": "ad60a410ef7fc7b7dc703f91d5be753a",
-      ".lovable/sources.yaml": "ee6247f6fe77fe1387244cd3c757e6a3",
+      ".lovable/sources.yaml": "5fd6523c145638df3f2fcfd110718f4d",
       ".prettierignore": "7279a476f196a2da5f7edd18db568dc6",
       ".prettierrc": "185ef0234746ab738ac1ab6cec5e2bd9",
-      "AGENTS.md": "a53cf10eb91fed14bfc488d34e8a7522",
+      "AGENTS.md": "9f4ca442c7a3051e9091a2231dfa97ed",
       "README.md": "7d9083f130ecf9aef1c0874b49d54ee5",
       "bunfig.toml": "44f440fc23b426e3176ee72e92f8f9f0",
       "components.json": "30d3d035361ce807021f5c54620962e9",
@@ -101,10 +101,11 @@
       "drizzle/migrations/meta/_journal.json": "c16c230ac1a5731614fa6153ee8bb040",
       "drizzle/schema.ts": "a60267d05d7dd11572f02686241f37c6",
       "eslint.config.js": "345bdd57e188e0e4525edcd00e5003f5",
+      "lovable.toml": "b32568cbef680de9cbb176344986f1a3",
       "package.json": "5a2968d5f4859194510d1d08a5d05174",
       "public/favicon.svg": "a1423dc2d0ade056a6f9f95475d615db",
       "public/robots.txt": "f9dff89adf98833e676de2205921996a",
-      "roadmap.md": "8a6de673eec3730046c99bd0eca8066a",
+      "roadmap.md": "b620f4883bf1d38524be1e780df1aa19",
       "src/ai-gateway.types.ts": "052c89f386ce8f08143cd377e5f3f7fc",
       "src/assets/coat-of-arms.png": "5c83138cfd78094adfe80cfea1022d13",
       "src/assets/hero/cleanup.jpg": "be7628e7041de1773a2c55adc41ebcfc",
@@ -131,6 +132,7 @@
       "src/components/learner-books.tsx": "112b4f1fa81b66fd9338df9e6b98103a",
       "src/components/learner-documents.tsx": "b6732742a4e40ec862024925bfdcffe7",
       "src/components/page-header.tsx": "9d75da5dfe279f3db4a2a10025c98a66",
+      "src/components/planning-workspace.tsx": "d3a74528e88cf41501f1c063a643693f",
       "src/components/scan-image-dialog.tsx": "105281c93a3c450cf35138b5740501f2",
       "src/components/ui/accordion.tsx": "55f9dda62b4e3913c9b23e5015a86aef",
       "src/components/ui/alert-dialog.tsx": "96350e949e9b7b674545430a410ab89c",
@@ -183,7 +185,7 @@
       "src/generated/ai-gateway/models.d.ts": "80b484079d3bd32803340f7d881199c7",
       "src/hooks/use-mobile.tsx": "c0a0bdd4638c391a1dd06ac82074e60b",
       "src/hooks/use-performance-settings.ts": "5438061b65d610655b7c855750227bfe",
-      "src/index.ts": "f37330fa6882048c9c74820f425d5128",
+      "src/index.ts": "f9d5985829f833ca4a91e99edc53d6b9",
       "src/integrations/lovable/index.ts": "e9cf6e6968dd0392b2222ee0745ecece",
       "src/integrations/supabase/auth-attacher.ts": "dad043cda134d909e52de0346c16625e",
       "src/integrations/supabase/auth-middleware.ts": "eabaf8c8ba32205717921ce5f255185e",
@@ -238,7 +240,7 @@
       "src/lib/timetable.ts": "510ca30cdc3d33ac1ec348e009f72b6d",
       "src/lib/trips.ts": "69eec654e6940b9b71bc52efb3e24ab1",
       "src/lib/utils.ts": "d9837f38cc05303254571985e3164050",
-      "src/routeTree.gen.ts": "2f59f4bb304b99bc446748ec379cdcf1",
+      "src/routeTree.gen.ts": "1b5eb48e68e199fc88d62bed889ebb1a",
       "src/router.tsx": "8f905e713b0eba7fa8148b7995a708c9",
       "src/routes/-merit-insights.tsx": "39be16f9375e3f56d00095baed8bdfd7",
       "src/routes/README.md": "b3a2f259b66fd1a11f54b6d5ac83bf57",
@@ -262,10 +264,11 @@
       "src/routes/_authenticated/notifications.tsx": "f4d3010a026481dcfcf6ae2b2660dbec",
       "src/routes/_authenticated/parent-portal.tsx": "cc4b65a37bea767a2af6600575d11c3e",
       "src/routes/_authenticated/parents.tsx": "e5da72dda5af3951963168a4ed25d7fd",
-      "src/routes/_authenticated/planning.tsx": "2d9114f0605175453323c761783cc0ed",
+      "src/routes/_authenticated/planning.tsx": "b4f913f2ddd954628951640737d857db",
       "src/routes/_authenticated/progress.tsx": "7f6f1ab807583fb0d6cc70f1ded2f895",
+      "src/routes/_authenticated/records-of-work.tsx": "e1f6864e3b1996e5e6380f84ac6252d2",
       "src/routes/_authenticated/reports.tsx": "1ed02fee7ef335d1abe42bf08fd348ff",
-      "src/routes/_authenticated/route.tsx": "4ad3c10a6a881217daf1550188961e31",
+      "src/routes/_authenticated/route.tsx": "6ce01c9c23d66cce613f7894d2d0465f",
       "src/routes/_authenticated/schools.tsx": "9b16b2734f095ad5b9608304de69fe74",
       "src/routes/_authenticated/settings.tsx": "9215e9fee743a13c279e8f640f8d821c",
       "src/routes/_authenticated/sports.tsx": "8929d2c8f455acfc4943e57c74c99517",
@@ -603,11 +606,6 @@
   },
   "components": [
     {
-      "name": "AbsenceNotifications",
-      "file": "src/components/absence-notifications",
-      "import_path": ""
-    },
-    {
       "name": "BrandIdentity",
       "file": "src/components/brand-identity",
       "import_path": ""
@@ -618,164 +616,6 @@
       "import_path": ""
     },
     {
-      "name": "ClubEvidenceUpload",
-      "file": "src/components/club-evidence-upload",
-      "import_path": ""
-    },
-    {
-      "name": "CombinedReportCards",
-      "file": "src/components/combined-report-cards",
-      "import_path": "",
-      "props": [
-        {
-          "name": "schoolId",
-          "type": "string",
-          "required": true
-        },
-        {
-          "name": "schoolName",
-          "type": "string",
-          "required": true
-        },
-        {
-          "name": "schoolCode",
-          "type": "string",
-          "required": true
-        },
-        {
-          "name": "klass",
-          "type": "object",
-          "required": true
-        },
-        {
-          "name": "term",
-          "type": "object",
-          "required": true
-        },
-        {
-          "name": "subjects",
-          "type": "object",
-          "required": true
-        },
-        {
-          "name": "learners",
-          "type": "any",
-          "required": true
-        },
-        {
-          "name": "assessments",
-          "type": "any",
-          "required": true
-        },
-        {
-          "name": "reports",
-          "type": "any",
-          "required": true
-        }
-      ],
-      "usage": "Generate a combined school-scoped PDF for a selected class and term using the current saved performance settings.",
-      "examples": [
-        {
-          "label": "Export class reports",
-          "code": "\u003cCombinedReportCards schoolId={school.id} schoolName={school.name} schoolCode={school.school_code} klass={selectedClass} term={selectedTerm} subjects={subjects} learners={learners} assessments={assessments} reports={reports} /\u003e"
-        }
-      ],
-      "antipatterns": [
-        "Do not supply learners or marks from another school.",
-        "Do not overwrite raw scores or manually approved comments when performance settings change."
-      ]
-    },
-    {
-      "name": "CurriculumDesigns",
-      "file": "src/components/curriculum-design-upload",
-      "import_path": ""
-    },
-    {
-      "name": "SchemeSummaryLine",
-      "file": "src/components/curriculum-planner/calendar-entries",
-      "import_path": ""
-    },
-    {
-      "name": "CalendarEntriesEditor",
-      "file": "src/components/curriculum-planner/calendar-entries",
-      "import_path": ""
-    },
-    {
-      "name": "PlannerDashboard",
-      "file": "src/components/curriculum-planner/dashboard",
-      "import_path": ""
-    },
-    {
-      "name": "DesignsTab",
-      "file": "src/components/curriculum-planner/designs",
-      "import_path": ""
-    },
-    {
-      "name": "DocumentsTab",
-      "file": "src/components/curriculum-planner/documents",
-      "import_path": ""
-    },
-    {
-      "name": "DocumentEditor",
-      "file": "src/components/curriculum-planner/documents",
-      "import_path": ""
-    },
-    {
-      "name": "SchemeGeneratorTab",
-      "file": "src/components/curriculum-planner/generators",
-      "import_path": ""
-    },
-    {
-      "name": "LessonGeneratorTab",
-      "file": "src/components/curriculum-planner/generators",
-      "import_path": ""
-    },
-    {
-      "name": "LibraryTab",
-      "file": "src/components/curriculum-planner/library",
-      "import_path": ""
-    },
-    {
-      "name": "PrintView",
-      "file": "src/components/curriculum-planner/print-view",
-      "import_path": ""
-    },
-    {
-      "name": "PlannerSettings",
-      "file": "src/components/curriculum-planner/settings",
-      "import_path": ""
-    },
-    {
-      "name": "FieldBlock",
-      "file": "src/components/curriculum-planner/shared",
-      "import_path": ""
-    },
-    {
-      "name": "SimpleSelect",
-      "file": "src/components/curriculum-planner/shared",
-      "import_path": ""
-    },
-    {
-      "name": "EvidencePhotoGrid",
-      "file": "src/components/evidence-photos",
-      "import_path": ""
-    },
-    {
-      "name": "HeroCarousel",
-      "file": "src/components/hero-carousel",
-      "import_path": ""
-    },
-    {
-      "name": "LearnerBooks",
-      "file": "src/components/learner-books",
-      "import_path": ""
-    },
-    {
-      "name": "LearnerDocuments",
-      "file": "src/components/learner-documents",
-      "import_path": ""
-    },
-    {
       "name": "PageHeader",
       "file": "src/components/page-header",
       "import_path": ""
@@ -783,66 +623,6 @@
     {
       "name": "EmptyState",
       "file": "src/components/page-header",
-      "import_path": ""
-    },
-    {
-      "name": "ScanImageButton",
-      "file": "src/components/scan-image-dialog",
-      "import_path": ""
-    },
-    {
-      "name": "AlertDialog",
-      "file": "src/components/ui/alert-dialog",
-      "import_path": ""
-    },
-    {
-      "name": "AlertDialogPortal",
-      "file": "src/components/ui/alert-dialog",
-      "import_path": ""
-    },
-    {
-      "name": "AlertDialogOverlay",
-      "file": "src/components/ui/alert-dialog",
-      "import_path": ""
-    },
-    {
-      "name": "AlertDialogTrigger",
-      "file": "src/components/ui/alert-dialog",
-      "import_path": ""
-    },
-    {
-      "name": "AlertDialogContent",
-      "file": "src/components/ui/alert-dialog",
-      "import_path": ""
-    },
-    {
-      "name": "AlertDialogHeader",
-      "file": "src/components/ui/alert-dialog",
-      "import_path": ""
-    },
-    {
-      "name": "AlertDialogFooter",
-      "file": "src/components/ui/alert-dialog",
-      "import_path": ""
-    },
-    {
-      "name": "AlertDialogTitle",
-      "file": "src/components/ui/alert-dialog",
-      "import_path": ""
-    },
-    {
-      "name": "AlertDialogDescription",
-      "file": "src/components/ui/alert-dialog",
-      "import_path": ""
-    },
-    {
-      "name": "AlertDialogAction",
-      "file": "src/components/ui/alert-dialog",
-      "import_path": ""
-    },
-    {
-      "name": "AlertDialogCancel",
-      "file": "src/components/ui/alert-dialog",
       "import_path": ""
     },
     {
@@ -898,11 +678,6 @@
           "default": "false"
         }
       ]
-    },
-    {
-      "name": "Checkbox",
-      "file": "src/components/ui/checkbox",
-      "import_path": ""
     },
     {
       "name": "Dialog",
@@ -965,11 +740,6 @@
       "import_path": ""
     },
     {
-      "name": "Progress",
-      "file": "src/components/ui/progress",
-      "import_path": ""
-    },
-    {
       "name": "Select",
       "file": "src/components/ui/select",
       "import_path": ""
@@ -1017,26 +787,6 @@
     {
       "name": "SelectScrollDownButton",
       "file": "src/components/ui/select",
-      "import_path": ""
-    },
-    {
-      "name": "Textarea",
-      "file": "src/components/ui/textarea",
-      "import_path": ""
-    },
-    {
-      "name": "WeightedGuidanceTable",
-      "file": "src/components/weighted-guidance-table",
-      "import_path": ""
-    },
-    {
-      "name": "Constants",
-      "file": "src/integrations/supabase/types",
-      "import_path": ""
-    },
-    {
-      "name": "SchoolProvider",
-      "file": "src/lib/school-context",
       "import_path": ""
     }
   ],
