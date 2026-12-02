@@ -33,3 +33,4 @@
 - Curriculum AI Planner is the sole sidebar planning entry; its Records of Work documents use cl_generated_docs kind records_of_work with approved-scheme/curriculum snapshots, existing version history and school-filtered admin server functions, avoiding new tables while preserving legacy planning URLs and records.
 - Scheme calendar entries (breaks, assessments, events) live in SchemeContent.special_entries, separate from rows, so lesson counts and lesson-plan slots never include them; src/lib/scheme-calendar.ts merges them for display.
 - Records of Work optionally snapshots per-lesson scheme outcomes/activities alongside official curriculum fields; shared presentation helpers preserve legacy content and distinguish planned content from reported teaching without rewriting records.
+- Consumer font-head requirements live in author-owned .lovable/system.md because file-copy attach excludes the preview root document head.
