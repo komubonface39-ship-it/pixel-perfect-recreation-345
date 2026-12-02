@@ -2,7 +2,7 @@
   "meta": {
     "name": "Pixel Perfect Recreation",
     "package": "@ws-46213cdb04aa9bc00ba7/292d5a55-c137-47bd-b5c9-02fe56458b70",
-    "version": "1.21.0",
+    "version": "1.22.0",
     "framework": "react",
     "css_framework": "tailwind",
     "starter_template": "custom_design_system",
@@ -13,7 +13,7 @@
     "source_manifest": {
       "#enrichment": "e151e1b4d7f78eb65f42185dabca5e72951a322506008fea55cb006825ee161c",
       ".gitignore": "6d9e901a692b46a83707c245fb03bc91",
-      ".lovable/meta.yaml": "6e7aa463354ab62f30fe40a936a54b6f",
+      ".lovable/meta.yaml": "8794970d6049858cc148d2b86f7a2b22",
       ".lovable/north-star/north-star.md": "7ba7cd7255299ac48c93fdc93f5b9131",
       ".lovable/plan/ai-curriculum-knowledge-library-implementation-plan-2026-11-06.md": "437965d698dd5c8444751c0160b616b2",
       ".lovable/plan/digital-curriculum-library-ai-planner-system-administrator-o-2026-12-01.md": "04103ff35cb258f91ba1a525e13a3dd3",
