@@ -86,3 +86,13 @@ describe("timetable engine", () => {
     expect(slotClashes({ ...a, period: 3, start_min: t[2]!.start, end_min: t[2]!.end }, [], [], s).map((c) => c.kind)).toContain("not-teachable");
   });
 });
+describe("locked lessons count toward the weekly requirement", () => {
+  it("does not add extra lessons on top of a locked one", () => {
+    const s = settings({ allocations: [{ subject_id: "math", lessons: 5, doubles: 0 }] });
+    const t = columnTimes(s);
+    const locked = { class_id: C1, subject_id: "math", teacher_id: T1, room: null, day: 1, period: 2, start_min: t[1]!.start, end_min: t[1]!.end, locked: true, block: null, double_group: null };
+    const r = generate(s, [C1], [{ class_id: C1, subject_id: "math", teacher_id: T1 }], [locked], []);
+    expect(r.slots).toHaveLength(4);
+    expect(r.slots.some((x) => x.day === 1)).toBe(false);
+  });
+});

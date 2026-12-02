@@ -93,7 +93,7 @@ export interface Unplaced { class_id: string; subject_ids: string[]; teacher_ids
 interface Unit { class_id: string; items: { subject_id: string; teacher_id: string | null }[]; length: 1 | 2; alloc: TtAllocation; block: string | null }
 
 /** Builds placement units for the chosen classes: elective blocks share one period, doubles reserve two consecutive periods. */
-export function buildUnits(s: TtSettings, classIds: string[], assignments: Assignment[]): { units: Unit[]; problems: Unplaced[] } {
+export function buildUnits(s: TtSettings, classIds: string[], assignments: Assignment[], fixed: TtSlot[] = []): { units: Unit[]; problems: Unplaced[] } {
   const units: Unit[] = []; const problems: Unplaced[] = [];
   for (const class_id of classIds) {
     const done = new Set<string>();
@@ -106,9 +106,14 @@ export function buildUnits(s: TtSettings, classIds: string[], assignments: Assig
       if (!items.length) continue;
       const missingTeacher = items.filter((i) => !i.teacher_id);
       if (missingTeacher.length) { problems.push({ class_id, subject_ids: missingTeacher.map((i) => i.subject_id), teacher_ids: [], missing: a.lessons, double: false, reason: "No teacher is assigned to this learning area for the class.", suggestion: "Assign a teacher under Classes & Subjects, then regenerate." }); continue; }
-      const doubles = Math.min(a.doubles, Math.floor(a.lessons / 2));
+      // Locked/kept lessons already count toward the weekly requirement.
+      const kept = fixed.filter((f) => f.class_id === class_id && (a.block ? f.block === a.block : f.subject_id === a.subject_id && !f.block));
+      const keptPeriods = new Set(kept.map((f) => `${f.day}:${f.period}`)).size;
+      const keptDoubles = new Set(kept.map((f) => f.double_group).filter(Boolean)).size;
+      const lessons = Math.max(0, a.lessons - keptPeriods);
+      const doubles = Math.min(Math.max(0, a.doubles - keptDoubles), Math.floor(lessons / 2));
       for (let i = 0; i < doubles; i++) units.push({ class_id, items, length: 2, alloc: a, block: a.block || null });
-      for (let i = 0; i < a.lessons - doubles * 2; i++) units.push({ class_id, items, length: 1, alloc: a, block: a.block || null });
+      for (let i = 0; i < lessons - doubles * 2; i++) units.push({ class_id, items, length: 1, alloc: a, block: a.block || null });
     }
   }
   return { units, problems };
@@ -121,7 +126,7 @@ export function buildUnits(s: TtSettings, classIds: string[], assignments: Assig
  */
 export function generate(s: TtSettings, classIds: string[], assignments: Assignment[], fixed: TtSlot[], busy: BusySlot[]) {
   const times = columnTimes(s);
-  const { units, problems } = buildUnits(s, classIds, assignments);
+  const { units, problems } = buildUnits(s, classIds, assignments, fixed);
   const placed: TtSlot[] = [...fixed];
   const load = new Map<string, number>();
   for (const u of units) for (const i of u.items) if (i.teacher_id) load.set(i.teacher_id, (load.get(i.teacher_id) ?? 0) + u.length);

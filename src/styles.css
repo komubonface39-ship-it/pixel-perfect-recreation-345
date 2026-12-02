@@ -260,10 +260,10 @@
 .tt-sheet { background: var(--tt-lesson); color: var(--tt-ink); }
 .tt-title { color: var(--tt-title); letter-spacing: 0.04em; }
 .tt-table { border-collapse: collapse; table-layout: fixed; width: 100%; }
-.tt-table th, .tt-table td { border: 1.5px solid var(--tt-rule); text-align: center; vertical-align: middle; padding: 2px; overflow-wrap: anywhere; font-weight: 700; }
+.tt-table th, .tt-table td { border: 1.5px solid var(--tt-rule); text-align: center; vertical-align: middle; padding: 2px; overflow-wrap: break-word; word-break: normal; hyphens: auto; font-weight: 700; }
 .tt-table thead th { background: var(--tt-head); font-size: 0.72rem; }
 .tt-table .tt-day { color: var(--tt-day); font-size: 0.95rem; background: var(--tt-lesson); }
-.tt-table .tt-lesson { background: var(--tt-lesson); color: var(--tt-ink); font-size: 0.68rem; text-transform: uppercase; }
+.tt-table .tt-lesson { background: var(--tt-lesson); color: var(--tt-ink); font-size: 0.62rem; text-transform: uppercase; }
 .tt-table tr:nth-child(even) .tt-lesson { background: var(--tt-lesson-alt); }
 .tt-table .tt-break, .tt-table .tt-lunch { background: var(--tt-break); color: var(--tt-day); font-size: 1.6rem; line-height: 1; }
 .tt-table .tt-act-games { background: var(--tt-games); }
@@ -284,3 +284,4 @@
   .tt-table thead th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .tt-table td, .tt-table th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+@media print { body:has(.tt-print-root) [data-sonner-toaster] { display: none !important; } }
