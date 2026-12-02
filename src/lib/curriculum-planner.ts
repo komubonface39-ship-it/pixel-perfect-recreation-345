@@ -41,7 +41,24 @@ export interface SchemeRow {
   key_inquiry_questions: string;
   resources: string;
   assessment_methods: string;
+  /** Teacher-approved remark printed in REMARKS; never written by AI. */
   remarks: string;
+  /** Optional AI planning-remark suggestion, kept separate until the teacher accepts it. */
+  remark_suggestion?: string;
+}
+
+/** Trims an AI planning remark to one short sentence; empty when unusable. */
+export function cleanRemarkSuggestion(text: string): string {
+  const t = text.replace(/\s+/g, " ").trim();
+  if (!t) return "";
+  const first = (t.match(/^[^.!?]*[.!?]/)?.[0] ?? t).trim();
+  return first.length > 160 ? "" : first;
+}
+
+/** Replaces only suggestions by row index; teacher remarks are never touched. */
+export function applySchemeRemarkSuggestions(rows: SchemeRow[], suggestions: { index: number; remark: string }[]): SchemeRow[] {
+  const map = new Map(suggestions.map((x) => [x.index, cleanRemarkSuggestion(x.remark)]));
+  return rows.map((r, i) => { const s = map.get(i); return s ? { ...r, remark_suggestion: s } : r; });
 }
 
 export interface SchemeContent { rows: SchemeRow[]; lessons_per_week: number; weeks: number; special_entries?: import("./scheme-calendar").SchemeSpecialEntry[] }

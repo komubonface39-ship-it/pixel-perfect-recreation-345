@@ -39,7 +39,7 @@ describe("detailed individual lessons", () => {
   it("never replaces the selected official strand or sub-strand", () => {
     expect(assembleSchemeRows(plan, response, []).map((r) => [r.strand, r.sub_strand])).toEqual(Array(4).fill(["Christian Living Today", "Human Sexuality"]));
   });
-  it("leaves Reflection blank for every generated lesson", () => {
+  it("leaves teacher Remarks blank for every generated lesson", () => {
     expect(assembleSchemeRows(plan, response, []).map((r) => r.remarks)).toEqual(["", "", "", ""]);
   });
   it("rejects missing individual lessons rather than saving a weekly summary", () => {
@@ -68,5 +68,18 @@ describe("detailed individual lessons", () => {
     expect(isSupportingDocument({ ...design, doc_type: "curriculum_design" }, design)).toBe(false);
     expect(isSupportingDocument({ ...design, doc_type: "other", grade: "Grade 8" }, design)).toBe(false);
     expect(isSupportingDocument({ ...design, doc_type: "textbook", learning_area: "Science" }, design)).toBe(false);
+  });
+});
+
+import { applySchemeRemarkSuggestions as applyRemarks, cleanRemarkSuggestion as cleanRemark } from "@/lib/curriculum-planner";
+describe("scheme remark suggestions", () => {
+  const base = { week: 1, lesson: 1, strand: "S", sub_strand: "SS", specific_outcomes: "", learning_experiences: "", key_inquiry_questions: "", resources: "", assessment_methods: "" };
+  it("never overwrites a teacher remark", () => {
+    const out = applyRemarks([{ ...base, remarks: "My own remark." }], [{ index: 0, remark: "Learners identified maps." }]);
+    expect(out[0]?.remarks).toBe("My own remark.");
+    expect(out[0]?.remark_suggestion).toBe("Learners identified maps.");
+  });
+  it("keeps suggestions to one short sentence", () => {
+    expect(cleanRemark("Learners identified maps. They also drew them.")).toBe("Learners identified maps.");
   });
 });

@@ -3,7 +3,9 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ArrowLeft, Copy, Eye, FileDown, History, Plus, Printer, Save, Sparkles, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import type { LessonPlanContent, SchemeContent, SchemeRow } from "@/lib/curriculum-planner";
+import { applySchemeRemarkSuggestions, type LessonPlanContent, type SchemeContent, type SchemeRow } from "@/lib/curriculum-planner";
+import { useServerFn } from "@tanstack/react-start";
+import { suggestSchemeRemarks } from "@/lib/curriculum-planner.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -73,7 +75,7 @@ export function DocumentsTab({ onOpen }: { onOpen: (id: string) => void }) {
   );
 }
 
-const ROW_FIELDS: [keyof SchemeRow, string][] = [["strand", "Strand"], ["sub_strand", "Sub-strand"], ["specific_outcomes", "Lesson Learning Outcomes"], ["learning_experiences", "Learning Experiences"], ["key_inquiry_questions", "Key Inquiry Questions"], ["resources", "Learning Resources"], ["assessment_methods", "Assessment Methods"], ["remarks", "Reflection"]];
+const ROW_FIELDS: [keyof SchemeRow, string][] = [["strand", "Strand"], ["sub_strand", "Sub-strand"], ["specific_outcomes", "Lesson Learning Outcomes"], ["learning_experiences", "Learning Experiences"], ["key_inquiry_questions", "Key Inquiry Questions"], ["resources", "Learning Resources"], ["assessment_methods", "Assessment Methods"]];
 const PLAN_FIELDS: [keyof LessonPlanContent, string][] = [["date", "Date"], ["duration", "Duration"], ["strand", "Strand"], ["sub_strand", "Sub-strand"], ["specific_outcomes", "Specific learning outcomes"], ["key_inquiry_questions", "Key inquiry questions"], ["core_competencies", "Core competencies"], ["values", "Values"], ["pcis", "PCIs"], ["resources", "Learning resources"]];
 const PLAN_EXTRA: [keyof LessonPlanContent, string][] = [["differentiated_learning", "Differentiated learning"], ["remedial_activities", "Remedial activities"], ["enrichment_activities", "Enrichment activities"], ["homework", "Homework"], ["teacher_reflection", "Teacher reflection"], ["lesson_evaluation", "Lesson evaluation"]];
 
@@ -84,6 +86,8 @@ export function DocumentEditor({ id, onBack, onLessonFromScheme }: { id: string;
   const [doc, setDoc] = useState<ClGenerated | null>(null);
   const [preview, setPreview] = useState(false);
   const [history, setHistory] = useState(false);
+  const [suggesting, setSuggesting] = useState(false);
+  const suggestFn = useServerFn(suggestSchemeRemarks);
   useEffect(() => { if (q.data) setDoc(q.data); }, [q.data]);
   const versions = useQuery({ queryKey: ["cl-versions", id], enabled: history, queryFn: async () => (await supabase.from("cl_doc_versions").select("*").eq("doc_id", id).order("version", { ascending: false })).data ?? [] });
 
@@ -121,6 +125,23 @@ export function DocumentEditor({ id, onBack, onLessonFromScheme }: { id: string;
   const setContent = (c: SchemeContent | LessonPlanContent) => setDoc({ ...doc, content: c as never });
   const setRow = (i: number, k: keyof SchemeRow, v: string | number) => scheme && setContent({ ...scheme, rows: scheme.rows.map((r, j) => (j === i ? { ...r, [k]: v } : r)) });
 
+  async function suggestRemarks() {
+    if (!scheme || !doc) return;
+    if (dirty) return void toast.error("Save your changes before suggesting remarks.");
+    setSuggesting(true);
+    let rows = scheme.rows;
+    try {
+      for (let from = 0; from < scheme.rows.length; from += 20) {
+        const r = await suggestFn({ data: { id: doc.id, version: original.version, from, count: 20 } });
+        if (!r.ok) { toast.error(r.error); break; }
+        rows = applySchemeRemarkSuggestions(rows, r.items);
+        setContent({ ...scheme, rows });
+      }
+      toast.success("Remark suggestions are ready. Your own remarks were not changed; save to keep suggestions.");
+    } catch { toast.error("Remarks could not be suggested. Your scheme is unchanged."); }
+    finally { setSuggesting(false); }
+  }
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
@@ -134,6 +155,7 @@ export function DocumentEditor({ id, onBack, onLessonFromScheme }: { id: string;
         <Button variant="outline" onClick={() => save("approved")} disabled={original.status === "approved" && !dirty}>Approve</Button>
         <Button variant="outline" onClick={() => setPreview(true)}><Eye className="mr-1 h-4 w-4" />Print preview</Button>
         <Button variant="outline" onClick={() => setHistory(true)}><History className="mr-1 h-4 w-4" />History</Button>
+        {scheme && <Button variant="outline" onClick={suggestRemarks} disabled={suggesting}><Sparkles className="mr-1 h-4 w-4" />{suggesting ? "Suggesting remarks…" : "Suggest remarks"}</Button>}
         {scheme && <Button variant="outline" onClick={() => onLessonFromScheme(doc.id)}><Sparkles className="mr-1 h-4 w-4" />Generate lesson plan</Button>}
       </div>
       {dirty && <p className="text-xs text-muted-foreground">You have unsaved changes.</p>}
@@ -150,6 +172,7 @@ export function DocumentEditor({ id, onBack, onLessonFromScheme }: { id: string;
             {ROW_FIELDS.map(([k, label]) => <FieldBlock key={k} label={label} htmlFor={`r${i}-${k}`}>
               <Textarea id={`r${i}-${k}`} rows={k === "strand" || k === "sub_strand" ? 1 : k === "learning_experiences" ? 8 : 5} value={String(r[k] ?? "")} onChange={(e) => setRow(i, k, e.target.value)} />
             </FieldBlock>)}
+            <RemarkField id={`r${i}-remarks`} row={r} onChange={(remarks, suggestion) => scheme && setContent({ ...scheme, rows: scheme.rows.map((x, j) => (j === i ? { ...x, remarks, remark_suggestion: suggestion } : x)) })} />
           </div>
         </details>
       ))}
@@ -190,6 +213,29 @@ export function DocumentEditor({ id, onBack, onLessonFromScheme }: { id: string;
           )}
         </DialogContent>
       </Dialog>
+    </div>
+  );
+}
+
+/** Remarks: teacher decides — use or edit the AI suggestion, write their own, or leave blank. */
+function RemarkField({ id, row, onChange }: { id: string; row: SchemeRow; onChange: (remarks: string, suggestion: string) => void }) {
+  const s = row.remark_suggestion?.trim();
+  return (
+    <div className="space-y-2 md:col-span-2">
+      <FieldBlock label="Remarks" htmlFor={id}>
+        <Textarea id={id} rows={2} placeholder="Write your own remark, or leave blank" value={row.remarks ?? ""} onChange={(e) => onChange(e.target.value, row.remark_suggestion ?? "")} />
+      </FieldBlock>
+      {s && s !== row.remarks.trim() && (
+        <div className="rounded-lg border border-dashed bg-muted/40 p-2 text-sm">
+          <p><span className="font-medium">AI suggestion:</span> {s}</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <Button type="button" size="sm" variant="outline" onClick={() => onChange(s, s)}>Use suggestion</Button>
+            <Button type="button" size="sm" variant="outline" onClick={() => { onChange(s, s); setTimeout(() => document.getElementById(id)?.focus(), 0); }}>Edit suggestion</Button>
+            <Button type="button" size="sm" variant="ghost" onClick={() => onChange(row.remarks, "")}>Dismiss</Button>
+          </div>
+        </div>
+      )}
+      {row.remarks.trim() && <Button type="button" size="sm" variant="ghost" onClick={() => onChange("", row.remark_suggestion ?? "")}>Leave blank</Button>}
     </div>
   );
 }

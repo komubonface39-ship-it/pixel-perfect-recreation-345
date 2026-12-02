@@ -43,7 +43,7 @@ export function PrintView({ doc, teacher }: { doc: ClGenerated; teacher: string 
         {(() => { const s = schemeSummary({ ...c, rows: c.rows ?? [] }); return <p className="mb-2 text-xs"><b>Lessons planned:</b> {s.lessonsPlanned} · <b>Teaching weeks:</b> {s.teachingWeeks}{s.calendarEntries ? <> · <b>Calendar entries:</b> {s.calendarEntries}</> : null}</p>; })()}
         <table className="cl-scheme-table w-full border-collapse">
           <colgroup>{["cl-col-week", "cl-col-lesson", "cl-col-strand", "cl-col-substrand", "cl-col-outcomes", "cl-col-experiences", "cl-col-inquiry", "cl-col-resources", "cl-col-assessment", "cl-col-reflection"].map((c) => <col key={c} className={c} />)}</colgroup>
-          <thead><tr>{["Week", "L.SN", "Strand", "Sub-strand", "Lesson Learning Outcomes", "Learning Experiences", "Key Inquiry Questions", "Learning Resources", "Assessment Methods", "Reflection"].map((h) => <th key={h} scope="col" className={`${cell} text-left`}>{h}</th>)}</tr></thead>
+          <thead><tr>{["Week", "L.SN", "Strand", "Sub-strand", "Lesson Learning Outcomes", "Learning Experiences", "Key Inquiry Questions", "Learning Resources", "Assessment Methods", "Remarks"].map((h) => <th key={h} scope="col" className={`${cell} text-left`}>{h}</th>)}</tr></thead>
           <tbody>{buildSchemeTimeline({ ...c, rows: c.rows ?? [] }).map((it) => {
             if (it.kind === "special") { const e = it.entry; return (
               <tr key={e.id} className="cl-special-row">
@@ -55,7 +55,7 @@ export function PrintView({ doc, teacher }: { doc: ClGenerated; teacher: string 
               <td className={cell}>{r.week}</td><td className={cell}>{r.lesson}</td><td className={cell}>{r.strand}</td><td className={cell}>{r.sub_strand}</td>
               <td className={cell}><Lines text={r.specific_outcomes} /></td><td className={cell}><Lines text={r.learning_experiences} /></td>
               <td className={cell}><Lines text={r.key_inquiry_questions} /></td><td className={cell}><Lines text={r.resources} /></td>
-              <td className={cell}><Lines text={r.assessment_methods} /></td><td className={cell}><Lines text={r.remarks} /></td>
+              <td className={cell}><Lines text={r.assessment_methods} /></td><td className={`${cell} break-words`}><Lines text={r.remarks} /></td>
             </tr>); })}</tbody>
         </table>
         <Signatures />

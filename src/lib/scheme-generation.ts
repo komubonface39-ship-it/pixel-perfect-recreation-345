@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { ClEntryFields, SchemeRow } from "./curriculum-planner";
+import { cleanRemarkSuggestion, type ClEntryFields, type SchemeRow } from "./curriculum-planner";
 
 export interface SupportingPage { documentId: string; title: string; page: number; text: string }
 export interface SchemeSlot { slot: number; week: number; lesson: number; entry: ClEntryFields }
@@ -7,7 +7,7 @@ export interface SchemeSlot { slot: number; week: number; lesson: number; entry:
 export const detailedSchemeSchema = z.object({ rows: z.array(z.object({
   slot: z.number().int().nonnegative(),
   specific_outcomes: z.string(), learning_experiences: z.string(), key_inquiry_questions: z.string(),
-  resources: z.string(), assessment_methods: z.string(),
+  resources: z.string(), assessment_methods: z.string(), remarks: z.string().optional(),
   citations: z.array(z.object({ document_id: z.string(), pdf_page: z.number().int().positive(), quote: z.string() }).strict()),
 }).strict()) }).strict();
 
@@ -18,10 +18,10 @@ export const DETAILED_SCHEME_JSON_SCHEMA = {
   type: "object", additionalProperties: false, required: ["rows"],
   properties: { rows: { type: "array", items: {
     type: "object", additionalProperties: false,
-    required: ["slot", "specific_outcomes", "learning_experiences", "key_inquiry_questions", "resources", "assessment_methods", "citations"],
+    required: ["slot", "specific_outcomes", "learning_experiences", "key_inquiry_questions", "resources", "assessment_methods", "remarks", "citations"],
     properties: {
       slot: { type: "integer" }, specific_outcomes: textField, learning_experiences: textField,
-      key_inquiry_questions: textField, resources: textField, assessment_methods: textField,
+      key_inquiry_questions: textField, resources: textField, assessment_methods: textField, remarks: textField,
       citations: { type: "array", items: {
         type: "object", additionalProperties: false, required: ["document_id", "pdf_page", "quote"],
         properties: { document_id: textField, pdf_page: { type: "integer" }, quote: textField },
@@ -68,6 +68,7 @@ export function assembleSchemeRows(plan: SchemeSlot[], response: DetailedSchemeR
       key_inquiry_questions: r.key_inquiry_questions,
       resources: [...resources, ...verifiedCitations(r.citations, pages)].filter(Boolean).join("\n"),
       assessment_methods: r.assessment_methods, remarks: "",
+      ...(cleanRemarkSuggestion(r.remarks ?? "") ? { remark_suggestion: cleanRemarkSuggestion(r.remarks ?? "") } : {}),
     };
   });
 }
@@ -81,5 +82,5 @@ export const DETAILED_SCHEME_INSTRUCTIONS = [
   "key_inquiry_questions: give 2–3 relevant open questions per lesson where supported, directly connected to its outcomes and actual activities; adapt the official inquiry questions rather than introducing new curriculum content.",
   "resources: list actual materials used in these activities on separate lines. Use supplied official resources and relevant selected uploaded titles only. Never guess publishers, textbook titles, printed textbook pages or page ranges. Copy any approved official resource line with a page reference verbatim. Do not write supporting PDF page references here; instead supply citations with document_id, pdf_page and a verbatim quote of at least 24 characters from that exact provided page. Cite only pages actually used for this lesson; empty citations when none are relevant. PDF page numbers are file positions, NOT printed textbook page numbers.",
   "assessment_methods: specify what evidence is checked and how it demonstrates each outcome. Use concrete oral questions, observation checklist criteria, written exercises, peer assessment or practical performance as relevant to this lesson, on separate lines, not a bare list of method names.",
-  "Do not fill missing official curriculum fields with unsupported content. Empty fields are acceptable only when the approved entry has no corresponding content. Reflection is added as a blank column by the application for the teacher after teaching.",
+  "Do not fill missing official curriculum fields with unsupported content. Empty fields are acceptable only when the approved entry has no corresponding content. remarks: ONE short CBC planning remark (max 14 words) tied to this lesson's specific content, outcomes and activities, e.g. 'Learners identified different types of maps.' Avoid generic or repeated remarks; no paragraphs. It is only a suggestion the teacher may accept, edit or discard.",
 ].join("\n\n");

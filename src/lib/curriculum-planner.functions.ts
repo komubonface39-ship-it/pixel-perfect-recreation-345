@@ -176,3 +176,20 @@ export const generateLessonPlan = createServerFn({ method: "POST" })
     if (error || !saved) return { ok: false, error: "The lesson plan was generated but could not be saved. Please try again." };
     return { ok: true, id: saved.id };
   });
+
+/** Suggests planning remarks for a saved scheme; returns suggestions only, teacher remarks are never changed. */
+export const suggestSchemeRemarks = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ id: z.string().uuid(), version: z.number().int(), from: z.number().int().min(0), count: z.number().int().min(1).max(25) }).parse(d))
+  .handler(async ({ data, context }): Promise<{ ok: true; items: { index: number; remark: string }[]; total: number } | { ok: false; error: string }> => {
+    if (!(await isSystemAdmin(context))) return DENIED;
+    const { data: doc } = await context.supabase.from("cl_generated_docs").select("kind, version, content").eq("id", data.id).maybeSingle();
+    if (!doc || doc.kind !== "scheme") return { ok: false, error: "Scheme not found." };
+    if (doc.version !== data.version) return { ok: false, error: "Save or reload this scheme before suggesting remarks." };
+    const rows = ((doc.content as unknown as SchemeContent).rows ?? []);
+    const batch = rows.slice(data.from, data.from + data.count).map((row, k) => ({ index: data.from + k, row }));
+    if (!batch.length) return { ok: true, items: [], total: rows.length };
+    const { suggestSchemeRemarkBatch } = await import("./scheme-remarks.server");
+    const r = await suggestSchemeRemarkBatch(batch);
+    return r.ok ? { ...r, total: rows.length } : r;
+  });
