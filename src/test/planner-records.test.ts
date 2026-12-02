@@ -1,10 +1,27 @@
 import { describe, expect, it } from 'vitest';
-import { COVERAGE_STATUSES, coverageProgress, createRecordRows, preserveRecordSources, recordsCalendar, recordsContentSchema, safeRemark, type RecordsContent } from '../lib/planner-records';
+import { COVERAGE_STATUSES, coverageProgress, createRecordRows, preserveRecordSources, recordLessonContent, recordsCalendar, recordsContentSchema, safeRemark, type RecordsContent } from '../lib/planner-records';
 import type { ClEntryFields, SchemeContent } from '../lib/curriculum-planner';
 const entry: ClEntryFields & { id: string } = { id: '00000000-0000-4000-8000-000000000001', strand: 'Safety', sub_strand: 'Tools', specific_outcomes: 'Identify safe handling methods.', learning_experiences: 'Demonstrate safe tool handling in pairs.', assessment_methods: 'Observation checklist', key_inquiry_questions: '', core_competencies: '', values_text: '', pcis: '', resources: '', suggested_lessons: 1 };
 const scheme: SchemeContent = { weeks: 1, lessons_per_week: 4, rows: Array.from({ length: 4 }, (_, i) => ({ week: 1, lesson: i+1, strand: entry.strand, sub_strand: entry.sub_strand, specific_outcomes: 'Identify three safety rules.', learning_experiences: entry.learning_experiences, assessment_methods: entry.assessment_methods, key_inquiry_questions: '', resources: '', remarks: '' })), special_entries: [{ id: '00000000-0000-4000-8000-000000000002', week: 1, after_lesson: 1, type: 'assessment', title: '', description: 'Assessment week', counts_as_lesson: true }] };
 const content = (): RecordsContent => ({ scheme_version: 1, scheme_title: 'Safety Scheme', design_title: 'KICD design', teacher: '', class_name: '', rows: createRecordRows(scheme, [entry]), special_entries: recordsCalendar(scheme) });
 describe('Curriculum-linked Records of Work', () => {
+  it('keeps individual lesson content in teaching sequence rather than repeating a sub-strand', () => {
+    const first = scheme.rows[0]; if (!first) throw new Error('Missing fixture');
+    const rows = createRecordRows({ ...scheme, rows: [{ ...first, lesson: 1, specific_outcomes: 'Identify three safety rules.' }, { ...first, lesson: 2, specific_outcomes: 'Demonstrate safe handling of tools.' }] }, [entry]);
+    expect(rows.map(r => recordLessonContent(r).plannedWork)).toEqual(['Identify three safety rules.', 'Demonstrate safe handling of tools.']);
+    expect(rows.map(r => r.lesson)).toEqual([1, 2]);
+  });
+  it('uses edited actual work and activities without replacing curriculum outcomes', () => {
+    const row = content().rows[0]; if (!row) throw new Error('Missing fixture');
+    expect(recordLessonContent({ ...row, actual_work: 'Practised safe tool handling.', actual_activities: 'Pair demonstration.' })).toMatchObject({ work: 'Practised safe tool handling.', activities: 'Pair demonstration.', outcomes: 'Identify three safety rules.', hasActualWork: true });
+  });
+  it('preserves legacy planned content without claiming it was taught', () => {
+    const row = content().rows[0]; if (!row) throw new Error('Missing fixture');
+    const { planned_outcomes, planned_activities, ...legacy } = row;
+    expect(recordsContentSchema.safeParse({ ...content(), rows: [legacy] }).success).toBe(true);
+    expect(recordLessonContent(legacy)).toMatchObject({ work: 'Identify three safety rules.', outcomes: 'Identify three safety rules.', activities: entry.learning_experiences, hasActualWork: false });
+    expect(legacy.planned_content).toBe(row.planned_content);
+  });
   it('supports the four requested coverage statuses', () => { expect(COVERAGE_STATUSES).toEqual(['Covered', 'Partially Covered', 'Not Covered', 'Postponed']); });
   it('creates exactly one record per planned lesson using approved curriculum', () => { const c=content(); expect(c.rows).toHaveLength(4); expect(c.rows[0]?.specific_outcomes).toBe('Identify safe handling methods.'); expect(c.rows[0]?.planned_content).toContain('Identify three safety rules.'); });
   it('does not invent actual work, dates, evidence or remarks on creation', () => { expect(content().rows[0]).toMatchObject({ status: 'Not Covered', date: '', actual_work: '', actual_activities: '', assessment_evidence: '', remarks: '' }); });

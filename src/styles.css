@@ -188,12 +188,12 @@
 .records-work-table th { background: var(--muted); }
 .planner-records-table { table-layout: fixed; }
 .planner-records-table col:nth-child(1) { width: 4%; }
-.planner-records-table col:nth-child(2) { width: 9%; }
-.planner-records-table col:nth-child(3) { width: 5%; }
-.planner-records-table col:nth-child(4) { width: 11%; }
-.planner-records-table col:nth-child(5) { width: 12%; }
-.planner-records-table col:nth-child(6) { width: 31%; }
-.planner-records-table col:nth-child(7) { width: 12%; }
+.planner-records-table col:nth-child(2) { width: 6%; }
+.planner-records-table col:nth-child(3) { width: 10%; }
+.planner-records-table col:nth-child(4) { width: 12%; }
+.planner-records-table col:nth-child(5) { width: 18%; }
+.planner-records-table col:nth-child(6) { width: 18%; }
+.planner-records-table col:nth-child(7) { width: 16%; }
 .planner-records-table col:nth-child(8) { width: 16%; }
 .planner-records-table th, .planner-records-table td { overflow-wrap: break-word; }
 @media print {

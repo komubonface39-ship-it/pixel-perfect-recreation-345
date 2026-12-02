@@ -8,6 +8,7 @@ export const recordLessonSchema = z.object({
   strand: z.string(), sub_strand: z.string(), entry_id: z.string().uuid(),
   specific_outcomes: z.string(), learning_experiences: z.string(), assessment_methods: z.string(),
   planned_content: z.string(), date: z.string().refine(v => !v || /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)), 'Enter a valid date.'),
+  planned_outcomes: z.string().optional(), planned_activities: z.string().optional(),
   actual_work: z.string().max(12000), actual_activities: z.string().max(12000), assessment_evidence: z.string().max(12000),
   status: z.enum(COVERAGE_STATUSES), remarks: z.string().max(6000),
 });
@@ -39,8 +40,24 @@ export function createRecordRows(scheme: SchemeContent, entries: (ClEntryFields 
     return { week: r.week, lesson: r.lesson, strand: entry.strand, sub_strand: entry.sub_strand, entry_id: entry.id,
       specific_outcomes: entry.specific_outcomes, learning_experiences: entry.learning_experiences, assessment_methods: entry.assessment_methods,
       planned_content: [r.specific_outcomes, r.learning_experiences].filter(Boolean).join('\n\n'),
+      planned_outcomes: r.specific_outcomes, planned_activities: r.learning_experiences,
       date: '', actual_work: '', actual_activities: '', assessment_evidence: '', status: 'Not Covered', remarks: '' };
   });
+}
+/** Keep planned curriculum separate from reported teaching; old records retain their original content. */
+export function recordLessonContent(row: RecordLesson) {
+  // Legacy creation joined the scheme's lesson outcomes and experiences with a blank line.
+  const [legacyOutcomes = '', ...legacyExperiences] = row.planned_content.split('\n\n');
+  const outcomes = row.planned_outcomes || legacyOutcomes || row.specific_outcomes;
+  const plannedActivities = row.planned_activities || legacyExperiences.join('\n\n') || row.learning_experiences;
+  return {
+    plannedWork: outcomes,
+    outcomes,
+    plannedActivities,
+    activities: row.actual_activities || plannedActivities,
+    work: row.actual_work || outcomes,
+    hasActualWork: Boolean(row.actual_work),
+  };
 }
 export function recordsCalendar(scheme: SchemeContent): RecordsContent['special_entries'] {
   return specialEntries(scheme).map(e => ({ ...e, counts_as_lesson: false }));

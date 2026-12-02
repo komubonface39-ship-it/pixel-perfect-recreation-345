@@ -1,5 +1,5 @@
 import type { RecordsContent } from '@/lib/planner-records';
-import { coverageProgress, recordTimeline } from '@/lib/planner-records';
+import { coverageProgress, recordLessonContent, recordTimeline } from '@/lib/planner-records';
 import { buildSchemeTimeline, specialBanner } from '@/lib/scheme-calendar';
 import { usePrintIdentity, type ClGenerated } from './shared';
 
@@ -21,12 +21,13 @@ export function RecordsPrint({ doc, content }: RecordsPrintProps) {
     </header>
     <table className="records-work-table planner-records-table w-full border-collapse text-xs">
       <colgroup>{Array.from({ length: 8 }, (_, i) => <col key={i} />)}</colgroup>
-      <thead><tr>{['Week', 'Date', 'Lesson Number', 'Strand', 'Sub-strand', 'Content / Work Covered', 'Coverage Status', 'Remarks'].map(h => <th scope="col" key={h}>{h}</th>)}</tr></thead>
+      <thead><tr>{['WK', 'LESSON', 'STRAND', 'SUB-STRAND', 'WORK COVERED', 'LEARNING OUTCOMES', 'ACTIVITIES', 'REMARKS'].map(h => <th scope="col" key={h}>{h}</th>)}</tr></thead>
       <tbody>{buildSchemeTimeline(recordTimeline(content)).map(item => {
         if (item.kind === 'special') return <tr key={item.entry.id} className="cl-special-row"><td>{item.entry.week}</td><td colSpan={7}><b>{specialBanner(item.entry)}</b>{item.entry.description && <p>{item.entry.description}</p>}</td></tr>;
         const r = content.rows[item.index]; if (!r) return null;
-        return <tr key={`${r.week}-${r.lesson}`}><td>{r.week}</td><td>{r.date}</td><td>{r.lesson}</td><td>{r.strand}</td><td>{r.sub_strand}</td>
-          <td>{r.actual_work || `Planned (actual work not recorded):\n${r.planned_content}`}</td><td className="font-semibold">{r.status}</td><td>{r.remarks}</td></tr>;
+        const lessonContent = recordLessonContent(r);
+        return <tr key={`${r.week}-${r.lesson}`}><td>{r.week}</td><td>{r.lesson}{r.date && <p className="mt-2"><b>Date:</b><br />{r.date}</p>}</td><td>{r.strand}</td><td>{r.sub_strand}</td>
+          <td>{!lessonContent.hasActualWork && <p className="font-semibold">Planned — actual work not recorded:</p>}{lessonContent.work}<p className="mt-2 font-semibold">{r.status}</p></td><td>{lessonContent.outcomes}</td><td>{!r.actual_activities && <p className="font-semibold">Planned activities:</p>}{lessonContent.activities}</td><td>{r.remarks}</td></tr>;
       })}</tbody>
     </table>
     <footer className="mt-6 grid grid-cols-2 gap-6 text-xs break-inside-avoid">
