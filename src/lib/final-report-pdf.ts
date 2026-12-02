@@ -18,24 +18,30 @@ export async function finalReportsPdf(reports: FinalReportModel[]) {
   for(const [index,r] of reports.entries()){
     if(index)doc.addPage();
     const M=14,W=182;let y=14;
-    doc.setFillColor(...ink);doc.rect(M,y,W,27,"F");
     const logo=r.logoUrl ? logos.get(r.logoUrl):null;
-    let x=M+4;
-    if(logo){const w=Math.min(20,20*logo.ratio),h=w/logo.ratio;doc.addImage(logo.data,"PNG",x,y+(27-h)/2,w,h);x+=w+4;}
+    let x=M+4+(logo ? Math.min(20,20*logo.ratio)+4:0);
+    doc.setFont("helvetica","bold");doc.setFontSize(12);
+    const nameLines=doc.splitTextToSize(r.schoolName.toUpperCase(),M+W-x-28);
+    doc.setFontSize(7);const contactLines=r.contacts ? doc.splitTextToSize(r.contacts,M+W-x-28):[];
+    const titleY=9+nameLines.length*5;
+    const headerHeight=Math.max(27,titleY+6+contactLines.length*3.5);
+    doc.setFillColor(...ink);doc.rect(M,y,W,headerHeight,"F");
+    if(logo){const w=Math.min(20,20*logo.ratio),h=w/logo.ratio;doc.addImage(logo.data,"PNG",M+4,y+(headerHeight-h)/2,w,h);}
     doc.setTextColor(...paper);doc.setFont("helvetica","bold");doc.setFontSize(12);
-    const nameLines=doc.splitTextToSize(r.schoolName.toUpperCase(),M+W-x-28);doc.text(nameLines,x,y+7);
-    doc.setFontSize(7);doc.text("LEARNER'S FINAL ACADEMIC REPORT",x,y+18);
-    if(r.contacts)doc.text(doc.splitTextToSize(r.contacts,M+W-x-28).slice(0,2),x,y+22);
+    doc.text(nameLines,x,y+7);
+    doc.setFontSize(7);doc.text("END-TERM LEARNER PERFORMANCE REPORT",x,y+titleY);
+    if(contactLines.length)doc.text(contactLines,x,y+titleY+4);
     doc.text(`${r.year}\nTerm ${r.term}\n${r.status === "approved" ? "APPROVED" : "PREVIEW"}`,M+W-4,y+7,{align:"right"});
-    y+=30;doc.setTextColor(...ink);
+    y+=headerHeight+3;doc.setTextColor(...ink);
     const styles={font:"helvetica",fontSize:8,textColor:ink,lineColor:rule,lineWidth:0.15,cellPadding:2};
     autoTable(doc,{startY:y,margin:{left:M,right:M},theme:"grid",styles,body:[["NAME",r.learnerName,"GRADE / STREAM",`${r.grade} ${r.stream}`],["ASSESSMENT / ADM. NO.",r.number,"YEAR / TERM",`${r.year} / ${r.term}`],["CLASS TEACHER",r.classTeacher || "—","SCHOOL CODE",r.schoolCode]],columnStyles:{0:{fontStyle:"bold",cellWidth:35},2:{fontStyle:"bold",cellWidth:32}}});
     const end=()=> (doc as unknown as {lastAutoTable:{finalY:number}}).lastAutoTable.finalY;
     y=end()+3;
-    autoTable(doc,{startY:y,margin:{left:M,right:M},theme:"grid",styles,headStyles:{fillColor:ink,textColor:paper},head:[["Learning Area","Teacher",...r.exams.map(k=>k.replaceAll("_"," ").toUpperCase()),"Avg % / Level"]],body:[...r.rows.map(row=>[row.subject,row.teacher || "—",...row.exams.map(v=>v ? `${v.score}/${v.max}\n${v.code} · ${v.percentage.toFixed(1)}%`:"—"),row.average == null ? "—":`${row.average.toFixed(1)}\n${row.code}`]),["TOTAL MARKS","",...r.totals.map(v=>v ? `${v.score}/${v.max}`:"—"),"—"],["OVERALL AVERAGE","",...r.totals.map(v=>v ? `${v.percentage.toFixed(1)}%`:"—"),r.overall == null ? "—":`${r.overall.toFixed(1)}%`]],rowPageBreak:"avoid"});
+    autoTable(doc,{startY:y,margin:{left:M,right:M},theme:"grid",styles,headStyles:{fillColor:ink,textColor:paper},head:[["Learning Area","Teacher","Assessment Results","Term % / Level","Teacher's Remarks"]],body:[...r.rows.map(row=>[row.subject,row.teacher || "—",row.details?.length ? row.details.map(d=>`${d.title}: ${d.score==null ? "Missing" : `${d.score}/${d.max} (${d.percentage?.toFixed(1)}%)`}\n${d.state} · weight ${d.weight}`).join("\n"):"No assessments recorded",row.average == null ? "—":`${row.average.toFixed(1)}\n${row.code}`,row.remark || "—"]),["OVERALL TERM AVERAGE","","",r.overall == null ? "—":`${r.overall.toFixed(1)}%`,""]],columnStyles:{0:{cellWidth:30},1:{cellWidth:25},2:{cellWidth:58},3:{cellWidth:24},4:{cellWidth:45}},rowPageBreak:"avoid"});
     y=end()+3;
     autoTable(doc,{startY:y,margin:{left:M,right:M},theme:"grid",styles,body:[[{content:`CLASS TEACHER'S COMMENT\n${r.teacherComment || "—"}\n\nName: ${r.classTeacher || "________________"}\nSignature: ____________ Date: ____________`},{content:`HEADTEACHER'S COMMENT\n${r.headComment || "—"}\n\nName: ${r.headTeacher || "________________"}\nSignature: ____________ Date: ____________\n${r.date ? `Approved: ${r.date}\n`:""}Term closes: ${r.closingDate || "___________"}`}],[{content:`ACHIEVEMENT LEVELS\n${r.bands.map(b=>`${b.code} · ${b.label} (${b.min}–${b.max}%)`).join("\n")}`},{content:"PARENT / GUARDIAN ACKNOWLEDGEMENT\nName: _______________________\nSignature: _____________________\nDate: _________________________\nSchool stamp: __________________"}]],columnStyles:{0:{cellWidth:W/2},1:{cellWidth:W/2}},rowPageBreak:"avoid"});
     y=end()+6;
+    if(r.strengths || r.improvement){autoTable(doc,{startY:y,margin:{left:M,right:M},theme:"grid",styles,body:[["Strengths",r.strengths || "—"],["Areas for improvement",r.improvement || "—"]],rowPageBreak:"avoid"});y=end()+6;}
     if(y+62>282){doc.addPage();y=16;doc.setFontSize(9);doc.text(`${r.schoolName} · ${r.learnerName} · Term ${r.term} ${r.year}`,M,y);y+=8;}
     doc.setFontSize(8);doc.setFont("helvetica","bold");doc.text("PERFORMANCE CHARTS · SUBJECT SCORES (%)",M,y);y+=4;
     const colors=[green,blue,gold];const group=W/Math.max(r.rows.length,1),chartHeight=20;

@@ -1,0 +1,100 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database, Json } from "@/integrations/supabase/types";
+import { bandsForGrade, type PerformanceSettings } from "./performance-settings";
+import { consolidateEndTerm, emptyEndTermComments, endTermCanFinalize, type EndTermComments } from "./end-term-report";
+import { reportSchoolDetails, schoolLogoPathAllowed, type FinalReportModel } from "./final-report";
+import { streamMatches } from "./class-match";
+
+const scope=z.object({schoolId:z.string().uuid(),termId:z.string().uuid().optional()});
+const comments=z.object({subjects:z.record(z.string(),z.string().max(3000)),teacher:z.string().max(10000),head:z.string().max(10000),strengths:z.string().max(10000),improvement:z.string().max(10000)});
+async function pages<T>(fetchPage:(from:number)=>PromiseLike<{data:T[]|null;error:{message:string}|null}>) {
+ const rows:T[]=[];for(let from=0;;from+=1000){const r=await fetchPage(from);if(r.error)throw new Error(r.error.message);rows.push(...(r.data ?? []));if(!r.data || r.data.length<1000)break;}return rows;
+}
+async function access(db:SupabaseClient<Database>,uid:string,sid:string){
+ const [admin,manager,staff]=await Promise.all([db.rpc("is_system_admin",{_uid:uid}),db.rpc("can_manage_school",{_uid:uid,_school:sid}),db.rpc("is_school_staff",{_uid:uid,_school:sid})]);
+ for(const r of [admin,manager,staff])if(r.error)throw r.error;
+ if(!admin.data && !staff.data)throw new Error("You are not authorized to access this school's end-term reports.");
+ return {manage:!!admin.data || !!manager.data};
+}
+async function workspace(db:SupabaseClient<Database>,sid:string,termId?:string){
+ const [school,terms,classes,subjects,teachers,assignments,learners,settings,logo]=await Promise.all([
+  db.from("schools").select("*").eq("id",sid).single(),
+  pages(from=>db.from("academic_terms").select("*").eq("school_id",sid).order("year",{ascending:false}).order("term",{ascending:false}).range(from,from+999)),
+  pages(from=>db.from("classes").select("*").eq("school_id",sid).order("id").range(from,from+999)),
+  pages(from=>db.from("subjects").select("*").eq("school_id",sid).order("id").range(from,from+999)),
+  pages(from=>db.from("teachers").select("id,first_name,last_name").eq("school_id",sid).order("id").range(from,from+999)),
+  pages(from=>db.from("subject_assignments").select("class_id,subject_id,teacher_id").eq("school_id",sid).order("id").range(from,from+999)),
+  pages(from=>db.from("learners").select("id,first_name,last_name,grade,stream,assessment_number,admission_number").eq("school_id",sid).eq("status","active").order("id").range(from,from+999)),
+  db.from("performance_level_settings").select("level,bands").eq("school_id",sid),
+  db.from("school_print_settings").select("logo_path").eq("school_id",sid).maybeSingle(),
+ ]);
+ if(school.error)throw school.error;if(settings.error)throw settings.error;if(logo.error)throw logo.error;
+ const term=termId ? terms.find(t=>t.id===termId):terms.find(t=>t.is_current) ?? terms[0];
+ if(termId && !term)throw new Error("The selected term is not in this school.");
+ const assessments=term ? await pages(from=>db.from("assessments").select("*").eq("school_id",sid).eq("term_id",term.id).order("created_at").order("id").range(from,from+999)):[];
+ const ids=assessments.map(a=>a.id);
+ const marks:Database["public"]["Tables"]["assessment_marks"]["Row"][]=[];
+ const rules:Database["public"]["Tables"]["end_term_assessment_rules"]["Row"][]=[];
+ for(let i=0;i<ids.length;i+=50){const chunk=ids.slice(i,i+50);marks.push(...await pages(from=>db.from("assessment_marks").select("*").eq("school_id",sid).in("assessment_id",chunk).order("id").range(from,from+999)));rules.push(...await pages(from=>db.from("end_term_assessment_rules").select("*").eq("school_id",sid).in("assessment_id",chunk).order("assessment_id").range(from,from+999)));}
+ const saved=term ? await pages(from=>db.from("end_term_reports").select("*").eq("school_id",sid).eq("term_id",term.id).order("version",{ascending:false}).order("id").range(from,from+999)):[];
+ let logoUrl:string|null=null;
+ if(logo.data?.logo_path && schoolLogoPathAllowed(sid,logo.data.logo_path)){const signed=await db.storage.from("school_assets").createSignedUrl(logo.data.logo_path,3600);if(signed.error)throw signed.error;logoUrl=signed.data.signedUrl;}
+ return {school:school.data,terms,term,classes,subjects,teachers,assignments,learners,settings: Object.fromEntries((settings.data ?? []).map(s=>[s.level,s.bands])) as PerformanceSettings,assessments,marks,rules,saved,logoUrl};
+}
+export type EndTermWorkspace=Awaited<ReturnType<typeof workspace>>;
+export type EndTermSnapshot=Omit<FinalReportModel,"rows"> & ReturnType<typeof consolidateEndTerm> & {sourceSignature:string};
+
+export async function buildEndTermSnapshot(w:EndTermWorkspace,learnerId:string):Promise<EndTermSnapshot>{
+ const l=w.learners.find(l=>l.id===learnerId);if(!l || !w.term)throw new Error("Learner or academic term is unavailable in this school.");
+ const c=w.classes.find(c=>c.grade===l.grade && streamMatches(l.stream,c.stream));
+ if(!c)throw new Error("Assign the learner to an existing grade and stream first.");
+ const name=(id:string|null|undefined)=>{const t=w.teachers.find(t=>t.id===id);return t ? `${t.first_name} ${t.last_name}`:"";};
+ const assessments=w.assessments.filter(a=>a.class_id===c.id);
+ const subjectIds=new Set(assessments.map(a=>a.subject_id));
+ const subjects=w.subjects.filter(s=>(s.active && (!s.grades.length || s.grades.includes(l.grade))) || subjectIds.has(s.id));
+ const relevant=subjects;
+ const marks=w.marks.filter(m=>m.learner_id===l.id);
+ const bands=bandsForGrade(w.settings,l.grade);
+ const result=consolidateEndTerm(assessments.filter(a=>relevant.some(s=>s.id===a.subject_id)),marks,w.rules,relevant,bands,id=>name(w.assignments.find(a=>a.class_id===c.id && a.subject_id===id)?.teacher_id));
+ const source=JSON.stringify({assessments,marks:marks.map(m=>({assessment_id:m.assessment_id,score:m.score})).sort((a,b)=>a.assessment_id.localeCompare(b.assessment_id)),rules:w.rules.filter(r=>assessments.some(a=>a.id===r.assessment_id)).map(r=>({id:r.assessment_id,status:r.status,weight:r.weight})).sort((a,b)=>a.id.localeCompare(b.id)),bands,subjects:relevant.map(s=>s.id)});
+ const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(source));const sourceSignature=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,"0")).join("");
+ const details=reportSchoolDetails(w.school.profile);
+ return {...result,sourceSignature,schoolName:w.school.name,schoolCode:w.school.school_code,logoUrl:w.logoUrl,contacts:details.contacts,headTeacher:details.headTeacher,learnerName:`${l.first_name} ${l.last_name}`,number:l.assessment_number || l.admission_number || "—",grade:l.grade,stream:l.stream,classTeacher:name(c.class_teacher_id),term:w.term.term,year:w.term.year,status:"draft",date:"",closingDate:w.term.end_date ? new Date(w.term.end_date).toLocaleDateString("en-GB"):"",teacherComment:"",headComment:"",bands,strengths:"",improvement:""};
+}
+
+export const getEndTermWorkspace=createServerFn({method:"POST"}).middleware([requireSupabaseAuth]).inputValidator(scope).handler(async({data,context})=>{
+ const permission=await access(context.supabase,context.userId,data.schoolId);
+ const w=await workspace(context.supabase,data.schoolId,data.termId);
+ const previews: {learnerId:string;snapshot:EndTermSnapshot}[]=[];
+ for(const l of w.learners){if(!w.term || !w.classes.some(c=>c.grade===l.grade && streamMatches(l.stream,c.stream)))continue;previews.push({learnerId:l.id,snapshot:await buildEndTermSnapshot(w,l.id)});}
+ return {...w,previews,canManage:permission.manage};
+});
+
+export const saveEndTermReports=createServerFn({method:"POST"}).middleware([requireSupabaseAuth]).inputValidator(scope.extend({termId:z.string().uuid(),learnerIds:z.array(z.string().uuid()).min(1).max(500),status:z.enum(["draft","submitted","approved"]),comments:comments.optional(),expectedSignature:z.string().optional()})).handler(async({data,context})=>{
+ const permission=await access(context.supabase,context.userId,data.schoolId);
+ if(data.status==="approved" && !permission.manage)throw new Error("Only authorized school administrators can approve final reports.");
+ const w=await workspace(context.supabase,data.schoolId,data.termId);
+ const prepared=[];
+ for(const id of [...new Set(data.learnerIds)]){
+  const snapshot=await buildEndTermSnapshot(w,id);
+  if(data.expectedSignature && data.expectedSignature!==snapshot.sourceSignature)throw new Error("Assessment results changed. Refresh and review the report before saving.");
+  if(data.status!=="draft" && !endTermCanFinalize(snapshot))throw new Error(`${snapshot.learnerName}: resolve pending approvals, missing marks and unassessed learning areas before finalizing.`);
+  const latest=w.saved.find(s=>s.learner_id===id);
+  const prior=latest ? comments.safeParse(latest.comments):null;
+  const selected:EndTermComments=data.comments && data.learnerIds.length===1 ? data.comments:prior?.success ? prior.data:emptyEndTermComments();
+  if(!permission.manage)selected.head=prior?.success ? prior.data.head:"";
+  snapshot.teacherComment=selected.teacher;snapshot.headComment=selected.head;snapshot.strengths=selected.strengths;snapshot.improvement=selected.improvement;
+  snapshot.rows=snapshot.rows.map(r=>({...r,remark:selected.subjects[r.subjectId] ?? ""}));
+  snapshot.status=data.status;snapshot.date=data.status==="approved" ? new Date().toLocaleDateString("en-GB"):"";
+  // Expiring signed URLs are not persisted; reopening always resolves the school's current logo.
+  prepared.push({school_id:data.schoolId,term_id:data.termId,learner_id:id,version:(latest?.version ?? 0)+1,status:data.status,snapshot:{...snapshot,logoUrl:null} as unknown as NonNullable<Json>,comments:selected as unknown as NonNullable<Json>,source_signature:snapshot.sourceSignature,created_by:context.userId,approved_by:data.status==="approved" ? context.userId:null,approved_at:data.status==="approved" ? new Date().toISOString():null});
+ }
+ // Privileged snapshot write is necessary: client RLS grants read-only access, preventing forged grades or approvals.
+ const {supabaseAdmin}=await import("@/integrations/supabase/client.server");
+ const saved=await supabaseAdmin.from("end_term_reports").insert(prepared).select("id,learner_id,version,status");
+ if(saved.error)throw new Error(saved.error.code==="23505" ? "Another version was saved. Refresh before saving again.":saved.error.message);
+ return saved.data;
+});

@@ -260,6 +260,13 @@
       "when": 1796206328908,
       "tag": "0036_level_timetables",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1796211500758,
+      "tag": "0037_separate_end_term_reports",
+      "breakpoints": true
     }
   ]
 }

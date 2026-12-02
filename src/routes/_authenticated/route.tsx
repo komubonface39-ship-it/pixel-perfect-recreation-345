@@ -35,6 +35,7 @@ const nav = [
   { to: "/attendance-report", label: "Attendance Report", icon: BarChart3 },
   { to: "/assessments", label: "Assessments & Marks", icon: ClipboardList },
   { to: "/reports", label: "Report Cards", icon: FileText },
+  { to: "/end-term-reports", label: "End-Term Final Report", icon: FileText },
   { to: "/curriculum-planner", label: "Curriculum AI Planner", icon: Sparkles, adminOnly: true },
   { to: "/progress", label: "Progress Matrix", icon: Grid3x3 },
   { to: "/timetable", label: "Timetable", icon: CalendarClock },

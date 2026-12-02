@@ -2219,6 +2219,120 @@ export type Database = {
           },
         ]
       }
+      end_term_assessment_rules: {
+        Row: {
+          assessment_id: string
+          reviewed_at: string
+          reviewed_by: string | null
+          school_id: string
+          status: string
+          weight: number
+        }
+        ComputedFields: never
+        Insert: {
+          assessment_id: string
+          reviewed_at?: string
+          reviewed_by?: string | null
+          school_id: string
+          status?: string
+          weight?: number
+        }
+        Update: {
+          assessment_id?: string
+          reviewed_at?: string
+          reviewed_by?: string | null
+          school_id?: string
+          status?: string
+          weight?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "end_term_assessment_rules_assessment_id_fkey"
+            columns: ["assessment_id"]
+            isOneToOne: true
+            referencedRelation: "assessments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "end_term_assessment_rules_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      end_term_reports: {
+        Row: {
+          approved_at: string | null
+          approved_by: string | null
+          comments: NonNullable<Json>
+          created_at: string
+          created_by: string
+          id: string
+          learner_id: string
+          school_id: string
+          snapshot: NonNullable<Json>
+          source_signature: string
+          status: string
+          term_id: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          approved_at?: string | null
+          approved_by?: string | null
+          comments?: NonNullable<Json>
+          created_at?: string
+          created_by: string
+          id?: string
+          learner_id: string
+          school_id: string
+          snapshot?: NonNullable<Json>
+          source_signature: string
+          status?: string
+          term_id: string
+          version?: number
+        }
+        Update: {
+          approved_at?: string | null
+          approved_by?: string | null
+          comments?: NonNullable<Json>
+          created_at?: string
+          created_by?: string
+          id?: string
+          learner_id?: string
+          school_id?: string
+          snapshot?: NonNullable<Json>
+          source_signature?: string
+          status?: string
+          term_id?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "end_term_reports_learner_id_fkey"
+            columns: ["learner_id"]
+            isOneToOne: false
+            referencedRelation: "learners"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "end_term_reports_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "end_term_reports_term_id_fkey"
+            columns: ["term_id"]
+            isOneToOne: false
+            referencedRelation: "academic_terms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       event_registrations: {
         Row: {
           assessment_number: string

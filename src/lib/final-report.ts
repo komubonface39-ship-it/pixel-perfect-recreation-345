@@ -4,13 +4,14 @@ import { resolvePerformance, type PerformanceBand } from "./performance-settings
 export interface FinalAssessment { id: string; subject_id: string; class_id: string; max_score: number; kind: string; title: string }
 export interface FinalMark { learner_id: string; assessment_id: string; score: number | null }
 export interface FinalExamCell { score: number; max: number; percentage: number; code: string }
-export interface FinalReportRow { subject: string; teacher: string; exams: (FinalExamCell | null)[]; average: number | null; code: string }
+export interface FinalReportRow { subject: string; teacher: string; exams: (FinalExamCell | null)[]; average: number | null; code: string; remark?: string; details?: { title:string; score:number|null; max:number; percentage:number|null; weight:number; state:string }[] }
 export interface FinalReportModel {
   schoolName: string; schoolCode: string; logoUrl: string | null; contacts: string;
   learnerName: string; number: string; grade: string; stream: string; classTeacher: string; headTeacher: string;
   term: number; year: number; status: string; date: string; closingDate: string;
   teacherComment: string; headComment: string; exams: string[]; rows: FinalReportRow[];
   totals: (FinalExamCell | null)[]; overall: number | null; bands: PerformanceBand[];
+  strengths?: string; improvement?: string;
 }
 
 /** Recorded exam kinds remain distinct; missing marks never become zero. */

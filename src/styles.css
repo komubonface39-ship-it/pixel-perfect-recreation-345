@@ -347,3 +347,8 @@
  .final-report-table thead { display:table-header-group; }.final-report-table tr { break-inside:avoid; }
  .report-form-print .final-report-table { break-inside:auto; }
 }
+.final-report-assessment-details > div { text-align:left; margin-bottom:var(--report-small-space); }
+.final-report-evidence { border:1px solid var(--report-rule); padding:var(--report-space); margin-top:var(--report-small-space); break-inside:avoid; }
+.final-report-evidence h3 { font:700 9px var(--font-sans); margin-bottom:var(--report-small-space); }
+.final-report-evidence p { white-space:pre-wrap; overflow-wrap:anywhere; }
+@media print { body:has(.final-learner-report) [data-sonner-toaster] { display:none !important; } }

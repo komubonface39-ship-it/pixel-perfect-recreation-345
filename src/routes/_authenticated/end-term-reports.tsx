@@ -1,0 +1,110 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useMemo, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { CheckCheck, Download, Eye, Printer, RefreshCw, Save, Sparkles } from "lucide-react";
+import { toast } from "sonner";
+import { brandTitle } from "@/lib/brand";
+import { useSchool } from "@/lib/school-context";
+import { getEndTermWorkspace, saveEndTermReports, type EndTermSnapshot } from "@/lib/end-term-report.functions";
+import { emptyEndTermComments, endTermCommentSuggestions, endTermCanFinalize, type EndTermComments } from "@/lib/end-term-report";
+import { finalReportsPdf } from "@/lib/final-report-pdf";
+import { FinalLearnerReport } from "@/routes/-final-learner-report";
+import { supabase } from "@/integrations/supabase/client";
+import { PageHeader, EmptyState } from "@/components/page-header";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+
+const description="Consolidated end-term learner reports from approved school assessments, with configurable weights, teacher-selected comments and school-branded PDFs.";
+export const Route=createFileRoute("/_authenticated/end-term-reports")({head:()=>({meta:[{title:brandTitle("End-Term Final Report")},{name:"description",content:description},{property:"og:title",content:brandTitle("End-Term Final Report")},{property:"og:description",content:description},{property:"og:type",content:"website"},{name:"twitter:card",content:"summary_large_image"}]}),component:EndTermReports});
+
+function EndTermReports(){
+ const {school}=useSchool();const sid=school?.id;const qc=useQueryClient();
+ const load=useServerFn(getEndTermWorkspace),save=useServerFn(saveEndTermReports);
+ const [termId,setTermId]=useState("");const [grade,setGrade]=useState("");const [classId,setClassId]=useState("all");const [learnerId,setLearnerId]=useState("");const [version,setVersion]=useState("latest");
+ const [busy,setBusy]=useState(false);const [draft,setDraft]=useState<EndTermComments>(emptyEndTermComments);const [dirty,setDirty]=useState(false);const [pdf,setPdf]=useState("");
+ const query=useQuery({queryKey:["end-term-workspace",sid,termId],enabled:!!sid,queryFn:()=>{if(!sid)throw new Error("Choose a school.");return load({data:{schoolId:sid,...(termId?{termId}:{})}});}});
+ const w=query.data;
+ useEffect(()=>{setTermId("");setGrade("");setClassId("all");setLearnerId("");},[sid]);
+ useEffect(()=>()=>{if(pdf)URL.revokeObjectURL(pdf);},[pdf]);
+ const selectedClass=w?.classes.find(c=>c.id===classId);
+ const learners=useMemo(()=>w?.learners.filter(l=>(!grade || l.grade===grade) && (classId==="all" || (l.grade===selectedClass?.grade && l.stream===selectedClass?.stream))).sort((a,b)=>`${a.first_name} ${a.last_name}`.localeCompare(`${b.first_name} ${b.last_name}`)) ?? [],[w,grade,classId,selectedClass]);
+ const live=w?.previews.find(p=>p.learnerId===learnerId)?.snapshot;
+ const versions=w?.saved.filter(r=>r.learner_id===learnerId) ?? [];
+ const selectedSaved=version==="latest" ? versions[0]:versions.find(r=>r.id===version);
+ const stored=selectedSaved?.snapshot as unknown as EndTermSnapshot | undefined;
+ const base=stored ?? live;
+ const editable=base?.status!=="approved" && version==="latest";
+ useEffect(()=>{
+   setVersion("latest");setPdf("");
+ },[learnerId,termId,grade,classId]);
+ useEffect(()=>{
+   const c=selectedSaved?.comments as unknown as EndTermComments | undefined;
+   setDraft(c ? {...emptyEndTermComments(),...c,subjects:c.subjects ?? {}}:emptyEndTermComments());setDirty(false);setPdf("");
+ },[learnerId,selectedSaved?.id,version]);
+ const model=base ? {...base,logoUrl:w?.logoUrl ?? null,teacherComment:draft.teacher,headComment:draft.head,strengths:draft.strengths,improvement:draft.improvement,rows:base.rows.map(r=>({...r,remark:draft.subjects[r.subjectId] ?? ""}))}:null;
+ const stale=!!selectedSaved && selectedSaved.source_signature!==live?.sourceSignature;
+ const relevantAssessments=w?.assessments.filter(a=>classId!=="all" ? a.class_id===classId : !grade || w.classes.find(c=>c.id===a.class_id)?.grade===grade) ?? [];
+ const change=(key:Exclude<keyof EndTermComments,"subjects">,value:string)=>{setDraft(d=>({...d,[key]:value}));setDirty(true);};
+ const changeSubject=(id:string,value:string)=>{setDraft(d=>({...d,subjects:{...d.subjects,[id]:value}}));setDirty(true);};
+ const permitChange=()=>!dirty || window.confirm("Discard unsaved end-term report remarks?");
+ async function refresh(){await qc.invalidateQueries({queryKey:["end-term-workspace",sid]});}
+ async function persist(status:"draft"|"submitted"|"approved",bulk=false,regenerate=false){
+   if(!sid || !w?.term || (!bulk && (!model || !live)))return;
+   if(bulk && !window.confirm(`Generate new draft versions for ${learners.length} learners? Existing versions and selected remarks will be preserved.`))return;
+   if(regenerate && !window.confirm("Regenerate a new draft from current approved results? Existing report versions and remarks will be preserved."))return;
+   setBusy(true);try{
+     const ids=bulk ? learners.map(l=>l.id):[learnerId];
+     const expectedSignature=regenerate ? live?.sourceSignature:model?.sourceSignature;
+     for(let i=0;i<ids.length;i+=500)await save({data:{schoolId:sid,termId:w.term.id,learnerIds:ids.slice(i,i+500),status,...(!bulk ? {comments:draft,...(expectedSignature ? {expectedSignature}: {})}: {})}});
+     await refresh();setVersion("latest");setDirty(false);toast.success(status==="approved" ? "End-term report approved and saved.":`${ids.length} end-term report(s) saved.`);
+   }catch(e){toast.error(e instanceof Error ? e.message:"Could not save reports.");}finally{setBusy(false);}
+ }
+ async function exportPdf(bulk=false){
+   if(!w || (!bulk && !model))return;setBusy(true);try{
+     const models=bulk ? learners.flatMap(l=>{const s=w.saved.find(r=>r.learner_id===l.id);const p=w.previews.find(p=>p.learnerId===l.id)?.snapshot;const snapshot=s?.snapshot as unknown as EndTermSnapshot | undefined;return snapshot ? [{...snapshot,logoUrl:w.logoUrl}]:p ? [p]:[];}):model ? [model]:[];
+     if(!models.length)throw new Error("No reports available.");const blob=await finalReportsPdf(models);setPdf(URL.createObjectURL(blob));
+   }catch(e){toast.error(e instanceof Error?e.message:"Could not export reports.");}finally{setBusy(false);}
+ }
+ async function updateRule(id:string,status:string,weight:number){
+   if(!sid || !w?.canManage)return;
+   if(!Number.isFinite(weight) || weight<=0 || weight>1000){toast.error("Weight must be greater than 0 and no more than 1000.");return;}
+   setBusy(true);try{const r=await supabase.from("end_term_assessment_rules").upsert({school_id:sid,assessment_id:id,status,weight},{onConflict:"assessment_id"});if(r.error)throw r.error;await refresh();toast.success("End-term assessment rule saved.");}catch(e){toast.error(e instanceof Error?e.message:"Could not save rule.");}finally{setBusy(false);}
+ }
+ async function uploadLogo(file:File){
+   if(!sid || !w?.canManage)return;
+   if(!["image/png","image/jpeg"].includes(file.type) || file.size>2*1024*1024){toast.error("Choose a PNG or JPG logo under 2 MB.");return;}
+   setBusy(true);try{const path=`${sid}/logo-${Date.now()}.${file.type==="image/png" ? "png":"jpg"}`;const uploaded=await supabase.storage.from("school_assets").upload(path,file,{contentType:file.type});if(uploaded.error)throw uploaded.error;const saved=await supabase.from("school_print_settings").upsert({school_id:sid,logo_path:path,show_logo:true,updated_at:new Date().toISOString()});if(saved.error)throw saved.error;await refresh();await qc.invalidateQueries({queryKey:["tt-logo",sid]});toast.success("Official school logo saved.");}catch(e){toast.error(e instanceof Error ? e.message:"Could not save school logo.");}finally{setBusy(false);}
+ }
+ if(!school)return <EmptyState>Choose or register a school first.</EmptyState>;
+ return <>
+  <div className="print:hidden"><PageHeader title="End-Term Final Report" subtitle={school.name} action={<Button variant="outline" asChild><Link to="/reports">Individual report cards</Link></Button>}/>
+   {query.error ? <EmptyState>{query.error instanceof Error ? query.error.message:"Could not load reports."}<Button variant="outline" onClick={()=>query.refetch()}>Retry</Button></EmptyState>:!w ? <EmptyState>Loading end-term reports…</EmptyState>:<>
+    <div className="mb-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+     <Select value={String(w.term?.year ?? "")} onValueChange={v=>{if(permitChange()){setTermId(w.terms.find(t=>t.year===Number(v))?.id ?? "");setLearnerId("");}}}><SelectTrigger aria-label="End-term academic year"><SelectValue placeholder="Academic year"/></SelectTrigger><SelectContent>{[...new Set(w.terms.map(t=>t.year))].map(y=><SelectItem key={y} value={String(y)}>{y}</SelectItem>)}</SelectContent></Select>
+     <Select value={w.term?.id ?? ""} onValueChange={v=>{if(permitChange()){setTermId(v);setLearnerId("");}}}><SelectTrigger aria-label="End-term term"><SelectValue placeholder="Term"/></SelectTrigger><SelectContent>{w.terms.filter(t=>t.year===w.term?.year).map(t=><SelectItem key={t.id} value={t.id}>Term {t.term}</SelectItem>)}</SelectContent></Select>
+     <Select value={grade || "all"} onValueChange={v=>{if(permitChange()){setGrade(v==="all"?"":v);setClassId("all");setLearnerId("");}}}><SelectTrigger aria-label="End-term grade"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="all">All grades</SelectItem>{[...new Set(w.classes.map(c=>c.grade))].map(g=><SelectItem key={g} value={g}>{g}</SelectItem>)}</SelectContent></Select>
+     <Select value={classId} onValueChange={v=>{if(permitChange()){setClassId(v);setLearnerId("");}}}><SelectTrigger aria-label="End-term class or stream"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="all">All classes / streams</SelectItem>{w.classes.filter(c=>!grade || c.grade===grade).map(c=><SelectItem key={c.id} value={c.id}>{c.grade} · {c.stream || "No stream"}</SelectItem>)}</SelectContent></Select>
+    </div>
+    <div className="mb-4 flex flex-wrap gap-2"><Select value={learnerId} onValueChange={v=>{if(permitChange())setLearnerId(v);}}><SelectTrigger className="w-full sm:w-80" aria-label="End-term learner"><SelectValue placeholder="Choose learner"/></SelectTrigger><SelectContent>{learners.map(l=><SelectItem key={l.id} value={l.id}>{l.first_name} {l.last_name}</SelectItem>)}</SelectContent></Select><Button variant="outline" disabled={busy} onClick={refresh}><RefreshCw className="mr-2 size-4"/>Refresh results</Button><Button disabled={busy || !w.term || !learners.length} onClick={()=>persist("draft",true)}><Save className="mr-2 size-4"/>Generate {learners.length} reports</Button><Button variant="outline" disabled={busy || !w.term || !learners.length} onClick={()=>exportPdf(true)}><Eye className="mr-2 size-4"/>Preview class / grade PDF</Button></div>
+    {!w.logoUrl && w.canManage && <div className="mb-3 max-w-sm space-y-1"><Label htmlFor="end-term-school-logo">Upload official school logo</Label><Input id="end-term-school-logo" type="file" accept="image/png,image/jpeg" disabled={busy} onChange={e=>{const f=e.target.files?.[0];if(f)void uploadLogo(f);}}/></div>}
+    {!w.terms.length && <EmptyState>Add an academic term first.</EmptyState>}
+    {w.canManage && !!relevantAssessments.length && <details className="mb-4 border-b pb-3"><summary className="cursor-pointer font-semibold">Assessment inclusion &amp; weightings · {relevantAssessments.length}</summary><div className="mt-3 overflow-x-auto"><table className="w-full min-w-[650px] text-sm"><thead><tr>{["Assessment","Class","Learning area","End-term approval","Relative weight"].map(h=><th key={h} className="p-2 text-left">{h}</th>)}</tr></thead><tbody>{relevantAssessments.map(a=>{const r=w.rules.find(r=>r.assessment_id===a.id);return <tr key={a.id} className="border-t"><td className="p-2">{a.title}<div className="text-xs text-muted-foreground">Out of {a.max_score}</div></td><td className="p-2">{w.classes.find(c=>c.id===a.class_id)?.grade} {w.classes.find(c=>c.id===a.class_id)?.stream}</td><td className="p-2">{w.subjects.find(s=>s.id===a.subject_id)?.name}</td><td className="p-2"><Select value={r?.status ?? "pending"} disabled={busy} onValueChange={v=>updateRule(a.id,v,Number(r?.weight ?? 1))}><SelectTrigger aria-label={`Approval for ${a.title} ${a.id}`}><SelectValue/></SelectTrigger><SelectContent><SelectItem value="pending">Awaiting approval</SelectItem><SelectItem value="approved">Approved for end-term</SelectItem><SelectItem value="excluded">Excluded</SelectItem></SelectContent></Select></td><td className="p-2"><Input key={`${a.id}:${r?.weight}`} type="number" min="0.01" max="1000" step="0.01" defaultValue={Number(r?.weight ?? 1)} aria-label={`Weight for ${a.title} ${a.id}`} disabled={busy} onBlur={e=>{const value=Number(e.target.value);if(value!==Number(r?.weight ?? 1))void updateRule(a.id,r?.status ?? "pending",value);}}/></td></tr>;})}</tbody></table></div></details>}
+    {model && <><div className="mb-3 flex flex-wrap items-center gap-2"><Badge>{model.status}</Badge>{selectedSaved && <span className="text-sm">Version {selectedSaved.version}</span>}{dirty && <Badge variant="secondary">Unsaved remarks</Badge>}{stale && <p role="status" className="text-sm text-warning">Assessment results have changed; regenerate and review before finalizing.</p>}<Select value={version} onValueChange={v=>{if(permitChange())setVersion(v);}}><SelectTrigger className="w-56" aria-label="Saved end-term report version"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="latest">Latest report</SelectItem>{versions.map(v=><SelectItem key={v.id} value={v.id}>Version {v.version} · {v.status}</SelectItem>)}</SelectContent></Select></div>
+     {(model.pending>0 || model.missing>0 || model.unassessed.length>0) && <p role="alert" className="mb-3 border-l-2 border-warning pl-3 text-sm">{model.included} included · {model.pending} awaiting approval · {model.missing} missing / incomplete.{model.unassessed.length>0 ? ` No assessments recorded: ${model.unassessed.join(", ")}.`:""} Draft preview only until resolved.</p>}
+    </>}
+   </>}
+  </div>
+  {model && w && <><FinalLearnerReport report={model}/><div className="mx-auto mt-5 max-w-4xl space-y-4 print:hidden">
+    {editable && <><h2 className="text-lg font-semibold">Teacher-selected remarks</h2><div className="grid gap-3 sm:grid-cols-2">{model.rows.map(r=><div key={r.subjectId} className="space-y-1"><Label htmlFor={`remark-${r.subjectId}`}>{r.subject}</Label><Textarea id={`remark-${r.subjectId}`} value={draft.subjects[r.subjectId] ?? ""} disabled={busy} onChange={e=>changeSubject(r.subjectId,e.target.value)}/><Button size="sm" variant="ghost" disabled={busy || r.average==null} onClick={()=>{const suggestion=endTermCommentSuggestions(model.rows).subjects[r.subjectId];if(suggestion && (!draft.subjects[r.subjectId] || window.confirm("Replace this remark with the suggested text?")))changeSubject(r.subjectId,suggestion);}}><Sparkles className="mr-1 size-3"/>Use result-based suggestion</Button></div>)}</div>
+     <div className="grid gap-3 sm:grid-cols-2">{([['teacher',"Class teacher's general remarks"],['head',"Headteacher's remarks"],['strengths',"Areas of strength"],['improvement',"Areas requiring improvement"]] as const).map(([key,label])=><div key={key} className="space-y-1"><Label htmlFor={`end-term-${key}`}>{label}</Label><Textarea id={`end-term-${key}`} value={draft[key]} disabled={busy || (key==='head' && !w.canManage)} onChange={e=>change(key,e.target.value)}/>{key!=='head' && <Button size="sm" variant="ghost" disabled={busy} onClick={()=>{const suggestion=endTermCommentSuggestions(model.rows)[key];if(suggestion && (!draft[key] || window.confirm("Replace this comment with the suggested text?")))change(key,suggestion);}}><Sparkles className="mr-1 size-3"/>Use result-based suggestion</Button>}</div>)}</div>
+    </>}
+    <div className="flex flex-wrap gap-2 border-t pt-3">{editable && <><Button disabled={busy || stale} variant="outline" onClick={()=>persist("draft")}><Save className="mr-2 size-4"/>Save draft</Button><Button disabled={busy || stale || !endTermCanFinalize(model)} onClick={()=>persist("submitted")}>Submit for approval</Button>{w.canManage && <Button disabled={busy || stale || !endTermCanFinalize(model)} onClick={()=>{if(window.confirm("Approve and finalize this reviewed end-term report?"))void persist("approved");}}><CheckCheck className="mr-2 size-4"/>Approve final report</Button>}</>}<Button disabled={busy} variant="outline" onClick={()=>persist("draft",false,true)}><RefreshCw className="mr-2 size-4"/>Regenerate new draft</Button><Button variant="outline" onClick={()=>window.print()}><Printer className="mr-2 size-4"/>Print report</Button><Button disabled={busy} variant="outline" onClick={()=>exportPdf()}><Eye className="mr-2 size-4"/>Preview / download PDF</Button></div>
+  </div></>}
+  {pdf && w && <div className="mt-4 space-y-3 print:hidden"><iframe title="End-term report PDF preview" src={pdf} className="h-[550px] w-full border"/><Button variant="outline" asChild><a href={pdf} download={`End_Term_${grade || "Reports"}_${w.term?.year}_Term_${w.term?.term}.pdf`}><Download className="mr-2 size-4"/>Download PDF</a></Button></div>}
+ </>;
+}

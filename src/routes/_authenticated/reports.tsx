@@ -17,10 +17,7 @@ import { subjectComment, overallComment } from "@/lib/report-comments";
 import { weightedGuidance, PATHWAYS, pathwayRawScores, scorePathways, suggestedPathways, latestCareerResult, questionsFor, type CareerQuestion } from "@/lib/career-guidance";
 import { CombinedReportCards } from "@/components/combined-report-cards";
 import { WeightedGuidanceTable } from "@/components/weighted-guidance-table";
-import { FinalLearnerReport } from "@/routes/-final-learner-report";
-import { finalReportResults, reportSchoolDetails, schoolLogoPathAllowed, type FinalReportModel } from "@/lib/final-report";
-import { finalReportsPdf } from "@/lib/final-report-pdf";
-import { Input } from "@/components/ui/input";
+import coatOfArms from "@/assets/coat-of-arms.png";
 import { PageHeader, EmptyState } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -30,9 +27,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 
 export const Route = createFileRoute("/_authenticated/reports")({
   head: () => ({ meta: [
-    { title: brandTitle("Final Learner Reports") },
-    { name: "description", content: "Preview school-branded final learner reports with recorded assessment results, remarks and printable PDFs." },
-    { property: "og:title", content: brandTitle("Final Learner Reports") },
+    { title: brandTitle("CBC Report Cards") },
+    { name: "description", content: "Review term learning-area results, write comments, submit and approve CBC report cards." },
+    { property: "og:title", content: brandTitle("CBC Report Cards") },
     { property: "og:description", content: "Term results and school-approved CBC learner reports." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary_large_image" },
@@ -41,8 +38,7 @@ export const Route = createFileRoute("/_authenticated/reports")({
 });
 
 function Reports() {
-  const { school, canManage, isSystemAdmin } = useSchool();
-  const canEdit = canManage || isSystemAdmin;
+  const { school, canManage } = useSchool();
   const qc = useQueryClient();
   const sid = school?.id;
   const [termId, setTermId] = useState("");
@@ -59,44 +55,29 @@ function Reports() {
     queryKey: ["report-base", sid], enabled: !!sid,
     queryFn: async () => {
       if (!sid) throw new Error("Choose a school first.");
-      const [t, c, s, teachers, assignments, printSettings] = await Promise.all([
+      const [t, c, s] = await Promise.all([
         supabase.from("academic_terms").select("*").eq("school_id", sid).order("year", { ascending: false }).order("term", { ascending: false }),
         supabase.from("classes").select("*").eq("school_id", sid).order("grade"),
         supabase.from("subjects").select("*").eq("school_id", sid).order("name"),
-        supabase.from("teachers").select("id,first_name,last_name").eq("school_id", sid),
-        supabase.from("subject_assignments").select("class_id,subject_id,teacher_id").eq("school_id", sid),
-        supabase.from("school_print_settings").select("*").eq("school_id", sid).maybeSingle(),
       ]);
-      for (const result of [t, c, s, teachers, assignments, printSettings]) if (result.error) throw result.error;
-      let logoUrl: string | null = null;
-      if (schoolLogoPathAllowed(sid, printSettings.data?.logo_path ?? null) && printSettings.data?.logo_path) {
-        const signed = await supabase.storage.from("school_assets").createSignedUrl(printSettings.data.logo_path,3600);
-        if(signed.error) throw signed.error; logoUrl=signed.data.signedUrl;
-      }
-      return { terms: t.data ?? [], classes: c.data ?? [], subjects: s.data ?? [], teachers:teachers.data ?? [], assignments:assignments.data ?? [], logoUrl };
+      for (const result of [t, c, s]) if (result.error) throw result.error;
+      return { terms: t.data ?? [], classes: c.data ?? [], subjects: s.data ?? [] };
     },
   });
   useEffect(() => { if (base && !termId) setTermId(base.terms.find((t) => t.is_current)?.id ?? base.terms[0]?.id ?? ""); }, [base, termId]);
-  const selectedGrade = classId.startsWith("grade:") ? classId.slice(6) : "";
-  const selectedClasses = base?.classes.filter(c => selectedGrade ? c.grade === selectedGrade : c.id === classId) ?? [];
-  const klass = selectedGrade ? {id:classId,grade:selectedGrade,stream:"",class_teacher_id:null} : selectedClasses[0];
+  const klass = base?.classes.find((c) => c.id === classId);
   const { data, error, isFetching } = useQuery({
     queryKey: ["report-data", sid, termId, classId], enabled: !!sid && !!termId && !!klass,
     queryFn: async () => {
       if (!sid || !klass) throw new Error("Choose a class first.");
-      const [l, a, r] = await Promise.all([
+      const [l, a, m, r] = await Promise.all([
         supabase.from("learners").select("id, first_name, last_name, admission_number, assessment_number, grade, stream").eq("school_id", sid).eq("grade", klass.grade).eq("status", "active").order("last_name"),
-        supabase.from("assessments").select("*").eq("school_id", sid).eq("term_id", termId).in("class_id", selectedClasses.map(c=>c.id)),
+        supabase.from("assessments").select("*").eq("school_id", sid).eq("term_id", termId).eq("class_id", classId),
+        supabase.from("assessment_marks").select("*").eq("school_id", sid),
         supabase.from("report_cards").select("*").eq("school_id", sid).eq("term_id", termId),
       ]);
-      for (const result of [l, a, r]) if (result.error) throw result.error;
-      const marks: {learner_id:string;assessment_id:string;score:number|null}[] = [];
-      const ids=(a.data ?? []).map(x=>x.id);
-      for(let i=0;i<ids.length;i+=50) for(let from=0;;from+=1000){
-        const page=await supabase.from("assessment_marks").select("learner_id,assessment_id,score").eq("school_id",sid).in("assessment_id",ids.slice(i,i+50)).order("id").range(from,from+999);
-        if(page.error) throw page.error; marks.push(...(page.data ?? [])); if(!page.data || page.data.length<1000)break;
-      }
-      return { learners: (l.data ?? []).filter((x) => selectedGrade || streamMatches(x.stream, klass.stream)), assessments: a.data ?? [], marks, reports: r.data ?? [] };
+      for (const result of [l, a, m, r]) if (result.error) throw result.error;
+      return { learners: (l.data ?? []).filter((x) => streamMatches(x.stream, klass.stream)), assessments: a.data ?? [], marks: m.data ?? [], reports: r.data ?? [] };
     },
   });
   const performance = usePerformanceSettings(sid);
@@ -140,9 +121,7 @@ function Reports() {
   const report = learner ? data?.reports.find((r) => r.learner_id === learner.id) : undefined;
   useEffect(() => { setTeacherComment(report?.teacher_comment ?? ""); setHeadComment(report?.head_comment ?? ""); }, [learnerId, report]);
   const term = base?.terms.find((t) => t.id === termId);
-  const learnerClass = base?.classes.find(c=>c.grade===learner?.grade && streamMatches(learner?.stream,c.stream));
-  const learnerAssessments = (data?.assessments ?? []).filter(a=>a.class_id===learnerClass?.id);
-  const summary = summarizeSubjects(learnerAssessments, data?.marks.filter((m) => m.learner_id === learnerId) ?? [], bands);
+  const summary = summarizeSubjects(data?.assessments ?? [], data?.marks.filter((m) => m.learner_id === learnerId) ?? [], bands);
   const locked = report?.status === "approved";
   const subjectCols = (base?.subjects ?? []).filter((x) => x.active && (!klass || !x.grades?.length || x.grades.includes(klass.grade)) && displayedAssessments.some((a) => a.subject_id === x.id));
   const merit = buildMerit(displayedLearners.map((l) => {
@@ -160,12 +139,11 @@ function Reports() {
     queryKey: ["report-career", sid, learnerId, termId],
     enabled: !!sid && !!learnerId && !!termId && view === "form",
     queryFn: async () => {
-      if(!sid) throw new Error("Choose a school.");
       const [res, resp, qs, st] = await Promise.all([
-        supabase.from("career_assessment_results").select("*").eq("school_id", sid).eq("learner_id", learnerId),
+        supabase.from("career_assessment_results").select("*").eq("school_id", sid!).eq("learner_id", learnerId),
         supabase.from("career_responses").select("question_id, answer, updated_at").eq("learner_id", learnerId).eq("term_id", termId),
-        supabase.from("career_questions").select("*").eq("school_id", sid).eq("active", true),
-        supabase.from("career_settings").select("*").eq("school_id", sid).maybeSingle(),
+        supabase.from("career_questions").select("*").eq("school_id", sid!).eq("active", true),
+        supabase.from("career_settings").select("*").eq("school_id", sid!).maybeSingle(),
       ]);
       for (const r of [res, resp, qs]) if (r.error) throw r.error;
       return { results: res.data ?? [], responses: resp.data ?? [], questions: (qs.data ?? []) as CareerQuestion[], settings: st.data };
@@ -197,10 +175,10 @@ function Reports() {
     const raws = pathwayRawScores(qs, career.responses);
     const scores = scorePathways({ questions: qs, responses: career.responses, academicByPathway: {}, academicWeight: career.settings?.academic_weight ?? 40, interestWeight: career.settings?.interest_weight ?? 60 });
     const ranked = suggestedPathways(scores);
-    const when = career.responses.reduce((l, r) => (r.updated_at > l ? r.updated_at : l), career.responses[0]?.updated_at ?? "");
+    const when = career.responses.reduce((l, r) => (r.updated_at > l ? r.updated_at : l), career.responses[0]!.updated_at);
     const labels = ["STEM", "Social Sciences", "Arts & Sports"];
     return {
-      cells: raws.map((r, i) => ({ pathway: labels[i] ?? "", raw: r.answered ? r.raw : null, max: r.max || null, pct: r.percent, rank: ranked.findIndex((x) => x.pathway === r.pathway) + 1 || null })),
+      cells: raws.map((r, i) => ({ pathway: labels[i]!, raw: r.answered ? r.raw : null, max: r.max || null, pct: r.percent, rank: ranked.findIndex((x) => x.pathway === r.pathway) + 1 || null })),
       recommended: ranked[0]?.pathway ?? null, secondary: ranked[1]?.pathway ?? null,
       note: ranked.length ? "Suggested from this term's questionnaire answers using the school-configured guidance model." : null,
       when, termLabel: `${term.year} · Term ${term.term}`,
@@ -218,7 +196,7 @@ function Reports() {
     if (status !== "draft" && !summary.length) { toast.error("Enter assessment marks before submitting a report."); return; }
     setBusy(true);
     try {
-      const values = { teacher_comment: teacherComment.trim() || null, ...(canEdit ? { head_comment: headManual ? headComment.trim() : null } : {}), status };
+      const values = { teacher_comment: teacherComment.trim() || null, ...(canManage ? { head_comment: headManual ? headComment.trim() : null } : {}), status };
       const result = report
         ? await supabase.from("report_cards").update(values).eq("id", report.id).eq("school_id", sid).select().single()
         : await supabase.from("report_cards").insert({ ...values, school_id: sid, learner_id: learner.id, term_id: termId }).select().single();
@@ -230,38 +208,24 @@ function Reports() {
   }
 
 
-  function makeReport(l: NonNullable<typeof data>["learners"][number], useEdits=false): FinalReportModel {
-    const c=base?.classes.find(c=>c.grade===l.grade && streamMatches(l.stream,c.stream));
-    const teacherName=(id:string|null|undefined)=>{const t=base?.teachers.find(t=>t.id===id);return t ? `${t.first_name} ${t.last_name}`:"";};
-    const record=data?.reports.find(r=>r.learner_id===l.id);
-    const details=reportSchoolDetails(school?.profile ?? null);
-    const assessments=(data?.assessments ?? []).filter(a=>a.class_id===c?.id);
-    const subjects=(base?.subjects ?? []).filter(s=>s.active && (!s.grades.length || s.grades.includes(l.grade)));
-    const result=finalReportResults(assessments,(data?.marks ?? []).filter(m=>m.learner_id===l.id),subjects,performance.forGrade(l.grade),id=>teacherName(base?.assignments.find(a=>a.class_id===c?.id && a.subject_id===id)?.teacher_id));
-    return {...result,schoolName:school?.name ?? "",schoolCode,logoUrl:base?.logoUrl ?? null,contacts:details.contacts,headTeacher:details.headTeacher,learnerName:`${l.first_name} ${l.last_name}`,number:l.assessment_number || l.admission_number || "—",grade:l.grade,stream:l.stream,classTeacher:teacherName(c?.class_teacher_id),term:term?.term ?? 0,year:term?.year ?? 0,status:record?.status ?? "draft",date:record?.approved_at ? new Date(record.approved_at).toLocaleDateString("en-GB"):"",closingDate:term?.end_date ? new Date(term.end_date).toLocaleDateString("en-GB"):"",teacherComment:useEdits ? teacherComment:record?.teacher_comment ?? "",headComment:useEdits ? (headManual ? headComment:autoHead.code ? autoHead.text:"") : record?.head_comment ?? "",bands:performance.forGrade(l.grade)};
-  }
-  async function downloadIndividual() {
-    if(!learner || busy)return;setBusy(true);
-    try {const blob=await finalReportsPdf([makeReport(learner,true)]);const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=`Final_Report_${learner.assessment_number || learner.id}_${term?.year}_Term_${term?.term}.pdf`;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);}catch(e){toast.error(e instanceof Error ? e.message:"Could not export report.");}finally{setBusy(false);}
-  }
-  async function uploadLogo(file:File){
-    if(!sid || !canEdit)return;
-    if(!["image/png","image/jpeg"].includes(file.type) || file.size>2*1024*1024){toast.error("Choose a PNG or JPG logo under 2 MB.");return;}
-    setBusy(true);try{const path=`${sid}/logo-${Date.now()}.${file.type==="image/png"?"png":"jpg"}`;const uploaded=await supabase.storage.from("school_assets").upload(path,file,{contentType:file.type});if(uploaded.error)throw uploaded.error;const saved=await supabase.from("school_print_settings").upsert({school_id:sid,logo_path:path,show_logo:true,updated_at:new Date().toISOString()});if(saved.error)throw saved.error;await Promise.all([qc.invalidateQueries({queryKey:["report-base",sid]}),qc.invalidateQueries({queryKey:["tt-logo",sid]}),qc.invalidateQueries({queryKey:["print-settings",sid]})]);toast.success("School logo saved.");}catch(e){toast.error(e instanceof Error?e.message:"Could not save logo.");}finally{setBusy(false);}
-  }
+  const officialHead = <div className="text-center font-serif text-foreground">
+    <img src={coatOfArms} alt="Kenya coat of arms" className="mx-auto h-16 w-auto" />
+    <p className="mt-1 text-xs font-bold uppercase">Ministry of Education</p>
+    <p className="text-xs font-bold uppercase">State Department of Middle Learning and Basic Education</p>
+  </div>;
   if (!school) return <EmptyState>Choose or register a school first.</EmptyState>;
   if (baseError || error || performance.error) return <EmptyState>Could not load report cards. <Button variant="outline" onClick={() => qc.invalidateQueries({ queryKey: ["report-data"] })}>Retry</Button></EmptyState>;
   return <>
-    <div className="print:hidden"><PageHeader title="Final Learner Reports" subtitle={`${school.name} · Term reports`} />
+    <div className="print:hidden"><PageHeader title="CBC Report Cards" subtitle={`${school.name} · Term reports`} />
       <div className="mb-4 grid gap-2 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-center">
         <div className="flex rounded-md border p-1 sm:col-span-2 lg:col-span-1"><Button size="sm" variant={view === "form" ? "default" : "ghost"} onClick={() => setView("form")}>Report form</Button><Button size="sm" variant={view === "merit" ? "default" : "ghost"} onClick={() => setView("merit")}>Merit list</Button></div>
         <Select value={termId} onValueChange={(v) => { setTermId(v); setLearnerId(""); setExam(""); setPreviousExam(""); }}><SelectTrigger className="h-9 w-full lg:w-44" aria-label="Report term"><SelectValue placeholder="Choose term" /></SelectTrigger><SelectContent>{base?.terms.map((t) => <SelectItem key={t.id} value={t.id}>{t.year} · Term {t.term}</SelectItem>)}</SelectContent></Select>
-        <Select value={classId} onValueChange={(v) => { setClassId(v); setLearnerId(""); setExam(""); setPreviousExam(""); }}><SelectTrigger className="h-9 w-full lg:w-52" aria-label="Report class"><SelectValue placeholder="Choose class" /></SelectTrigger><SelectContent>{view === "form" && [...new Set(base?.classes.map(c=>c.grade))].map(grade=><SelectItem key={grade} value={`grade:${grade}`}>{grade} · All streams</SelectItem>)}{base?.classes.map((c) => <SelectItem key={c.id} value={c.id}>{c.grade} · {c.stream}</SelectItem>)}</SelectContent></Select>
+        <Select value={classId} onValueChange={(v) => { setClassId(v); setLearnerId(""); setExam(""); setPreviousExam(""); }}><SelectTrigger className="h-9 w-full lg:w-52" aria-label="Report class"><SelectValue placeholder="Choose class" /></SelectTrigger><SelectContent>{base?.classes.map((c) => <SelectItem key={c.id} value={c.id}>{c.grade} · {c.stream}</SelectItem>)}</SelectContent></Select>
         <Select value={learnerId} onValueChange={setLearnerId} disabled={!data?.learners.length || view === "merit"}><SelectTrigger className="h-9 w-full sm:col-span-2 lg:w-64" aria-label="Report learner"><SelectValue placeholder="Choose learner" /></SelectTrigger><SelectContent>{data?.learners.map((l) => <SelectItem key={l.id} value={l.id}>{l.first_name} {l.last_name} · {data.reports.find((r) => r.learner_id === l.id)?.status ?? "Not started"}</SelectItem>)}</SelectContent></Select>
         {view==="merit" && <><Select value={currentExam} onValueChange={setExam}><SelectTrigger className="w-full lg:w-64" aria-label="Current exam"><SelectValue placeholder="Current exam" /></SelectTrigger><SelectContent>{exams.filter((a)=>a.term_id===termId).map((a)=><SelectItem key={examKey(a)} value={examKey(a)}>{a.title} · {a.kind}</SelectItem>)}</SelectContent></Select><Select value={previousKey || "none"} onValueChange={setPreviousExam}><SelectTrigger className="w-full lg:w-64" aria-label="Previous exam"><SelectValue placeholder="Previous exam" /></SelectTrigger><SelectContent><SelectItem value="none">No previous exam</SelectItem>{exams.filter((a)=>examKey(a)!==currentExam).map((a)=><SelectItem key={examKey(a)} value={examKey(a)}>{a.title} · {base?.terms.find((t)=>t.id===a.term_id)?.year} Term {base?.terms.find((t)=>t.id===a.term_id)?.term}</SelectItem>)}</SelectContent></Select></>}
       </div>
     </div>
-    {sid && klass && data && view === "form" && <CombinedReportCards key={`${sid}:${termId}:${classId}`} models={data.learners.map(l=>makeReport(l,l.id===learnerId))} grade={klass.grade} stream={klass.stream} />}
+    {sid && klass && data && view === "form" && <CombinedReportCards schoolId={sid} schoolName={school.name} schoolCode={schoolCode} klass={klass} term={term} subjects={(base?.subjects ?? []).filter((x) => x.active && (!x.grades?.length || x.grades.includes(klass.grade)))} learners={data.learners} assessments={data.assessments} reports={data.reports} />}
     {!base || performance.isPending ? <EmptyState>Loading…</EmptyState> : !base.terms.length ? <EmptyState>Add an academic term first. <Button variant="outline" asChild><Link to="/academics">Add terms</Link></Button> <Button variant="outline" asChild><Link to="/assessments">Enter / scan exam marks</Link></Button></EmptyState> : !klass ? <EmptyState>Choose a class. <Button variant="outline" asChild><Link to="/classes">Add classes</Link></Button></EmptyState> : view === "merit" && examError ? <EmptyState>Could not load exam scores. <Button variant="outline" onClick={() => qc.invalidateQueries({queryKey:["merit-exams",sid]})}>Retry</Button></EmptyState> : view === "merit" && !examData ? <EmptyState>Loading exam scores…</EmptyState> : isFetching && !data ? <EmptyState>Loading reports…</EmptyState> : !(view==="merit"?displayedLearners.length:data?.learners.length) ? <EmptyState>No active learners in this class.</EmptyState> : view === "merit" ? <article className="merit-print w-full space-y-2 font-serif" style={{ "--merit-rows": Math.max(merit.length + 2, 3) } as CSSProperties}>
       <div className="text-center"><h2 className="text-lg font-bold uppercase">School Merit List</h2><p className="font-bold uppercase">{school.name}</p><p className="text-sm">School ID: {schoolCode}</p><p className="text-sm">{klass.grade} | Stream: {klass.stream?.trim() || "None"} | Term {term?.term} | Year {term?.year} | Exam: {selectedExam?.title ?? "Not selected"}</p></div>
       {!merit.length ? <EmptyState>No recorded marks for this class this term.</EmptyState> : <div className="overflow-x-auto"><table className="merit-table w-full border-collapse text-xs"><thead><tr><th className="border border-foreground px-2 py-1 text-left">LEARNER NAME</th><th className="border border-foreground px-2 py-1">ASSESSMENT NO</th>{subjectCols.map((x) => <Fragment key={x.id}><th className="border border-foreground px-2 py-1">{abbr(x.name, x.code)}</th><th className="border border-foreground px-2 py-1">{abbr(x.name, x.code)} PL</th></Fragment>)}<th className="border border-foreground px-2 py-1">TOT</th><th className="border border-foreground px-2 py-1">AVPL</th><th className="border border-foreground px-2 py-1">POS</th></tr></thead>
@@ -272,10 +236,19 @@ function Reports() {
       <MeritInsights current={currentResults} previous={previousResults} schoolResults={schoolExamResults} classId={classId} classSize={displayedLearners.length} classes={base.classes} subjects={Object.fromEntries(base.subjects.map((s)=>[s.id,s.name]))} bands={bands} />
       <p className="text-xs text-muted-foreground print:hidden">Printing includes the full merit table. Large classes continue onto additional pages rather than using unreadable text; analysis stays on screen.</p>
       <BrandAttribution />
-    </article> : !learner ? <EmptyState>Choose a learner.</EmptyState> : <div className="report-form-print mx-auto max-w-4xl space-y-3">
-      <FinalLearnerReport report={makeReport(learner,true)} />
-      <div className="print:hidden">
-      {!base.logoUrl && canEdit && <div className="my-3"><Label htmlFor="report-logo">Upload official school logo</Label><Input id="report-logo" type="file" accept="image/png,image/jpeg" disabled={busy} onChange={e=>{const f=e.target.files?.[0];if(f)void uploadLogo(f);}} /></div>}
+    </article> : !learner ? <EmptyState>Choose a learner.</EmptyState> : <article className="report-form-print mx-auto max-w-4xl space-y-3 font-serif text-sm">
+      <div className="flex justify-end print:hidden"><Badge variant={locked ? "default" : "secondary"} className="capitalize">{report?.status ?? "draft"}</Badge></div>
+      <header>{officialHead}<div className="text-center text-xs font-bold uppercase"><p>Summary Assessment Report</p><p>{school.name}</p></div>
+        <div className="mt-2 grid grid-cols-[auto_1fr] sm:grid-cols-[auto_1fr_auto_auto] gap-x-3 gap-y-1 text-xs font-bold"><span>Learner Name:</span><span className="min-w-0 break-words border-b border-foreground uppercase">{learner.first_name} {learner.last_name}</span><span>School Code:</span><span className="border-b border-foreground">{schoolCode}</span><span>Assessment Number:</span><span className="border-b border-foreground">{learner.assessment_number}</span><span>Grade:</span><span className="border-b border-foreground">{klass.grade} · Term {term?.term} {term?.year}</span></div>
+      </header>
+      <table className="w-full border-collapse text-xs"><thead><tr><th className="border border-foreground px-2 py-1 text-left">Subject</th><th className="border border-foreground px-2 py-1">Score</th><th className="border border-foreground px-2 py-1">Performance Level</th><th className="border border-foreground px-2 py-1 text-left">Performance Description</th></tr></thead>
+        <tbody>{subjectCols.map((x) => { const sc = myMerit?.scores[x.id]; const b = sc == null ? null : bandFor(sc, bands); return <tr key={x.id}><td className="border border-foreground px-2 py-1 font-semibold">{x.name}</td><td className="border border-foreground px-2 py-1 text-center tabular-nums">{sc ?? ""}</td><td className="border border-foreground px-2 py-1 text-center">{b?.pl ?? ""}</td><td className="border border-foreground px-2 py-1">{b?.label ?? ""}</td></tr>; })}</tbody></table>
+      <table className="w-full border-collapse text-xs"><tbody>
+        <tr><td className="border border-foreground px-2 py-1 w-1/4 font-semibold">Total Score:</td><td className="border border-foreground px-2 py-1 text-center">{myMerit?.total ?? ""}</td><td className="border border-foreground px-2 py-1 text-center font-semibold">Out of</td><td className="border border-foreground px-2 py-1 text-center">{myMerit ? Object.keys(myMerit.scores).length * 100 : ""}</td></tr>
+        <tr><td className="border border-foreground px-2 py-1 font-semibold">Average Mark:</td><td className="border border-foreground px-2 py-1 text-center">{myMerit ? (myMerit.total / Object.keys(myMerit.scores).length).toFixed(2) : ""}</td><td className="border border-foreground px-2 py-1" /><td className="border border-foreground px-2 py-1" /></tr>
+        <tr><td className="border border-foreground px-2 py-1 font-semibold">AVPL:</td><td className="border border-foreground px-2 py-1 text-center">{myMerit ? `${myMerit.avpl.toFixed(2)} (${bandForAvpl(myMerit.avpl, bands).code})` : ""}</td><td className="border border-foreground px-2 py-1" /><td className="border border-foreground px-2 py-1" /></tr>
+        <tr><td className="border border-foreground px-2 py-1 font-semibold">Position:</td><td className="border border-foreground px-2 py-1 text-center">{myMerit?.position ?? ""}</td><td className="border border-foreground px-2 py-1 text-center font-semibold">Out of</td><td className="border border-foreground px-2 py-1 text-center">{merit.length}</td></tr>
+      </tbody></table>
       <div><p className="mb-1 text-xs font-bold uppercase">Career Assessment &amp; Guidance</p>
         {!careerView ? (
           <p className="border border-foreground px-2 py-2 text-xs">Career assessment not yet completed.</p>
@@ -284,7 +257,7 @@ function Reports() {
         )}
       </div>
       <div className="grid gap-3">
-        <div className="space-y-1"><div className="flex items-center justify-between"><Label htmlFor="teacher-comment">Class teacher’s remarks</Label>{!locked && <Button type="button" variant="ghost" size="sm" className="h-7 text-xs print:hidden" onClick={() => {
+        <div className="space-y-1"><div className="flex items-center justify-between"><Label htmlFor="teacher-comment">Facilitator Remarks</Label>{!locked && <Button type="button" variant="ghost" size="sm" className="h-7 text-xs print:hidden" onClick={() => {
           const suggestion = overallComment(summary, new Map((base?.subjects ?? []).map((s) => [s.id, s.name])), bands);
           if (!suggestion) { toast.warning("No recorded marks yet — cannot suggest a comment."); return; }
           if (teacherComment.trim() && !window.confirm("Replace the current facilitator remarks with the suggested comment?")) return;
@@ -295,17 +268,20 @@ function Reports() {
         <div className="space-y-1 border border-foreground p-2">
           <div className="flex flex-wrap items-center justify-between gap-2"><Label htmlFor="head-comment" className="text-xs font-bold uppercase">Head Teacher’s Remarks</Label>
             <span className="text-[10px] italic">{headManual ? "Edited by head teacher" : autoHead.code ? `Auto-generated from overall level ${autoHead.code} (school-configured wording)` : "Auto-generated"}</span></div>
-          <Textarea id="head-comment" value={headManual ? headComment : autoHead.text} onChange={(e) => setHeadComment(e.target.value)} disabled={!canEdit || locked || busy} className="min-h-16 print:hidden" />
-          {headManual && canEdit && !locked && <Button type="button" variant="ghost" size="sm" className="h-7 text-xs print:hidden" onClick={() => setHeadComment("")}>Use generated remark</Button>}
+          <Textarea id="head-comment" value={headManual ? headComment : autoHead.text} onChange={(e) => setHeadComment(e.target.value)} disabled={!canManage || locked || busy} className="min-h-16 print:hidden" />
+          {headManual && canManage && !locked && <Button type="button" variant="ghost" size="sm" className="h-7 text-xs print:hidden" onClick={() => setHeadComment("")}>Use generated remark</Button>}
           <p className="hidden whitespace-pre-wrap text-xs print:block">{headManual ? headComment : autoHead.text}</p>
         </div>
+        <div className="space-y-4 pt-1 text-xs font-bold">{["Class Teacher’s Signature", "Parent/ Guardian Signature", "Head Teacher’s Signature"].map((x) => <div key={x} className="grid grid-cols-[1fr] gap-y-3 sm:grid-cols-[10rem_minmax(12rem,1fr)_auto_minmax(8.5rem,10rem)] sm:items-end sm:gap-x-3 print:grid-cols-[10rem_minmax(12rem,1fr)_auto_10rem] print:items-end print:gap-x-3"><span>{x}:</span><span className="h-8 border-b border-foreground" /><span>Date:</span><span className="h-8 border-b border-foreground" aria-label="DD/MM/YYYY" /></div>)}
+          <div className="grid grid-cols-[1fr] gap-y-3 sm:grid-cols-[10rem_1fr] sm:items-end sm:gap-x-3 print:grid-cols-[10rem_1fr] print:gap-x-3"><span>SCHOOL OFFICIAL STAMP:</span><span className="h-10 border-b border-foreground" /></div>
+          <div className="grid grid-cols-[auto_1fr] items-end gap-3 font-normal sm:grid-cols-[auto_1fr_auto_1fr]"><span>CLOSING DATE:</span><span className="min-h-6 border-b border-foreground">{term?.end_date ? new Date(term.end_date).toLocaleDateString("en-GB") : ""}</span><span>OPENING DATE:</span><span className="min-h-6 border-b border-foreground" /></div></div>
       </section>
       {locked && <p className="text-sm text-muted-foreground">Approved {report?.approved_at ? new Date(report.approved_at).toLocaleDateString() : ""}</p>}
       <div className="flex flex-wrap gap-2 border-t pt-3 print:hidden">
-        {!locked && <><Button variant="outline" disabled={busy} onClick={() => save("draft")}><Save className="mr-2 h-4 w-4" />Save draft</Button><Button disabled={busy || !summary.length} onClick={() => save("submitted")}><Send className="mr-2 h-4 w-4" />Submit for approval</Button>{canEdit && report?.status === "submitted" && <Button disabled={busy} onClick={() => save("approved")}><CheckCheck className="mr-2 h-4 w-4" />Approve report</Button>}</>}
-        <Button variant="outline" onClick={() => window.print()}><Printer className="mr-2 h-4 w-4" />Print report</Button><Button variant="outline" disabled={busy} onClick={downloadIndividual}><Download className="mr-2 h-4 w-4" />Download PDF</Button><Button variant="outline" onClick={()=>qc.invalidateQueries({queryKey:["report-data",sid]})}>Refresh results</Button>
+        {!locked && <><Button variant="outline" disabled={busy} onClick={() => save("draft")}><Save className="mr-2 h-4 w-4" />Save draft</Button><Button disabled={busy || !summary.length} onClick={() => save("submitted")}><Send className="mr-2 h-4 w-4" />Submit for approval</Button>{canManage && report?.status === "submitted" && <Button disabled={busy} onClick={() => save("approved")}><CheckCheck className="mr-2 h-4 w-4" />Approve report</Button>}</>}
+        <Button variant="outline" onClick={() => window.print()}><Printer className="mr-2 h-4 w-4" />Print report</Button>
       </div>
-      </div>
-    </div>}
+      <BrandAttribution />
+    </article>}
   </>;
 }

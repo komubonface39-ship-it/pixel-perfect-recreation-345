@@ -1,0 +1,23 @@
+import { describe,it,expect } from "vitest";
+import { consolidateEndTerm,endTermCanFinalize,endTermCommentSuggestions } from "@/lib/end-term-report";
+import { defaultBands } from "@/lib/performance-settings";
+const bands=defaultBands("Upper Primary");
+const assessments=[{id:"a",class_id:"c",subject_id:"math",title:"Assessment 1",kind:"Formative",max_score:20},{id:"b",class_id:"c",subject_id:"math",title:"Assessment 2",kind:"Formative",max_score:100},{id:"c",class_id:"c",subject_id:"math",title:"Assessment 3",kind:"Project",max_score:50},{id:"d",class_id:"c",subject_id:"math",title:"Assessment 4",kind:"Practical",max_score:25}];
+const marks=[{learner_id:"l",assessment_id:"a",score:20},{learner_id:"l",assessment_id:"b",score:50},{learner_id:"l",assessment_id:"c",score:25},{learner_id:"l",assessment_id:"d",score:0}];
+const rules=assessments.map(a=>({assessment_id:a.id,status:"approved",weight:1}));
+const subjects=[{id:"math",name:"Mathematics"}];
+const result=()=>consolidateEndTerm(assessments,marks,rules,subjects,bands,()=>"Teacher A");
+describe("Consolidated end-term results",()=>{
+ it("includes all four assessments, not just the last one",()=>{expect(result().included).toBe(4);expect(result().rows[0]?.average).toBe(50);});
+ it("normalizes different maximum marks equally by default",()=>{expect(consolidateEndTerm(assessments.slice(0,2),marks,rules,subjects,bands,()=>"").overall).toBe(75);});
+ it("uses approved configurable relative weights",()=>{expect(consolidateEndTerm(assessments.slice(0,2),marks,[{assessment_id:"a",status:"approved",weight:1},{assessment_id:"b",status:"approved",weight:3}],subjects,bands,()=>"").overall).toBe(62.5);});
+ it("does not count duplicate assessment IDs",()=>{const first=assessments[0];if(!first)throw new Error("Fixture missing");expect(consolidateEndTerm([...assessments,first],marks,rules,subjects,bands,()=>"").included).toBe(4);});
+ it("excludes unapproved assessments",()=>{const r=consolidateEndTerm(assessments,marks,rules.slice(1),subjects,bands,()=>"");expect(r.included).toBe(3);expect(r.pending).toBe(1);expect(r.overall).toBeCloseTo(100/3);});
+ it("excludes missing marks without fabricating zeros",()=>{const r=consolidateEndTerm(assessments,marks.slice(0,3),rules,subjects,bands,()=>"");expect(r.missing).toBe(1);expect(r.overall).toBeCloseTo(200/3);expect(endTermCanFinalize(r)).toBe(false);});
+ it("retains zero as a genuine recorded mark",()=>{expect(result().rows[0]?.details[3]?.percentage).toBe(0);});
+ it("uses the school's existing bands rather than changing thresholds",()=>{expect(result().rows[0]?.code).toBe("ME");expect(consolidateEndTerm(assessments.slice(0,1),[{learner_id:"l",assessment_id:"a",score:15}],rules,subjects,bands,()=>"").rows[0]?.code).toBe("EE");});
+ it("blocks final approval while assessments await review",()=>{expect(endTermCanFinalize({...result(),pending:1})).toBe(false);});
+ it("blocks empty and unassessed subjects",()=>{expect(endTermCanFinalize({...result(),included:0})).toBe(false);expect(endTermCanFinalize({...result(),unassessed:["English"]})).toBe(false);});
+ it("allows complete approved results to be finalized",()=>{expect(endTermCanFinalize(result())).toBe(true);});
+ it("suggests evidence-based remarks without claiming progress",()=>{expect(endTermCommentSuggestions(result().rows).subjects['math']).toBe("Mathematics: 50.0% across 4 approved assessment(s), ME.");});
+});
