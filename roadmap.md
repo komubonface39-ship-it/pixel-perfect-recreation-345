@@ -43,3 +43,8 @@
 
 ## End-term reference layout
 - [x] Matched the portrait reference in end-term preview/print/PDF: school header, separate assessment columns, raw totals, consolidated averages, comment/acknowledgement boxes and charts. 22 calculation tests passed; signed-in real learner, official logo, PDF download, 360px overflow and runtime checked. Fixed print spillover; checked print and export each fit one portrait page. Current learner has no approved results, so populated chart bars remain unverified; missing marks stay blank. Individual reports, calculations, saved comments, roles and database unchanged; no deployment.
+
+## Automatic end-term updates
+- [x] School-scoped marks save invalidation and cross-tab updates, five-second foreground fallback, live working reports/summaries and fresh print/PDF checks; finalized/historical versions unchanged.
+- [x] In-module school/stage grading editor using existing school profile and audit trigger, validated ranges and explicit recalculation choice; no migrations or individual grading changes.
+- [x] 61 focused tests passed. Temporary school: saved/reopened grading and remarks, missing mark entry and correction updated open report (70%, 75%), custom code applied, final 75% remained protected after correction while summary became 50%, one-page PDF/print, 360px fit and actor audit verified. Existing reports route/PDF unchanged. Separate-school and teacher denials covered by handler tests, not live alternate accounts; direct download event unavailable, generated download blob verified. Temporary school removed; no deployment.

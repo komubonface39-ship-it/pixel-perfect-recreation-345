@@ -38,3 +38,6 @@
 - Records of Work optionally snapshots per-lesson scheme outcomes/activities alongside official curriculum fields; shared presentation helpers preserve legacy content and distinguish planned content from reported teaching without rewriting records.
 - Consumer font-head requirements live in author-owned .lovable/system.md because file-copy attach excludes the preview root document head.
 - Timetables: one `timetables` row per school level/term/year/name holds that level's period, subject, activity and logo settings; `timetable_slots` link to it, so generating or editing one level never touches another, while clash checks read other levels' slots for the same term/year (teacher/room by actual minutes). The scheduling engine in src/lib/timetable-engine.ts stays pure and tested.
+
+- End-term drafts follow live school marks via save invalidation and 5-second checks; export rechecks data, never altering finalized/history snapshots.
+- End-term scale overrides use school profile metadata, manager validation, optimistic writes and school auditing; individual grading stays unchanged.

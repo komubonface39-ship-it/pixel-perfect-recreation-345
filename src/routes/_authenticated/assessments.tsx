@@ -227,6 +227,12 @@ function MarksGrid({ assessmentId, classId, grade, stream, schoolId }: { assessm
     if (error) { toast.error(error.message); return; }
     toast.success(`Saved ${rows.length} mark${rows.length === 1 ? "" : "s"}`);
     qc.invalidateQueries({ queryKey: ["marks", assessmentId] });
+    void qc.invalidateQueries({ queryKey: ["end-term-workspace", schoolId] });
+    if (typeof BroadcastChannel !== "undefined") {
+      const channel = new BroadcastChannel("end-term-marks-saved");
+      channel.postMessage(schoolId);
+      channel.close();
+    }
   }
 
   if (!data.learners.length) return <EmptyState>No active learners registered in this grade and stream.</EmptyState>;

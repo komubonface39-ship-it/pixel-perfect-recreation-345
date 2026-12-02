@@ -3,7 +3,8 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/integrations/supabase/types";
-import { bandsForGrade, type PerformanceSettings } from "./performance-settings";
+import { validateBands, type PerformanceSettings, type PerformanceBand } from "./performance-settings";
+import { END_TERM_STAGES, endTermBands, readEndTermGrading } from "./end-term-grading";
 import { consolidateEndTerm, emptyEndTermComments, endTermCanFinalize, type EndTermComments } from "./end-term-report";
 import { reportSchoolDetails, schoolLogoPathAllowed, type FinalReportModel } from "./final-report";
 import { streamMatches } from "./class-match";
@@ -57,7 +58,10 @@ export async function buildEndTermSnapshot(w:EndTermWorkspace,learnerId:string):
  const subjects=w.subjects.filter(s=>(s.active && (!s.grades.length || s.grades.includes(l.grade))) || subjectIds.has(s.id));
  const relevant=subjects;
  const marks=w.marks.filter(m=>m.learner_id===l.id);
- const bands=bandsForGrade(w.settings,l.grade);
+ const latest=w.saved.find(s=>s.learner_id===l.id);
+ const prior=latest?.snapshot as unknown as EndTermSnapshot | undefined;
+ const first=w.saved.filter(s=>s.learner_id===l.id).at(-1);
+ const bands=endTermBands(w.settings,readEndTermGrading(w.school.profile),l.grade,latest && prior?.bands ? {created_at:first?.created_at ?? latest.created_at,bands:prior.bands}:undefined);
  const result=consolidateEndTerm(assessments.filter(a=>relevant.some(s=>s.id===a.subject_id)),marks,w.rules,relevant,bands,id=>name(w.assignments.find(a=>a.class_id===c.id && a.subject_id===id)?.teacher_id));
  const source=JSON.stringify({assessments,marks:marks.map(m=>({assessment_id:m.assessment_id,score:m.score})).sort((a,b)=>a.assessment_id.localeCompare(b.assessment_id)),rules:w.rules.filter(r=>assessments.some(a=>a.id===r.assessment_id)).map(r=>({id:r.assessment_id,status:r.status,weight:r.weight})).sort((a,b)=>a.id.localeCompare(b.id)),bands,subjects:relevant.map(s=>s.id)});
  const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(source));const sourceSignature=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,"0")).join("");
@@ -97,4 +101,28 @@ export const saveEndTermReports=createServerFn({method:"POST"}).middleware([requ
  const saved=await supabaseAdmin.from("end_term_reports").insert(prepared).select("id,learner_id,version,status");
  if(saved.error)throw new Error(saved.error.code==="23505" ? "Another version was saved. Refresh before saving again.":saved.error.message);
  return saved.data;
+});
+
+const bandSchema=z.object({label:z.string().trim().min(1).max(200),code:z.string().trim().min(1).max(30),min:z.number().int().min(0).max(100),max:z.number().int().min(0).max(100),points:z.number().finite().min(0),descriptor:z.string().max(1000),color:z.string().regex(/^#[0-9a-f]{6}$/i)});
+export const saveEndTermGrading=createServerFn({method:"POST"}).middleware([requireSupabaseAuth]).inputValidator(z.object({schoolId:z.string().uuid(),stage:z.enum(END_TERM_STAGES),bands:z.array(bandSchema).min(1).max(101),recalculateExisting:z.boolean(),expectedProfile:z.unknown()})).handler(async({data,context})=>{
+ const permission=await access(context.supabase,context.userId,data.schoolId);
+ if(!permission.manage)throw new Error("Only authorized administrators can change the grading scale.");
+ const errors=validateBands(data.bands as PerformanceBand[]).flat();
+ if(errors.length)throw new Error(errors.join(" "));
+ const current=await context.supabase.from("schools").select("profile").eq("id",data.schoolId).single();
+ if(current.error)throw current.error;
+ if(JSON.stringify(current.data.profile)!==JSON.stringify(data.expectedProfile))throw new Error("School settings changed. Reopen the grading settings before saving.");
+ let profile:Record<string,unknown>={};
+ if(current.data.profile){
+  try{const value:unknown=JSON.parse(current.data.profile);profile=value && typeof value==="object" && !Array.isArray(value) ? value as Record<string,unknown>:{legacyProfile:current.data.profile};}
+  catch{profile={legacyProfile:current.data.profile};}
+ }
+ const next={...profile,endTermGrading:{...readEndTermGrading(profile),[data.stage]:{bands:data.bands,changedAt:new Date().toISOString(),recalculateExisting:data.recalculateExisting}}};
+ let update=context.supabase.from("schools").update({profile:JSON.stringify(next)}).eq("id",data.schoolId);
+ update=current.data.profile===null ? update.is("profile",null):update.eq("profile",current.data.profile);
+ const result=await update.select("id");
+ if(result.error)throw result.error;
+ if(!result.data?.length)throw new Error("School settings changed. Reopen the grading settings before saving.");
+ // Existing audit_schools trigger records this authenticated, RLS-scoped change.
+ return {saved:true};
 });

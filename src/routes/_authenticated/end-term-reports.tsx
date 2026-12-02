@@ -18,6 +18,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { endTermDisplaySnapshot } from "@/lib/end-term-grading";
+import { EndTermGradingEditor } from "@/routes/-end-term-grading-editor";
 
 const description="Consolidated end-term learner reports from approved school assessments, with configurable weights, teacher-selected comments and school-branded PDFs.";
 export const Route=createFileRoute("/_authenticated/end-term-reports")({head:()=>({meta:[{title:brandTitle("End-Term Final Report")},{name:"description",content:description},{property:"og:title",content:brandTitle("End-Term Final Report")},{property:"og:description",content:description},{property:"og:type",content:"website"},{name:"twitter:card",content:"summary_large_image"}]}),component:EndTermReports});
@@ -27,8 +29,14 @@ function EndTermReports(){
  const load=useServerFn(getEndTermWorkspace),save=useServerFn(saveEndTermReports);
  const [termId,setTermId]=useState("");const [grade,setGrade]=useState("");const [classId,setClassId]=useState("all");const [learnerId,setLearnerId]=useState("");const [version,setVersion]=useState("latest");
  const [busy,setBusy]=useState(false);const [draft,setDraft]=useState<EndTermComments>(emptyEndTermComments);const [dirty,setDirty]=useState(false);const [pdf,setPdf]=useState("");
- const query=useQuery({queryKey:["end-term-workspace",sid,termId],enabled:!!sid,queryFn:()=>{if(!sid)throw new Error("Choose a school.");return load({data:{schoolId:sid,...(termId?{termId}:{})}});}});
+ const query=useQuery({queryKey:["end-term-workspace",sid,termId],enabled:!!sid,refetchInterval:5000,refetchOnWindowFocus:"always",queryFn:()=>{if(!sid)throw new Error("Choose a school.");return load({data:{schoolId:sid,...(termId?{termId}:{})}});}});
  const w=query.data;
+ useEffect(()=>{
+  if(!sid || typeof BroadcastChannel==="undefined")return;
+  const channel=new BroadcastChannel("end-term-marks-saved");
+  channel.onmessage=e=>{if(e.data===sid)void qc.invalidateQueries({queryKey:["end-term-workspace",sid]});};
+  return ()=>channel.close();
+ },[sid,qc]);
  useEffect(()=>{setTermId("");setGrade("");setClassId("all");setLearnerId("");},[sid]);
  useEffect(()=>()=>{if(pdf)URL.revokeObjectURL(pdf);},[pdf]);
  const selectedClass=w?.classes.find(c=>c.id===classId);
@@ -37,7 +45,7 @@ function EndTermReports(){
  const versions=w?.saved.filter(r=>r.learner_id===learnerId) ?? [];
  const selectedSaved=version==="latest" ? versions[0]:versions.find(r=>r.id===version);
  const stored=selectedSaved?.snapshot as unknown as EndTermSnapshot | undefined;
- const base=stored ?? live;
+ const base=endTermDisplaySnapshot(live,stored,version==="latest");
  const editable=base?.status!=="approved" && version==="latest";
  useEffect(()=>{
    setVersion("latest");setPdf("");
@@ -47,7 +55,8 @@ function EndTermReports(){
    setDraft(c ? {...emptyEndTermComments(),...c,subjects:c.subjects ?? {}}:emptyEndTermComments());setDirty(false);setPdf("");
  },[learnerId,selectedSaved?.id,version]);
  const model=base ? {...base,logoUrl:w?.logoUrl ?? null,teacherComment:draft.teacher,headComment:draft.head,strengths:draft.strengths,improvement:draft.improvement,rows:base.rows.map(r=>({...r,remark:draft.subjects[r.subjectId] ?? ""}))}:null;
- const stale=!!selectedSaved && selectedSaved.source_signature!==live?.sourceSignature;
+ const stale=!!selectedSaved && !editable && selectedSaved.source_signature!==live?.sourceSignature;
+ useEffect(()=>{setPdf("");},[live?.sourceSignature]);
  const relevantAssessments=w?.assessments.filter(a=>classId!=="all" ? a.class_id===classId : !grade || w.classes.find(c=>c.id===a.class_id)?.grade===grade) ?? [];
  const change=(key:Exclude<keyof EndTermComments,"subjects">,value:string)=>{setDraft(d=>({...d,[key]:value}));setDirty(true);};
  const changeSubject=(id:string,value:string)=>{setDraft(d=>({...d,subjects:{...d.subjects,[id]:value}}));setDirty(true);};
@@ -66,9 +75,26 @@ function EndTermReports(){
  }
  async function exportPdf(bulk=false){
    if(!w || (!bulk && !model))return;setBusy(true);try{
-     const models=bulk ? learners.flatMap(l=>{const s=w.saved.find(r=>r.learner_id===l.id);const p=w.previews.find(p=>p.learnerId===l.id)?.snapshot;const snapshot=s?.snapshot as unknown as EndTermSnapshot | undefined;return snapshot ? [{...snapshot,logoUrl:w.logoUrl}]:p ? [p]:[];}):model ? [model]:[];
+     const fresh=await query.refetch();if(fresh.error || !fresh.data)throw fresh.error ?? new Error("Could not check the latest saved results.");
+     const current=fresh.data;
+     const reportFor=(id:string,history=false)=>{
+      const s=history && version!=="latest" ? current.saved.find(r=>r.id===version):current.saved.find(r=>r.learner_id===id);
+      const p=current.previews.find(p=>p.learnerId===id)?.snapshot;
+      const snapshot=s?.snapshot as unknown as EndTermSnapshot | undefined;
+      const source=endTermDisplaySnapshot(p,snapshot,!history || version==="latest");if(!source)return [];
+      const comments=history ? draft:(s?.comments as unknown as EndTermComments | undefined) ?? emptyEndTermComments();
+      return [{...source,logoUrl:current.logoUrl,teacherComment:comments.teacher,headComment:comments.head,strengths:comments.strengths,improvement:comments.improvement,rows:source.rows.map(r=>({...r,remark:comments.subjects?.[r.subjectId] ?? ""}))}];
+     };
+     const models=bulk ? learners.flatMap(l=>reportFor(l.id)):reportFor(learnerId,true);
      if(!models.length)throw new Error("No reports available.");const blob=await finalReportsPdf(models);setPdf(URL.createObjectURL(blob));
    }catch(e){toast.error(e instanceof Error?e.message:"Could not export reports.");}finally{setBusy(false);}
+ }
+ async function printLatest(){
+  setBusy(true);try{
+   const fresh=await query.refetch();if(fresh.error || !fresh.data)throw fresh.error ?? new Error("Could not check the latest saved results.");
+   await new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())));
+   window.print();
+  }catch(e){toast.error(e instanceof Error?e.message:"Could not check results before printing.");}finally{setBusy(false);}
  }
  async function updateRule(id:string,status:string,weight:number){
    if(!sid || !w?.canManage)return;
@@ -93,8 +119,10 @@ function EndTermReports(){
     <div className="mb-4 flex flex-wrap gap-2"><Select value={learnerId} onValueChange={v=>{if(permitChange())setLearnerId(v);}}><SelectTrigger className="w-full sm:w-80" aria-label="End-term learner"><SelectValue placeholder="Choose learner"/></SelectTrigger><SelectContent>{learners.map(l=><SelectItem key={l.id} value={l.id}>{l.first_name} {l.last_name}</SelectItem>)}</SelectContent></Select><Button variant="outline" disabled={busy} onClick={refresh}><RefreshCw className="mr-2 size-4"/>Refresh results</Button><Button disabled={busy || !w.term || !learners.length} onClick={()=>persist("draft",true)}><Save className="mr-2 size-4"/>Generate {learners.length} reports</Button><Button variant="outline" disabled={busy || !w.term || !learners.length} onClick={()=>exportPdf(true)}><Eye className="mr-2 size-4"/>Preview class / grade PDF</Button></div>
     {!w.logoUrl && w.canManage && <div className="mb-3 max-w-sm space-y-1"><Label htmlFor="end-term-school-logo">Upload official school logo</Label><Input id="end-term-school-logo" type="file" accept="image/png,image/jpeg" disabled={busy} onChange={e=>{const f=e.target.files?.[0];if(f)void uploadLogo(f);}}/></div>}
     {!w.terms.length && <EmptyState>Add an academic term first.</EmptyState>}
+    {w.canManage && <EndTermGradingEditor key={sid} workspace={w} onSaved={refresh}/>}
+    <div className="mb-4 flex flex-wrap gap-x-6 gap-y-2 text-sm"><span>Learners: <strong>{learners.length}</strong></span><span>With eligible results: <strong>{w.previews.filter(p=>learners.some(l=>l.id===p.learnerId) && p.snapshot.overall!=null).length}</strong></span><span>Mean term score: <strong>{(()=>{const scored=w.previews.filter(p=>learners.some(l=>l.id===p.learnerId) && p.snapshot.overall!=null);return scored.length ? `${(scored.reduce((sum,p)=>sum+(p.snapshot.overall ?? 0),0)/scored.length).toFixed(1)}%`:"—";})()}</strong></span></div>
     {w.canManage && !!relevantAssessments.length && <details className="mb-4 border-b pb-3"><summary className="cursor-pointer font-semibold">Assessment inclusion &amp; weightings · {relevantAssessments.length}</summary><div className="mt-3 overflow-x-auto"><table className="w-full min-w-[650px] text-sm"><thead><tr>{["Assessment","Class","Learning area","End-term approval","Relative weight"].map(h=><th key={h} className="p-2 text-left">{h}</th>)}</tr></thead><tbody>{relevantAssessments.map(a=>{const r=w.rules.find(r=>r.assessment_id===a.id);return <tr key={a.id} className="border-t"><td className="p-2">{a.title}<div className="text-xs text-muted-foreground">Out of {a.max_score}</div></td><td className="p-2">{w.classes.find(c=>c.id===a.class_id)?.grade} {w.classes.find(c=>c.id===a.class_id)?.stream}</td><td className="p-2">{w.subjects.find(s=>s.id===a.subject_id)?.name}</td><td className="p-2"><Select value={r?.status ?? "pending"} disabled={busy} onValueChange={v=>updateRule(a.id,v,Number(r?.weight ?? 1))}><SelectTrigger aria-label={`Approval for ${a.title} ${a.id}`}><SelectValue/></SelectTrigger><SelectContent><SelectItem value="pending">Awaiting approval</SelectItem><SelectItem value="approved">Approved for end-term</SelectItem><SelectItem value="excluded">Excluded</SelectItem></SelectContent></Select></td><td className="p-2"><Input key={`${a.id}:${r?.weight}`} type="number" min="0.01" max="1000" step="0.01" defaultValue={Number(r?.weight ?? 1)} aria-label={`Weight for ${a.title} ${a.id}`} disabled={busy} onBlur={e=>{const value=Number(e.target.value);if(value!==Number(r?.weight ?? 1))void updateRule(a.id,r?.status ?? "pending",value);}}/></td></tr>;})}</tbody></table></div></details>}
-    {model && <><div className="mb-3 flex flex-wrap items-center gap-2"><Badge>{model.status}</Badge>{selectedSaved && <span className="text-sm">Version {selectedSaved.version}</span>}{dirty && <Badge variant="secondary">Unsaved remarks</Badge>}{stale && <p role="status" className="text-sm text-warning">Assessment results have changed; regenerate and review before finalizing.</p>}<Select value={version} onValueChange={v=>{if(permitChange())setVersion(v);}}><SelectTrigger className="w-56" aria-label="Saved end-term report version"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="latest">Latest report</SelectItem>{versions.map(v=><SelectItem key={v.id} value={v.id}>Version {v.version} · {v.status}</SelectItem>)}</SelectContent></Select></div>
+    {model && <><div className="mb-3 flex flex-wrap items-center gap-2"><Badge>{model.status}</Badge>{selectedSaved && <span className="text-sm">Version {selectedSaved.version}</span>}{dirty && <Badge variant="secondary">Unsaved remarks</Badge>}{stale && <p role="status" className="text-sm text-warning">Saved results or grading have changed. This finalized or historical version is unchanged; create and review a new draft.</p>}<Select value={version} onValueChange={v=>{if(permitChange())setVersion(v);}}><SelectTrigger className="w-56" aria-label="Saved end-term report version"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="latest">Latest report</SelectItem>{versions.map(v=><SelectItem key={v.id} value={v.id}>Version {v.version} · {v.status}</SelectItem>)}</SelectContent></Select></div>
      {(model.pending>0 || model.missing>0 || model.unassessed.length>0) && <p role="alert" className="mb-3 border-l-2 border-warning pl-3 text-sm">{model.included} included · {model.pending} awaiting approval · {model.missing} missing / incomplete.{model.unassessed.length>0 ? ` No assessments recorded: ${model.unassessed.join(", ")}.`:""} Draft preview only until resolved.</p>}
     </>}
    </>}
@@ -103,7 +131,7 @@ function EndTermReports(){
     {editable && <><h2 className="text-lg font-semibold">Teacher-selected remarks</h2><div className="grid gap-3 sm:grid-cols-2">{model.rows.map(r=><div key={r.subjectId} className="space-y-1"><Label htmlFor={`remark-${r.subjectId}`}>{r.subject}</Label><Textarea id={`remark-${r.subjectId}`} value={draft.subjects[r.subjectId] ?? ""} disabled={busy} onChange={e=>changeSubject(r.subjectId,e.target.value)}/><Button size="sm" variant="ghost" disabled={busy || r.average==null} onClick={()=>{const suggestion=endTermCommentSuggestions(model.rows).subjects[r.subjectId];if(suggestion && (!draft.subjects[r.subjectId] || window.confirm("Replace this remark with the suggested text?")))changeSubject(r.subjectId,suggestion);}}><Sparkles className="mr-1 size-3"/>Use result-based suggestion</Button></div>)}</div>
      <div className="grid gap-3 sm:grid-cols-2">{([['teacher',"Class teacher's general remarks"],['head',"Headteacher's remarks"],['strengths',"Areas of strength"],['improvement',"Areas requiring improvement"]] as const).map(([key,label])=><div key={key} className="space-y-1"><Label htmlFor={`end-term-${key}`}>{label}</Label><Textarea id={`end-term-${key}`} value={draft[key]} disabled={busy || (key==='head' && !w.canManage)} onChange={e=>change(key,e.target.value)}/>{key!=='head' && <Button size="sm" variant="ghost" disabled={busy} onClick={()=>{const suggestion=endTermCommentSuggestions(model.rows)[key];if(suggestion && (!draft[key] || window.confirm("Replace this comment with the suggested text?")))change(key,suggestion);}}><Sparkles className="mr-1 size-3"/>Use result-based suggestion</Button>}</div>)}</div>
     </>}
-    <div className="flex flex-wrap gap-2 border-t pt-3">{editable && <><Button disabled={busy || stale} variant="outline" onClick={()=>persist("draft")}><Save className="mr-2 size-4"/>Save draft</Button><Button disabled={busy || stale || !endTermCanFinalize(model)} onClick={()=>persist("submitted")}>Submit for approval</Button>{w.canManage && <Button disabled={busy || stale || !endTermCanFinalize(model)} onClick={()=>{if(window.confirm("Approve and finalize this reviewed end-term report?"))void persist("approved");}}><CheckCheck className="mr-2 size-4"/>Approve final report</Button>}</>}<Button disabled={busy} variant="outline" onClick={()=>persist("draft",false,true)}><RefreshCw className="mr-2 size-4"/>Regenerate new draft</Button><Button variant="outline" onClick={()=>window.print()}><Printer className="mr-2 size-4"/>Print report</Button><Button disabled={busy} variant="outline" onClick={()=>exportPdf()}><Eye className="mr-2 size-4"/>Preview / download PDF</Button></div>
+    <div className="flex flex-wrap gap-2 border-t pt-3">{editable && <><Button disabled={busy || stale} variant="outline" onClick={()=>persist("draft")}><Save className="mr-2 size-4"/>Save draft</Button><Button disabled={busy || stale || !endTermCanFinalize(model)} onClick={()=>persist("submitted")}>Submit for approval</Button>{w.canManage && <Button disabled={busy || stale || !endTermCanFinalize(model)} onClick={()=>{if(window.confirm("Approve and finalize this reviewed end-term report?"))void persist("approved");}}><CheckCheck className="mr-2 size-4"/>Approve final report</Button>}</>}<Button disabled={busy} variant="outline" onClick={()=>persist("draft",false,true)}><RefreshCw className="mr-2 size-4"/>Regenerate new draft</Button><Button variant="outline" onClick={()=>printLatest()}><Printer className="mr-2 size-4"/>Print report</Button><Button disabled={busy} variant="outline" onClick={()=>exportPdf()}><Eye className="mr-2 size-4"/>Preview / download PDF</Button></div>
   </div></>}
   {pdf && w && <div className="mt-4 space-y-3 print:hidden"><iframe title="End-term report PDF preview" src={pdf} className="h-[550px] w-full border"/><Button variant="outline" asChild><a href={pdf} download={`End_Term_${grade || "Reports"}_${w.term?.year}_Term_${w.term?.term}.pdf`}><Download className="mr-2 size-4"/>Download PDF</a></Button></div>}
  </>;
