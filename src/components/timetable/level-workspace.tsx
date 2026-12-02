@@ -151,18 +151,101 @@ export function LevelWorkspace({ level, schoolId, schoolName, logoUrl, canManage
   function print(all: boolean) { setPrintAll(all); setTimeout(() => { window.print(); setPrintAll(null); }, 300); }
   const header = (c: (typeof levelClasses)[number]) => ({ schoolName, logoUrl, title: meta.title, classLabel: c.grade, stream: c.stream && c.stream.toLowerCase() !== "none" ? c.stream : undefined, classTeacher: tName(c.class_teacher_id), term: tt!.term, year: tt!.academic_year });
 
-  if (printAll !== null && tt && settings) {
-    const list = printAll ? classes : activeClass ? [activeClass] : [];
-    return <div className="tt-print-root space-y-4">{list.map((c) => <TimetableSheet key={c.id} settings={settings} slots={own.filter((s) => s.class_id === c.id)} header={header(c)} subjectName={sName} />)}</div>;
-  }
-  return <div className="space-y-4">
-    <div className="flex flex-wrap items-end gap-2 rounded-xl border bg-card p-3">
-      <label className="grid gap-1 text-xs font-medium">Term<select className={sel} value={term} onChange={(e) => { setTerm(Number(e.target.value)); setSelectedId(""); }}>{[1, 2, 3].map((t) => <option key={t} value={t}>Term {t}</option>)}</select></label>
-      <label className="grid gap-1 text-xs font-medium">Year<Input type="number" className="w-24" value={year} onChange={(e) => { setYear(Number(e.target.value)); setSelectedId(""); }} /></label>
-      {mine.length > 0 && <label className="grid gap-1 text-xs font-medium">Version<select className={sel} value={tt?.id ?? ""} onChange={(e) => setSelectedId(e.target.value)}>{mine.map((t) => <option key={t.id} value={t.id}>{t.name} · v{t.version}</option>)}</select></label>}
-      {tt && <Badge variant={tt.status === "published" ? "default" : "secondary"} className="capitalize">{tt.status}</Badge>}
-      {canManage && <div className="ml-auto flex flex-wrap items-end gap-2"><label className="grid gap-1 text-xs font-medium">New timetable name<Input className="w-32" value={newName} onChange={(e) => setNewName(e.target.value)} /></label><Button variant="outline" onClick={create} disabled={busy}><Plus className="mr-1 h-4 w-4" />Create {meta.label} timetable</Button></div>}
+  
+if (printAll !== null && tt && settings) {
+  const list = printAll ? classes : activeClass ? [activeClass] : [];
+  return (
+    <div className="tt-print-root space-y-4">
+      {list.map((c) => (
+        <TimetableSheet
+          key={c.id}
+          settings={settings}
+          slots={own.filter((s) => s.class_id === c.id)}
+          header={header(c)}
+          subjectName={sName}
+          teacherName={tName}
+        />
+      ))}
     </div>
+  );
+}
+
+return <div className="space-y-4">
+  <div className="flex flex-wrap items-end gap-2 rounded-xl border bg-card p-3">
+    <label className="grid gap-1 text-xs font-medium">
+      Term
+      <select
+        className={sel}
+        value={term}
+        onChange={(e) => {
+          setTerm(Number(e.target.value));
+          setSelectedId("");
+        }}
+      >
+        {[1, 2, 3].map((t) => (
+          <option key={t} value={t}>Term {t}</option>
+        ))}
+      </select>
+    </label>
+
+    <label className="grid gap-1 text-xs font-medium">
+      Year
+      <Input
+        type="number"
+        className="w-24"
+        value={year}
+        onChange={(e) => {
+          setYear(Number(e.target.value));
+          setSelectedId("");
+        }}
+      />
+    </label>
+
+    {mine.length > 0 && (
+      <label className="grid gap-1 text-xs font-medium">
+        Version
+        <select
+          className={sel}
+          value={tt?.id ?? ""}
+          onChange={(e) => setSelectedId(e.target.value)}
+        >
+          {mine.map((t) => (
+            <option key={t.id} value={t.id}>
+              {t.name} · v{t.version}
+            </option>
+          ))}
+        </select>
+      </label>
+    )}
+
+    {tt && (
+      <Badge
+        variant={tt.status === "published" ? "default" : "secondary"}
+        className="capitalize"
+      >
+        {tt.status}
+      </Badge>
+    )}
+
+    {canManage && (
+      <div className="ml-auto flex flex-wrap items-end gap-2">
+        <label className="grid gap-1 text-xs font-medium">
+          New timetable name
+          <Input
+            className="w-32"
+            value={newName}
+            onChange={(e) => setNewName(e.target.value)}
+          />
+        </label>
+        <Button variant="outline" onClick={create} disabled={busy}>
+          <Plus className="mr-1 h-4 w-4" />
+          Create {meta.label} timetable
+        </Button>
+      </div>
+    )}
+  </div>
+</div>
+
     {!tt || !settings ? <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">{canManage ? `No ${meta.label} timetable for Term ${term} ${year} yet. Create one — other levels are not affected.` : "No published timetable for this term yet."}</p> : <>
       {canManage && <div className="flex flex-wrap gap-2">
         <label className="grid gap-1 text-xs font-medium">Generate for<select className={sel} value={scope} onChange={(e) => setScope(e.target.value)}><option value="all">All {meta.label} classes</option>{classes.map((c) => <option key={c.id} value={c.id}>{data.classLabel.get(c.id)}</option>)}</select></label>
