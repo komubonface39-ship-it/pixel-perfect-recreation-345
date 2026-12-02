@@ -42,3 +42,4 @@
 - End-term drafts follow live school marks via save invalidation and 5-second checks; export rechecks data, never altering finalized/history snapshots.
 - End-term scale overrides use school profile metadata, manager validation, optimistic writes and school auditing; individual grading stays unchanged.
 - Bulk learner intake: reviewed rows insert via the learners table under RLS; uploads sit in private learner-intake/<school_id>/.
+- Learner progress records (Subject Teacher's / Class Teacher's) read marks, attendance, clubs, teams and CSL live from their source tables; only typed notes live in learner_progress_entries, so source corrections always show and auto data is never copied.

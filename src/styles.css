@@ -367,3 +367,25 @@
  .final-report-table thead { display:table-header-group; }.final-report-table tr { break-inside:avoid; }
  body:has(.final-learner-report) [data-sonner-toaster] { display:none !important; }
 }
+
+/* Learner progress records: subject record A4 landscape, class record A4 portrait. */
+@page progressland { size: A4 landscape; margin: 8mm; }
+.progress-print { background: var(--card); color: var(--foreground); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem; }
+.progress-header { display: flex; align-items: center; justify-content: center; gap: 0.75rem; text-align: center; border-bottom: 2px solid var(--primary); padding-bottom: 0.5rem; margin-bottom: 0.5rem; }
+.progress-header img { width: 64px; height: 64px; object-fit: contain; flex-shrink: 0; }
+.progress-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+.progress-table th, .progress-table td { border: 1px solid var(--foreground); padding: 3px 5px; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+.progress-table th { background: var(--muted); font-weight: 600; }
+.progress-key { margin: 0.4rem 0; border: 1px solid var(--foreground); padding: 3px 6px; font-size: 0.75rem; }
+.progress-section { margin-top: 0.6rem; }
+.progress-section-title { font-size: 0.85rem; font-weight: 700; margin-bottom: 0.25rem; }
+@media print {
+  body:has(.progress-subject-print) { page: progressland; }
+  [data-state="inactive"][role="tabpanel"] { display: none !important; }
+  .progress-print { border: 0; padding: 0; break-after: page; }
+  .progress-print:last-child { break-after: auto; }
+  .progress-print .overflow-x-auto { overflow: visible !important; }
+  .progress-table { font-size: 8pt; }
+  .progress-table thead { display: table-header-group; }
+  .progress-table tr { break-inside: avoid; }
+}

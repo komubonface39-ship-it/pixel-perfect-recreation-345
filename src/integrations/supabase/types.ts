@@ -2626,6 +2626,94 @@ export type Database = {
           },
         ]
       }
+      learner_progress_entries: {
+        Row: {
+          class_id: string | null
+          created_at: string
+          created_by: string
+          finalized: boolean
+          id: string
+          learner_id: string | null
+          payload: NonNullable<Json>
+          record_kind: string
+          school_id: string
+          section: string
+          subject_id: string | null
+          term_id: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          class_id?: string | null
+          created_at?: string
+          created_by?: string
+          finalized?: boolean
+          id?: string
+          learner_id?: string | null
+          payload?: NonNullable<Json>
+          record_kind: string
+          school_id: string
+          section: string
+          subject_id?: string | null
+          term_id: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          class_id?: string | null
+          created_at?: string
+          created_by?: string
+          finalized?: boolean
+          id?: string
+          learner_id?: string | null
+          payload?: NonNullable<Json>
+          record_kind?: string
+          school_id?: string
+          section?: string
+          subject_id?: string | null
+          term_id?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "learner_progress_entries_class_id_fkey"
+            columns: ["class_id"]
+            isOneToOne: false
+            referencedRelation: "classes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "learner_progress_entries_learner_id_fkey"
+            columns: ["learner_id"]
+            isOneToOne: false
+            referencedRelation: "learners"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "learner_progress_entries_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "learner_progress_entries_subject_id_fkey"
+            columns: ["subject_id"]
+            isOneToOne: false
+            referencedRelation: "subjects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "learner_progress_entries_term_id_fkey"
+            columns: ["term_id"]
+            isOneToOne: false
+            referencedRelation: "academic_terms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       learners: {
         Row: {
           admission_number: string
@@ -4461,6 +4549,16 @@ export type Database = {
       }
       can_manage_school: {
         Args: { _school: string; _uid: string }
+        Returns: boolean
+      }
+      can_write_progress: {
+        Args: {
+          _class: string
+          _kind: string
+          _school: string
+          _subject: string
+          _uid: string
+        }
         Returns: boolean
       }
       is_linked_learner: {

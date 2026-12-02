@@ -12,6 +12,10 @@ import { streamMatches, streamLabel } from "@/lib/class-match";
 import { PageHeader, EmptyState } from "@/components/page-header";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useLogo } from "@/components/timetable/data";
+import { SubjectRecord } from "@/components/progress/subject-record";
+import { ClassRecord } from "@/components/progress/class-record";
 
 const DESC = "Learner Progress Matrix: rate every learner EE, ME, AE or BE per assessment and view each learner's trajectory.";
 export const Route = createFileRoute("/_authenticated/progress")({
@@ -39,26 +43,36 @@ function Progress() {
     enabled: !!sid,
     queryFn: async () => {
       const [c, t] = await Promise.all([
-        supabase.from("classes").select("id, grade, stream").eq("school_id", sid!).order("grade"),
+        supabase.from("classes").select("id, grade, stream, class_teacher_id").eq("school_id", sid!).order("grade"),
         supabase.from("academic_terms").select("id, term, year, is_current").eq("school_id", sid!).order("year", { ascending: false }).order("term", { ascending: false }),
       ]);
       return { classes: c.data ?? [], terms: t.data ?? [] };
     },
   });
+  const logo = useLogo(sid);
   if (!school) return <EmptyState>Select a school first.</EmptyState>;
   const cls = base.data?.classes.find((c) => c.id === classId);
   const term = termId || base.data?.terms.find((t) => t.is_current)?.id || base.data?.terms[0]?.id || "";
+  const termRow = base.data?.terms.find((t) => t.id === term);
+  const termLabel = termRow ? `Term ${termRow.term} ${termRow.year}` : "";
   return (
     <>
-      <PageHeader title="Learner Progress Matrix" subtitle="Pick a level in any cell — it saves straight away. Click a learner's name to see their trajectory." />
-      <div className="mb-4 flex flex-wrap gap-2">
+      <div className="print:hidden"><PageHeader title="Learner Progress Matrix" subtitle="Rate learners in the matrix, or open the Subject Teacher's and Class Teacher's progress records." /></div>
+      <div className="mb-4 flex flex-wrap gap-2 print:hidden">
         <Select value={classId} onValueChange={setClassId}><SelectTrigger className="w-56"><SelectValue placeholder="Class" /></SelectTrigger>
           <SelectContent>{base.data?.classes.map((c) => <SelectItem key={c.id} value={c.id}>{c.grade} · {streamLabel(c.stream)}</SelectItem>)}</SelectContent></Select>
         <Select value={term} onValueChange={setTermId}><SelectTrigger className="w-40"><SelectValue placeholder="Term" /></SelectTrigger>
           <SelectContent>{base.data?.terms.map((t) => <SelectItem key={t.id} value={t.id}>Term {t.term} {t.year}</SelectItem>)}</SelectContent></Select>
         <div className="flex flex-wrap items-center gap-1 text-xs">{LEVELS.map((l) => <span key={l} className={`rounded px-2 py-1 ${LEVEL_CLASS[l]}`}>{l} · {LEVEL_NAME[l]}</span>)}</div>
       </div>
-      {cls && term ? <Matrix sid={sid!} classId={cls.id} grade={cls.grade} stream={cls.stream} termId={term} /> : <EmptyState>Choose a class and term.</EmptyState>}
+      {cls && term ? (
+        <Tabs defaultValue="matrix">
+          <TabsList className="mb-3 print:hidden"><TabsTrigger value="matrix">Progress matrix</TabsTrigger><TabsTrigger value="subject">Subject Teacher's Record</TabsTrigger><TabsTrigger value="class">Class Teacher's Record</TabsTrigger></TabsList>
+          <TabsContent value="matrix"><Matrix sid={sid!} classId={cls.id} grade={cls.grade} stream={cls.stream} termId={term} /></TabsContent>
+          <TabsContent value="subject"><SubjectRecord sid={sid!} cls={cls} termId={term} termLabel={termLabel} logoUrl={logo.data ?? null} /></TabsContent>
+          <TabsContent value="class"><ClassRecord sid={sid!} cls={cls} termId={term} termLabel={termLabel} logoUrl={logo.data ?? null} /></TabsContent>
+        </Tabs>
+      ) : <EmptyState>Choose a class and term.</EmptyState>}
     </>
   );
 }
