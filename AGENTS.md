@@ -23,7 +23,7 @@
 - End-term reports have a separate route, assessment eligibility/weight rules and immutable versioned snapshots; authenticated server functions calculate from school-scoped source records before privileged snapshot writes, keeping individual reports and assessment marks unchanged.
 - End-term presentation uses assessment columns and a scoped portrait sheet; show normalized exam percentages with raw totals, preserving weighted term averages and printing selected subject remarks separately when present.
 
-- Absence notifications: per-school settings + deduped notification log (unique learner/date/channel); sending is gated on provider config (Twilio env for SMS, email scaffold for email) and failures are recorded, never faked. End-of-day sends run via the managed schedule hitting /api/public/jobs/absence-notifications.
+- Absence notifications: per-school settings + deduped log (learner/date/channel); sending requires provider config, failures recorded, never faked; end-of-day job hits /api/public/jobs/absence-notifications.
 
 - Performance display uses school-scoped stage bands via usePerformanceSettings; mappings are pure and receive bands explicitly, preserving raw marks and numeric rankings. Percentage ranges are inclusive whole-number bands; fractional percentages are classified by their floor to avoid gaps. PP1/PP2 use Lower Primary.
 - Merit exam analysis groups assessments by term, normalized title and kind; comparisons use common recorded subjects/learners, and school rankings exclude classes without scores rather than inventing values.
@@ -37,7 +37,7 @@
 - Scheme calendar entries (breaks, assessments, events) live in SchemeContent.special_entries, separate from rows, so lesson counts and lesson-plan slots never include them; src/lib/scheme-calendar.ts merges them for display.
 - Records of Work optionally snapshots per-lesson scheme outcomes/activities alongside official curriculum fields; shared presentation helpers preserve legacy content and distinguish planned content from reported teaching without rewriting records.
 - Consumer font-head requirements live in author-owned .lovable/system.md because file-copy attach excludes the preview root document head.
-- Timetables: one `timetables` row per school level/term/year/name holds that level's period, subject, activity and logo settings; `timetable_slots` link to it, so generating or editing one level never touches another, while clash checks read other levels' slots for the same term/year (teacher/room by actual minutes). The scheduling engine in src/lib/timetable-engine.ts stays pure and tested.
+- Timetables: one `timetables` row per school level/term/year holds that level's settings; slots link to it so levels regenerate independently, while clash checks read all levels' slots (teacher/room by minutes). Engine in src/lib/timetable-engine.ts stays pure and tested.
 
 - End-term drafts follow live school marks via save invalidation and 5-second checks; export rechecks data, never altering finalized/history snapshots.
 - End-term scale overrides use school profile metadata, manager validation, optimistic writes and school auditing; individual grading stays unchanged.
