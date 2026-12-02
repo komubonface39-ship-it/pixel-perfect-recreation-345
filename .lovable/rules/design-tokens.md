@@ -60,6 +60,16 @@ Apply with any color utility: `bg-<name>`, `text-<name>`, `border-<name>`, `ring
 | `tt-activity` | `--tt-activity` |
 | `tt-health` | `--tt-health` |
 | `tt-banner` | `--tt-banner` |
+| `report-ink` | `--report-ink` |
+| `report-paper` | `--report-paper` |
+| `report-rule` | `--report-rule` |
+| `report-green` | `--report-green` |
+| `report-blue` | `--report-blue` |
+| `report-gold` | `--report-gold` |
+| `report-tint` | `--report-tint` |
+| `report-alt` | `--report-alt` |
+| `report-label` | `--report-label` |
+| `report-chart-height` | `--report-chart-height` |
 
 ## Typography
 
@@ -75,6 +85,10 @@ Typography classes (`font-*` for families, `text-*` for sizes):
 | — | `--merit-print-max-font` |
 | — | `--cl-scheme-font-size` |
 | — | `--tt-banner-text` |
+| — | `--report-font` |
+| — | `--report-title-font` |
+| — | `--report-label-font` |
+| — | `--report-small-font` |
 
 ## Spacing
 
@@ -83,6 +97,10 @@ Apply with any spacing utility: `p-<name>`, `m-<name>`, `gap-<name>`, `space-<na
 | Name | CSS variable |
 |---|---|
 | — | `--scheme-cell-space` |
+| — | `--report-space` |
+| — | `--report-small-space` |
+| — | `--report-bar-gap` |
+| — | `--report-page-space` |
 
 ## Border Radius
 
@@ -104,4 +122,9 @@ Reference via `var(--name)` in inline styles or CSS.
 |---|
 | `--merit-print-table-height` |
 | `--cl-scheme-preview-width` |
+| `--report-logo-size` |
+| `--report-width` |
+| `--report-bar-width` |
+| `--report-trend-height` |
+| `--report-trend-width` |
 

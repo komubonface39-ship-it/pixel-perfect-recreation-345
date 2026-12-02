@@ -2,7 +2,7 @@
   "meta": {
     "name": "Pixel Perfect Recreation",
     "package": "@ws-46213cdb04aa9bc00ba7/292d5a55-c137-47bd-b5c9-02fe56458b70",
-    "version": "1.22.0",
+    "version": "1.23.0",
     "framework": "react",
     "css_framework": "tailwind",
     "starter_template": "custom_design_system",
@@ -11,7 +11,7 @@
     ],
     "source_type": "local",
     "source_manifest": {
-      "#enrichment": "e151e1b4d7f78eb65f42185dabca5e72951a322506008fea55cb006825ee161c",
+      "#enrichment": "b1a83a5b301a23363651e8175f3d64fd1fda9e27525acbfd29d9b38c8f215569",
       ".gitignore": "6d9e901a692b46a83707c245fb03bc91",
       ".lovable/meta.yaml": "8794970d6049858cc148d2b86f7a2b22",
       ".lovable/north-star/north-star.md": "7ba7cd7255299ac48c93fdc93f5b9131",
@@ -22,7 +22,7 @@
       ".lovable/system.md": "3728640969e8e26d9a9f1de2188a4e9b",
       ".prettierignore": "7279a476f196a2da5f7edd18db568dc6",
       ".prettierrc": "185ef0234746ab738ac1ab6cec5e2bd9",
-      "AGENTS.md": "5bd2242a4537921523bd975029ff7656",
+      "AGENTS.md": "8d9d101a45d0a2aaa6ce2fc2c44e78fc",
       "README.md": "7d9083f130ecf9aef1c0874b49d54ee5",
       "bunfig.toml": "44f440fc23b426e3176ee72e92f8f9f0",
       "components.json": "30d3d035361ce807021f5c54620962e9",
@@ -64,6 +64,7 @@
       "drizzle/migrations/0034_curriculum_library_planner.sql": "04f0c34aa199a4f5446db539fc3de3e7",
       "drizzle/migrations/0035_curriculum_planner_revoke_anon.sql": "f0b1ff8f109a587c60d18f64ee9849f9",
       "drizzle/migrations/0036_level_timetables.sql": "cb4d2cf3abc38ddf5155023171993826",
+      "drizzle/migrations/0037_separate_end_term_reports.sql": "716e4f84d2e4d0189a9896f7c6d62e7a",
       "drizzle/migrations/meta/0000_snapshot.json": "e55eaf99f27fed98ba4a5c70314001e9",
       "drizzle/migrations/meta/0001_snapshot.json": "bd604ab27b3bff6e315e50e0b280a162",
       "drizzle/migrations/meta/0002_snapshot.json": "9df70546c2674d46ce48b2b85bcc6f0a",
@@ -101,14 +102,15 @@
       "drizzle/migrations/meta/0034_snapshot.json": "801ffe2054c12f891dd5c25434768547",
       "drizzle/migrations/meta/0035_snapshot.json": "e2b98143fb56a3aa0120ca93f0898a34",
       "drizzle/migrations/meta/0036_snapshot.json": "3239d221d51b21d3f6d3cfa97cd2c75f",
-      "drizzle/migrations/meta/_journal.json": "587ec04153af1fb24c7f83a11c7f6be4",
+      "drizzle/migrations/meta/0037_snapshot.json": "29237e7d0a5bfd4415f7fb8de886e286",
+      "drizzle/migrations/meta/_journal.json": "493f0c80b2021425be7b4de5c0e48fa9",
       "drizzle/schema.ts": "a60267d05d7dd11572f02686241f37c6",
       "eslint.config.js": "345bdd57e188e0e4525edcd00e5003f5",
       "lovable.toml": "b32568cbef680de9cbb176344986f1a3",
-      "package.json": "5a2968d5f4859194510d1d08a5d05174",
+      "package.json": "33c4448398f07db56af18cd9295f6167",
       "public/favicon.svg": "a1423dc2d0ade056a6f9f95475d615db",
       "public/robots.txt": "f9dff89adf98833e676de2205921996a",
-      "roadmap.md": "373b225cc876548881ad2075b5370cf5",
+      "roadmap.md": "edf5fed7627b40f1fcf1424b6e29d44b",
       "src/ai-gateway.types.ts": "052c89f386ce8f08143cd377e5f3f7fc",
       "src/assets/coat-of-arms.png": "5c83138cfd78094adfe80cfea1022d13",
       "src/assets/hero/cleanup.jpg": "be7628e7041de1773a2c55adc41ebcfc",
@@ -203,7 +205,7 @@
       "src/integrations/supabase/client.ts": "2e72a87ed578e0084537f2646f2d7e6a",
       "src/integrations/supabase/cron-auth.ts": "6c04781ff98ada5977945fae55d39385",
       "src/integrations/supabase/previewAuthStorage.ts": "7fa87af409c117727cb07bb38bd773e8",
-      "src/integrations/supabase/types.ts": "63dd53055afd6affb2c7af7acad3a7a9",
+      "src/integrations/supabase/types.ts": "aa143ed417317276c838ff506bc8e8b8",
       "src/lib/analytics.ts": "a41533160eebeb9e07278d00c27b158b",
       "src/lib/announce.functions.ts": "9c51aae17609cfed851d26f6b0b005ec",
       "src/lib/announce.ts": "e1ded2540529d1746f0f8892fae65f19",
@@ -222,8 +224,12 @@
       "src/lib/curriculum.ts": "7b0ebdc19fa665b3667a1da15daadc02",
       "src/lib/detailed-scheme.server.ts": "2942859c608f18332c35417443e016a4",
       "src/lib/email-templates/send-email.ts": "d6e2f7e13c2f06e6f97bb59c0ef824fd",
+      "src/lib/end-term-report.functions.ts": "baa943cb278bfbb7aad5335dc637a344",
+      "src/lib/end-term-report.ts": "4e681c5802649259db23f5670b3affc3",
       "src/lib/error-capture.ts": "f630d9686a9a989170f22eff4de7b30d",
       "src/lib/error-page.ts": "8da0ddd7569bac2676b9a5c8edff8a36",
+      "src/lib/final-report-pdf.ts": "703170a704bc2d14983311060a15fc91",
+      "src/lib/final-report.ts": "57a064fbbf64da26236f04a132c2c9ca",
       "src/lib/grades.ts": "66ee25356bd54e7d579b63e623a91d7a",
       "src/lib/kjsea.ts": "bacf45e7d550a8e22844344e17108fb6",
       "src/lib/learner-directory.ts": "00cf06bafe60cf56b08255102fef84e5",
@@ -256,8 +262,9 @@
       "src/lib/timetable-engine.ts": "abafc2e47a463e16315d6dab761051c0",
       "src/lib/trips.ts": "69eec654e6940b9b71bc52efb3e24ab1",
       "src/lib/utils.ts": "d9837f38cc05303254571985e3164050",
-      "src/routeTree.gen.ts": "1b5eb48e68e199fc88d62bed889ebb1a",
+      "src/routeTree.gen.ts": "b3b256626e5332220964602e3d4b788c",
       "src/router.tsx": "8f905e713b0eba7fa8148b7995a708c9",
+      "src/routes/-final-learner-report.tsx": "bce67fa50b4c6ed164e899ed051c5e2b",
       "src/routes/-merit-insights.tsx": "39be16f9375e3f56d00095baed8bdfd7",
       "src/routes/-teacher-subject-editor.tsx": "09b644b2423edb83ed0c49f5e03a101a",
       "src/routes/README.md": "b3a2f259b66fd1a11f54b6d5ac83bf57",
@@ -273,6 +280,7 @@
       "src/routes/_authenticated/community-service.tsx": "6f14fd94c1c80a9f115b41e12a3e3060",
       "src/routes/_authenticated/curriculum-planner.tsx": "d3a88623d1546f94b93d5c6e908498a3",
       "src/routes/_authenticated/dashboard.tsx": "318294dbbed322091590e49306c977bf",
+      "src/routes/_authenticated/end-term-reports.tsx": "410badf6e2928c8bbee004d19b684a52",
       "src/routes/_authenticated/learner-access.tsx": "cad014f2544bd354098fb2adb5d8b6a4",
       "src/routes/_authenticated/learner-portal.tsx": "da9acab529234bd68696de4d7c6b4263",
       "src/routes/_authenticated/learners.tsx": "1c4088739c43ee0cd595af678528d232",
@@ -285,7 +293,7 @@
       "src/routes/_authenticated/progress.tsx": "7f6f1ab807583fb0d6cc70f1ded2f895",
       "src/routes/_authenticated/records-of-work.tsx": "e1f6864e3b1996e5e6380f84ac6252d2",
       "src/routes/_authenticated/reports.tsx": "1ed02fee7ef335d1abe42bf08fd348ff",
-      "src/routes/_authenticated/route.tsx": "5ead241a98322b9c2ea00f51c1714904",
+      "src/routes/_authenticated/route.tsx": "9bffdee91bb001716556cbc45aef5ac7",
       "src/routes/_authenticated/schools.tsx": "9b16b2734f095ad5b9608304de69fe74",
       "src/routes/_authenticated/settings.tsx": "9215e9fee743a13c279e8f640f8d821c",
       "src/routes/_authenticated/sports.tsx": "8929d2c8f455acfc4943e57c74c99517",
@@ -295,12 +303,12 @@
       "src/routes/_authenticated/timetable.tsx": "d8843b68a86dacaf14cf598bdd0eab8a",
       "src/routes/_authenticated/trips.tsx": "785f616f4fac3a63781af7c2cb45052e",
       "src/routes/api/public/jobs/absence-notifications.ts": "8f299d050388f7e45f5d6ffbac9b8026",
-      "src/routes/auth.tsx": "c1121e3b01a4ca09b3ad0520ff829d05",
+      "src/routes/auth.tsx": "a28f1e2bf7ddeeb10ce18a9a641dc936",
       "src/routes/index.tsx": "cc9407bd9ad87c1e1d7b33628167990f",
       "src/routes/reset-password.tsx": "ebbb55e1a406d30d0147835cc2460e98",
       "src/server.ts": "c7bbc49bb70e318af618d92775ee0f27",
       "src/start.ts": "d77c1c12904be5077c6955d9b30071af",
-      "src/styles.css": "d3bc07b3c13011c25796d29ab359e0e7",
+      "src/styles.css": "ceb3a9a8a7310b49f16d8b144d1617b4",
       "src/test/analytics.test.ts": "bb60551e4e9346d20198111813eff829",
       "src/test/announce.test.ts": "4b4976803da9308a69cf5cfe213814ee",
       "src/test/app-routing.test.tsx": "dda0393c89450a1e5b7874b424dca80d",
@@ -316,6 +324,8 @@
       "src/test/csl.test.ts": "7878e2b09febc9a7fd3ff0c9f5e57a8d",
       "src/test/curriculum-planner.test.ts": "ff5dcedb3c20a813d5ac30541bba989d",
       "src/test/curriculum.test.ts": "0dd94a43399b349249993d7333fbc374",
+      "src/test/end-term-report.test.ts": "c543e1a35ee3c006b06c3460bdd224ff",
+      "src/test/final-report.test.ts": "8383cc66d55cf498002dbbfca782c50a",
       "src/test/grades.test.ts": "53923ec3c8f685df0e5dbc790f027f83",
       "src/test/head-remark.test.ts": "c5584a4e9817bc85e32bcde4170b247d",
       "src/test/kjsea.test.ts": "572e680f9376757aad7727e71ef38f85",
@@ -608,12 +618,82 @@
         "name": "--tt-banner",
         "raw": "#1e88c8",
         "source": "src/styles.css"
+      },
+      {
+        "name": "--report-ink",
+        "raw": "#142e45",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--report-paper",
+        "raw": "#ffffff",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--report-rule",
+        "raw": "#e5e8ee",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--report-green",
+        "raw": "#229954",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--report-blue",
+        "raw": "#348acf",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--report-gold",
+        "raw": "#dfa62d",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--report-tint",
+        "raw": "#e8f5ed",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--report-alt",
+        "raw": "#fcfaff",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--report-label",
+        "raw": "#617180",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--report-chart-height",
+        "raw": "82px",
+        "source": "src/styles.css"
       }
     ],
     "spacing": [
       {
         "name": "--scheme-cell-space",
         "raw": "1.5mm",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--report-space",
+        "raw": "12px",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--report-small-space",
+        "raw": "6px",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--report-bar-gap",
+        "raw": "2px",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--report-page-space",
+        "raw": "20px",
         "source": "src/styles.css"
       }
     ],
@@ -657,6 +737,26 @@
         "name": "--tt-banner-text",
         "raw": "#fde047",
         "source": "src/styles.css"
+      },
+      {
+        "name": "--report-font",
+        "raw": "10px",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--report-title-font",
+        "raw": "16px",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--report-label-font",
+        "raw": "7px",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--report-small-font",
+        "raw": "8px",
+        "source": "src/styles.css"
       }
     ],
     "radius": [
@@ -695,6 +795,31 @@
       {
         "name": "--cl-scheme-preview-width",
         "raw": "1120px",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--report-logo-size",
+        "raw": "54px",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--report-width",
+        "raw": "820px",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--report-bar-width",
+        "raw": "10px",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--report-trend-height",
+        "raw": "64px",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--report-trend-width",
+        "raw": "44px",
         "source": "src/styles.css"
       }
     ]
