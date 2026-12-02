@@ -4,6 +4,7 @@ import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { lovable } from "@/integrations/lovable";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -74,26 +75,20 @@ function AuthPage() {
   }
 
   async function google() {
-  setBusy(true);
-
-  try {
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: {
-        redirectTo: `${window.location.origin}/auth`,
-      },
-    });
-
-    if (error) {
-      throw error;
+    setBusy(true);
+    try {
+      const result = await lovable.auth.signInWithOAuth("google", {
+        redirect_uri: window.location.origin + "/auth",
+      });
+      if (result.redirected) return;
+      if (result.error) throw result.error;
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Google sign-in failed."
+      );
+      setBusy(false);
     }
-  } catch (err) {
-    toast.error(
-      err instanceof Error ? err.message : "Google sign-in failed."
-    );
-    setBusy(false);
   }
-}
 
   return (
     <div className="grid min-h-screen md:grid-cols-2">
