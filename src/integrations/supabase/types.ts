@@ -3917,11 +3917,14 @@ export type Database = {
       }
       timetable_slots: {
         Row: {
+          block: string | null
           class_id: string
           created_at: string
           day: number
+          double_group: string | null
           end_min: number
           id: string
+          locked: boolean
           period: number
           room: string | null
           school_id: string
@@ -3929,14 +3932,18 @@ export type Database = {
           start_min: number
           subject_id: string
           teacher_id: string | null
+          timetable_id: string | null
         }
         ComputedFields: never
         Insert: {
+          block?: string | null
           class_id: string
           created_at?: string
           day: number
+          double_group?: string | null
           end_min: number
           id?: string
+          locked?: boolean
           period: number
           room?: string | null
           school_id: string
@@ -3944,13 +3951,17 @@ export type Database = {
           start_min: number
           subject_id: string
           teacher_id?: string | null
+          timetable_id?: string | null
         }
         Update: {
+          block?: string | null
           class_id?: string
           created_at?: string
           day?: number
+          double_group?: string | null
           end_min?: number
           id?: string
+          locked?: boolean
           period?: number
           room?: string | null
           school_id?: string
@@ -3958,6 +3969,7 @@ export type Database = {
           start_min?: number
           subject_id?: string
           teacher_id?: string | null
+          timetable_id?: string | null
         }
         Relationships: [
           {
@@ -3986,6 +3998,67 @@ export type Database = {
             columns: ["teacher_id"]
             isOneToOne: false
             referencedRelation: "teachers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "timetable_slots_timetable_id_fkey"
+            columns: ["timetable_id"]
+            isOneToOne: false
+            referencedRelation: "timetables"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      timetables: {
+        Row: {
+          academic_year: number
+          created_at: string
+          created_by: string | null
+          id: string
+          level: string
+          name: string
+          school_id: string
+          settings: NonNullable<Json>
+          status: string
+          term: number
+          updated_at: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          academic_year: number
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          level: string
+          name?: string
+          school_id: string
+          settings?: NonNullable<Json>
+          status?: string
+          term: number
+          updated_at?: string
+          version?: number
+        }
+        Update: {
+          academic_year?: number
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          level?: string
+          name?: string
+          school_id?: string
+          settings?: NonNullable<Json>
+          status?: string
+          term?: number
+          updated_at?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "timetables_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
             referencedColumns: ["id"]
           },
         ]

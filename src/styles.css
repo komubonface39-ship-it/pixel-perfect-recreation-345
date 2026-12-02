@@ -237,3 +237,50 @@
 }
 .cl-special-row td { background: var(--muted); break-inside: avoid; }
 @media print { .cl-special-row td { print-color-adjust: exact; } }
+
+/* Timetable sheets — colours inspired by the supplied ECDE / Senior School references. */
+:root {
+  --tt-ink: #1b2f5e;
+  --tt-title: #7a2a4a;
+  --tt-head: #f3dcef;
+  --tt-day: #c5232b;
+  --tt-rule: #1b2f5e;
+  --tt-lesson: #ffffff;
+  --tt-lesson-alt: #eef4fb;
+  --tt-break: #7cc34b;
+  --tt-lunch: #7cc34b;
+  --tt-games: #fde68a;
+  --tt-clubs: #c7d2fe;
+  --tt-activity: #fcd9a8;
+  --tt-health: #fcd679;
+  --tt-banner: #1e88c8;
+  --tt-banner-text: #fde047;
+}
+@page timetable { size: A4 landscape; margin: 7mm; }
+.tt-sheet { background: var(--tt-lesson); color: var(--tt-ink); }
+.tt-title { color: var(--tt-title); letter-spacing: 0.04em; }
+.tt-table { border-collapse: collapse; table-layout: fixed; width: 100%; }
+.tt-table th, .tt-table td { border: 1.5px solid var(--tt-rule); text-align: center; vertical-align: middle; padding: 2px; overflow-wrap: anywhere; font-weight: 700; }
+.tt-table thead th { background: var(--tt-head); font-size: 0.72rem; }
+.tt-table .tt-day { color: var(--tt-day); font-size: 0.95rem; background: var(--tt-lesson); }
+.tt-table .tt-lesson { background: var(--tt-lesson); color: var(--tt-ink); font-size: 0.68rem; text-transform: uppercase; }
+.tt-table tr:nth-child(even) .tt-lesson { background: var(--tt-lesson-alt); }
+.tt-table .tt-break, .tt-table .tt-lunch { background: var(--tt-break); color: var(--tt-day); font-size: 1.6rem; line-height: 1; }
+.tt-table .tt-act-games { background: var(--tt-games); }
+.tt-table .tt-act-clubs { background: var(--tt-clubs); }
+.tt-table .tt-act-health { background: var(--tt-health); color: var(--tt-day); }
+.tt-table .tt-act-other { background: var(--tt-activity); }
+.tt-table td.tt-act { font-size: 0.66rem; text-transform: uppercase; color: var(--tt-day); }
+.tt-table td.tt-locked { box-shadow: inset 0 0 0 2px var(--tt-title); }
+.tt-table td.tt-clash { box-shadow: inset 0 0 0 3px var(--destructive); }
+@media print {
+  body:has(.tt-print-root) { page: timetable; background: var(--tt-lesson); }
+  body:has(.tt-print-root) .min-h-screen { min-height: 0 !important; }
+  .tt-print-root { page: timetable; }
+  .tt-print-root .overflow-x-auto { overflow: visible !important; }
+  .tt-sheet { break-inside: avoid; break-after: page; }
+  .tt-sheet:last-child { break-after: auto; }
+  .tt-table { min-width: 0 !important; }
+  .tt-table thead th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .tt-table td, .tt-table th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

@@ -253,6 +253,13 @@
       "when": 1796121529510,
       "tag": "0035_curriculum_planner_revoke_anon",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1796206328908,
+      "tag": "0036_level_timetables",
+      "breakpoints": true
     }
   ]
 }
