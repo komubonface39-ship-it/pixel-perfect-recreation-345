@@ -10,11 +10,12 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { DAYS, LEVELS, activityAt, allClashes, capacity, columnTimes, defaultSettings, fmt, generate, slotClashes, teachable, uid,
+import { DAYS, LEVELS, activityAt, allClashes, capacity, columnTimes, defaultSettings, fmt, generate, slotClashes, teachable, teacherQualified, uid,
   type ActivityKind, type BusySlot, type ColumnKind, type LevelKey, type TtSettings, type TtSlot, type Unplaced } from "@/lib/timetable-engine";
 import { settingsOf, toSlot, type SchoolData, type SlotRow, type TimetableRow } from "./data";
 import { TimetableSheet } from "./timetable-sheet";
 import { AssignmentsEditor } from "./assignments-editor";
+import { assignmentEligible } from "@/lib/teacher-subjects";
 
 const ACTIVITY_KINDS: { value: ActivityKind; label: string }[] = [
   { value: "clubs", label: "Clubs & societies" }, { value: "games", label: "Games & sports" }, { value: "ppi", label: "PPI" },
@@ -88,16 +89,33 @@ export function LevelWorkspace({ level, schoolId, schoolName, logoUrl, canManage
   async function markDraft() { if (tt && tt.status !== "draft") await supabase.from("timetables").update({ status: "draft" }).eq("id", tt.id); }
   async function runGenerate() {
     if (!tt || !settings) return;
-    if (dirty && !(await saveSettings())) return;
     const targets = scope === "all" ? settings.classIds : [scope];
     if (!targets.length) return void toast.error("Select at least one class.");
+    // Re-read approved assignments and registration immediately before generation, not a stale dropdown cache.
+    const [teacherRows, assignmentRows, subjectRows] = await Promise.all([
+      supabase.from("teachers").select("id,subjects,status").eq("school_id", schoolId),
+      supabase.from("subject_assignments").select("class_id,subject_id,teacher_id").eq("school_id", schoolId),
+      supabase.from("subjects").select("id,name,code,grades,active").eq("school_id", schoolId),
+    ]);
+    if (teacherRows.error || assignmentRows.error || subjectRows.error) return void toast.error("Latest teaching assignments could not be loaded. No lessons were changed.");
+    const latestAssignments = assignmentRows.data ?? [];
+    const invalid = [...latestAssignments, ...own.filter((s) => s.locked)].filter((a) => {
+      if (!targets.includes(a.class_id) || !a.teacher_id) return false;
+      const teacher = teacherRows.data?.find((t) => t.id === a.teacher_id);
+      const subject = subjectRows.data?.find((s) => s.id === a.subject_id);
+      const cls = data.classes.find((c) => c.id === a.class_id);
+      return !teacher || teacher.status === "inactive" || !subject?.active || !cls || !assignmentEligible(teacher.subjects, subject, cls.grade);
+    });
+    await qc.invalidateQueries({ queryKey: ["tt-school", schoolId] });
+    if (invalid.length) return void toast.error(`Review teacher eligibility before generating: ${[...new Set(invalid.map((a) => `${data.classLabel.get(a.class_id)} — ${sName(a.subject_id)}`))].join("; ")}. Existing lessons are unchanged.`);
+    if (dirty && !(await saveSettings())) return;
     const cap = capacity(settings);
     if (cap.needed > cap.free) toast.warning(`Each class needs ${cap.needed} lessons but only ${cap.free} teaching periods exist. Some lessons will not fit.`);
     const replacing = own.some((s) => targets.includes(s.class_id) && !s.locked);
     if (replacing && !confirm(`Regenerate ${scope === "all" ? `all ${meta.label} classes` : data.classLabel.get(scope)}? Locked periods are kept; other levels are untouched.`)) return;
     setBusy(true);
     const fixed = own.filter((s) => !targets.includes(s.class_id) || s.locked);
-    const result = generate(settings, targets, data.assignments, fixed, busy_);
+    const result = generate(settings, targets, latestAssignments, fixed, busy_);
     const del = await supabase.from("timetable_slots").delete().eq("timetable_id", tt.id).eq("locked", false).in("class_id", targets);
     if (del.error) { setBusy(false); return void toast.error(del.error.message); }
     for (let i = 0; i < result.slots.length; i += 500) {
@@ -284,8 +302,9 @@ function CellEditor({ open, onClose, cell, classId, settings, own, busy, data, t
   const [double, setDouble] = useState(!!first?.double_group);
   const [saving, setSaving] = useState(false);
   const times = columnTimes(settings);
-  const subjName = data.subjectName.get(subject) ?? "";
-  const qualified = data.teachers.filter((t) => data.assignments.some((a) => a.teacher_id === t.id && a.subject_id === subject) || t.subjects.some((x) => x.toLowerCase() === subjName.toLowerCase()));
+  const subjectRow = data.subjects.find((s) => s.id === subject);
+  const grade = data.classes.find((c) => c.id === classId)?.grade;
+  const qualified = data.teachers.filter((t) => t.status !== "inactive" && !!subjectRow && !!grade && assignmentEligible(t.subjects, subjectRow, grade) && (data.assignments.some((a) => a.class_id === classId && a.teacher_id === t.id && a.subject_id === subject) || teacherQualified(t.subjects, subjectRow, grade)));
   const pair = first?.double_group ? own.filter((s) => s.double_group === first.double_group && s !== first && s.id !== first.id) : [];
   const others = own.filter((s) => !existing.includes(s) && !pair.includes(s));
   const build = (p: number, group: string | null): TtSlot => ({ id: undefined, class_id: classId, subject_id: subject, teacher_id: teacher || null, room: first?.room ?? null, day, period: p, start_min: times[p - 1]?.start ?? 0, end_min: times[p - 1]?.end ?? 0, locked, block: existing.length > 1 ? null : first?.block ?? null, double_group: group });

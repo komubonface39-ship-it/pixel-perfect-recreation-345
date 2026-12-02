@@ -11,6 +11,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { TeacherSubjectEditor } from "@/routes/-teacher-subject-editor";
+import { decodeTeachingSubjects } from "@/lib/teacher-subjects";
+import type { Database } from "@/integrations/supabase/types";
 
 export const Route = createFileRoute("/_authenticated/teachers")({
   head: () => ({ meta: [{ title: brandTitle("Teachers") }, { name: "description", content: "Manage teacher records and learning-area assignments." }, { property: "og:title", content: brandTitle("Teachers") }, { property: "og:description", content: "Manage teacher records and learning-area assignments." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
@@ -24,13 +27,15 @@ function Teachers() {
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState(empty);
+  const [editing, setEditing] = useState<Database["public"]["Tables"]["teachers"]["Row"] | null>(null);
   const sid = school?.id;
 
   const { data: teachers = [] } = useQuery({
     queryKey: ["teachers", sid],
     enabled: !!sid,
     queryFn: async () => {
-      const { data, error } = await supabase.from("teachers").select("*").eq("school_id", sid!).order("last_name");
+      if (!sid) return [];
+      const { data, error } = await supabase.from("teachers").select("*").eq("school_id", sid).order("last_name");
       if (error) throw error;
       return data;
     },
@@ -38,10 +43,11 @@ function Teachers() {
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
+    if (!sid || !canManage) return;
     const { error } = await supabase.from("teachers").insert({
       ...form,
       subjects: form.subjects.split(",").map((s) => s.trim()).filter(Boolean),
-      school_id: sid!,
+      school_id: sid,
     });
     if (error) { toast.error(error.code === "23505" ? "That Teacher ID is already used in this school." : error.message); return; }
     toast.success("Teacher added");
@@ -88,11 +94,13 @@ function Teachers() {
               <h3 className="font-semibold">{t.first_name} {t.last_name}</h3>
               <p className="text-xs text-muted-foreground">ID {t.teacher_code}{t.tsc_number ? ` · TSC ${t.tsc_number}` : ""}</p>
               <p className="mt-2 text-sm">{t.email}{t.phone ? ` · ${t.phone}` : ""}</p>
-              <div className="mt-3 flex flex-wrap gap-1">{t.subjects.map((s) => <Badge key={s} variant="secondary">{s}</Badge>)}</div>
+              <div className="mt-3 flex flex-wrap gap-1">{decodeTeachingSubjects(t.subjects).map((s, i) => <Badge key={`${s.id ?? s.name}-${i}`} variant="secondary" className="max-w-full whitespace-normal">{s.name}{s.grades.length ? ` · ${s.grades.join(", ")}` : ""}</Badge>)}</div>
+              {canManage && <Button variant="outline" size="sm" className="mt-4" onClick={() => setEditing(t)}>Edit Subjects</Button>}
             </div>
           ))}
         </div>
       )}
+      {editing && editing.school_id === sid && canManage && <TeacherSubjectEditor key={editing.id} teacher={editing} onClose={() => setEditing(null)} />}
     </>
   );
 }

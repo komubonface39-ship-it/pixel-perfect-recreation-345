@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { subjectsForGrade, teacherQualified, type TtSettings } from "@/lib/timetable-engine";
 import type { SchoolData } from "./data";
+import { isScopedRegistration } from "@/lib/teacher-subjects";
 
 const sel = "h-9 w-full rounded-md border border-input bg-background px-2 text-sm";
 interface Row { subject_id: string; teacher_id: string; lessons: number; override: boolean }
@@ -35,9 +36,9 @@ export function AssignmentsEditor({ schoolId, data, classIds, settings, persist 
       const a = data.assignments.find((x) => x.class_id === cls.id && x.subject_id === s.id);
       const lessons = settings.classLessons?.[cls.id]?.[s.id] ?? settings.allocations.find((x) => x.subject_id === s.id)?.lessons ?? 0;
       const t = data.teachers.find((x) => x.id === a?.teacher_id);
-      return { subject_id: s.id, teacher_id: a?.teacher_id ?? "", lessons, override: !!t && !teacherQualified(t.subjects, s) };
+      return { subject_id: s.id, teacher_id: a?.teacher_id ?? "", lessons, override: !!t && !teacherQualified(t.subjects, s, cls?.grade) };
     }));
-  }, [cls?.id, subjects, data.assignments]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [cls?.id, subjects, data.assignments, data.teachers]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const set = (i: number, p: Partial<Row>) => setRows((r) => r.map((x, j) => (j === i ? { ...x, ...p } : x)));
 
@@ -45,7 +46,7 @@ export function AssignmentsEditor({ schoolId, data, classIds, settings, persist 
     if (!cls) return;
     for (const r of rows) {
       const t = data.teachers.find((x) => x.id === r.teacher_id); const s = data.subjects.find((x) => x.id === r.subject_id);
-      if (t && s && !teacherQualified(t.subjects, s) && !r.override) return void toast.error(`${t.first_name} ${t.last_name} is not registered for ${s.name}. Tick "Override" to allow it.`);
+      if (t && s && !teacherQualified(t.subjects, s, cls?.grade) && (isScopedRegistration(t.subjects) || !r.override)) return void toast.error(`${t.first_name} ${t.last_name} is not registered for ${s.name}. Review their teaching grades under Teachers or select an eligible teacher.`);
     }
     setSaving(true);
     const existing = data.assignments.filter((a) => a.class_id === cls.id);
@@ -83,19 +84,20 @@ export function AssignmentsEditor({ schoolId, data, classIds, settings, persist 
         <div className="space-y-2">
           <div className="hidden grid-cols-[1.2fr_2fr_6rem] gap-2 px-1 text-xs font-semibold text-muted-foreground md:grid"><span>Learning area</span><span>Assigned teacher</span><span>Lessons / week</span></div>
           {rows.map((r, i) => {
-            const s = data.subjects.find((x) => x.id === r.subject_id)!; const t = data.teachers.find((x) => x.id === r.teacher_id);
-            const unq = !!t && !teacherQualified(t.subjects, s);
+            const s = data.subjects.find((x) => x.id === r.subject_id); if (!s) return null; const t = data.teachers.find((x) => x.id === r.teacher_id);
+            const unq = !!t && !teacherQualified(t.subjects, s, cls?.grade);
             return (
               <div key={r.subject_id} className="grid gap-2 rounded-lg border p-2 md:grid-cols-[1.2fr_2fr_6rem] md:items-center">
                 <span className="text-sm font-medium">{s.name}</span>
                 <div className="space-y-1">
-                  <select aria-label={`Teacher for ${s.name}`} className={sel} value={r.teacher_id} onChange={(e) => { const nt = data.teachers.find((x) => x.id === e.target.value); set(i, { teacher_id: e.target.value, override: false }); if (nt && !teacherQualified(nt.subjects, s)) toast.info(`${nt.first_name} is not registered for ${s.name}.`); }}>
+                  <select aria-label={`Teacher for ${s.name}`} className={sel} value={r.teacher_id} onChange={(e) => { const nt = data.teachers.find((x) => x.id === e.target.value); set(i, { teacher_id: e.target.value, override: false }); if (nt && !teacherQualified(nt.subjects, s, cls?.grade)) toast.info(`${nt.first_name} is not registered for ${s.name}.`); }}>
                     <option value="">— Unassigned —</option>
                     {data.teachers.filter((x) => x.status !== "inactive").map((x) => (
-                      <option key={x.id} value={x.id}>{x.first_name} {x.last_name}{x.tsc_number ? ` · TSC ${x.tsc_number}` : ""}{teacherQualified(x.subjects, s) ? " ✓" : ""} · {load(x.id).length} assigned</option>
+                      <option key={x.id} value={x.id}>{x.first_name} {x.last_name}{x.tsc_number ? ` · TSC ${x.tsc_number}` : ""}{teacherQualified(x.subjects, s, cls?.grade) ? " ✓" : ""} · {load(x.id).length} assigned</option>
                     ))}
                   </select>
-                  {unq && <label className="flex items-center gap-2 text-xs text-amber-700"><Checkbox checked={r.override} onCheckedChange={(v) => set(i, { override: !!v })} />Not registered for this subject — override</label>}
+                  {unq && t && !isScopedRegistration(t.subjects) && <label className="flex items-center gap-2 text-xs text-amber-700"><Checkbox checked={r.override} onCheckedChange={(v) => set(i, { override: !!v })} />Not registered for this subject — override</label>}
+                  {unq && t && isScopedRegistration(t.subjects) && <p className="text-xs text-destructive">Not approved for {s.name} in {cls?.grade}. Select an eligible teacher or update their profile.</p>}
                   {!r.teacher_id && r.lessons > 0 && <p className="flex items-center gap-1 text-xs text-amber-700"><AlertTriangle className="h-3 w-3" />No teacher — these lessons will not be placed.</p>}
                 </div>
                 <Input aria-label={`Lessons per week for ${s.name}`} type="number" min={0} max={20} value={r.lessons} onChange={(e) => set(i, { lessons: Math.max(0, Math.min(20, Number(e.target.value) || 0)) })} />

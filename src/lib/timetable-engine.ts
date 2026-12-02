@@ -1,4 +1,5 @@
 /** Level-independent timetable engine: column times, constraint-based placement and clash checks. Pure; no database access. */
+import { registeredForSubject } from "./teacher-subjects";
 export type LevelKey = "ecde" | "lower" | "upper" | "junior" | "senior";
 export type ColumnKind = "lesson" | "break" | "lunch";
 export type ActivityKind = "games" | "clubs" | "ppi" | "assembly" | "guidance" | "study" | "creative" | "health" | "other";
@@ -186,9 +187,8 @@ export function capacity(s: TtSettings) {
 }
 
 /** True when a teacher's registered subjects include this subject (by name or code, case-insensitive). */
-export function teacherQualified(registered: string[] | null | undefined, subject: { name: string; code?: string | null }) {
-  const want = [subject.name, subject.code ?? ""].map((x) => x.trim().toLowerCase()).filter(Boolean);
-  return (registered ?? []).some((r) => want.includes(r.trim().toLowerCase()));
+export function teacherQualified(registered: string[] | null | undefined, subject: { id?: string; name: string; code?: string | null }, grade?: string) {
+  return registeredForSubject(registered, subject, grade);
 }
 
 /** Subjects relevant to a grade: those listing the grade, or school-wide subjects with no grade list. */

@@ -10,6 +10,7 @@
 <!-- LOVABLE:END -->
 
 ## Architecture rules
+- Teacher grade eligibility uses versioned entries in the existing teachers.subjects array; decode legacy names and enforce scoped registrations on new timetable generation, preserving existing slots and avoiding schema or identity changes.
 - The local library barrel exposes reusable presentation controls and imports its CSS theme, not database constants or school/session providers; catalog extraction reads that barrel so consumer metadata describes the actual public API.
 - Schemes use the existing planning route and lesson tables with nullable template fields; named landscape print pages isolate scheme sizing from other reports.
 - Learners directory reads use the shared learner-directory query helper with database filters, stable ordering and bounded range queries; bulk promotion collects all matching active IDs before updates so pagination never silently limits the operation.
