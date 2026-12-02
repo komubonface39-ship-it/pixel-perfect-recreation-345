@@ -17,34 +17,46 @@ export async function finalReportsPdf(reports: FinalReportModel[]) {
   }
   for(const [index,r] of reports.entries()){
     if(index)doc.addPage();
-    const M=14,W=182;let y=14;
+    const M=17,W=176;let y=17;
     const logo=r.logoUrl ? logos.get(r.logoUrl):null;
-    let x=M+4+(logo ? Math.min(20,20*logo.ratio)+4:0);
+    let x=M+4+(logo ? Math.min(16,16*logo.ratio)+4:0);
     doc.setFont("helvetica","bold");doc.setFontSize(12);
     const nameLines=doc.splitTextToSize(r.schoolName.toUpperCase(),M+W-x-28);
     doc.setFontSize(7);const contactLines=r.contacts ? doc.splitTextToSize(r.contacts,M+W-x-28):[];
     const titleY=9+nameLines.length*5;
-    const headerHeight=Math.max(27,titleY+6+contactLines.length*3.5);
+    const headerHeight=Math.max(22,titleY+6+contactLines.length*3.5);
     doc.setFillColor(...ink);doc.rect(M,y,W,headerHeight,"F");
-    if(logo){const w=Math.min(20,20*logo.ratio),h=w/logo.ratio;doc.addImage(logo.data,"PNG",M+4,y+(headerHeight-h)/2,w,h);}
+    if(logo){const w=Math.min(16,16*logo.ratio),h=w/logo.ratio;doc.addImage(logo.data,"PNG",M+4,y+(headerHeight-h)/2,w,h);}
     doc.setTextColor(...paper);doc.setFont("helvetica","bold");doc.setFontSize(12);
     doc.text(nameLines,x,y+7);
-    doc.setFontSize(7);doc.text("END-TERM LEARNER PERFORMANCE REPORT",x,y+titleY);
+    doc.setFontSize(7);doc.text("END-TERM LEARNER PERFORMANCE REPORT · CBC KENYA",x,y+titleY);
     if(contactLines.length)doc.text(contactLines,x,y+titleY+4);
     doc.text(`${r.year}\nTerm ${r.term}\n${r.status === "approved" ? "APPROVED" : "PREVIEW"}`,M+W-4,y+7,{align:"right"});
     y+=headerHeight+3;doc.setTextColor(...ink);
-    const styles={font:"helvetica",fontSize:8,textColor:ink,lineColor:rule,lineWidth:0.15,cellPadding:2};
-    autoTable(doc,{startY:y,margin:{left:M,right:M},theme:"grid",styles,body:[["NAME",r.learnerName,"GRADE / STREAM",`${r.grade} ${r.stream}`],["ASSESSMENT / ADM. NO.",r.number,"YEAR / TERM",`${r.year} / ${r.term}`],["CLASS TEACHER",r.classTeacher || "—","SCHOOL CODE",r.schoolCode]],columnStyles:{0:{fontStyle:"bold",cellWidth:35},2:{fontStyle:"bold",cellWidth:32}}});
+    const styles={font:"helvetica",fontSize:7,textColor:ink,lineColor:rule,lineWidth:0.1,cellPadding:1.6};
+    autoTable(doc,{startY:y,margin:{left:M,right:M},theme:"plain",styles:{...styles,lineWidth:0,fillColor:color("--report-alt")},body:[[`NAME\n${r.learnerName}`,`ASSESSMENT / ADM. NO.\n${r.number}`,`GRADE\n${r.grade}`,`STREAM\n${r.stream || "—"}`],[`ACADEMIC YEAR\n${r.year}`,`TERM\n${r.term}`,`SCHOOL CODE\n${r.schoolCode}`,`CLASS TEACHER\n${r.classTeacher || "—"}`]],columnStyles:{0:{cellWidth:W/4},1:{cellWidth:W/4},2:{cellWidth:W/4},3:{cellWidth:W/4}}});
     const end=()=> (doc as unknown as {lastAutoTable:{finalY:number}}).lastAutoTable.finalY;
     y=end()+3;
-    autoTable(doc,{startY:y,margin:{left:M,right:M},theme:"grid",styles,headStyles:{fillColor:ink,textColor:paper},head:[["Learning Area","Teacher","Assessment Results","Term % / Level","Teacher's Remarks"]],body:[...r.rows.map(row=>[row.subject,row.teacher || "—",row.details?.length ? row.details.map(d=>`${d.title}: ${d.score==null ? "Missing" : `${d.score}/${d.max} (${d.percentage?.toFixed(1)}%)`}\n${d.state} · weight ${d.weight}`).join("\n"):"No assessments recorded",row.average == null ? "—":`${row.average.toFixed(1)}\n${row.code}`,row.remark || "—"]),["OVERALL TERM AVERAGE","","",r.overall == null ? "—":`${r.overall.toFixed(1)}%`,""]],columnStyles:{0:{cellWidth:30},1:{cellWidth:25},2:{cellWidth:58},3:{cellWidth:24},4:{cellWidth:45}},rowPageBreak:"avoid"});
+    const examWidth=(W-100)/Math.max(r.exams.length,1);
+    const columnStyles: Record<number,{cellWidth:number}>={0:{cellWidth:48},1:{cellWidth:40},[r.exams.length+2]:{cellWidth:12}};
+    r.exams.forEach((_,i)=>{columnStyles[i+2]={cellWidth:examWidth};});
+    const n=(v:number|null)=>v==null ? "—":v.toFixed(1);
+    autoTable(doc,{startY:y,margin:{left:M,right:M},theme:"striped",styles:{...styles,fontSize:6.8},headStyles:{fillColor:ink,textColor:paper,fontSize:6.2},alternateRowStyles:{fillColor:color("--report-alt")},head:[["Learning Area","Teacher",...r.exams.map(e=>e.replaceAll("_"," ")),"Avg"]],body:[...r.rows.map(row=>[row.subject,row.teacher || "—",...r.exams.map((_,i)=>{const c=row.exams[i];return c ? `${n(c.percentage)}  ${c.code}`:"—";}),n(row.average)]),["TOTAL MARKS","",...r.exams.map((_,i)=>{const c=r.totals[i];return c ? `${Number(c.score.toFixed(1))} /${Number(c.max.toFixed(1))}`:"—";}),"—"],["OVERALL AVERAGE","",...r.exams.map((_,i)=>{const c=r.totals[i];return c ? `${n(c.percentage)}  ${c.code}`:"—";}),r.overall==null ? "—":`${n(r.overall)}%`]],columnStyles,rowPageBreak:"avoid",didParseCell:({cell,row,column,section})=>{
+      if(section!=="body")return;
+      if(column.index>=2)cell.styles.textColor=green;
+      if(row.index===r.rows.length){cell.styles.textColor=ink;cell.styles.fillColor=color("--report-paper");cell.styles.fontStyle="bold";cell.styles.lineColor=gold;cell.styles.lineWidth={top:0.4};}
+      if(row.index===r.rows.length+1){cell.styles.fillColor=color("--report-tint");cell.styles.fontStyle="bold";}
+    }});
     y=end()+3;
-    autoTable(doc,{startY:y,margin:{left:M,right:M},theme:"grid",styles,body:[[{content:`CLASS TEACHER'S COMMENT\n${r.teacherComment || "—"}\n\nName: ${r.classTeacher || "________________"}\nSignature: ____________ Date: ____________`},{content:`HEADTEACHER'S COMMENT\n${r.headComment || "—"}\n\nName: ${r.headTeacher || "________________"}\nSignature: ____________ Date: ____________\n${r.date ? `Approved: ${r.date}\n`:""}Term closes: ${r.closingDate || "___________"}`}],[{content:`ACHIEVEMENT LEVELS\n${r.bands.map(b=>`${b.code} · ${b.label} (${b.min}–${b.max}%)`).join("\n")}`},{content:"PARENT / GUARDIAN ACKNOWLEDGEMENT\nName: _______________________\nSignature: _____________________\nDate: _________________________\nSchool stamp: __________________"}]],columnStyles:{0:{cellWidth:W/2},1:{cellWidth:W/2}},rowPageBreak:"avoid"});
-    y=end()+6;
+    autoTable(doc,{startY:y,margin:{left:M,right:M},theme:"grid",styles,body:[[{content:`CLASS TEACHER'S COMMENT\n${r.teacherComment || "—"}\nName: ${r.classTeacher || "________________"}\nSignature: ____________ Date: ____________`},{content:`HEAD TEACHER'S COMMENT\n${r.headComment || "—"}\nName: ${r.headTeacher || "________________"}\nSignature: ____________ Date: ____________\n${r.date ? `Approved: ${r.date}\n`:""}Term closes: ${r.closingDate || "___________"}`}],[{content:`ACHIEVEMENT LEVELS\n${r.bands.map(b=>`${b.code} · ${b.label} (${b.min}–${b.max}%)`).join("\n")}`},{content:"PARENT / GUARDIAN ACKNOWLEDGEMENT\nName: _______________________\nSignature: _____________________\nDate: _________________________"}]],columnStyles:{0:{cellWidth:W/2},1:{cellWidth:W/2}},rowPageBreak:"avoid",didParseCell:({cell,row,column})=>{cell.styles.fillColor=color(row.index===0 && column.index===0 ? "--report-tint":"--report-alt");}});
+    y=end()+4;
+    const remarks=r.rows.filter(row=>row.remark);
+    if(remarks.length){autoTable(doc,{startY:y,margin:{left:M,right:M},theme:"grid",styles,head:[["Learning area","Teacher's remark"]],headStyles:{fillColor:ink,textColor:paper},body:remarks.map(row=>[row.subject,row.remark ?? ""]),rowPageBreak:"avoid"});y=end()+4;}
     if(r.strengths || r.improvement){autoTable(doc,{startY:y,margin:{left:M,right:M},theme:"grid",styles,body:[["Strengths",r.strengths || "—"],["Areas for improvement",r.improvement || "—"]],rowPageBreak:"avoid"});y=end()+6;}
-    if(y+62>282){doc.addPage();y=16;doc.setFontSize(9);doc.text(`${r.schoolName} · ${r.learnerName} · Term ${r.term} ${r.year}`,M,y);y+=8;}
+    if(y+76>280){doc.addPage();y=16;doc.setFontSize(9);doc.text(`${r.schoolName} · ${r.learnerName} · Term ${r.term} ${r.year}`,M,y);y+=8;}
     doc.setFontSize(8);doc.setFont("helvetica","bold");doc.text("PERFORMANCE CHARTS · SUBJECT SCORES (%)",M,y);y+=4;
-    const colors=[green,blue,gold];const group=W/Math.max(r.rows.length,1),chartHeight=20;
+    doc.setFillColor(...color("--report-alt"));doc.rect(M,y,W,36,"F");
+    const colors=[green,blue,gold];const group=W/Math.max(r.rows.length,1),chartHeight=22;
     for(const [i,row] of r.rows.entries()){
       const barWidth=Math.min(3,group/(Math.max(r.exams.length,1)+2));
       for(const [j,v] of row.exams.entries()){doc.setFillColor(...(colors[j%3] ?? green));const h=(v?.percentage ?? 0)/100*chartHeight;doc.rect(M+i*group+j*barWidth,y+chartHeight-h,barWidth-0.4,h,"F");}
@@ -53,7 +65,9 @@ export async function finalReportsPdf(reports: FinalReportModel[]) {
     y+=chartHeight+14;doc.setFontSize(7);
     for(const [i,k] of r.exams.entries()){doc.setTextColor(...(colors[i%3] ?? green));doc.text(k.replaceAll("_"," "),M+i*(W/Math.max(r.exams.length,1)),y);}
     y+=6;doc.setTextColor(...ink);doc.text("ASSESSMENT AVERAGE TREND",M,y);y+=4;
-    r.totals.forEach((v,i)=>{const gx=M+i*(W/Math.max(r.exams.length,1));doc.text(`${r.exams[i]?.replaceAll("_"," ")} · ${v ? v.percentage.toFixed(1)+"%":"—"}`,gx,y);});
+    doc.setFillColor(...color("--report-alt"));doc.rect(M,y,W,26,"F");
+    const trendHeight=18,trendGroup=W/Math.max(r.exams.length,1);
+    r.totals.forEach((v,i)=>{const gx=M+(i+0.5)*trendGroup;const h=(v?.percentage ?? 0)/100*trendHeight;doc.setFillColor(...green);doc.rect(gx-5,y+trendHeight-h,10,h,"F");doc.setFontSize(6);doc.setTextColor(...green);doc.text(v ? `${v.percentage.toFixed(1)}%`:"—",gx,y+trendHeight-h-1,{align:"center"});doc.setTextColor(...ink);doc.text(doc.splitTextToSize(r.exams[i]?.replaceAll("_"," ") ?? "",trendGroup-2),gx,y+trendHeight+3,{align:"center"});});
     doc.setFontSize(6);doc.text(`${BRAND.product} · ${r.schoolName} · ${BRAND.company}`,105,290,{align:"center"});
   }
   return doc.output("blob");

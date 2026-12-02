@@ -5,29 +5,32 @@ import { resolvePerformance } from "@/lib/performance-settings";
 import type { FinalReportModel } from "@/lib/final-report";
 
 export interface FinalLearnerReportProps extends HTMLAttributes<HTMLElement> { report: FinalReportModel }
-/** Preview-only school report; the consumer library does not export school data views. */
+/** Preview-only end-term report; school data views are not exported by the library. */
 export const FinalLearnerReport = forwardRef<HTMLElement, FinalLearnerReportProps>(function FinalLearnerReport({report:r,className,...props},ref) {
   const number = (n:number|null) => n == null ? "—" : n.toFixed(1);
+  const overallLevel = resolvePerformance(r.overall,r.bands);
+  const hasRemarks = r.rows.some(row=>row.remark);
   return <article ref={ref} {...props} className={cn("final-learner-report",className)}>
     <header className="final-report-header">
       {r.logoUrl && <img src={r.logoUrl} alt={`${r.schoolName} official logo`} />}
-      <div><h2>{r.schoolName}</h2>{r.contacts && <p>{r.contacts}</p>}<p>END-TERM LEARNER PERFORMANCE REPORT</p></div>
-      <div className="final-report-term"><strong>{r.year}</strong><p>Term {r.term}</p><p>{r.status === "approved" ? "APPROVED" : `${r.status.toUpperCase()} PREVIEW`}</p></div>
+      <div><h2>{r.schoolName}</h2><p>END-TERM LEARNER PERFORMANCE REPORT · CBC KENYA</p>{r.contacts && <p>{r.contacts}</p>}</div>
+      <div className="final-report-term"><p>{r.year}</p><strong>Term {r.term}</strong>{r.status!=="approved" && <p>{r.status.toUpperCase()} PREVIEW</p>}</div>
     </header>
-    <dl className="final-report-details">{[["NAME",r.learnerName],["ASSESSMENT / ADM. NO.",r.number],["GRADE",r.grade],["STREAM",r.stream || "—"],["ACADEMIC YEAR",String(r.year)],["TERM",String(r.term)],["CLASS TEACHER",r.classTeacher || "—"],["SCHOOL CODE",r.schoolCode]].map(([label,value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
-    <div className="final-report-scroll"><table className="final-report-table"><thead><tr><th>Learning Area</th><th>Teacher</th><th>Assessment Results</th><th>Term % / Level</th><th>Teacher's Remarks</th></tr></thead><tbody>
-      {r.rows.map(row=><tr key={row.subject}><td>{row.subject}</td><td>{row.teacher || "—"}</td><td className="final-report-assessment-details">{row.details?.length ? row.details.map((d,i)=><div key={i}>{d.title}: {d.score==null ? "Missing" : `${d.score}/${d.max} (${number(d.percentage)}%)`}<small>{d.state} · weight {d.weight}</small></div>):"No assessments recorded"}</td><td><strong>{number(row.average)}</strong><small>{row.code}</small></td><td className="whitespace-pre-wrap">{row.remark || "—"}</td></tr>)}
-      <tr className="final-report-average"><th colSpan={3}>OVERALL TERM AVERAGE</th><td><strong>{number(r.overall)}{r.overall == null ? "" : "%"}</strong></td><td>{resolvePerformance(r.overall,r.bands)?.code ?? "—"}</td></tr>
+    <dl className="final-report-details">{[["NAME",r.learnerName],["ASSESSMENT / ADM. NO.",r.number],["GRADE",r.grade],["STREAM",r.stream || "—"],["ACADEMIC YEAR",String(r.year)],["TERM",String(r.term)],["SCHOOL CODE",r.schoolCode],["CLASS TEACHER",r.classTeacher || "—"]].map(([label,value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+    <div className="final-report-scroll"><table className="final-report-table"><thead><tr><th>Learning Area</th><th>Teacher</th>{r.exams.map((exam,i)=><th key={i}>{exam.replaceAll("_"," ")}</th>)}<th>Avg</th></tr></thead><tbody>
+      {r.rows.map(row=><tr key={row.subject}><td>{row.subject}</td><td>{row.teacher || "—"}</td>{r.exams.map((exam,i)=>{const cell=row.exams[i];return <td key={i}><div className="final-report-score">{cell ? <><strong title={`${cell.score}/${cell.max}`}>{number(cell.percentage)}</strong><small>{cell.code}</small></>:<span title={row.details?.filter(d=>d.title===exam).map(d=>d.state).join(", ") || "No approved result"}>—</span>}</div></td>;})}<td className="final-report-subject-average"><strong>{number(row.average)}</strong></td></tr>)}
+      <tr className="final-report-total"><th colSpan={2}>TOTAL MARKS</th>{r.exams.map((_,i)=>{const cell=r.totals[i];return <td key={i}><div className="final-report-score">{cell ? <><strong>{Number(cell.score.toFixed(1))}</strong><small>/{Number(cell.max.toFixed(1))}</small></>:"—"}</div></td>;})}<td>—</td></tr>
+      <tr className="final-report-average"><th colSpan={2}>OVERALL AVERAGE</th>{r.exams.map((_,i)=>{const cell=r.totals[i];return <td key={i}><div className="final-report-score">{cell ? <><strong>{number(cell.percentage)}</strong><small>{cell.code}</small></>:"—"}</div></td>;})}<td><strong>{number(r.overall)}{r.overall==null ? "":"%"}</strong></td></tr>
     </tbody></table></div>
     <div className="final-report-signoffs">
-      <section><h3>CLASS TEACHER'S COMMENT</h3><p>{r.teacherComment || "—"}</p><div>Name: {r.classTeacher || "________________"}<br/>Signature: ________________ Date: ________________</div></section>
-      <section><h3>HEADTEACHER'S COMMENT</h3><p>{r.headComment || "—"}</p><div>Name: {r.headTeacher || "________________"}<br/>Signature: ________________ Date: ________________</div>{r.date && <div>Approved: {r.date}</div>}<div>Term closes: {r.closingDate || "________________"}</div></section>
-      <section><h3>ACHIEVEMENT LEVELS</h3>{r.bands.map(b=><div key={b.code}>{b.code} · {b.label} ({b.min}–{b.max}%)</div>)}</section>
-      <section><h3>PARENT / GUARDIAN ACKNOWLEDGEMENT</h3><div>Name: ______________________________<br/>Signature: ___________________________<br/>Date: _______________________________</div><div>School stamp: ________________________</div></section>
+      <section><h3>CLASS TEACHER'S COMMENT</h3><p>{r.teacherComment || "—"}</p><div>Name: {r.classTeacher || "________________"}<br/>Sign: ________________ Date: ________________</div></section>
+      <section><h3>HEAD TEACHER'S COMMENT</h3>{r.overall!=null && <div className="final-report-level"><strong>{number(r.overall)}%</strong><span>{overallLevel?.code ?? "—"}</span></div>}<p>{r.headComment || "—"}</p><div>Term closes: {r.closingDate || "________________"}<br/>Name: {r.headTeacher || "________________"}<br/>Sign: ________________ Date: ________________</div>{r.date && <div>Approved: {r.date}</div>}</section>
+      <section><h3>ACHIEVEMENT LEVELS · {r.year}</h3>{r.bands.map(b=><div key={b.code}><strong>{b.code}</strong> · {b.label} ({b.min}–{b.max}%)</div>)}</section>
+      <section><h3>PARENT / GUARDIAN ACKNOWLEDGEMENT</h3><div>Name: ______________________________<br/>Signature: ___________________________<br/>Date: _______________________________</div></section>
     </div>
+    {hasRemarks && <section className="final-report-evidence"><h3>LEARNING AREA REMARKS</h3>{r.rows.filter(row=>row.remark).map(row=><p key={row.subject}><strong>{row.subject}:</strong> {row.remark}</p>)}</section>}
     {(r.strengths || r.improvement) && <section className="final-report-evidence"><h3>STRENGTHS &amp; AREAS FOR IMPROVEMENT</h3><p>{r.strengths}</p><p>{r.improvement}</p></section>}
-    <section className="final-report-charts"><h3>PERFORMANCE CHARTS</h3><h4>SUBJECT SCORES BY ASSESSMENT (%)</h4><div className="final-report-bars">{r.rows.map(row=><div key={row.subject}><div className="final-report-bar-group">{row.exams.map((v,i)=><div key={i} className={`final-report-bar final-report-bar-${i%3}`} style={{height:`${v?.percentage ?? 0}%`}} title={`${r.exams[i]}: ${number(v?.percentage ?? null)}%`} />)}</div><span>{row.subject}</span></div>)}</div><p className="final-report-legend">{r.exams.map((k,i)=><span key={k} className={`final-report-key-${i%3}`}>{k.replaceAll("_"," ")}</span>)}</p><h4>ASSESSMENT AVERAGE TREND</h4><div className="final-report-trend">{r.totals.map((v,i)=><div key={i}><strong>{number(v?.percentage ?? null)}{v ? "%" : ""}</strong><div className="final-report-track"><div style={{height:`${v?.percentage ?? 0}%`}} /></div><span>{r.exams[i]?.replaceAll("_"," ")}</span></div>)}</div></section>
-    {r.overall != null && <p className="final-report-overall">Overall level: {resolvePerformance(r.overall,r.bands)?.label ?? "—"}</p>}
-    <footer>{BRAND.product} · {r.schoolName} · {BRAND.company}</footer>
+    <section className="final-report-charts"><h3>PERFORMANCE CHARTS</h3><div className="final-report-chart-panel"><h4>SUBJECT SCORES BY EXAM (%)</h4><div className="final-report-bars">{r.rows.map(row=><div key={row.subject}><div className="final-report-bar-group">{row.exams.map((v,i)=><div key={i} className={`final-report-bar final-report-bar-${i%3}`} style={{height:`${v?.percentage ?? 0}%`}} title={`${r.exams[i]}: ${number(v?.percentage ?? null)}%`} />)}</div><span>{row.subject}</span></div>)}</div><p className="final-report-legend">{r.exams.map((k,i)=><span key={i} className={`final-report-key-${i%3}`}>{k.replaceAll("_"," ")}</span>)}</p></div><div className="final-report-chart-panel"><h4>EXAM AVERAGE TREND</h4><div className="final-report-trend">{r.totals.map((v,i)=><div key={i}><strong>{number(v?.percentage ?? null)}{v ? "%" : ""}</strong><div className="final-report-track"><div style={{height:`${v?.percentage ?? 0}%`}} /></div><span>{r.exams[i]?.replaceAll("_"," ")}</span></div>)}</div></div></section>
+    <footer>Generated by {BRAND.product} · {r.schoolName}{r.contacts ? ` · ${r.contacts}`:""}</footer>
   </article>;
 });
