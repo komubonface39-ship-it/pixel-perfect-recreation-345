@@ -11,6 +11,9 @@ export const recordLessonSchema = z.object({
   planned_outcomes: z.string().optional(), planned_activities: z.string().optional(),
   actual_work: z.string().max(12000), actual_activities: z.string().max(12000), assessment_evidence: z.string().max(12000),
   status: z.enum(COVERAGE_STATUSES), remarks: z.string().max(6000),
+  /** AI-written short lesson phrases drawn from approved curriculum; server-written only. */
+  work_covered: z.string().max(400).optional(), brief_outcomes: z.string().max(1200).optional(),
+  brief_activities: z.string().max(1200).optional(), suggested_remark: z.string().max(400).optional(),
 });
 export type RecordLesson = z.infer<typeof recordLessonSchema>;
 export const recordsContentSchema = z.object({
@@ -54,9 +57,11 @@ export function recordLessonContent(row: RecordLesson) {
     plannedWork: outcomes,
     outcomes,
     plannedActivities,
-    activities: row.actual_activities || plannedActivities,
-    work: row.actual_work || outcomes,
+    activities: row.actual_activities || row.brief_activities || plannedActivities,
+    briefOutcomes: row.brief_outcomes || outcomes,
+    work: row.actual_work || row.work_covered || outcomes,
     hasActualWork: Boolean(row.actual_work),
+    hasGeneratedWork: Boolean(row.work_covered),
   };
 }
 export function recordsCalendar(scheme: SchemeContent): RecordsContent['special_entries'] {
@@ -82,7 +87,16 @@ export function preserveRecordSources(original: RecordsContent, next: RecordsCon
   const rows = original.rows.map((source, i) => {
     const edit = next.rows[i];
     if (!edit || edit.week !== source.week || edit.lesson !== source.lesson) throw new Error('Planned lesson order changed. Reload before saving.');
-    return { ...source, date: edit.date, actual_work: edit.actual_work, actual_activities: edit.actual_activities, assessment_evidence: edit.assessment_evidence, status: edit.status, remarks: edit.remarks };
+    return { ...source, date: edit.date, actual_work: edit.actual_work, actual_activities: edit.actual_activities, assessment_evidence: edit.assessment_evidence, status: edit.status, remarks: edit.remarks, ...(edit.suggested_remark === '' ? { suggested_remark: '' } : {}) };
   });
   return { ...original, teacher: next.teacher, class_name: next.class_name, rows, special_entries: next.special_entries };
+}
+
+export interface GeneratedLessonContent { work_covered: string; outcomes: string; activities: string; suggested_remark: string }
+/** Applies AI lesson content without ever touching teacher remarks, dates, status or actual work. */
+export function applyGeneratedContent(rows: RecordLesson[], start: number, generated: GeneratedLessonContent[]): RecordLesson[] {
+  return rows.map((r, i) => {
+    const g = i >= start ? generated[i - start] : undefined;
+    return g ? { ...r, work_covered: g.work_covered, brief_outcomes: g.outcomes, brief_activities: g.activities, suggested_remark: g.suggested_remark } : r;
+  });
 }

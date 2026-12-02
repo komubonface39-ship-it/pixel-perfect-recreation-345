@@ -27,7 +27,7 @@ export function RecordsPrint({ doc, content }: RecordsPrintProps) {
         const r = content.rows[item.index]; if (!r) return null;
         const lessonContent = recordLessonContent(r);
         return <tr key={`${r.week}-${r.lesson}`}><td>{r.week}</td><td>{r.lesson}{r.date && <p className="mt-2"><b>Date:</b><br />{r.date}</p>}</td><td>{r.strand}</td><td>{r.sub_strand}</td>
-          <td>{!lessonContent.hasActualWork && <p className="font-semibold">Planned — actual work not recorded:</p>}{lessonContent.work}<p className="mt-2 font-semibold">{r.status}</p></td><td>{lessonContent.outcomes}</td><td>{!r.actual_activities && <p className="font-semibold">Planned activities:</p>}{lessonContent.activities}</td><td>{r.remarks}</td></tr>;
+          <td>{lessonContent.work}<p className="mt-1 font-semibold">{r.status}</p></td><td>{lessonContent.briefOutcomes}</td><td>{lessonContent.activities}</td><td>{r.remarks}</td></tr>;
       })}</tbody>
     </table>
     <footer className="mt-6 grid grid-cols-2 gap-6 text-xs break-inside-avoid">

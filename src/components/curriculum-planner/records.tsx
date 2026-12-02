@@ -1,13 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
 import { useBlocker } from '@tanstack/react-router';
 import { toast } from 'sonner';
-import { ArrowLeft, Eye, History, Plus, Printer, Save, Sparkles } from 'lucide-react';
+import { ArrowLeft, Check, Eye, Wand2, X, History, Plus, Printer, Save, Sparkles } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useSchool } from '@/lib/school-context';
 import { COVERAGE_STATUSES, coverageProgress, recordLessonContent, recordTimeline, recordsContentSchema, type RecordLesson, type RecordsContent } from '@/lib/planner-records';
-import { createPlannerRecords, loadPlannerRecords, savePlannerRecords, suggestPlannerRemark } from '@/lib/planner-records.functions';
+import { createPlannerRecords, loadPlannerRecords, savePlannerRecords, suggestPlannerRemark, generatePlannerRecordContent } from '@/lib/planner-records.functions';
 import { RecordsOfWorkPage } from '@/components/planning-workspace';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -59,7 +59,8 @@ export function PlannerRecords({ presetId, onBack }: PlannerRecordsProps) {
 
 export interface PlannerRecordEditorProps { id: string; schoolId: string; onBack: () => void }
 export function PlannerRecordEditor({ id, schoolId, onBack }: PlannerRecordEditorProps) {
-  const load = useServerFn(loadPlannerRecords); const save = useServerFn(savePlannerRecords); const suggest = useServerFn(suggestPlannerRemark);
+  const load = useServerFn(loadPlannerRecords); const save = useServerFn(savePlannerRecords); const suggest = useServerFn(suggestPlannerRemark); const generateContent = useServerFn(generatePlannerRecordContent);
+  const [filling, setFilling] = useState<string | null>(null); const autoStarted = useRef(false);
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ['cl-record', id, schoolId], queryFn: () => load({ data: { id, schoolId } }) });
   const [content, setContent] = useState<RecordsContent | null>(null); const [version, setVersion] = useState(0);
@@ -115,6 +116,25 @@ export function PlannerRecordEditor({ id, schoolId, onBack }: PlannerRecordEdito
     } catch (e) { toast.error(e instanceof Error ? e.message : 'The remark could not be generated.'); }
     finally { setGenerating(null); }
   }
+  async function fillContent(onlyMissing: boolean) {
+    if (dirty) return void toast.error('Save your edits before generating lesson content.');
+    let v = version; let c = current; const BATCH = 12;
+    const starts: number[] = [];
+    for (let s = 0; s < c.rows.length; s += BATCH) if (!onlyMissing || c.rows.slice(s, s + BATCH).some(r => !r.work_covered)) starts.push(s);
+    if (!starts.length) return;
+    try {
+      for (const [n, start] of starts.entries()) {
+        setFilling(`Generating lessons ${start + 1}–${Math.min(start + BATCH, c.rows.length)} (${n + 1}/${starts.length})…`);
+        const result = await generateContent({ data: { id, schoolId, version: v, start, count: BATCH } });
+        if (!result.ok) { toast.error(result.error); break; }
+        c = recordsContentSchema.parse(result.doc.content); v = result.doc.version;
+        setContent(c); setVersion(v); setBaseline(JSON.stringify(c)); qc.setQueryData(['cl-record', id, schoolId], result.doc);
+      }
+      await qc.invalidateQueries({ queryKey: ['cl-versions', id] });
+    } catch (e) { toast.error(e instanceof Error ? e.message : 'Lesson content could not be generated.'); }
+    finally { setFilling(null); }
+  }
+  if (!autoStarted.current && !dirty && current.rows.every(r => !r.work_covered)) { autoStarted.current = true; queueMicrotask(() => void fillContent(true)); }
   if (preview) return <div className="space-y-3">
     <div className="flex flex-wrap gap-2 print:hidden"><Button variant="outline" onClick={() => setPreview(false)}><ArrowLeft className="mr-2 h-4 w-4" />Back to editing</Button><Button onClick={() => window.print()}><Printer className="mr-2 h-4 w-4" />Print / Save as PDF</Button>{dirty && <span className="text-sm text-warning">Preview includes unsaved edits.</span>}</div>
     <div className="overflow-x-auto"><RecordsPrint doc={doc} content={current} /></div>
@@ -124,8 +144,9 @@ export function PlannerRecordEditor({ id, schoolId, onBack }: PlannerRecordEdito
     <h2 className="text-xl font-bold">{doc.title}</h2>
     <p className="text-sm text-muted-foreground">{current.scheme_title} · Scheme v{current.scheme_version}<br />Curriculum: {current.design_title}</p>
     <div className="grid grid-cols-2 gap-3 border-y py-3 sm:grid-cols-4 lg:grid-cols-7" aria-live="polite">{[['Planned lessons', progress.total], ['Covered', progress.covered], ['Partially covered', progress.partial], ['Not covered', progress.notCovered], ['Postponed', progress.postponed], ['Coverage', `${progress.percentage}%`], ['Remaining', progress.remaining]].map(([label, value]) => <div key={label}><p className="text-xs text-muted-foreground">{label}</p><p className="text-xl font-semibold">{value}</p></div>)}</div>
-    <div className="flex flex-wrap gap-2"><Button onClick={persist} disabled={busy || generating !== null || !dirty}><Save className="mr-2 h-4 w-4" />{busy ? 'Saving…' : 'Save records'}</Button><Button variant="outline" onClick={() => setPreview(true)} disabled={busy}><Eye className="mr-2 h-4 w-4" />Print preview</Button><Button variant="outline" onClick={() => setHistory(true)}><History className="mr-2 h-4 w-4" />History</Button><Button variant="ghost" disabled={busy || generating !== null} onClick={reload}>Reload saved record</Button></div>
-    <fieldset disabled={busy} className="min-w-0 space-y-4">
+    <div className="flex flex-wrap gap-2"><Button onClick={persist} disabled={busy || generating !== null || !dirty}><Save className="mr-2 h-4 w-4" />{busy ? 'Saving…' : 'Save records'}</Button><Button variant="outline" onClick={() => setPreview(true)} disabled={busy}><Eye className="mr-2 h-4 w-4" />Print preview</Button><Button variant="outline" onClick={() => setHistory(true)}><History className="mr-2 h-4 w-4" />History</Button><Button variant="outline" disabled={busy || filling !== null} onClick={() => fillContent(current.rows.some(r => !r.work_covered))}><Wand2 className="mr-2 h-4 w-4" />{current.rows.some(r => !r.work_covered) ? 'Generate lesson content' : 'Regenerate lesson content'}</Button><Button variant="ghost" disabled={busy || generating !== null} onClick={reload}>Reload saved record</Button></div>
+    {filling && <p role="status" className="text-sm text-muted-foreground">{filling} Remarks you wrote are never changed.</p>}
+    <fieldset disabled={busy || filling !== null} className="min-w-0 space-y-4">
       <div className="grid gap-3 sm:grid-cols-2"><FieldBlock label="Teacher" htmlFor="record-teacher"><Input id="record-teacher" value={current.teacher} onChange={e => setContent({ ...current, teacher: e.target.value })} /></FieldBlock><FieldBlock label="Class / Stream" htmlFor="record-class"><Input id="record-class" value={current.class_name} onChange={e => setContent({ ...current, class_name: e.target.value })} /></FieldBlock></div>
       <CalendarEntriesEditor allowAssessmentAsLesson={false} scheme={recordTimeline(current)} onChange={s => setContent({ ...current, special_entries: (s.special_entries ?? []).map(e => ({ ...e, counts_as_lesson: false })) })} />
       <div className="grid gap-3 sm:grid-cols-2"><FieldBlock label="Week filter"><SimpleSelect value={week} onChange={setWeek} options={[{ value: 'all', label: 'All weeks' }, ...[...new Set(current.rows.map(r => r.week))].sort((a,b) => a-b).map(w => ({ value: String(w), label: `Week ${w}` }))]} /></FieldBlock><FieldBlock label="Coverage filter"><SimpleSelect value={status} onChange={setStatus} options={[{ value: 'all', label: 'All statuses' }, ...COVERAGE_STATUSES.map(s => ({ value: s, label: s }))]} /></FieldBlock></div>
@@ -135,12 +156,12 @@ export function PlannerRecordEditor({ id, schoolId, onBack }: PlannerRecordEdito
             if (week !== 'all' && String(r.week) !== week || status !== 'all' && r.status !== status) return null;
             const lessonContent = recordLessonContent(r);
             return <tr key={`${r.week}-${r.lesson}`} className="align-top"><td>{r.week}</td><td>{r.lesson}<Label htmlFor={`date-${i}`} className="mt-2 block">Date</Label><Input id={`date-${i}`} type="date" aria-label={`Date week ${r.week} lesson ${r.lesson}`} value={r.date} onChange={e => patch(i, { date: e.target.value })} /></td><td>{r.strand}</td><td>{r.sub_strand}</td>
-              <td className="min-w-64"><p className="mb-2"><b>Planned work:</b> {lessonContent.plannedWork}</p>
-                <Label htmlFor={`work-${i}`}>Actual work covered</Label><Textarea id={`work-${i}`} rows={4} value={r.actual_work} onChange={e => patch(i, { actual_work: e.target.value })} />
+              <td className="min-w-56"><p className="mb-2 font-semibold">{lessonContent.hasGeneratedWork ? r.work_covered : <span className="text-muted-foreground">Not generated yet — use “Generate lesson content”.</span>}</p>
                 <div className="my-2 flex items-center gap-2"><Checkbox id={`covered-${i}`} checked={r.status === 'Covered'} onCheckedChange={v => patch(i, { status: v === true ? 'Covered' : 'Not Covered' })} /><Label htmlFor={`covered-${i}`}>Covered</Label></div><Label htmlFor={`status-${i}`}>Coverage status</Label><SimpleSelect id={`status-${i}`} value={r.status} onChange={v => patch(i, { status: v as RecordLesson['status'] })} options={COVERAGE_STATUSES.map(s => ({ value: s, label: s }))} />
-              </td><td className="min-w-64">{lessonContent.outcomes}<details className="mt-2"><summary className="cursor-pointer">Approved curriculum outcomes</summary><p>{r.specific_outcomes}</p></details></td>
-              <td className="min-w-64"><p className="mb-2">{lessonContent.plannedActivities}</p><Label htmlFor={`activities-${i}`}>Actual activities</Label><Textarea id={`activities-${i}`} value={r.actual_activities} onChange={e => patch(i, { actual_activities: e.target.value })} /><details className="mt-2"><summary className="cursor-pointer">Assessment evidence</summary><p>{r.assessment_methods}</p><Label htmlFor={`evidence-${i}`}>Recorded assessment evidence</Label><Textarea id={`evidence-${i}`} value={r.assessment_evidence} onChange={e => patch(i, { assessment_evidence: e.target.value })} /></details></td>
-              <td className="min-w-64"><Textarea aria-label={`Remarks week ${r.week} lesson ${r.lesson}`} rows={5} value={r.remarks} onChange={e => patch(i, { remarks: e.target.value })} /><Button variant="outline" size="sm" className="mt-2" disabled={generating !== null} onClick={() => remark(i)}><Sparkles className="mr-2 h-4 w-4" />{generating === i ? 'Suggesting…' : 'Suggest CBC remark'}</Button></td></tr>;
+                <details className="mt-2"><summary className="cursor-pointer text-xs">Change work actually covered (optional)</summary><Textarea id={`work-${i}`} aria-label={`Actual work week ${r.week} lesson ${r.lesson}`} rows={3} value={r.actual_work} onChange={e => patch(i, { actual_work: e.target.value })} /></details>
+              </td><td className="min-w-56">{lessonContent.briefOutcomes}<details className="mt-2"><summary className="cursor-pointer text-xs">Approved curriculum outcomes</summary><p>{r.specific_outcomes}</p></details></td>
+              <td className="min-w-56"><p className="mb-2">{r.brief_activities || lessonContent.plannedActivities}</p><details><summary className="cursor-pointer text-xs">Actual activities / assessment (optional)</summary><Textarea id={`activities-${i}`} aria-label={`Actual activities week ${r.week} lesson ${r.lesson}`} value={r.actual_activities} onChange={e => patch(i, { actual_activities: e.target.value })} /><Label htmlFor={`evidence-${i}`}>Recorded assessment evidence</Label><Textarea id={`evidence-${i}`} value={r.assessment_evidence} onChange={e => patch(i, { assessment_evidence: e.target.value })} /></details></td>
+              <td className="min-w-56">{r.suggested_remark && r.suggested_remark !== r.remarks && <div className="mb-2 rounded border border-dashed p-2 text-xs"><p><b>Suggested:</b> {r.suggested_remark}</p><div className="mt-1 flex gap-1"><Button size="sm" variant="outline" onClick={() => patch(i, { remarks: r.suggested_remark ?? '' })}><Check className="mr-1 h-3 w-3" />Accept</Button><Button size="sm" variant="ghost" onClick={() => patch(i, { suggested_remark: '' })}><X className="mr-1 h-3 w-3" />Dismiss</Button></div></div>}<Textarea aria-label={`Remarks week ${r.week} lesson ${r.lesson}`} rows={3} placeholder="Your remark (optional)" value={r.remarks} onChange={e => patch(i, { remarks: e.target.value })} /><Button variant="ghost" size="sm" className="mt-1" disabled={generating !== null} onClick={() => remark(i)}><Sparkles className="mr-2 h-4 w-4" />{generating === i ? 'Suggesting…' : 'Evidence-based remark'}</Button></td></tr>;
           })}</tbody>
         </table>
       </div>

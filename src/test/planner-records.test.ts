@@ -39,3 +39,16 @@ describe('Curriculum-linked Records of Work', () => {
   it('rejects invalid saved coverage status', () => { const c=content(); expect(recordsContentSchema.safeParse({...c,rows:c.rows.map(r=>({...r,status:'Taught'}))}).success).toBe(false); });
   it('has zero coverage when there are no planned lessons', () => { expect(coverageProgress([])).toMatchObject({ total:0, remaining:0, percentage:0 }); });
 });
+import { applyGeneratedContent } from '../lib/planner-records';
+describe('Generated Work Covered content', () => {
+  const g = { work_covered: 'Safe handling of cutting tools.', outcomes: 'Learner should be able to handle tools safely.', activities: 'Demonstrate safe handling in pairs.', suggested_remark: 'Learners demonstrated safe tool handling.' };
+  it('never overwrites teacher remarks, status, dates or actual work', () => {
+    const rows = content().rows.map(r => ({ ...r, remarks: 'Teacher remark', status: 'Covered' as const, date: '2026-12-01', actual_work: 'Taught' }));
+    const out = applyGeneratedContent(rows, 0, [g]);
+    expect(out[0]).toMatchObject({ remarks: 'Teacher remark', status: 'Covered', date: '2026-12-01', actual_work: 'Taught', work_covered: g.work_covered, suggested_remark: g.suggested_remark });
+  });
+  it('a suggested remark is not placed in Remarks until accepted', () => { expect(applyGeneratedContent(content().rows, 0, [g])[0]?.remarks).toBe(''); });
+  it('only fills the requested range', () => { const out = applyGeneratedContent(content().rows, 1, [g]); expect(out[0]?.work_covered).toBeUndefined(); expect(out[1]?.work_covered).toBe(g.work_covered); });
+  it('prints the short generated phrase as WORK COVERED when no actual work is entered', () => { const r = applyGeneratedContent(content().rows, 0, [g])[0]; if (!r) throw new Error('fixture'); expect(recordLessonContent(r).work).toBe(g.work_covered); });
+  it('a client save cannot inject generated content', () => { const c = content(); const n = structuredClone(c); const r = n.rows[0]; if (!r) throw new Error('fixture'); r.work_covered = 'Invented'; expect(preserveRecordSources(c, n).rows[0]?.work_covered).toBeUndefined(); });
+});

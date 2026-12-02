@@ -2,7 +2,7 @@ import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import type { Database } from '@/integrations/supabase/types';
-import { createRecordRows, preserveRecordSources, recordsCalendar, recordsContentSchema, safeRemark } from './planner-records';
+import { applyGeneratedContent, createRecordRows, preserveRecordSources, recordsCalendar, recordsContentSchema, safeRemark } from './planner-records';
 import type { SchemeContent } from './curriculum-planner';
 
 type Context = { supabase: import('@supabase/supabase-js').SupabaseClient<Database>; userId: string };
@@ -68,4 +68,27 @@ export const suggestPlannerRemark = createServerFn({ method: 'POST' }).middlewar
     if (safe) return { ok: true as const, remark: safe };
     const { generateRecordRemark } = await import('./planner-records-remark.server');
     return generateRecordRemark(row);
+  });
+/** Fills WORK COVERED, outcomes, activities and remark suggestions for a range of lessons; teacher fields are untouched. */
+export const generatePlannerRecordContent = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
+  .inputValidator(d => location.extend({ version: z.number().int().positive(), start: z.number().int().nonnegative(), count: z.number().int().min(1).max(15) }).parse(d))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context);
+    const sb = context.supabase;
+    const { data: doc } = await sb.from('cl_generated_docs').select('*').eq('id', data.id).eq('school_id', data.schoolId).eq('kind', 'records_of_work').maybeSingle();
+    if (!doc || doc.version !== data.version || !doc.design_id) return { ok: false as const, error: 'Save or reload the record before generating lesson content.' };
+    const content = recordsContentSchema.parse(doc.content);
+    const slice = content.rows.slice(data.start, data.start + data.count);
+    if (!slice.length) return { ok: false as const, error: 'No lessons in that range.' };
+    const ids = [...new Set(slice.map(r => r.entry_id))];
+    const { data: entries } = await sb.from('cl_curriculum_entries').select('*').eq('document_id', doc.design_id).eq('status', 'approved').in('id', ids);
+    if ((entries?.length ?? 0) !== ids.length) return { ok: false as const, error: 'Some curriculum entries are no longer approved. Review them first.' };
+    const rows = slice.map(r => { const e = entries!.find(x => x.id === r.entry_id)!; return { ...r, specific_outcomes: e.specific_outcomes, learning_experiences: e.learning_experiences }; });
+    const { generateLessonContent } = await import('./planner-records-content.server');
+    const result = await generateLessonContent(rows);
+    if (!result.ok) return result;
+    const next = { ...content, rows: applyGeneratedContent(content.rows, data.start, result.items) };
+    const { data: saved, error } = await sb.from('cl_generated_docs').update({ content: next as unknown as NonNullable<Database['public']['Tables']['cl_generated_docs']['Update']['content']> }).eq('id', doc.id).eq('version', data.version).select('*').maybeSingle();
+    if (error || !saved) return { ok: false as const, error: 'The record changed elsewhere. Reload before generating.' };
+    return { ok: true as const, doc: saved };
   });
