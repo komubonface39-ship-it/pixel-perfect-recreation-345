@@ -46,6 +46,20 @@ Apply with any color utility: `bg-<name>`, `text-<name>`, `border-<name>`, `ring
 | `sidebar-accent-foreground` | `--sidebar-accent-foreground` |
 | `sidebar-border` | `--sidebar-border` |
 | `sidebar-ring` | `--sidebar-ring` |
+| `tt-ink` | `--tt-ink` |
+| `tt-title` | `--tt-title` |
+| `tt-head` | `--tt-head` |
+| `tt-day` | `--tt-day` |
+| `tt-rule` | `--tt-rule` |
+| `tt-lesson` | `--tt-lesson` |
+| `tt-lesson-alt` | `--tt-lesson-alt` |
+| `tt-break` | `--tt-break` |
+| `tt-lunch` | `--tt-lunch` |
+| `tt-games` | `--tt-games` |
+| `tt-clubs` | `--tt-clubs` |
+| `tt-activity` | `--tt-activity` |
+| `tt-health` | `--tt-health` |
+| `tt-banner` | `--tt-banner` |
 
 ## Typography
 
@@ -60,6 +74,7 @@ Typography classes (`font-*` for families, `text-*` for sizes):
 | — | `--merit-print-min-font` |
 | — | `--merit-print-max-font` |
 | — | `--cl-scheme-font-size` |
+| — | `--tt-banner-text` |
 
 ## Spacing
 
