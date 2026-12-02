@@ -24,7 +24,7 @@ export const Route = createFileRoute("/_authenticated/learners")({
 });
 
 
-const empty = { assessment_number: "", admission_number: "", first_name: "", last_name: "", gender: "Female", date_of_birth: "", grade: "Grade 1", stream: "A", guardian_name: "", guardian_phone: "", guardian_email: "", previous_school: "" };
+const empty = { assessment_number: "", admission_number: "", first_name: "", last_name: "", gender: "Female", date_of_birth: "", grade: "Grade 1", stream: "", guardian_name: "", guardian_phone: "", guardian_email: "", previous_school: "" };
 
 function Learners() {
   const { school, canManage } = useSchool();
@@ -116,7 +116,7 @@ function Learners() {
                   <div className="col-span-2 space-y-1.5"><Label>Assessment number (permanent)</Label><Input required {...f("assessment_number")} /></div>
                   <div className="space-y-1.5"><Label>First name</Label><Input required {...f("first_name")} /></div>
                   <div className="space-y-1.5"><Label>Last name</Label><Input required {...f("last_name")} /></div>
-                  <div className="space-y-1.5"><Label>Admission no.</Label><Input required {...f("admission_number")} /></div>
+                  <div className="space-y-1.5"><Label>Admission no. <span className="text-muted-foreground">(optional)</span></Label><Input {...f("admission_number")} /></div>
                   <div className="space-y-1.5">
                     <Label>Gender</Label>
                     <Select value={form.gender} onValueChange={(v) => setForm({ ...form, gender: v })}>
@@ -132,7 +132,7 @@ function Learners() {
                       <SelectContent>{GRADES.map((g) => <SelectItem key={g} value={g}>{g}</SelectItem>)}</SelectContent>
                     </Select>
                   </div>
-                  <div className="space-y-1.5"><Label>Stream</Label><Input required {...f("stream")} /></div>
+                  <div className="space-y-1.5"><Label>Stream <span className="text-muted-foreground">(optional)</span></Label><Input placeholder="Leave blank if not assigned" {...f("stream")} /></div>
                   <div className="space-y-1.5"><Label>Guardian name</Label><Input {...f("guardian_name")} /></div>
                   <div className="space-y-1.5"><Label>Guardian phone</Label><Input type="tel" {...f("guardian_phone")} /></div>
                   <div className="space-y-1.5"><Label>Guardian email</Label><Input type="email" {...f("guardian_email")} /></div>
@@ -170,7 +170,7 @@ function Learners() {
                 <TableRow key={l.id}>
                   <TableCell className="font-medium"><Link to="/learners/$id" params={{ id: l.id }} className="text-primary hover:underline">{l.first_name} {l.last_name}</Link></TableCell>
                   <TableCell>{l.assessment_number}</TableCell>
-                  <TableCell>{l.admission_number}</TableCell>
+                  <TableCell>{l.admission_number || <span className="text-muted-foreground">Not assigned</span>}</TableCell>
                   <TableCell>{l.grade} {l.stream}</TableCell>
                   <TableCell>{l.guardian_name}{l.guardian_phone ? ` · ${l.guardian_phone}` : ""}</TableCell>
                   <TableCell><Badge variant="secondary" className="capitalize">{l.status}</Badge></TableCell>

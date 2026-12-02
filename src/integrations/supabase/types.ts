@@ -2739,7 +2739,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          admission_number: string
+          admission_number?: string
           assessment_number: string
           county_of_origin?: string | null
           created_at?: string

@@ -11,9 +11,9 @@ describe("learner intake", () => {
     expect([r.gender, r.grade, r.date_of_birth]).toEqual(["", "", ""]);
     expect(r.uncertain).toEqual(expect.arrayContaining(["gender", "grade", "date_of_birth"]));
   });
-  it("requires assessment number, admission number and stream", () => {
+  it("requires assessment number but not admission number or stream", () => {
     const r = rowFromRecord({ first_name: "A", last_name: "B", gender: "M", grade: "PP1" }, "s");
-    expect(missingFields(r)).toEqual(["assessment_number", "admission_number", "stream"]);
+    expect(missingFields(r)).toEqual(["assessment_number"]);
   });
   it("detects existing learners and repeats within the batch", () => {
     const a = rowFromRecord({ assessment_number: "a1", admission_number: "9" }, "s");
@@ -27,5 +27,10 @@ describe("learner intake", () => {
   it("reads Excel serial dates and grade shorthand", () => {
     expect(normalizeDate(42430)).toBe("2016-03-01");
     expect(normalizeGrade("pp 2")).toBe("PP2");
+  });
+  it("does not flag blank admission numbers as duplicates", () => {
+    const a = rowFromRecord({ assessment_number: "B1", admission_number: "" }, "s");
+    const b = rowFromRecord({ assessment_number: "B2", admission_number: "" }, "s");
+    expect(findDuplicates([a, b], [{ id: "x", assessment_number: "Z", admission_number: "", first_name: "", last_name: "", grade: "" }]).size).toBe(0);
   });
 });

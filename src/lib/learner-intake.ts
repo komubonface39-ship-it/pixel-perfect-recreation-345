@@ -9,7 +9,7 @@ export const FIELD_LABELS: Record<IntakeField, string> = {
   first_name: "First name", last_name: "Last name", assessment_number: "Assessment no.", admission_number: "Admission no.", gender: "Gender",
   date_of_birth: "Date of birth", grade: "Grade", stream: "Stream", guardian_name: "Parent/guardian", guardian_phone: "Guardian phone", guardian_email: "Guardian email", previous_school: "Previous school",
 };
-export const REQUIRED_FIELDS: IntakeField[] = ["first_name", "last_name", "assessment_number", "admission_number", "gender", "grade", "stream"];
+export const REQUIRED_FIELDS: IntakeField[] = ["first_name", "last_name", "assessment_number", "gender", "grade"];
 
 let seq = 0;
 export function blankRow(source = "Manual entry", defaults: Partial<Record<IntakeField, string>> = {}): IntakeRow {
