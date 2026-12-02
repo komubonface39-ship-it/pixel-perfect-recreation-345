@@ -1,0 +1,3 @@
+CREATE POLICY "managers read learner intake" ON storage.objects FOR SELECT TO authenticated USING (bucket_id = 'learner-intake' AND public.can_manage_school(auth.uid(), ((storage.foldername(name))[1])::uuid));
+CREATE POLICY "managers upload learner intake" ON storage.objects FOR INSERT TO authenticated WITH CHECK (bucket_id = 'learner-intake' AND public.can_manage_school(auth.uid(), ((storage.foldername(name))[1])::uuid));
+CREATE POLICY "managers delete learner intake" ON storage.objects FOR DELETE TO authenticated USING (bucket_id = 'learner-intake' AND public.can_manage_school(auth.uid(), ((storage.foldername(name))[1])::uuid));

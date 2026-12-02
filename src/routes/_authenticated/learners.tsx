@@ -15,6 +15,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { BulkRegister } from "@/components/learners/bulk-register";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 export const Route = createFileRoute("/_authenticated/learners")({
@@ -105,6 +106,8 @@ function Learners() {
         subtitle={`${data ? `${total} matching learner(s)` : "Learner register"} at ${school.name}`}
         action={
           canManage && (
+            <div className="flex flex-wrap gap-2">
+            <BulkRegister schoolId={school.id} onRegistered={() => qc.invalidateQueries({ queryKey: ["learners", sid] })} />
             <Dialog open={open} onOpenChange={setOpen}>
               <DialogTrigger asChild><Button>Register learner</Button></DialogTrigger>
               <DialogContent className="max-h-[90vh] overflow-y-auto">
@@ -138,6 +141,7 @@ function Learners() {
                 </form>
               </DialogContent>
             </Dialog>
+            </div>
           )
         }
       />

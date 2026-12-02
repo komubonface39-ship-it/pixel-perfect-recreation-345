@@ -41,3 +41,4 @@
 
 - End-term drafts follow live school marks via save invalidation and 5-second checks; export rechecks data, never altering finalized/history snapshots.
 - End-term scale overrides use school profile metadata, manager validation, optimistic writes and school auditing; individual grading stays unchanged.
+- Bulk learner intake extracts rows into an editable review (AI only for PDF/image, spreadsheets parsed in the browser), then inserts through the existing learners table under RLS; uploads live in the private learner-intake bucket under a school-id folder and are never auto-applied.
