@@ -96,3 +96,24 @@ describe("locked lessons count toward the weekly requirement", () => {
     expect(r.slots.some((x) => x.day === 1)).toBe(false);
   });
 });
+
+import { buildUnits as bu, defaultSettings as ds, teacherQualified as tq, subjectsForGrade as sfg } from "@/lib/timetable-engine";
+describe("teacher & subject assignments", () => {
+  it("uses a class's own weekly lessons instead of the level default", () => {
+    const s = { ...ds("upper"), allocations: [{ subject_id: "m", lessons: 5, doubles: 0 }], classLessons: { c2: { m: 3 } } };
+    const a = [{ class_id: "c1", subject_id: "m", teacher_id: "t1" }, { class_id: "c2", subject_id: "m", teacher_id: "t2" }];
+    const { units } = bu(s, ["c1", "c2"], a);
+    expect(units.filter((u) => u.class_id === "c1").length).toBe(5);
+    expect(units.filter((u) => u.class_id === "c2").length).toBe(3);
+    expect(units.find((u) => u.class_id === "c2")?.items[0]?.teacher_id).toBe("t2");
+  });
+  it("checks teacher registration by subject name or code", () => {
+    expect(tq(["Mathematics"], { name: "mathematics" })).toBe(true);
+    expect(tq(["MAT"], { name: "Mathematics", code: "mat" })).toBe(true);
+    expect(tq(["English"], { name: "Mathematics" })).toBe(false);
+  });
+  it("shows only subjects for the selected grade", () => {
+    const list = [{ id: "a", grades: ["Grade 3"] }, { id: "b", grades: ["Grade 7"] }, { id: "c", grades: [] }];
+    expect(sfg(list, "Grade 3").map((x) => x.id)).toEqual(["a", "c"]);
+  });
+});

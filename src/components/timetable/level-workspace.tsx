@@ -14,6 +14,7 @@ import { DAYS, LEVELS, activityAt, allClashes, capacity, columnTimes, defaultSet
   type ActivityKind, type BusySlot, type ColumnKind, type LevelKey, type TtSettings, type TtSlot, type Unplaced } from "@/lib/timetable-engine";
 import { settingsOf, toSlot, type SchoolData, type SlotRow, type TimetableRow } from "./data";
 import { TimetableSheet } from "./timetable-sheet";
+import { AssignmentsEditor } from "./assignments-editor";
 
 const ACTIVITY_KINDS: { value: ActivityKind; label: string }[] = [
   { value: "clubs", label: "Clubs & societies" }, { value: "games", label: "Games & sports" }, { value: "ppi", label: "PPI" },
@@ -48,7 +49,7 @@ export function LevelWorkspace({ level, schoolId, schoolName, logoUrl, canManage
   useEffect(() => { if (tt) { setSettings(settingsOf(tt)); setDirty(false); setUnplaced([]); } else setSettings(null); }, [tt?.id, tt?.version]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const levelClasses = data.classes.filter((c) => meta.grades.includes(c.grade.trim()));
-  const levelSubjects = useMemo(() => { const ids = new Set(data.assignments.filter((a) => levelClasses.some((c) => c.id === a.class_id)).map((a) => a.subject_id)); return data.subjects.filter((s) => ids.has(s.id)); }, [data, levelClasses]);
+  const levelSubjects = useMemo(() => { const ids = new Set(data.assignments.filter((a) => levelClasses.some((c) => c.id === a.class_id)).map((a) => a.subject_id)); return data.subjects.filter((s) => ids.has(s.id) || (s.grades ?? []).some((g) => meta.grades.includes(g.trim()))); }, [data, levelClasses, meta.grades]);
   const own = useMemo(() => (tt ? allSlots.filter((s) => s.timetable_id === tt.id).map(toSlot) : []), [allSlots, tt]);
   const busy_: BusySlot[] = useMemo(() => {
     if (!tt) return [];
@@ -167,7 +168,7 @@ export function LevelWorkspace({ level, schoolId, schoolName, logoUrl, canManage
       <Tabs defaultValue="timetable">
         <TabsList className="flex h-auto flex-wrap justify-start">
           <TabsTrigger value="timetable">Timetable</TabsTrigger>
-          {canManage && <><TabsTrigger value="periods">Periods & breaks</TabsTrigger><TabsTrigger value="subjects">Subjects & lessons</TabsTrigger><TabsTrigger value="activities">Activities</TabsTrigger><TabsTrigger value="classes">Classes</TabsTrigger><TabsTrigger value="teachers">Teacher availability</TabsTrigger><TabsTrigger value="logo">Logo</TabsTrigger></>}
+          {canManage && <><TabsTrigger value="assign">Teachers & subjects</TabsTrigger><TabsTrigger value="periods">Periods & breaks</TabsTrigger><TabsTrigger value="subjects">Subjects & lessons</TabsTrigger><TabsTrigger value="activities">Activities</TabsTrigger><TabsTrigger value="classes">Classes</TabsTrigger><TabsTrigger value="teachers">Teacher availability</TabsTrigger><TabsTrigger value="logo">Logo</TabsTrigger></>}
         </TabsList>
         <TabsContent value="timetable" className="space-y-3">
           {classes.length > 1 && <label className="grid max-w-xs gap-1 text-xs font-medium">Class / stream<select className={sel} value={activeClass?.id} onChange={(e) => setViewClass(e.target.value)}>{classes.map((c) => <option key={c.id} value={c.id}>{data.classLabel.get(c.id)}</option>)}</select></label>}
@@ -176,6 +177,7 @@ export function LevelWorkspace({ level, schoolId, schoolName, logoUrl, canManage
           {canManage && activeClass && <p className="text-xs text-muted-foreground">Tap a lesson to change the subject, teacher, move it, make a double lesson or lock it. Locked periods are kept when regenerating.</p>}
         </TabsContent>
         {canManage && <>
+          <TabsContent value="assign"><AssignmentsEditor schoolId={schoolId} data={data} classIds={settings.classIds} settings={settings} persist={(n) => { setSettings(n); return saveSettings(n); }} /></TabsContent>
           <TabsContent value="periods"><PeriodsEditor settings={settings} edit={edit} /></TabsContent>
           <TabsContent value="subjects"><SubjectsEditor settings={settings} edit={edit} subjects={levelSubjects} level={level} /></TabsContent>
           <TabsContent value="activities"><ActivitiesEditor settings={settings} edit={edit} /></TabsContent>

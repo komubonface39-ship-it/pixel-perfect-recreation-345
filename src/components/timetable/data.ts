@@ -13,8 +13,8 @@ export function useSchoolData(sid: string | undefined) {
     queryFn: async () => {
       const [c, s, t, a] = await Promise.all([
         supabase.from("classes").select("id, grade, stream, class_teacher_id").eq("school_id", sid!).order("grade"),
-        supabase.from("subjects").select("id, name").eq("school_id", sid!).eq("active", true).order("name"),
-        supabase.from("teachers").select("id, first_name, last_name, subjects, status").eq("school_id", sid!).order("last_name"),
+        supabase.from("subjects").select("id, name, code, grades").eq("school_id", sid!).eq("active", true).order("name"),
+        supabase.from("teachers").select("id, first_name, last_name, tsc_number, subjects, status").eq("school_id", sid!).order("last_name"),
         supabase.from("subject_assignments").select("class_id, subject_id, teacher_id").eq("school_id", sid!),
       ]);
       const err = c.error ?? s.error ?? t.error ?? a.error; if (err) throw err;

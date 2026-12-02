@@ -8,6 +8,8 @@ export interface TtAllocation { subject_id: string; lessons: number; doubles: nu
 export interface TtUnavailable { teacher_id: string; day: number; column: string }
 export interface TtSettings {
   start: number; columns: TtColumn[]; allocations: TtAllocation[]; activities: TtActivity[];
+  /** Optional per-class weekly lessons by subject; overrides the level default for that class only. */
+  classLessons?: Record<string, Record<string, number>>;
   unavailable: TtUnavailable[]; logo: { size: number; align: "left" | "center" | "right" }; classIds: string[];
 }
 export interface TtSlot {
@@ -97,7 +99,9 @@ export function buildUnits(s: TtSettings, classIds: string[], assignments: Assig
   const units: Unit[] = []; const problems: Unplaced[] = [];
   for (const class_id of classIds) {
     const done = new Set<string>();
-    for (const a of s.allocations) {
+    for (const base of s.allocations) {
+      const own = base.block ? undefined : s.classLessons?.[class_id]?.[base.subject_id];
+      const a = own === undefined ? base : { ...base, lessons: own };
       if (a.lessons <= 0) continue;
       const key = a.block ? `b:${a.block}` : a.subject_id;
       if (done.has(key)) continue; done.add(key);
@@ -179,4 +183,16 @@ export function capacity(s: TtSettings) {
   const done = new Set<string>(); let needed = 0;
   for (const a of s.allocations) { const k = a.block ? `b:${a.block}` : a.subject_id; if (done.has(k)) continue; done.add(k); needed += a.lessons; }
   return { free, needed };
+}
+
+/** True when a teacher's registered subjects include this subject (by name or code, case-insensitive). */
+export function teacherQualified(registered: string[] | null | undefined, subject: { name: string; code?: string | null }) {
+  const want = [subject.name, subject.code ?? ""].map((x) => x.trim().toLowerCase()).filter(Boolean);
+  return (registered ?? []).some((r) => want.includes(r.trim().toLowerCase()));
+}
+
+/** Subjects relevant to a grade: those listing the grade, or school-wide subjects with no grade list. */
+export function subjectsForGrade<T extends { grades?: string[] | null }>(subjects: T[], grade: string) {
+  const g = grade.trim().toLowerCase();
+  return subjects.filter((x) => !x.grades?.length || x.grades.some((y) => y.trim().toLowerCase() === g));
 }
