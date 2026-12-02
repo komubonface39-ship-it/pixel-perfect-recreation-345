@@ -9,7 +9,7 @@ import { reportSchoolDetails } from "@/lib/final-report";
 import { EmptyState } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { EditableText, ManualRows, ReportHeader, SignOff, SourceTag, useEntries, useSaveEntry, useSubjectRemarks, type Entry, type Field } from "./entries";
+import { EditableText, ManualRows, RemarkField, useStaffNames, ReportHeader, SignOff, SourceTag, useEntries, useSaveEntry, useSubjectRemarks, type Entry, type Field } from "./entries";
 
 type Cls = { id: string; grade: string; stream: string; class_teacher_id: string | null };
 type Learner = { id: string; first_name: string; last_name: string; assessment_number: string; admission_number: string | null };
@@ -62,6 +62,7 @@ export function ClassRecord({ sid, cls, termId, termLabel, logoUrl }: { sid: str
   const entries = useEntries(scope);
   const remarks = useSubjectRemarks(sid, termId, cls.id);
   const actions = useSaveEntry(scope);
+  const names = useStaffNames((entries.data ?? []).flatMap((e) => [e.created_by, e.updated_by]));
   const d = base.data;
   if (!d || !entries.data || !remarks.data) return <p className="text-muted-foreground">Loading…</p>;
   if (!d.learners.length) return <EmptyState>No active learners in this class.</EmptyState>;
@@ -76,7 +77,7 @@ export function ClassRecord({ sid, cls, termId, termLabel, logoUrl }: { sid: str
         <Button onClick={() => window.print()}>{pick === "all" ? "Print class records / Save as PDF" : "Print Individual Learner Report"}</Button>
       </div>
       <div className="space-y-8">
-        {selected.map((l) => <LearnerSheet key={l.id} learner={l} d={d} rows={forLearner(l.id)} remarks={remarks.data} bands={bands} canEdit={canManage || isMine} canManage={canManage}
+        {selected.map((l) => <LearnerSheet key={l.id} learner={l} d={d} rows={forLearner(l.id)} remarks={remarks.data} bands={bands} canEdit={canManage || isMine} canManage={canManage} names={names}
           actions={actions} meta={{ schoolName: school?.name ?? "", contacts: reportSchoolDetails(school?.profile ?? null).contacts, logoUrl, termLabel, grade: `${cls.grade} ${streamLabel(cls.stream)}`, teacher: d.classTeacher ? `${d.classTeacher.first_name} ${d.classTeacher.last_name}` : "" }} />)}
       </div>
     </div>
@@ -90,8 +91,14 @@ type Data = {
   csl: { learner_id: string; role: string | null; csl_projects: { title: string; status: string; start_date: string | null } | null }[];
 };
 
-function LearnerSheet({ learner: l, d, rows, remarks, bands, canEdit: canEditBase, canManage, actions, meta }: {
-  learner: Learner; d: Data; rows: Entry[]; remarks: { subject_id: string; learner_id: string; payload: { text?: string } }[];
+const GENERAL: { key: string; label: string }[] = [
+  { key: "academic", label: "Overall academic progress" }, { key: "participation", label: "Participation" }, { key: "behaviour", label: "Behaviour" },
+  { key: "social", label: "Social development" }, { key: "leadership", label: "Leadership" }, { key: "cocurricular", label: "Co-curricular activities" },
+  { key: "strengths", label: "Strengths" }, { key: "support", label: "Areas requiring support" }, { key: "recommendations", label: "General recommendations" },
+];
+
+function LearnerSheet({ learner: l, d, rows, remarks, bands, canEdit: canEditBase, canManage, actions, meta, names }: {
+  learner: Learner; d: Data; rows: Entry[]; remarks: { subject_id: string; learner_id: string; section: string; payload: { text?: string; assessment_id?: string } }[]; names: Record<string, string>;
   bands: ReturnType<ReturnType<typeof usePerformanceSettings>["forGrade"]>; canEdit: boolean; canManage: boolean;
   actions: ReturnType<typeof useSaveEntry>; meta: { schoolName: string; contacts: string; logoUrl: string | null; termLabel: string; grade: string; teacher: string };
 }) {
@@ -105,8 +112,11 @@ function LearnerSheet({ learner: l, d, rows, remarks, bands, canEdit: canEditBas
     const m = d.marks.find((x) => x.assessment_id === a.id && x.learner_id === l.id);
     if (!m || (m.score == null && !m.cbc_level)) return [];
     const level = m.score != null && a.max_score > 0 ? summarizeSubject([{ ...a, kind: "Summative" }], [m], l.id, bands).overall : m.cbc_level;
-    return [{ id: a.id, area: d.subjects.find((s) => s.id === a.subject_id)?.name ?? "", title: `${a.title} (${a.kind})`, level: level ?? "" }];
+    const remark = remarks.find((x) => x.section === "assessment_remark" && x.learner_id === l.id && x.payload.assessment_id === a.id)?.payload.text ?? "";
+    return [{ id: a.id, area: d.subjects.find((s) => s.id === a.subject_id)?.name ?? "", title: `${a.title} (${a.kind})`, level: level ?? "", remark }];
   });
+  const levels = d.subjects.map((s) => ({ name: s.name, level: summarizeSubject(d.assessments.filter((a) => a.subject_id === s.id), d.marks, l.id, bands).overall }));
+  const general = (key: string) => of("general").find((r) => r.payload["area"] === key);
   const clubs = d.clubs.filter((c) => c.learner_id === l.id && c.status !== "ended");
   const teams = d.teams.filter((t) => t.learner_id === l.id);
   const csl = d.csl.filter((c) => c.learner_id === l.id);
@@ -131,14 +141,14 @@ function LearnerSheet({ learner: l, d, rows, remarks, bands, canEdit: canEditBas
           <tbody>{d.subjects.map((s) => {
             const r = summarizeSubject(d.assessments.filter((a) => a.subject_id === s.id), d.marks, l.id, bands);
             return <tr key={s.id}><td>{s.name}</td><td>{pct(r.opener)}</td><td>{pct(r.mid)}</td><td>{pct(r.end)}</td><td>{pct(r.termAvg)}</td><td className="font-semibold">{r.overall ?? ""}</td>
-              <td className="whitespace-pre-wrap">{remarks.find((x) => x.subject_id === s.id && x.learner_id === l.id)?.payload["text"] ?? ""}</td></tr>;
+              <td className="whitespace-pre-wrap">{remarks.find((x) => x.section === "remark" && x.subject_id === s.id && x.learner_id === l.id)?.payload["text"] ?? ""}</td></tr>;
           })}
           {!d.subjects.length && <tr><td colSpan={7} className="text-muted-foreground">No assessments recorded this term.</td></tr>}</tbody>
         </table></div>
         <p className="mt-1 text-xs"><b>Attendance this term:</b> {att.recorded ? `${att.present} present, ${att.late} late, ${att.absent} absent, ${att.authorized} authorized absence (${att.recorded} days recorded)` : "No attendance recorded."}<SourceTag>auto</SourceTag></p>
       </section>
       <ManualRows title="2. FORMATIVE ASSESSMENTS & CLASSROOM LEARNING ACTIVITIES" fields={FORMATIVE} rows={of("formative")} canEdit={canEdit} onRemove={actions.remove} onSave={save("formative")}
-        auto={formative.map((f) => <tr key={f.id}><td /><td>{f.area}</td><td /><td>{f.title}<SourceTag>auto</SourceTag></td><td className="font-semibold">{f.level}</td><td /><td /><td className="print:hidden" /></tr>)} />
+        auto={formative.map((f) => <tr key={f.id}><td /><td>{f.area}</td><td /><td>{f.title}<SourceTag>auto</SourceTag></td><td className="font-semibold">{f.level}</td><td /><td className="whitespace-pre-wrap">{f.remark}{f.remark && <SourceTag>subject teacher</SourceTag>}</td><td className="print:hidden" /></tr>)} />
       <ManualRows title="3. EXTENDED PROJECTS & PRACTICAL TASKS" fields={PROJECT} rows={of("project")} canEdit={canEdit} onRemove={actions.remove} onSave={save("project")} />
       <ManualRows title="4. COMMUNITY SERVICE LEARNING (CSL)" fields={CSL} rows={of("csl")} canEdit={canEdit} onRemove={actions.remove} onSave={save("csl")}
         auto={csl.map((c, i) => <tr key={i}><td>{c.csl_projects?.start_date ?? ""}</td><td>{c.csl_projects?.title}<SourceTag>auto</SourceTag></td><td>{c.role ?? ""}</td><td /><td /><td>{c.csl_projects?.status ?? ""}</td><td className="print:hidden" /></tr>)} />
@@ -147,6 +157,13 @@ function LearnerSheet({ learner: l, d, rows, remarks, bands, canEdit: canEditBas
           {clubs.map((c, i) => <tr key={`c${i}`}><td>{c.clubs?.category || "Club"}</td><td>{c.clubs?.name}<SourceTag>auto</SourceTag></td><td>{c.role ?? ""}</td><td /><td /><td className="print:hidden" /></tr>)}</>} />
       <section className="progress-section">
         <h3 className="progress-section-title">6. TERMLY SUMMARY & OFFICIAL SIGN-OFF</h3>
+        <p className="text-sm font-semibold">Class Teacher's General Observations <span className="font-normal text-muted-foreground">(separate from the subject teachers' remarks above)</span></p>
+        <table className="progress-table mb-2"><tbody>{GENERAL.map((g) => {
+          const entry = general(g.key);
+          return <tr key={g.key}><td className="w-48 font-medium">{g.label}</td><td><RemarkField label={g.label} entry={entry} names={names} disabled={!canEdit}
+            suggestion={generalSuggestion(g.key, levels, att, clubs.length + teams.length + csl.length)}
+            onSave={(payload) => actions.save({ id: entry?.id, section: "general", learner_id: l.id, payload: { ...payload, area: g.key } })} /></td></tr>;
+        })}</tbody></table>
         <p className="text-sm font-semibold">General Conduct, Core Values & Discipline:</p>
         <EditableText label="General conduct" rows={3} value={single("conduct")?.payload["text"] ?? ""} disabled={!canEdit} onSave={(v) => actions.save({ id: single("conduct")?.id, section: "conduct", learner_id: l.id, payload: { text: v } })} />
         <p className="mt-2 text-sm font-semibold">Class Teacher's Overall Comment & Recommended Next Steps:</p>
@@ -155,4 +172,21 @@ function LearnerSheet({ learner: l, d, rows, remarks, bands, canEdit: canEditBas
       <SignOff rows={["Class Teacher's Name", "Headteacher's Name", "Parent/Guardian's Name"]} />
     </article>
   );
+}
+
+/** Suggestions only where the record holds evidence; behaviour, social and leadership stay teacher-typed. */
+function generalSuggestion(key: string, levels: { name: string; level: string | null }[], att: ReturnType<typeof attendanceSummary>, activities: number): string {
+  const rec = levels.filter((x) => x.level);
+  const strong = rec.filter((x) => x.level!.startsWith("EE") || x.level!.startsWith("ME")).map((x) => x.name);
+  const weak = rec.filter((x) => x.level!.startsWith("AE") || x.level!.startsWith("BE")).map((x) => x.name);
+  if (key === "academic" && rec.length) {
+    if (!weak.length) return `Met or exceeded expectations in all ${rec.length} assessed learning areas.`;
+    if (!strong.length) return "Is developing across the assessed learning areas and needs continued support.";
+    return `Met expectations in ${strong.length} of ${rec.length} assessed learning areas.`;
+  }
+  if (key === "strengths" && strong.length) return `Performing well in ${strong.slice(0, 3).join(", ")}.`;
+  if (key === "support" && weak.length) return `Requires further practice in ${weak.slice(0, 3).join(", ")}.`;
+  if (key === "participation" && att.recorded) { const r = Math.round(((att.present + att.late) / att.recorded) * 100); return `Attended ${r}% of recorded school days this term.`; }
+  if (key === "cocurricular" && activities) return `Took part in ${activities} recorded co-curricular ${activities === 1 ? "activity" : "activities"}.`;
+  return "";
 }

@@ -3,13 +3,13 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useSchool } from "@/lib/school-context";
 import { usePerformanceSettings } from "@/hooks/use-performance-settings";
-import { summarizeSubject, type ProgressAssessment, type ProgressMark } from "@/lib/progress-records";
+import { summarizeSubject, suggestRemark, suggestSubjectRemark, type ProgressAssessment, type ProgressMark } from "@/lib/progress-records";
 import { streamMatches, streamLabel } from "@/lib/class-match";
 import { reportSchoolDetails } from "@/lib/final-report";
 import { EmptyState } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { EditableText, ManualRows, ReportHeader, SignOff, SourceTag, useEntries, useSaveEntry, type Field } from "./entries";
+import { EditableText, ManualRows, RemarkField, useStaffNames, ReportHeader, SignOff, SourceTag, useEntries, useSaveEntry, type Field } from "./entries";
 
 type Cls = { id: string; grade: string; stream: string };
 const pctText = (v: number | null) => (v == null ? "" : `${v}`);
@@ -21,6 +21,7 @@ export function SubjectRecord({ sid, cls, termId, termLabel, logoUrl }: { sid: s
   const { school, canManage, email } = useSchool();
   const bands = usePerformanceSettings(sid).forGrade(cls.grade);
   const [subjectId, setSubjectId] = useState("");
+  const [assessmentPick, setAssessmentPick] = useState("");
   const base = useQuery({
     queryKey: ["progress-subject", sid, cls.id, termId],
     queryFn: async () => {
@@ -45,6 +46,7 @@ export function SubjectRecord({ sid, cls, termId, termLabel, logoUrl }: { sid: s
   const { save, remove, setFinal } = useSaveEntry(scope);
   const d = base.data;
   const subjAssessments = useMemo(() => (d?.assessments ?? []).filter((a) => a.subject_id === subject), [d, subject]);
+  const names = useStaffNames((entries.data ?? []).flatMap((e) => [e.created_by, e.updated_by]));
   if (!d || !entries.data) return <p className="text-muted-foreground">Loading…</p>;
   if (!d.subjects.length) return <EmptyState>No learning areas are assigned or assessed in this class yet.</EmptyState>;
   const teacher = d.assignments.find((x) => x.subject_id === subject)?.teachers ?? null;
@@ -54,6 +56,9 @@ export function SubjectRecord({ sid, cls, termId, termLabel, logoUrl }: { sid: s
   const of = (section: string) => entries.data.filter((e) => e.section === section);
   const remarkOf = (lid: string) => of("remark").find((e) => e.learner_id === lid);
   const reflection = of("reflection")[0];
+  const levelOf = (a: (typeof subjAssessments)[number], lid: string) => summarizeSubject([{ ...a, kind: "Summative" }], d.marks, lid, bands).overall;
+  const activeAssessment = subjAssessments.find((a) => a.id === assessmentPick) ?? subjAssessments[0];
+  const assessmentRemarkOf = (aid: string, lid: string) => of("assessment_remark").find((e) => e.learner_id === lid && e.payload["assessment_id"] === aid);
   const subjName = d.subjects.find((s) => s.id === subject)?.name ?? "";
   const details = reportSchoolDetails(school?.profile ?? null);
   return (
@@ -79,13 +84,33 @@ export function SubjectRecord({ sid, cls, termId, termLabel, logoUrl }: { sid: s
             <thead><tr><th>#</th><th className="min-w-40">Learner's Full Name</th><th>Assessment No.</th><th>Opener (%)</th><th>Mid-Term (%)</th><th>End-Term (%)</th><th>Term Avg (%)</th><th>Formative Rubric</th><th>Overall Level</th><th className="min-w-56">Subject Teacher's Remarks & Intervention</th></tr></thead>
             <tbody>{d.learners.map((l, i) => {
               const s = summarizeSubject(subjAssessments, d.marks, l.id, bands); const r = remarkOf(l.id);
+              const sugg = suggestSubjectRemark(subjName, s.overall, subjAssessments.map((a) => ({ title: a.title, kind: a.kind, level: levelOf(a, l.id) })));
               return <tr key={l.id}><td>{i + 1}</td><td>{l.first_name} {l.last_name}</td><td className="whitespace-nowrap">{l.assessment_number}</td>
                 <td>{pctText(s.opener)}</td><td>{pctText(s.mid)}</td><td>{pctText(s.end)}</td><td>{pctText(s.termAvg)}</td><td>{s.formative ?? ""}</td><td className="font-semibold">{s.overall ?? ""}</td>
-                <td><EditableText label={`Remarks for ${l.first_name} ${l.last_name}`} value={r?.payload["text"] ?? ""} disabled={!canEdit} onSave={(v) => save({ id: r?.id, section: "remark", learner_id: l.id, payload: { text: v } })} /></td></tr>;
+                <td><RemarkField label={`Remarks for ${l.first_name} ${l.last_name}`} entry={r} suggestion={sugg} names={names} disabled={!canEdit} onSave={(payload) => save({ id: r?.id, section: "remark", learner_id: l.id, payload })} /></td></tr>;
             })}</tbody>
           </table></div>
           <p className="text-xs text-muted-foreground print:hidden">Marks columns come from Assessments & Marks and update automatically; blank means no mark recorded.<SourceTag>auto</SourceTag></p>
         </section>
+        {activeAssessment && <section className="progress-section">
+          <h3 className="progress-section-title">1B. REMARKS PER ASSESSMENT ACTIVITY</h3>
+          <div className="mb-1 print:hidden"><Select value={activeAssessment.id} onValueChange={setAssessmentPick}><SelectTrigger className="w-72"><SelectValue /></SelectTrigger>
+            <SelectContent>{subjAssessments.map((a) => <SelectItem key={a.id} value={a.id}>{a.title} · {a.kind}</SelectItem>)}</SelectContent></Select></div>
+          <p className="text-xs"><b>Assessment:</b> {activeAssessment.title} ({activeAssessment.kind}, out of {activeAssessment.max_score})</p>
+          <div className="overflow-x-auto"><table className="progress-table">
+            <thead><tr><th>#</th><th className="min-w-40">Learner's Full Name</th><th>Score</th><th>Level</th><th className="min-w-64">Remark for this activity</th></tr></thead>
+            <tbody>{d.learners.map((l, i) => {
+              const m = d.marks.find((x) => x.assessment_id === activeAssessment.id && x.learner_id === l.id);
+              const level = m?.score != null ? levelOf(activeAssessment, l.id) : m?.cbc_level ?? null;
+              const r = assessmentRemarkOf(activeAssessment.id, l.id);
+              return <tr key={l.id}><td>{i + 1}</td><td>{l.first_name} {l.last_name}</td><td>{m?.score ?? ""}</td><td className="font-semibold">{level ?? ""}</td>
+                <td><RemarkField label={`${activeAssessment.title} remark for ${l.first_name} ${l.last_name}`} entry={r} names={names} disabled={!canEdit}
+                  suggestion={suggestRemark({ kind: activeAssessment.kind, title: activeAssessment.title, subject: subjName, level })}
+                  onSave={(payload) => save({ id: r?.id, section: "assessment_remark", learner_id: l.id, payload: { ...payload, assessment_id: activeAssessment.id } })} /></td></tr>;
+            })}</tbody>
+          </table></div>
+          <p className="text-xs text-muted-foreground print:hidden">Suggestions use the assessment type and the learner's recorded result; no suggestion appears where no mark is recorded.</p>
+        </section>}
         <ManualRows title="2. SUBJECT LEARNING ACTIVITIES, PRACTICAL TASKS & PROJECTS LOG" fields={ACTIVITY} rows={of("activity")} canEdit={canEdit} onRemove={remove} onSave={(id, payload) => save({ id, section: "activity", payload })} />
         <ManualRows title="3. COMMUNITY SERVICE LEARNING (CSL), CLUBS, SOCIETIES & SPORTS SUPERVISED" fields={COCURR} rows={of("cocurricular")} canEdit={canEdit} onRemove={remove} onSave={(id, payload) => save({ id, section: "cocurricular", payload })} />
         <section className="progress-section">

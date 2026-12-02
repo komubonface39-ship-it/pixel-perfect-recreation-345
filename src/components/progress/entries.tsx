@@ -5,14 +5,14 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
 import { Button } from "@/components/ui/button";
 
-export type Entry = { id: string; record_kind: string; class_id: string | null; subject_id: string | null; learner_id: string | null; section: string; payload: Record<string, string>; finalized: boolean; created_by: string; updated_at: string };
+export type Entry = { id: string; record_kind: string; class_id: string | null; subject_id: string | null; learner_id: string | null; section: string; payload: Record<string, string>; finalized: boolean; created_by: string; updated_by?: string | null; updated_at: string };
 export type Scope = { sid: string; termId: string; kind: "subject" | "class"; classId: string; subjectId?: string | null };
 
 export function useEntries(scope: Scope) {
   return useQuery({
     queryKey: ["progress-entries", scope.sid, scope.termId, scope.kind, scope.classId, scope.subjectId ?? null],
     queryFn: async () => {
-      let q = supabase.from("learner_progress_entries").select("id, record_kind, class_id, subject_id, learner_id, section, payload, finalized, created_by, updated_at")
+      let q = supabase.from("learner_progress_entries").select("id, record_kind, class_id, subject_id, learner_id, section, payload, finalized, created_by, updated_by, updated_at")
         .eq("school_id", scope.sid).eq("term_id", scope.termId).eq("record_kind", scope.kind).eq("class_id", scope.classId).order("created_at");
       if (scope.subjectId) q = q.eq("subject_id", scope.subjectId);
       const { data, error } = await q;
@@ -27,10 +27,10 @@ export function useSubjectRemarks(sid: string, termId: string, classId: string) 
   return useQuery({
     queryKey: ["progress-entries", sid, termId, "subject-remarks", classId],
     queryFn: async () => {
-      const { data, error } = await supabase.from("learner_progress_entries").select("subject_id, learner_id, payload")
-        .eq("school_id", sid).eq("term_id", termId).eq("record_kind", "subject").eq("class_id", classId).eq("section", "remark");
+      const { data, error } = await supabase.from("learner_progress_entries").select("subject_id, learner_id, section, payload")
+        .eq("school_id", sid).eq("term_id", termId).eq("record_kind", "subject").eq("class_id", classId).in("section", ["remark", "assessment_remark"]);
       if (error) throw error;
-      return (data ?? []) as unknown as { subject_id: string; learner_id: string; payload: { text?: string } }[];
+      return (data ?? []) as unknown as { subject_id: string; learner_id: string; section: string; payload: { text?: string; assessment_id?: string } }[];
     },
   });
 }
@@ -134,5 +134,53 @@ export function SignOff({ rows }: { rows: string[] }) {
     <table className="progress-table mt-2">
       <tbody>{rows.map((r) => <tr key={r}><td className="w-1/3">{r}: ____________________</td><td>Signature: ______________</td><td>Date: ____________</td></tr>)}</tbody>
     </table>
+  );
+}
+
+/** Names of staff who entered or edited remarks (falls back gracefully when a name cannot be read). */
+export function useStaffNames(ids: (string | null | undefined)[]) {
+  const list = [...new Set(ids.filter((x): x is string => !!x))].sort();
+  return useQuery({
+    queryKey: ["progress-staff-names", list.join(",")],
+    enabled: list.length > 0,
+    queryFn: async () => {
+      const { data } = await supabase.from("profiles").select("id, full_name").in("id", list);
+      return Object.fromEntries((data ?? []).map((p) => [p.id, p.full_name])) as Record<string, string>;
+    },
+  }).data ?? {};
+}
+
+export function EditedBy({ entry, names }: { entry?: Entry | undefined; names: Record<string, string> }) {
+  if (!entry || !entry.payload["text"]) return null;
+  const who = names[entry.updated_by ?? entry.created_by] ?? "staff member";
+  return <span className="block text-[10px] text-muted-foreground print:hidden">{entry.payload["source"] === "accepted" ? "Suggestion accepted" : "Typed"} by {who} · {new Date(entry.updated_at).toLocaleString()}</span>;
+}
+
+/**
+ * Remark the teacher always types or approves. A suggestion is shown beside it and is only saved when
+ * the teacher accepts it; a changed suggestion never replaces saved wording, it is offered for review.
+ */
+export function RemarkField({ entry, suggestion, onSave, disabled, label, names, rows = 2 }: {
+  entry?: Entry | undefined; suggestion: string; disabled?: boolean; label: string; rows?: number; names: Record<string, string>;
+  onSave: (payload: Record<string, string>) => Promise<boolean>;
+}) {
+  const p = entry?.payload ?? {};
+  const text = p["text"] ?? "";
+  const showSuggestion = !disabled && !!suggestion && suggestion !== text && p["dismissed"] !== suggestion;
+  return (
+    <div>
+      <EditableText label={label} rows={rows} value={text} disabled={!!disabled} onSave={(v) => onSave({ ...p, text: v, source: "teacher" })} />
+      {showSuggestion && (
+        <div className="mt-1 rounded border border-dashed bg-muted/40 p-1 text-xs print:hidden">
+          <p className="text-muted-foreground">Suggestion only — not saved until you accept it. You can always type your own.</p>
+          <p><b>{text ? "Updated suggestion to review:" : "Suggested:"}</b> {suggestion}</p>
+          <div className="mt-1 flex flex-wrap gap-1">
+            <Button size="sm" variant="secondary" className="h-6 px-2 text-xs" onClick={async () => { if (await onSave({ ...p, text: suggestion, source: "accepted" })) toast.success("Remark saved."); }}>{text ? "Replace with suggestion" : "Accept"}</Button>
+            <Button size="sm" variant="ghost" className="h-6 px-2 text-xs" onClick={() => onSave({ ...p, dismissed: suggestion })}>Dismiss</Button>
+          </div>
+        </div>
+      )}
+      <EditedBy entry={entry} names={names} />
+    </div>
   );
 }

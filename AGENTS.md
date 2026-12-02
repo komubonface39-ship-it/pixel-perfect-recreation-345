@@ -43,3 +43,4 @@
 - End-term scale overrides use school profile metadata, manager validation, optimistic writes and school auditing; individual grading stays unchanged.
 - Bulk learner intake: reviewed rows insert via the learners table under RLS; uploads sit in private learner-intake/<school_id>/.
 - Progress records read source modules live; only typed notes live in learner_progress_entries, so corrections always show.
+- Progress remarks: rule-based suggestions from recorded assessment type and level are shown only for teacher acceptance; saved remark text is never overwritten automatically.
