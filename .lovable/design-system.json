@@ -2,7 +2,7 @@
   "meta": {
     "name": "Pixel Perfect Recreation",
     "package": "@ws-46213cdb04aa9bc00ba7/292d5a55-c137-47bd-b5c9-02fe56458b70",
-    "version": "1.25.0",
+    "version": "1.26.0",
     "framework": "react",
     "css_framework": "tailwind",
     "starter_template": "custom_design_system",
@@ -13,7 +13,7 @@
     "source_manifest": {
       "#enrichment": "b1a83a5b301a23363651e8175f3d64fd1fda9e27525acbfd29d9b38c8f215569",
       ".gitignore": "6d9e901a692b46a83707c245fb03bc91",
-      ".lovable/meta.yaml": "8794970d6049858cc148d2b86f7a2b22",
+      ".lovable/meta.yaml": "77fd838353a70836e811a6991e45a92c",
       ".lovable/north-star/north-star.md": "7ba7cd7255299ac48c93fdc93f5b9131",
       ".lovable/plan/ai-curriculum-knowledge-library-implementation-plan-2026-11-06.md": "437965d698dd5c8444751c0160b616b2",
       ".lovable/plan/digital-curriculum-library-ai-planner-system-administrator-o-2026-12-01.md": "04103ff35cb258f91ba1a525e13a3dd3",
@@ -153,8 +153,8 @@
       "src/components/scan-image-dialog.tsx": "105281c93a3c450cf35138b5740501f2",
       "src/components/timetable/assignments-editor.tsx": "e2176952d4c5d4582729a7face77baa6",
       "src/components/timetable/data.ts": "fa479bb2f1ecd497c967da8c486bf815",
-      "src/components/timetable/level-workspace.tsx": "0746d6d59dc1dd8a177ace0fb60609c9",
-      "src/components/timetable/timetable-sheet.tsx": "6316a69ce4a015b24a4863ee3c656160",
+      "src/components/timetable/level-workspace.tsx": "b69f17d3c0616574f9c463326b85f94b",
+      "src/components/timetable/timetable-sheet.tsx": "96c39a9d9b45262add9eda87273d46af",
       "src/components/timetable/views.tsx": "820d71ff48fcea29d6b4d6c9568728d9",
       "src/components/ui/accordion.tsx": "55f9dda62b4e3913c9b23e5015a86aef",
       "src/components/ui/alert-dialog.tsx": "96350e949e9b7b674545430a410ab89c",
