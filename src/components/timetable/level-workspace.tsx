@@ -283,7 +283,7 @@ return <div className="space-y-4">
             {logoUrl ? <img src={logoUrl} alt={`${schoolName} logo`} className="h-16 w-auto self-start object-contain" /> : <p className="text-sm text-muted-foreground">This school has no logo yet.</p>}
             <Label htmlFor={`logo-${level}`}>{logoUrl ? "Replace school logo" : "Upload school logo"} (PNG or JPG)</Label>
             <Input id={`logo-${level}`} type="file" accept="image/png,image/jpeg" onChange={(e) => { const f = e.target.files?.[0]; if (f) onUploadLogo(f); }} />
-            <label className="grid gap-1 text-sm">Logo height (px)<Input type="number" min={32} max={140} value={settings.logo.size} onChange={(e) => edit((s) => ({ ...s, logo: { ...s.logo, size: Math.min(140, Math.max(32, Number(e.target.value) || 64)) } }))} /></label>
+            <label className="grid gap-1 text-sm">Logo height (px)<Input type="number" min={32} max={600} value={settings.logo.size} onChange={(e) => edit((s) => ({ ...s, logo: { ...s.logo, size: Math.min(600, Math.max(32, Number(e.target.value) || 64)) } }))} /></label>
             <label className="grid gap-1 text-sm">Alignment<select className={sel} value={settings.logo.align} onChange={(e) => edit((s) => ({ ...s, logo: { ...s.logo, align: e.target.value as TtSettings["logo"]["align"] } }))}><option value="left">Left</option><option value="center">Centre</option><option value="right">Right</option></select></label>
           </div></TabsContent>
         </>}

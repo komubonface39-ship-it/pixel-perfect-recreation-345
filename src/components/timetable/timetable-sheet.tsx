@@ -25,7 +25,7 @@ export function TimetableSheet({ settings, slots, header, subjectName, teacherNa
   return <section className="tt-sheet rounded-md border p-3">
     <header className="mb-2 space-y-1">
       <div className={`flex items-center gap-3 ${align}`}>
-        {header.logoUrl && <img src={header.logoUrl} alt={`${header.schoolName} logo`} style={{ height: settings.logo.size }} className="w-auto object-contain" />}
+        {header.logoUrl && <img src={header.logoUrl} alt={`${header.schoolName} logo`} style={{ height: settings.logo.size }} className="w-auto max-w-full object-contain" />}
         <div className={settings.logo.align === "center" ? "text-center" : ""}>
           <p className="text-sm font-bold uppercase">{header.schoolName}</p>
           <h2 className="tt-title font-display text-xl font-bold sm:text-2xl">{header.title}</h2>
