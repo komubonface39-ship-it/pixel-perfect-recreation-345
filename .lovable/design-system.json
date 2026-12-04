@@ -2,7 +2,7 @@
   "meta": {
     "name": "Pixel Perfect Recreation",
     "package": "@ws-46213cdb04aa9bc00ba7/292d5a55-c137-47bd-b5c9-02fe56458b70",
-    "version": "1.27.0",
+    "version": "1.28.0",
     "framework": "react",
     "css_framework": "tailwind",
     "starter_template": "custom_design_system",
@@ -153,7 +153,7 @@
       "src/components/scan-image-dialog.tsx": "105281c93a3c450cf35138b5740501f2",
       "src/components/timetable/assignments-editor.tsx": "e2176952d4c5d4582729a7face77baa6",
       "src/components/timetable/data.ts": "fa479bb2f1ecd497c967da8c486bf815",
-      "src/components/timetable/level-workspace.tsx": "b69f17d3c0616574f9c463326b85f94b",
+      "src/components/timetable/level-workspace.tsx": "e7bb58d65e49d693a3518a8fd417731b",
       "src/components/timetable/timetable-sheet.tsx": "96c39a9d9b45262add9eda87273d46af",
       "src/components/timetable/views.tsx": "820d71ff48fcea29d6b4d6c9568728d9",
       "src/components/ui/accordion.tsx": "55f9dda62b4e3913c9b23e5015a86aef",
