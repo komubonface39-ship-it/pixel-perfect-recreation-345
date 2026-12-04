@@ -164,6 +164,9 @@ if (printAll !== null && tt && settings) {
       {tt && <Badge variant={tt.status === "published" ? "default" : "secondary"} className="capitalize">{tt.status}</Badge>}
       {canManage && <div className="ml-auto flex flex-wrap items-end gap-2"><label className="grid gap-1 text-xs font-medium">New timetable name<Input className="w-32" value={newName} onChange={(e) => setNewName(e.target.value)} /></label><Button variant="outline" onClick={create} disabled={busy}><Plus className="mr-1 h-4 w-4" />Create {meta.label} timetable</Button></div>}
     </div>
+
+    {!tt || !settings ? <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">{canManage ? `No ${meta.label} timetable for Term ${term} ${year} yet. Create one — other levels are not affected.` : "No published timetable for this term yet."}</p> : <>
+      {canManage && <div className="flex flex-wrap gap-2">
         <label className="grid gap-1 text-xs font-medium">Generate for<select className={sel} value={scope} onChange={(e) => setScope(e.target.value)}><option value="all">All {meta.label} classes</option>{classes.map((c) => <option key={c.id} value={c.id}>{data.classLabel.get(c.id)}</option>)}</select></label>
         <Button className="self-end" onClick={runGenerate} disabled={busy}>{own.length ? <RefreshCw className="mr-1 h-4 w-4" /> : <Wand2 className="mr-1 h-4 w-4" />}{busy ? "Working…" : own.length ? "Regenerate timetable" : "Generate timetable"}</Button>
         <Button className="self-end" variant="outline" onClick={() => saveSettings()} disabled={busy || !dirty}><Save className="mr-1 h-4 w-4" />Save timetable</Button>
