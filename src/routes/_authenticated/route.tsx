@@ -3,7 +3,7 @@ import { BrandIdentity } from "@/components/brand-identity";
 import { createFileRoute, redirect, Outlet, Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { LayoutDashboard, Grid3x3, CalendarClock, Medal, School, GraduationCap, Users, Layers, UserCog, LogOut, Menu, BookOpen, CalendarCheck, ClipboardList, FileText, BarChart3, Compass, Trophy, Drama, Bus, HeartHandshake, LibraryBig, UsersRound, ContactRound, Backpack, KeyRound, Megaphone, PieChart, Settings, Sparkles, NotebookPen } from "lucide-react";
+import { LayoutDashboard, Grid3x3, CalendarClock, Medal, School, GraduationCap, Users, Layers, UserCog, LogOut, Menu, BookOpen, CalendarCheck, ClipboardList, FileText, BarChart3, Compass, Trophy, Drama, Bus, HeartHandshake, LibraryBig, UsersRound, ContactRound, Backpack, KeyRound, Megaphone, PieChart, Settings, Sparkles } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { SchoolProvider, useSchool } from "@/lib/school-context";
 import { Button } from "@/components/ui/button";
@@ -36,8 +36,6 @@ const nav = [
   { to: "/assessments", label: "Assessments & Marks", icon: ClipboardList },
   { to: "/reports", label: "Report Cards", icon: FileText },
   { to: "/end-term-reports", label: "End-Term Final Report", icon: FileText },
-  { to: "/planning", label: "Schemes & Lessons", icon: NotebookPen },
-  { to: "/records-of-work", label: "Records of Work", icon: ClipboardList },
   { to: "/curriculum-planner", label: "Curriculum AI Planner", icon: Sparkles, adminOnly: true },
   { to: "/progress", label: "Progress Matrix", icon: Grid3x3 },
   { to: "/timetable", label: "Timetable", icon: CalendarClock },

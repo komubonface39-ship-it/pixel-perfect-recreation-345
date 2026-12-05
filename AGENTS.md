@@ -33,7 +33,7 @@
 - AI planner schemes retain existing JSON field names (including remarks for Reflection) and validate complete per-slot responses before saving; supporting PDFs enrich teaching only and never replace approved curriculum structure.
 - Records of Work printing maps current lesson status to readable coverage text, uses lesson reflection separately from teaching-log reflections, and keeps a named landscape page so other reports remain unchanged.
 - Planning and Records of Work routes import their shared preview workspace from src/components/planning-workspace.tsx, never from each other, so route code splitting remains safe and school-scoped records are not duplicated.
-- School planning and Records of Work keep direct sidebar links for staff; Curriculum AI Planner remains system-admin-only with versioned cl_generated_docs, so staff retain access without widening platform permissions.
+- Sidebar planning navigation exposes only Curriculum AI Planner, still system-admin-only; preserve standalone planning and Records of Work routes and data so navigation changes do not delete records or widen permissions.
 - Scheme calendar entries (breaks, assessments, events) live in SchemeContent.special_entries, separate from rows, so lesson counts and lesson-plan slots never include them; src/lib/scheme-calendar.ts merges them for display.
 - Records of Work may snapshot per-lesson scheme outcomes/activities; shared helpers keep legacy content readable without rewriting records.
 - Consumer font-head requirements live in author-owned .lovable/system.md because file-copy attach excludes the preview root document head.

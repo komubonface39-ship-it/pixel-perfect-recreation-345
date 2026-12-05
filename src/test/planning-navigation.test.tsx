@@ -29,11 +29,11 @@ function navigationDestinations() {
 describe("School planning navigation", () => {
   beforeEach(() => { state.destinations = []; state.isSystemAdmin = false; state.roles = ["teacher"]; });
 
-  it.each(["teacher", "school_admin"])("keeps both school planning workspaces reachable for %s", (role) => {
+  it.each(["teacher", "school_admin"])("omits standalone planning links without widening AI access for %s", (role) => {
     state.roles = [role];
     const destinations = navigationDestinations();
-    expect(destinations).toContain("/planning");
-    expect(destinations).toContain("/records-of-work");
+    expect(destinations).not.toContain("/planning");
+    expect(destinations).not.toContain("/records-of-work");
     expect(destinations).not.toContain("/curriculum-planner");
   });
 
@@ -41,8 +41,8 @@ describe("School planning navigation", () => {
     state.roles = ["system_admin"];
     state.isSystemAdmin = true;
     const destinations = navigationDestinations();
-    expect(destinations).toContain("/planning");
-    expect(destinations).toContain("/records-of-work");
+    expect(destinations).not.toContain("/planning");
+    expect(destinations).not.toContain("/records-of-work");
     expect(destinations).toContain("/curriculum-planner");
   });
 });
