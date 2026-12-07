@@ -13,6 +13,7 @@ import { useSchool } from "@/lib/school-context";
 import { summarizeSubjects } from "@/lib/report-summary";
 import { abbrFor, bandFor, bandForAvpl, buildMerit, headRemarkFor } from "@/lib/kjsea";
 import { streamMatches } from "@/lib/class-match";
+import { schoolLogoPathAllowed } from "@/lib/final-report";
 import { subjectComment, overallComment } from "@/lib/report-comments";
 import { weightedGuidance, PATHWAYS, pathwayRawScores, scorePathways, suggestedPathways, latestCareerResult, questionsFor, type CareerQuestion } from "@/lib/career-guidance";
 import { CombinedReportCards } from "@/components/combined-report-cards";
@@ -50,6 +51,31 @@ function Reports() {
   const [exam, setExam] = useState("");
   const [previousExam, setPreviousExam] = useState("");
   const [view, setView] = useState<"form" | "merit">("form");
+  const [printing, setPrinting] = useState(false);
+  const logo = useQuery({
+    queryKey: ["merit-school-logo", sid], enabled: !!sid && view === "merit",
+    staleTime: 30 * 60 * 1000,
+    queryFn: async () => {
+      if (!sid) return null;
+      const { data, error } = await supabase.from("school_print_settings").select("logo_path").eq("school_id", sid).maybeSingle();
+      if (error) throw error;
+      if (!data?.logo_path) return null;
+      if (!schoolLogoPathAllowed(sid, data.logo_path)) throw new Error("The school logo could not be loaded.");
+      const signed = await supabase.storage.from("school_assets").createSignedUrl(data.logo_path, 3600);
+      if (signed.error) throw signed.error;
+      return signed.data.signedUrl;
+    },
+  });
+  async function printMerit() {
+    setPrinting(true);
+    try {
+      if (logo.error) throw new Error("The school logo could not be loaded. Please retry before printing.");
+      const image = document.querySelector<HTMLImageElement>(".merit-school-logo");
+      if (image) await image.decode();
+      window.print();
+    } catch { toast.error("The school logo could not be loaded. Please retry before printing."); }
+    finally { setPrinting(false); }
+  }
   useEffect(() => { setTermId(""); setClassId(""); setLearnerId(""); setExam(""); setPreviousExam(""); }, [sid]);
   const { data: base, error: baseError } = useQuery({
     queryKey: ["report-base", sid], enabled: !!sid,
@@ -131,7 +157,7 @@ function Reports() {
   const myMerit = merit.find((r) => r.learnerId === learnerId);
   const autoHead = headRemarkFor(myMerit?.scores, bands);
   const headManual = headComment.trim() !== "" && headComment.trim() !== autoHead.text;
-  const schoolCode = (school as { school_code?: string } | null)?.school_code ?? "";
+  const schoolCode = school?.school_code ?? "";
   const abbr = abbrFor;
 
   // Career assessment results for the selected learner (same school only).
@@ -227,14 +253,23 @@ function Reports() {
     </div>
     {sid && klass && data && view === "form" && <CombinedReportCards schoolId={sid} schoolName={school.name} schoolCode={schoolCode} klass={klass} term={term} subjects={(base?.subjects ?? []).filter((x) => x.active && (!x.grades?.length || x.grades.includes(klass.grade)))} learners={data.learners} assessments={data.assessments} reports={data.reports} />}
     {!base || performance.isPending ? <EmptyState>Loading…</EmptyState> : !base.terms.length ? <EmptyState>Add an academic term first. <Button variant="outline" asChild><Link to="/academics">Add terms</Link></Button> <Button variant="outline" asChild><Link to="/assessments">Enter / scan exam marks</Link></Button></EmptyState> : !klass ? <EmptyState>Choose a class. <Button variant="outline" asChild><Link to="/classes">Add classes</Link></Button></EmptyState> : view === "merit" && examError ? <EmptyState>Could not load exam scores. <Button variant="outline" onClick={() => qc.invalidateQueries({queryKey:["merit-exams",sid]})}>Retry</Button></EmptyState> : view === "merit" && !examData ? <EmptyState>Loading exam scores…</EmptyState> : isFetching && !data ? <EmptyState>Loading reports…</EmptyState> : !(view==="merit"?displayedLearners.length:data?.learners.length) ? <EmptyState>No active learners in this class.</EmptyState> : view === "merit" ? <article className="merit-print w-full space-y-2 font-serif" style={{ "--merit-rows": Math.max(merit.length + 2, 3) } as CSSProperties}>
-      <div className="text-center"><h2 className="text-lg font-bold uppercase">School Merit List</h2><p className="font-bold uppercase">{school.name}</p><p className="text-sm">School ID: {schoolCode}</p><p className="text-sm">{klass.grade} | Stream: {klass.stream?.trim() || "None"} | Term {term?.term} | Year {term?.year} | Exam: {selectedExam?.title ?? "Not selected"}</p></div>
+      <header className="merit-header space-y-3 border-b border-foreground pb-3">
+        <div className="flex flex-col items-center gap-2 text-center">
+          {logo.data && <img src={logo.data} alt={`${school.name} logo`} className="merit-school-logo h-20 w-auto max-w-full object-contain" />}
+          <p className="text-lg font-bold uppercase break-words">{school.name}</p>
+          {selectedExam && <p className="text-sm font-semibold break-words">{selectedExam.title}</p>}
+        </div>
+        <dl className="merit-details grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-3">
+          {[["School Code", schoolCode || "—"], ["Grade", klass.grade], ["Stream", klass.stream?.trim() || "None"], ["Term", term?.term ?? "—"], ["Year", term?.year ?? "—"], ["Assessment Type", selectedExam?.kind ?? "—"]].map(([label, value]) => <div key={label} className="min-w-0"><dt className="text-xs text-muted-foreground">{label}</dt><dd className="font-semibold break-words">{value}</dd></div>)}
+        </dl>
+      </header>
+      {logo.error && <p role="alert" className="text-destructive print:hidden">Could not load the school logo. <Button variant="outline" size="sm" onClick={() => logo.refetch()}>Retry logo</Button></p>}
       {!merit.length ? <EmptyState>No recorded marks for this class this term.</EmptyState> : <div className="overflow-x-auto"><table className="merit-table w-full border-collapse text-xs"><thead><tr><th className="border border-foreground px-2 py-1 text-left">LEARNER NAME</th><th className="border border-foreground px-2 py-1">ASSESSMENT NO</th>{subjectCols.map((x) => <Fragment key={x.id}><th className="border border-foreground px-2 py-1">{abbr(x.name, x.code)}</th><th className="border border-foreground px-2 py-1">{abbr(x.name, x.code)} PL</th></Fragment>)}<th className="border border-foreground px-2 py-1">TOT</th><th className="border border-foreground px-2 py-1">AVPL</th><th className="border border-foreground px-2 py-1">POS</th></tr></thead>
       <tbody>{merit.map((r) => { const l = displayedLearners.find((x) => x.id === r.learnerId); return <tr key={r.learnerId}><td className="border border-foreground px-2 py-1 font-semibold uppercase">{l?.first_name} {l?.last_name}</td><td className="border border-foreground px-2 py-1 text-center tabular-nums">{l?.assessment_number ?? "–"}</td>{subjectCols.map((x) => <Fragment key={x.id}><td className="border border-foreground px-2 py-1 text-center tabular-nums">{r.scores[x.id] ?? "–"}</td><td className="border border-foreground px-2 py-1 text-center tabular-nums">{(() => { const v = r.scores[x.id]; return v == null ? "–" : bandFor(v, bands).pl; })()}</td></Fragment>)}<td className="border border-foreground px-2 py-1 text-center font-semibold tabular-nums">{r.total}</td><td className="border border-foreground px-2 py-1 text-center">{bandForAvpl(r.avpl, bands).code}</td><td className="border border-foreground px-2 py-1 text-center font-semibold">{r.position}</td></tr>; })}</tbody></table></div>}
       <p className="text-xs text-muted-foreground print:hidden">Scores are each learning area's recorded marks as a percentage. Missing marks show “–” and are not counted as zero. Position ranks by total; equal totals share a position.</p>
-      <div className="flex flex-wrap gap-3 print:hidden"><Button variant="outline" onClick={() => window.print()}><Printer className="mr-2 h-4 w-4" />Print / Download PDF</Button><Button variant="outline" onClick={exportCsv} disabled={!merit.length}><Download className="mr-2 h-4 w-4" />Export CSV</Button></div>
+      <div className="flex flex-wrap gap-3 print:hidden"><Button variant="outline" onClick={printMerit} disabled={logo.isFetching || printing}><Printer className="mr-2 h-4 w-4" />Print / Download PDF</Button><Button variant="outline" onClick={exportCsv} disabled={!merit.length}><Download className="mr-2 h-4 w-4" />Export CSV</Button></div>
       {examError && <p role="alert" className="text-destructive print:hidden">Could not load exam analysis. Please retry.</p>}
       <MeritInsights current={currentResults} previous={previousResults} schoolResults={schoolExamResults} classId={classId} classSize={displayedLearners.length} classes={base.classes} subjects={Object.fromEntries(base.subjects.map((s)=>[s.id,s.name]))} bands={bands} />
-      <p className="text-xs text-muted-foreground print:hidden">Printing includes the full merit table. Large classes continue onto additional pages rather than using unreadable text; analysis stays on screen.</p>
       <BrandAttribution />
     </article> : !learner ? <EmptyState>Choose a learner.</EmptyState> : <article className="report-form-print mx-auto max-w-4xl space-y-3 font-serif text-sm">
       <div className="flex justify-end print:hidden"><Badge variant={locked ? "default" : "secondary"} className="capitalize">{report?.status ?? "draft"}</Badge></div>

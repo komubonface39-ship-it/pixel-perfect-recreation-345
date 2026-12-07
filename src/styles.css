@@ -58,7 +58,7 @@
   --scheme-font-size: 8pt;
   --merit-print-min-font: 6pt;
   --merit-print-max-font: 10pt;
-  --merit-print-table-height: 160mm;
+  --merit-print-analysis-font: 9pt;
   --scheme-cell-space: 1.5mm;
   --cl-scheme-font-size: 9pt;
   --cl-scheme-preview-width: 1120px;
@@ -135,11 +135,21 @@
   body:has(.merit-print) main { flex: initial !important; }
   .merit-print { page: merit; max-width: none !important; margin: 0 !important; }
   .merit-print .overflow-x-auto { overflow: visible !important; }
-  .merit-table { width: 100%; table-layout: auto; font-size: clamp(var(--merit-print-min-font), calc(320pt / var(--merit-rows, 32)), var(--merit-print-max-font)); line-height: 1.1; height: var(--merit-print-table-height); }
+  .merit-header { break-inside: avoid; break-after: avoid; }
+  .merit-details { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .merit-table { width: 100%; table-layout: auto; font-size: clamp(var(--merit-print-min-font), calc(320pt / var(--merit-rows, 32)), var(--merit-print-max-font)); line-height: 1.1; }
   .merit-table th, .merit-table td { padding: 1px 3px !important; }
   .merit-table th { white-space: normal; word-break: break-word; vertical-align: bottom; }
   .merit-table thead { display: table-header-group; }
   .merit-table tr { break-inside: avoid; page-break-inside: avoid; }
+  .merit-insights { font-size: var(--merit-print-analysis-font); }
+  .merit-insights h2, .merit-insights h3, .merit-insights h4 { break-after: avoid; }
+  .merit-insights table { font-size: inherit; }
+  .merit-insights thead { display: table-header-group; }
+  .merit-insights tr, .merit-insights .bg-card { break-inside: avoid; }
+  .merit-insights .grid-cols-2 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .merit-insights .lg\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  body:has(.merit-print) [data-sonner-toaster] { display: none !important; }
   .report-form-print { max-width: none !important; font-size: 10pt; }
   .report-form-print > * + * { margin-top: 6px !important; }
   .report-form-print td, .report-form-print th { padding: 1px 4px !important; }
