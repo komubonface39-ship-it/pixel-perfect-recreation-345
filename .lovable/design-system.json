@@ -2,7 +2,7 @@
   "meta": {
     "name": "Pixel Perfect Recreation",
     "package": "@ws-46213cdb04aa9bc00ba7/292d5a55-c137-47bd-b5c9-02fe56458b70",
-    "version": "1.29.0",
+    "version": "1.30.0",
     "framework": "react",
     "css_framework": "tailwind",
     "starter_template": "custom_design_system",
@@ -11,7 +11,7 @@
     ],
     "source_type": "local",
     "source_manifest": {
-      "#enrichment": "b1a83a5b301a23363651e8175f3d64fd1fda9e27525acbfd29d9b38c8f215569",
+      "#enrichment": "1548b2d379c948e3ac8a4c76df88f88d019c3a9e745ab694a3d058b2312d3a83",
       ".gitignore": "6d9e901a692b46a83707c245fb03bc91",
       ".lovable/meta.yaml": "8794970d6049858cc148d2b86f7a2b22",
       ".lovable/north-star/north-star.md": "7ba7cd7255299ac48c93fdc93f5b9131",
@@ -22,7 +22,7 @@
       ".lovable/system.md": "3728640969e8e26d9a9f1de2188a4e9b",
       ".prettierignore": "7279a476f196a2da5f7edd18db568dc6",
       ".prettierrc": "185ef0234746ab738ac1ab6cec5e2bd9",
-      "AGENTS.md": "c88b3aff5bc02b806fb07c4ff7a15dfa",
+      "AGENTS.md": "92a0176bfdf182853c6d5e76da0883a3",
       "README.md": "7d9083f130ecf9aef1c0874b49d54ee5",
       "bunfig.toml": "44f440fc23b426e3176ee72e92f8f9f0",
       "components.json": "30d3d035361ce807021f5c54620962e9",
@@ -113,10 +113,10 @@
       "drizzle/schema.ts": "a60267d05d7dd11572f02686241f37c6",
       "eslint.config.js": "345bdd57e188e0e4525edcd00e5003f5",
       "lovable.toml": "b32568cbef680de9cbb176344986f1a3",
-      "package.json": "65be992379ad109f955ba3efd131ef8c",
+      "package.json": "1c62c1e85a5d185af26ea665330ddfdb",
       "public/favicon.svg": "a1423dc2d0ade056a6f9f95475d615db",
       "public/robots.txt": "f9dff89adf98833e676de2205921996a",
-      "roadmap.md": "bacf6ddd85180cc49bee5913f4c3ee64",
+      "roadmap.md": "5d610ec5fb37c31e8f78e4b0f1848e30",
       "src/ai-gateway.types.ts": "052c89f386ce8f08143cd377e5f3f7fc",
       "src/assets/coat-of-arms.png": "5c83138cfd78094adfe80cfea1022d13",
       "src/assets/hero/cleanup.jpg": "be7628e7041de1773a2c55adc41ebcfc",
@@ -281,7 +281,7 @@
       "src/router.tsx": "8f905e713b0eba7fa8148b7995a708c9",
       "src/routes/-end-term-grading-editor.tsx": "539d0eba6c2e7fd7a0888afb550b900b",
       "src/routes/-final-learner-report.tsx": "bce67fa50b4c6ed164e899ed051c5e2b",
-      "src/routes/-merit-insights.tsx": "39be16f9375e3f56d00095baed8bdfd7",
+      "src/routes/-merit-insights.tsx": "a9df9e9763386b53cbb421da3d1ec0b3",
       "src/routes/-teacher-subject-editor.tsx": "09b644b2423edb83ed0c49f5e03a101a",
       "src/routes/README.md": "b3a2f259b66fd1a11f54b6d5ac83bf57",
       "src/routes/__root.tsx": "cfe34d46ce8f7e3cba5d50068984867e",
@@ -308,7 +308,7 @@
       "src/routes/_authenticated/planning.tsx": "b4f913f2ddd954628951640737d857db",
       "src/routes/_authenticated/progress.tsx": "c7e32d5584c2a15c189bc06cdcc745b1",
       "src/routes/_authenticated/records-of-work.tsx": "e1f6864e3b1996e5e6380f84ac6252d2",
-      "src/routes/_authenticated/reports.tsx": "1ed02fee7ef335d1abe42bf08fd348ff",
+      "src/routes/_authenticated/reports.tsx": "95c3269fa5238304621f68e967fa4c2d",
       "src/routes/_authenticated/route.tsx": "9bffdee91bb001716556cbc45aef5ac7",
       "src/routes/_authenticated/schools.tsx": "9b16b2734f095ad5b9608304de69fe74",
       "src/routes/_authenticated/settings.tsx": "9215e9fee743a13c279e8f640f8d821c",
@@ -324,7 +324,7 @@
       "src/routes/reset-password.tsx": "ebbb55e1a406d30d0147835cc2460e98",
       "src/server.ts": "c7bbc49bb70e318af618d92775ee0f27",
       "src/start.ts": "d77c1c12904be5077c6955d9b30071af",
-      "src/styles.css": "11c73dee92503f105601ecb6edba4c91",
+      "src/styles.css": "b54b3ea26ffc8b20957c675e375c1241",
       "src/test/analytics.test.ts": "bb60551e4e9346d20198111813eff829",
       "src/test/announce.test.ts": "4b4976803da9308a69cf5cfe213814ee",
       "src/test/app-routing.test.tsx": "dda0393c89450a1e5b7874b424dca80d",
@@ -751,6 +751,11 @@
         "source": "src/styles.css"
       },
       {
+        "name": "--merit-print-analysis-font",
+        "raw": "9pt",
+        "source": "src/styles.css"
+      },
+      {
         "name": "--cl-scheme-font-size",
         "raw": "9pt",
         "source": "src/styles.css"
@@ -809,11 +814,6 @@
       }
     ],
     "other": [
-      {
-        "name": "--merit-print-table-height",
-        "raw": "160mm",
-        "source": "src/styles.css"
-      },
       {
         "name": "--cl-scheme-preview-width",
         "raw": "1120px",

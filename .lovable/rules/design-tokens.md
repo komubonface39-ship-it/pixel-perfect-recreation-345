@@ -83,6 +83,7 @@ Typography classes (`font-*` for families, `text-*` for sizes):
 | — | `--scheme-font-size` |
 | — | `--merit-print-min-font` |
 | — | `--merit-print-max-font` |
+| — | `--merit-print-analysis-font` |
 | — | `--cl-scheme-font-size` |
 | — | `--tt-banner-text` |
 | — | `--report-font` |
@@ -120,7 +121,6 @@ Reference via `var(--name)` in inline styles or CSS.
 
 | CSS variable |
 |---|
-| `--merit-print-table-height` |
 | `--cl-scheme-preview-width` |
 | `--report-logo-size` |
 | `--report-width` |
