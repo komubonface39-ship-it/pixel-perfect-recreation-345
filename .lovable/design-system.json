@@ -2,7 +2,7 @@
   "meta": {
     "name": "Pixel Perfect Recreation",
     "package": "@ws-46213cdb04aa9bc00ba7/292d5a55-c137-47bd-b5c9-02fe56458b70",
-    "version": "1.30.0",
+    "version": "1.31.0",
     "framework": "react",
     "css_framework": "tailwind",
     "starter_template": "custom_design_system",
@@ -214,7 +214,7 @@
       "src/integrations/supabase/client.server.ts": "23f838ab7633e0a97e695f3c500d91aa",
       "src/integrations/supabase/client.ts": "2e72a87ed578e0084537f2646f2d7e6a",
       "src/integrations/supabase/cron-auth.ts": "6c04781ff98ada5977945fae55d39385",
-      "src/integrations/supabase/previewAuthStorage.ts": "7fa87af409c117727cb07bb38bd773e8",
+      "src/integrations/supabase/previewAuthStorage.ts": "14e7234aeffdd3cac17355f3f4c34dd3",
       "src/integrations/supabase/types.ts": "1663aaf030368687053c8b31de8b51a3",
       "src/lib/analytics.ts": "a41533160eebeb9e07278d00c27b158b",
       "src/lib/announce.functions.ts": "9c51aae17609cfed851d26f6b0b005ec",
