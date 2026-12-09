@@ -2,7 +2,7 @@ import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import type { Database } from '@/integrations/supabase/types';
-import { applyGeneratedContent, createRecordRows, preserveRecordSources, recordsCalendar, recordsContentSchema, safeRemark } from './planner-records';
+import { applyGeneratedContent, createRecordRows, preserveRecordSources, recordsCalendar, recordsContentSchema, safeRemark, syncRecordSchedule } from './planner-records';
 import type { SchemeContent } from './curriculum-planner';
 
 type Context = { supabase: import('@supabase/supabase-js').SupabaseClient<Database>; userId: string };
@@ -24,7 +24,7 @@ export const createPlannerRecords = createServerFn({ method: 'POST' }).middlewar
     const { data: entries, error: entryError } = await sb.from('cl_curriculum_entries').select('*').eq('document_id', design.id).eq('status', 'approved').order('position');
     if (entryError || !entries?.length) throw new Error('Review and approve the curriculum entries first.');
     const source = scheme.content as unknown as SchemeContent;
-    const content = recordsContentSchema.parse({ scheme_version: scheme.version, scheme_title: scheme.title, design_title: design.title, teacher: data.teacher, class_name: '', rows: createRecordRows(source, entries), special_entries: recordsCalendar(source) });
+    const content = recordsContentSchema.parse({ scheme_version: scheme.version, scheme_title: scheme.title, design_title: design.title, teacher: data.teacher, class_name: '', ...(source.teacher_id ? { teacher_id: source.teacher_id } : {}), ...(source.term_start ? { term_start: source.term_start } : {}), rows: createRecordRows(source, entries), special_entries: recordsCalendar(source) });
     const { data: saved, error: saveError } = await sb.from('cl_generated_docs').insert({
       kind: 'records_of_work', title: `${scheme.learning_area} ${scheme.grade} — Term ${scheme.term} ${scheme.academic_year} Records of Work`,
       school_id: data.schoolId, scheme_id: scheme.id, design_id: design.id, grade: scheme.grade, learning_area: scheme.learning_area, academic_year: scheme.academic_year, term: scheme.term, content: content as unknown as NonNullable<Database['public']['Tables']['cl_generated_docs']['Insert']['content']>,
@@ -51,6 +51,21 @@ export const savePlannerRecords = createServerFn({ method: 'POST' }).middleware(
     const content = preserveRecordSources(original, data.content);
     const { data: saved, error } = await sb.from('cl_generated_docs').update({ content: content as unknown as NonNullable<Database['public']['Tables']['cl_generated_docs']['Update']['content']> }).eq('id', doc.id).eq('version', data.version).select('*').maybeSingle();
     if (error || !saved) throw new Error('Save did not complete or the record changed elsewhere. Your edits are kept; reload before retrying.');
+    return saved;
+  });
+/** Applies the scheme's current weeks and breaks to an existing record without touching recorded work. */
+export const syncPlannerRecordsSchedule = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
+  .inputValidator(d => location.extend({ version: z.number().int().positive() }).parse(d))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context);
+    const sb = context.supabase;
+    const { data: doc } = await sb.from('cl_generated_docs').select('*').eq('id', data.id).eq('school_id', data.schoolId).eq('kind', 'records_of_work').maybeSingle();
+    if (!doc || doc.version !== data.version || !doc.scheme_id) throw new Error('Save or reload the record before updating its schedule.');
+    const { data: scheme } = await sb.from('cl_generated_docs').select('version, content').eq('id', doc.scheme_id).eq('kind', 'scheme').eq('school_id', data.schoolId).maybeSingle();
+    if (!scheme) throw new Error('The scheme of work for this record could not be found.');
+    const content = recordsContentSchema.parse(syncRecordSchedule(recordsContentSchema.parse(doc.content), scheme.content as unknown as SchemeContent, scheme.version));
+    const { data: saved, error } = await sb.from('cl_generated_docs').update({ content: content as unknown as NonNullable<Database['public']['Tables']['cl_generated_docs']['Update']['content']> }).eq('id', doc.id).eq('version', data.version).select('*').maybeSingle();
+    if (error || !saved) throw new Error('The record changed elsewhere. Reload before updating its schedule.');
     return saved;
   });
 export const suggestPlannerRemark = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])

@@ -61,11 +61,18 @@ export function applySchemeRemarkSuggestions(rows: SchemeRow[], suggestions: { i
   return rows.map((r, i) => { const s = map.get(i); return s ? { ...r, remark_suggestion: s } : r; });
 }
 
-export interface SchemeContent { rows: SchemeRow[]; lessons_per_week: number; weeks: number; special_entries?: import("./scheme-calendar").SchemeSpecialEntry[] }
+export interface SchemeContent {
+  rows: SchemeRow[]; lessons_per_week: number; weeks: number; special_entries?: import("./scheme-calendar").SchemeSpecialEntry[];
+  /** Registered teacher shown on the document; name and TSC number are read from the teacher's profile. */
+  teacher_id?: string;
+  /** First day of Week 1 (YYYY-MM-DD); when set, week dates are shown. */
+  term_start?: string;
+}
 
 export interface LessonStage { stage: string; teacher_activities: string; learner_activities: string; assessment: string }
 
 export interface LessonPlanContent {
+  teacher_id?: string;
   date: string;
   duration: string;
   strand: string;
