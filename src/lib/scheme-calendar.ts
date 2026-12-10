@@ -27,17 +27,18 @@ export interface SchemeSpecialEntry {
   /** Only Assessment Week may count as a teaching lesson, and only when explicitly chosen. */
   counts_as_lesson: boolean;
   /** Optional break dates (YYYY-MM-DD) and the duration the teacher chose. */
-  start_date?: string;
-  end_date?: string;
-  duration_value?: number;
-  duration_unit?: "days" | "weeks";
+  start_date?: string | undefined;
+  end_date?: string | undefined;
+  duration_value?: number | undefined;
+  duration_unit?: "days" | "weeks" | undefined;
   /** Whole weeks with no teaching, starting at `week`; lessons from that week onward are pushed forward by this many weeks. */
-  weeks_blocked?: number;
+  weeks_blocked?: number | undefined;
 }
 
 export type SchemeTimelineItem = { kind: "lesson"; row: SchemeRow; index: number } | { kind: "special"; entry: SchemeSpecialEntry };
 
-export function specialEntries(c: Pick<SchemeContent, "rows"> & { special_entries?: SchemeSpecialEntry[] }): SchemeSpecialEntry[] {
+/** Only calendar entries are needed here; scheduling callers may carry minimal week-only rows. */
+export function specialEntries(c: { special_entries?: SchemeSpecialEntry[] }): SchemeSpecialEntry[] {
   return Array.isArray(c.special_entries) ? c.special_entries : [];
 }
 
