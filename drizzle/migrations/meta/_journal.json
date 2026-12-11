@@ -288,6 +288,13 @@
       "when": 1796221425936,
       "tag": "0040_optional_admission_number",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1796980157492,
+      "tag": "0041_flexible_class_streams",
+      "breakpoints": true
     }
   ]
 }

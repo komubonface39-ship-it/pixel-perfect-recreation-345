@@ -1,6 +1,6 @@
 /**
  * Normalize a stream name for comparison: trims whitespace, lowercases,
- * and treats blank / "none" as the same (a class with no real stream).
+ * and treats blank / null / "none" as the same (a class with no stream).
  */
 export function normStream(stream: string | null | undefined): string {
   const s = (stream ?? "").trim().toLowerCase();
@@ -12,15 +12,36 @@ export function streamMatches(learnerStream: string | null | undefined, classStr
   return normStream(learnerStream) === normStream(classStream);
 }
 
-/** Human label for a configured stream; blank/"None" means the grade is a single unstreamed class. */
+/** Value to store: a tidy stream name, or null when the class or learner has no stream. */
+export function streamValue(stream: string | null | undefined): string | null {
+  return normStream(stream) === "" ? null : (stream ?? "").trim().replace(/\s+/g, " ");
+}
+
+/** Human label for a configured stream; no stream means the grade is a single class. */
 export function streamLabel(stream: string | null | undefined): string {
-  return normStream(stream) === "" ? "No streams (single class)" : (stream ?? "").trim();
+  return streamValue(stream) ?? "No stream";
+}
+
+/** "Grade 7 · East", or just "Grade 7" when there is no stream. */
+export function classLabel(grade: string | null | undefined, stream: string | null | undefined, separator = " · "): string {
+  const s = streamValue(stream);
+  return s ? `${grade ?? ""}${separator}${s}` : (grade ?? "");
+}
+
+/** Named streams a school has set up for one grade, sorted. */
+export function streamsForGrade(classes: { grade: string; stream: string | null }[], grade: string): string[] {
+  return classes.filter((c) => c.grade === grade).flatMap((c) => streamValue(c.stream) ?? []).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+}
+
+/** Another class in the same grade already uses this stream name (or already is the "no stream" class). */
+export function streamTaken(classes: { id: string; grade: string; stream: string | null }[], grade: string, stream: string | null | undefined, exceptId?: string): boolean {
+  return classes.some((c) => c.id !== exceptId && c.grade === grade && streamMatches(c.stream, stream));
 }
 
 export type LearnerScope = { id: string; school_id: string; grade: string; stream: string | null; status: string };
 
 /** Returns ids of learners that do NOT belong to exactly this school, grade and stream (or are not active). */
-export function learnersOutsideScope(learners: LearnerScope[], scope: { schoolId: string; grade: string; stream: string }): string[] {
+export function learnersOutsideScope(learners: LearnerScope[], scope: { schoolId: string; grade: string; stream: string | null }): string[] {
   return learners
     .filter((l) => l.school_id !== scope.schoolId || l.grade.trim() !== scope.grade.trim() || !streamMatches(l.stream, scope.stream) || l.status !== "active")
     .map((l) => l.id);

@@ -1143,7 +1143,7 @@ export type Database = {
           grade: string
           id: string
           school_id: string
-          stream: string
+          stream: string | null
         }
         ComputedFields: never
         Insert: {
@@ -1151,14 +1151,14 @@ export type Database = {
           grade: string
           id?: string
           school_id: string
-          stream?: string
+          stream?: string | null
         }
         Update: {
           class_teacher_id?: string | null
           grade?: string
           id?: string
           school_id?: string
-          stream?: string
+          stream?: string | null
         }
         Relationships: [
           {
@@ -2733,7 +2733,7 @@ export type Database = {
           previous_school: string | null
           school_id: string
           status: string
-          stream: string
+          stream: string | null
           sub_county: string | null
           village_estate: string | null
         }
@@ -2756,7 +2756,7 @@ export type Database = {
           previous_school?: string | null
           school_id: string
           status?: string
-          stream?: string
+          stream?: string | null
           sub_county?: string | null
           village_estate?: string | null
         }
@@ -2778,7 +2778,7 @@ export type Database = {
           previous_school?: string | null
           school_id?: string
           status?: string
-          stream?: string
+          stream?: string | null
           sub_county?: string | null
           village_estate?: string | null
         }
@@ -4601,6 +4601,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      norm_stream: { Args: { _s: string }; Returns: string }
       parent_absence_notifications: {
         Args: { _learner: string }
         Returns: {
