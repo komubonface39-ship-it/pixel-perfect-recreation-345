@@ -185,7 +185,7 @@ function Academics() {
         <TabsContent value="assign">
           <Select value={cls} onValueChange={setCls}>
             <SelectTrigger className="mb-4 w-56"><SelectValue placeholder="Choose a class" /></SelectTrigger>
-            <SelectContent>{d?.classes.map((c) => <SelectItem key={c.id} value={c.id}>{c.grade} · {c.stream}</SelectItem>)}</SelectContent>
+            <SelectContent>{d?.classes.map((c) => <SelectItem key={c.id} value={c.id}>{c.stream ? `${c.grade} · ${c.stream}` : c.grade}</SelectItem>)}</SelectContent>
           </Select>
           {!selectedClass ? <EmptyState>Pick a class to assign subject teachers.</EmptyState> : !classSubjects.length ? (
             <EmptyState>No active learning areas are set for {selectedClass.grade}. Tick the grade on the Learning areas tab.</EmptyState>

@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { EditableText, ManualRows, RemarkField, useStaffNames, ReportHeader, SignOff, SourceTag, useEntries, useSaveEntry, useSubjectRemarks, type Entry, type Field } from "./entries";
 
-type Cls = { id: string; grade: string; stream: string; class_teacher_id: string | null };
+type Cls = { id: string; grade: string; stream: string | null; class_teacher_id: string | null };
 type Learner = { id: string; first_name: string; last_name: string; assessment_number: string; admission_number: string | null };
 const pct = (v: number | null) => (v == null ? "" : `${v}`);
 

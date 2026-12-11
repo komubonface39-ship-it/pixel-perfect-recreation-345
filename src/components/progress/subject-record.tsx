@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { EditableText, ManualRows, RemarkField, useStaffNames, ReportHeader, SignOff, SourceTag, useEntries, useSaveEntry, type Field } from "./entries";
 
-type Cls = { id: string; grade: string; stream: string };
+type Cls = { id: string; grade: string; stream: string | null };
 const pctText = (v: number | null) => (v == null ? "" : `${v}`);
 
 const ACTIVITY: Field[] = [{ key: "date", label: "Date / Week" }, { key: "strand", label: "Strand & Sub-Strand" }, { key: "task", label: "Learning Activity / Practical / Project Task", wide: true }, { key: "competencies", label: "Core Competencies & Values" }, { key: "mastery", label: "Class Mastery (EE/ME/AE/BE)" }, { key: "support", label: "Learners Needing Support & Remedial Action", wide: true }];

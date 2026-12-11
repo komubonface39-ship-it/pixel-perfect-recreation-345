@@ -37,7 +37,7 @@ export function subjectImprovements(previous: ExamResult[], current: ExamResult[
     return [{id:s,name:names[s]??s,previous:previousMean,current:currentMean,difference:Math.round((currentMean-previousMean)*1000000)/1000000}];
   }).sort((a,b)=>b.difference-a.difference || a.name.localeCompare(b.name));
 }
-export function rankClasses(results: ExamResult[], classes: {id:string;grade:string;stream:string}[], subjectId?: string) {
+export function rankClasses(results: ExamResult[], classes: {id:string;grade:string;stream:string | null}[], subjectId?: string) {
   const rows=classes.filter((c)=>/^Grade\s+\d+$/i.test(c.grade)).flatMap((c)=>{
     const scores=results.filter((r)=>r.classId===c.id).flatMap((r)=>subjectId ? r.scores[subjectId]==null?[]:[r.scores[subjectId]] : [r.mean]);
     return scores.length ? [{...c,mean:scores.reduce((a,b)=>a+b,0)/scores.length,assessed:scores.length,position:0}]:[];

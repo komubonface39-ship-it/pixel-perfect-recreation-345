@@ -171,7 +171,7 @@ function Learners() {
                   <TableCell className="font-medium"><Link to="/learners/$id" params={{ id: l.id }} className="text-primary hover:underline">{l.first_name} {l.last_name}</Link></TableCell>
                   <TableCell>{l.assessment_number}</TableCell>
                   <TableCell>{l.admission_number || <span className="text-muted-foreground">Not assigned</span>}</TableCell>
-                  <TableCell>{l.grade} {l.stream}</TableCell>
+                  <TableCell>{l.grade} {l.stream ?? ""}</TableCell>
                   <TableCell>{l.guardian_name}{l.guardian_phone ? ` · ${l.guardian_phone}` : ""}</TableCell>
                   <TableCell><Badge variant="secondary" className="capitalize">{l.status}</Badge></TableCell>
                 </TableRow>

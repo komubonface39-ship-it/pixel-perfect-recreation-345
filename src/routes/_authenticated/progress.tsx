@@ -77,7 +77,7 @@ function Progress() {
   );
 }
 
-function Matrix({ sid, classId, grade, stream, termId }: { sid: string; classId: string; grade: string; stream: string; termId: string }) {
+function Matrix({ sid, classId, grade, stream, termId }: { sid: string; classId: string; grade: string; stream: string | null; termId: string }) {
   const qc = useQueryClient();
   const key = ["progress", classId, termId];
   const performance = usePerformanceSettings(sid);

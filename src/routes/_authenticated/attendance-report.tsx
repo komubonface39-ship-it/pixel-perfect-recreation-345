@@ -63,7 +63,7 @@ function AttendanceReport() {
         </Select>
         <Select value={classId} onValueChange={setClassId}>
           <SelectTrigger className="w-52"><SelectValue placeholder="Choose a class" /></SelectTrigger>
-          <SelectContent>{base?.classes.map((c) => <SelectItem key={c.id} value={c.id}>{c.grade} · {c.stream}</SelectItem>)}</SelectContent>
+          <SelectContent>{base?.classes.map((c) => <SelectItem key={c.id} value={c.id}>{c.stream ? `${c.grade} · ${c.stream}` : c.grade}</SelectItem>)}</SelectContent>
         </Select>
       </div>
       {term && !term.start_date && <p className="mb-3 text-sm text-muted-foreground">This term has no start/end dates, so all recorded days are included.</p>}

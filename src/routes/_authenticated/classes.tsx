@@ -39,7 +39,7 @@ function Classes() {
 
   async function add(e: React.FormEvent) {
     e.preventDefault();
-    const { error } = await supabase.from("classes").insert({ school_id: sid!, grade, stream: stream.trim() || "A" });
+    const { error } = await supabase.from("classes").insert({ school_id: sid!, grade, stream: stream.trim() || null });
     if (error) { toast.error(error.code === "23505" ? "That stream already exists." : error.message); return; }
     setStream("");
     refresh();
@@ -56,7 +56,7 @@ function Classes() {
   }
 
   if (!school) return <EmptyState>Choose or register a school first.</EmptyState>;
-  const classes = [...(data?.classes ?? [])].sort((a, b) => GRADES.indexOf(a.grade) - GRADES.indexOf(b.grade) || a.stream.localeCompare(b.stream));
+  const classes = [...(data?.classes ?? [])].sort((a, b) => GRADES.indexOf(a.grade) - GRADES.indexOf(b.grade) || (a.stream ?? "").localeCompare(b.stream ?? ""));
 
   return (
     <>
@@ -67,8 +67,8 @@ function Classes() {
             <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
             <SelectContent>{GRADES.map((g) => <SelectItem key={g} value={g}>{g}</SelectItem>)}</SelectContent>
           </Select>
-          <Input placeholder="Stream (e.g. East)" value={stream} onChange={(e) => setStream(e.target.value)} className="w-48" />
-          <Button type="submit">Add stream</Button>
+          <Input placeholder="Stream (leave blank for No Stream)" value={stream} onChange={(e) => setStream(e.target.value)} className="w-48" />
+          <Button type="submit">Add class</Button>
         </form>
       )}
       {classes.length === 0 ? (
@@ -78,7 +78,7 @@ function Classes() {
           {classes.map((c) => (
             <div key={c.id} className="rounded-xl border bg-card p-4">
               <div className="flex items-center justify-between">
-                <h3 className="font-semibold">{c.grade} · {c.stream}</h3>
+                <h3 className="font-semibold">{c.stream ? `${c.grade} · ${c.stream}` : `${c.grade} · No stream`}</h3>
                 {canManage && <Button variant="ghost" size="icon" aria-label="Remove" onClick={() => remove(c.id)}><Trash2 className="h-4 w-4" /></Button>}
               </div>
               <p className="mb-1 mt-2 text-xs text-muted-foreground">Class teacher</p>

@@ -92,7 +92,7 @@ function Assessments() {
           <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (v && subjectId) setForm((f) => ({ ...f, subject_id: subjectId })); }}>
             <DialogTrigger asChild><Button>New assessment</Button></DialogTrigger>
             <DialogContent>
-              <DialogHeader><DialogTitle>New assessment · {klass.grade} {klass.stream}</DialogTitle></DialogHeader>
+              <DialogHeader><DialogTitle>New assessment · {klass.grade} {klass.stream ?? ""}</DialogTitle></DialogHeader>
               <form onSubmit={create} className="space-y-3">
                 <div className="space-y-1.5">
                   <Label>Learning area</Label>
@@ -167,7 +167,7 @@ function Assessments() {
   );
 }
 
-function MarksGrid({ assessmentId, classId, grade, stream, schoolId }: { assessmentId: string; classId: string; grade: string; stream: string; schoolId: string }) {
+function MarksGrid({ assessmentId, classId, grade, stream, schoolId }: { assessmentId: string; classId: string; grade: string; stream: string | null; schoolId: string }) {
   const qc = useQueryClient();
   const performance = usePerformanceSettings(schoolId);
   const bands = performance.forGrade(grade);

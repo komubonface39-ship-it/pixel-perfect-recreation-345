@@ -116,12 +116,12 @@ function Attendance() {
       <div className="mb-4 flex flex-wrap gap-3">
         <Select value={cls} onValueChange={setCls}>
           <SelectTrigger className="w-52"><SelectValue placeholder="Choose a class" /></SelectTrigger>
-          <SelectContent>{classes.map((c) => <SelectItem key={c.id} value={c.id}>{c.grade} · {c.stream}</SelectItem>)}</SelectContent>
+          <SelectContent>{classes.map((c) => <SelectItem key={c.id} value={c.id}>{c.stream ? `${c.grade} · ${c.stream}` : c.grade}</SelectItem>)}</SelectContent>
         </Select>
         <Input type="date" max={today()} value={date} onChange={(e) => setDate(e.target.value)} className="w-44" />
       </div>
       {!klass ? <EmptyState>Pick a class to take the register.</EmptyState> : !data?.learners.length ? (
-        <EmptyState>No active learners in {klass.grade} {klass.stream}.</EmptyState>
+        <EmptyState>No active learners in {klass.grade} {klass.stream ?? ""}.</EmptyState>
       ) : (
         <>
           <div className="divide-y rounded-xl border bg-card">

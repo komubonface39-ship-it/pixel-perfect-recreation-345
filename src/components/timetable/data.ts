@@ -21,7 +21,7 @@ export function useSchoolData(sid: string | undefined) {
       const classes = c.data ?? [];
       return {
         classes, subjects: s.data ?? [], teachers: t.data ?? [], assignments: a.data ?? [],
-        classLabel: new Map(classes.map((x) => [x.id, `${x.grade} ${streamLabel(x.stream) === "No streams (single class)" ? "" : x.stream}`.trim()])),
+        classLabel: new Map(classes.map((x) => [x.id, `${x.grade} ${streamLabel(x.stream) === "No stream" ? "" : x.stream}`.trim()])),
         subjectName: new Map((s.data ?? []).map((x) => [x.id, x.name])),
         teacherName: new Map((t.data ?? []).map((x) => [x.id, `${x.first_name} ${x.last_name}`])),
       };

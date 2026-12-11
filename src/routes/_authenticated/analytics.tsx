@@ -108,7 +108,7 @@ function AnalyticsPage() {
   const terms = data?.terms ?? [];
   const termById = useMemo(() => new Map(terms.map((t) => [t.id, t])), [terms]);
   const years = useMemo(() => [...new Set(terms.map((t) => t.year))].sort(), [terms]);
-  const streams = useMemo(() => [...new Set((data?.learners ?? []).map((l) => l.stream))].sort(), [data?.learners]);
+  const streams = useMemo(() => [...new Set((data?.learners ?? []).flatMap((l) => l.stream?.trim() ? [l.stream.trim()] : []))].sort(), [data?.learners]);
   const kinds = useMemo(() => [...new Set((data?.marks ?? []).map((m) => m.assessments?.kind).filter(Boolean) as string[])].sort(), [data?.marks]);
 
   // Filtered, school-scoped mark rows shaped for the helpers.
@@ -138,7 +138,7 @@ function AnalyticsPage() {
   const contextLearners = useMemo(() => {
     let ls = learnersForContext(data?.learners ?? [], context);
     if (grade !== "all") ls = ls.filter((l) => l.grade === grade);
-    if (stream !== "all") ls = ls.filter((l) => l.stream.trim() === stream);
+    if (stream !== "all") ls = ls.filter((l) => (l.stream ?? "").trim() === stream);
     return ls;
   }, [data?.learners, context, grade, stream]);
 

@@ -23,7 +23,7 @@ export function TimetableViews({ data, timetables, allSlots, schoolName, logoUrl
   const ttOfClass = (classId: string) => { const c = data.classes.find((x) => x.id === classId); return active.find((t) => c && LEVELS.find((l) => l.key === t.level)?.grades.includes(c.grade.trim())); };
   const slots = allSlots.filter((s) => active.some((t) => t.id === s.timetable_id));
   const classes = data.classes.filter((c) => ttOfClass(c.id) && (!grade || c.grade === grade));
-  const streams = [...new Set(classes.map((c) => c.stream).filter((s) => s && s.toLowerCase() !== "none"))];
+  const streams = [...new Set(classes.flatMap((c) => c.stream && c.stream.toLowerCase() !== "none" ? [c.stream] : []))];
   const sheet = (c: (typeof data.classes)[number]) => { const t = ttOfClass(c.id)!; const meta = LEVELS.find((l) => l.key === t.level)!;
     return <TimetableSheet key={c.id} settings={settingsOf(t)} slots={slots.filter((s) => s.class_id === c.id).map(toSlot)} subjectName={(id) => data.subjectName.get(id) ?? "—"}
       header={{ schoolName, logoUrl, title: meta.title, classLabel: c.grade, stream: c.stream && c.stream.toLowerCase() !== "none" ? c.stream : undefined, classTeacher: c.class_teacher_id ? data.teacherName.get(c.class_teacher_id) : "", term, year }} />; };

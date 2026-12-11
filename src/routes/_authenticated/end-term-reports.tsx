@@ -1,3 +1,4 @@
+import { streamMatches } from "@/lib/class-match";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -40,7 +41,7 @@ function EndTermReports(){
  useEffect(()=>{setTermId("");setGrade("");setClassId("all");setLearnerId("");},[sid]);
  useEffect(()=>()=>{if(pdf)URL.revokeObjectURL(pdf);},[pdf]);
  const selectedClass=w?.classes.find(c=>c.id===classId);
- const learners=useMemo(()=>w?.learners.filter(l=>(!grade || l.grade===grade) && (classId==="all" || (l.grade===selectedClass?.grade && l.stream===selectedClass?.stream))).sort((a,b)=>`${a.first_name} ${a.last_name}`.localeCompare(`${b.first_name} ${b.last_name}`)) ?? [],[w,grade,classId,selectedClass]);
+ const learners=useMemo(()=>w?.learners.filter(l=>(!grade || l.grade===grade) && (classId==="all" || (l.grade===selectedClass?.grade && streamMatches(l.stream,selectedClass?.stream)))).sort((a,b)=>`${a.first_name} ${a.last_name}`.localeCompare(`${b.first_name} ${b.last_name}`)) ?? [],[w,grade,classId,selectedClass]);
  const live=w?.previews.find(p=>p.learnerId===learnerId)?.snapshot;
  const versions=w?.saved.filter(r=>r.learner_id===learnerId) ?? [];
  const selectedSaved=version==="latest" ? versions[0]:versions.find(r=>r.id===version);

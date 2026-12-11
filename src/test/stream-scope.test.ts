@@ -15,6 +15,6 @@ describe("bulk marks stream scope", () => {
   });
   it("unstreamed grade does not accept streamed learners", () => {
     expect(learnersOutsideScope([{ ...base, id: "a", stream: "None " }, { ...base, id: "b" }], { schoolId: "s1", grade: "Grade 7", stream: "" })).toEqual(["b"]);
-    expect(streamLabel("None")).toBe("No streams (single class)");
+    expect(streamLabel("None")).toBe("No stream");
   });
 });

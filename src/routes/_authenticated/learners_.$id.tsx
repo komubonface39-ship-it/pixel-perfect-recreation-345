@@ -51,7 +51,7 @@ function LearnerProfile() {
     if (learner)
       setForm({
         first_name: learner.first_name, last_name: learner.last_name, admission_number: learner.admission_number,
-        gender: learner.gender, date_of_birth: learner.date_of_birth ?? "", grade: learner.grade, stream: learner.stream,
+        gender: learner.gender, date_of_birth: learner.date_of_birth ?? "", grade: learner.grade, stream: learner.stream ?? "",
         guardian_name: learner.guardian_name ?? "", guardian_phone: learner.guardian_phone ?? "", guardian_email: learner.guardian_email ?? "", status: learner.status,
         county_of_origin: learner.county_of_origin ?? "", sub_county: learner.sub_county ?? "", village_estate: learner.village_estate ?? "",
       });
@@ -104,7 +104,7 @@ function LearnerProfile() {
       <Link to="/learners" className="mb-4 inline-flex items-center text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="mr-1 h-4 w-4" />Learners</Link>
       <PageHeader
         title={`${learner.first_name} ${learner.last_name}`}
-        subtitle={`Assessment no. ${learner.assessment_number} · ${learner.grade} ${learner.stream}${learner.previous_school ? ` · from ${learner.previous_school}` : ""}`}
+        subtitle={`Assessment no. ${learner.assessment_number} · ${learner.grade} ${learner.stream ?? ""}${learner.previous_school ? ` · from ${learner.previous_school}` : ""}`}
         action={
           <div className="flex items-center gap-2">
             <Badge variant="secondary" className="capitalize">{learner.status}</Badge>
@@ -122,7 +122,7 @@ function LearnerProfile() {
                     <div className="space-y-1.5"><Label>New school code</Label><Input required value={tr.code} onChange={(e) => setTr({ ...tr, code: e.target.value.toUpperCase() })} /></div>
                     <div className="grid grid-cols-2 gap-3">
                       <div className="space-y-1.5"><Label>Grade (optional)</Label><Input placeholder={learner.grade} value={tr.grade} onChange={(e) => setTr({ ...tr, grade: e.target.value })} /></div>
-                      <div className="space-y-1.5"><Label>Stream (optional)</Label><Input placeholder={learner.stream} value={tr.stream} onChange={(e) => setTr({ ...tr, stream: e.target.value })} /></div>
+                      <div className="space-y-1.5"><Label>Stream (optional)</Label><Input placeholder={learner.stream ?? "No stream"} value={tr.stream} onChange={(e) => setTr({ ...tr, stream: e.target.value })} /></div>
                     </div>
                     <Button type="submit" className="w-full">Confirm transfer</Button>
                   </form>
