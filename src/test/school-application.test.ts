@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { actionsFor, applicationErrors, canEditDocuments, changedSinceOriginal, decisionError, decisionMessage, moduleBlocked, nextStatus, readDetails, resubmitStatus, unseenDecisions } from "@/lib/school-application";
+import { actionsFor, applicationErrors, canEditDocuments, changedSinceOriginal, confirmText, decisionError, decisionMessage, moduleBlocked, nextStatus, readDetails, resubmitStatus, unseenDecisions } from "@/lib/school-application";
 
 const school = { name: "Hope Primary", school_code: "18300001", school_type: "Public", county: "Nairobi", levels: ["Primary"] };
 const details = readDetails({ applicant_name: "Jane Doe", applicant_phone: "0700000000", applicant_email: "jane@example.com" });
@@ -16,7 +16,16 @@ describe("school application review", () => {
     expect(decisionError("reject", "pending", "Not a registered school", true)).toBeNull();
     expect(nextStatus("reject", "pending")).toBe("rejected");
     expect(nextStatus("reject", "correction_requested")).toBe("rejected");
-    expect(nextStatus("reject", "approved")).toBeNull();
+    expect(nextStatus("reject", "cancelled")).toBeNull();
+  });
+
+  it("rejects a registration that was already approved, with a reason and a warning that access ends", () => {
+    expect(nextStatus("reject", "approved")).toBe("rejected");
+    expect(decisionError("reject", "approved", "", true)).toBe("A reason is required.");
+    expect(decisionError("reject", "approved", "Documents were forged", true)).toBeNull();
+    expect(decisionError("reject", "approved", "Documents were forged", false)).toMatch(/System Administrators/);
+    expect(confirmText("reject", "approved")).toContain("no longer open school pages");
+    expect(nextStatus("reopen", "rejected")).toBe("pending");
   });
 
   it("cancels with a reason and never without one", () => {
@@ -50,7 +59,7 @@ describe("school application review", () => {
     expect(actionsFor("correction_requested")).toEqual(["reject", "cancel"]);
     expect(actionsFor("rejected")).toEqual(["reopen"]);
     expect(actionsFor("cancelled")).toEqual(["reopen"]);
-    expect(actionsFor("approved")).toEqual([]);
+    expect(actionsFor("approved")).toEqual(["reject"]);
   });
 
   it("refuses every decision from someone who is not a System Administrator", () => {

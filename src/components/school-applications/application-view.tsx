@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { FileText } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useSchool } from "@/lib/school-context";
-import { DETAIL_GROUPS, REVIEW_ACTIONS, STATUS_LABELS, actionsFor, changedSinceOriginal, decisionError, readDetails, resubmitStatus, type ApplicationStatus, type ReviewAction } from "@/lib/school-application";
+import { DETAIL_GROUPS, REVIEW_ACTIONS, STATUS_LABELS, actionsFor, changedSinceOriginal, confirmText, decisionError, readDetails, resubmitStatus, type ApplicationStatus, type ReviewAction } from "@/lib/school-application";
 import { APPLICATIONS_KEY, openApplicationDocument, useApplicationDocuments, type ApplicationRow } from "./use-applications";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -175,7 +175,7 @@ export function ApplicationView({ application, onClose, onResubmit }: Applicatio
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>{rule?.label}?</AlertDialogTitle>
-            <AlertDialogDescription>{school?.name}: {rule?.confirm}</AlertDialogDescription>
+            <AlertDialogDescription>{school?.name}: {action ? confirmText(action, application.status) : ""}</AlertDialogDescription>
           </AlertDialogHeader>
           {rule && rule.reason !== "none" && (
             <div className="space-y-1.5">

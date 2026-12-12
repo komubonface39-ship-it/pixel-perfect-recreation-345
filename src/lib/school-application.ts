@@ -17,10 +17,16 @@ type ActionRule = { label: string; from: ApplicationStatus[]; to: ApplicationSta
 export const REVIEW_ACTIONS: Record<ReviewAction, ActionRule> = {
   approve: { label: "Approve application", from: ["pending"], to: "approved", reason: "none", confirm: "The school account will be activated and given its Worshipper Edu school code.", done: "Application approved" },
   request_correction: { label: "Request correction", from: ["pending"], to: "correction_requested", reason: "required", confirm: "The applicant will be asked to update the details below and resubmit this same application.", done: "Correction requested" },
-  reject: { label: "Reject application", from: ["pending", "correction_requested"], to: "rejected", reason: "required", confirm: "The application will be rejected. Its details and history are kept and it can be reopened later.", done: "Application rejected" },
+  reject: { label: "Reject application", from: ["pending", "correction_requested", "approved"], to: "rejected", reason: "required", confirm: "The application will be rejected. Its details and history are kept and it can be reopened later.", done: "Application rejected" },
   cancel: { label: "Cancel application", from: ["pending", "correction_requested"], to: "cancelled", reason: "required", confirm: "The application will be cancelled. Its details and history are kept and it can be reopened later.", done: "Application cancelled" },
   reopen: { label: "Reopen application", from: ["rejected", "cancelled"], to: "pending", reason: "optional", confirm: "The application will return to the list awaiting review.", done: "Application reopened" },
 };
+
+/** The confirmation wording; rejecting an approved school also takes away its access. */
+export function confirmText(action: ReviewAction, from: ApplicationStatus): string {
+  if (action === "reject" && from === "approved") return "This school is already approved. Rejecting it now stops the school being active, so its staff can no longer open school pages. Its records, details and history are kept, and the application can be reopened and approved again later.";
+  return REVIEW_ACTIONS[action].confirm;
+}
 
 export const ACTION_ORDER: ReviewAction[] = ["approve", "request_correction", "reject", "cancel", "reopen"];
 
