@@ -64,14 +64,15 @@
 - [x] 71 focused tests pass. Signed-in check on the real Grade 7 scheme without saving: Week 5 half-term break moved lessons to Week 6 onward, 27-page A4 landscape PDF, 360px fit, record editor and TSC dialog render. Not exercised: saving a rescheduled scheme and the resulting record/lesson-plan updates on live data, and new AI generation.
 
 ## System enhancement list (Dec 2026)
-Built and compiling; unit suite passes. None of items 1-7 has been exercised in a signed-in browser or against live school data yet.
-- [x] 1. Teacher details editing: full edit window (incl. National ID, gender, designation, employment), class-teacher ticks, edit history, teacher's own phone/gender/ID form. Not browser-tested; own-profile database function not exercised.
-- [x] 2. Morning and afternoon register (separate saves, who/when, corrections list, present-AM/absent-PM list, printable daily register). Other screens keep counting the morning record as the day. Not browser-tested.
-- [x] 3. Attendance report: boys/girls by session, daily rows, weekly and term totals, percentages, letterhead, signatures, landscape A4. Calculation tests pass (8). Not browser-tested.
-- [x] 4. End-term: one-click and bulk approval with confirmation and skip reasons; logo failure no longer aborts class PDFs; one PDF or ZIP of PDFs; download button and new-tab preview. No tests yet for approval helpers; not browser-tested.
-- [x] 5. Marks document upload with review (Excel/CSV/Word/PDF/photo, template). No tests yet for src/lib/marks-upload.ts; AI reading not exercised.
-- [x] 6. Calendar and subjects upload with review; half-term dates on terms. No tests yet for src/lib/calendar-upload.ts; AI reading not exercised. Other modules read the same terms/subjects tables; schemes do not yet pre-fill breaks from half-term dates.
-- [x] 7. Letterhead on career, sports, talents (incl. PDF), clubs, trips, CSL, library, analytics prints. Not print-previewed.
-- [ ] 8. Breaks: show number of days and teaching days affected, preview of moved lessons with confirm/cancel before applying (dated breaks, exact placement and rescheduling already exist from the earlier update).
-- [ ] 9. Allow typing "no stream" (selecting No stream already exists).
-- [ ] Add tests for marks-upload, calendar-upload, end-term approvals, teacherPatch; signed-in checks of every item; cross-school denial check for the new server functions.
+All nine items built. 399 automated tests pass. Signed-in checks ran in two temporary schools (removed afterwards); nothing published.
+- [x] 1. Teacher details editing, class-teacher ticks, edit history, teacher's own phone/gender/ID form. Verified: edit saved, history shows editor and time, own-profile save; another school's or unlinked teacher is refused.
+- [x] 2. Morning and afternoon register. Verified: sessions save independently, correction logged, present-AM/absent-PM list, 360px fit, print view.
+- [x] 3. Attendance report by boys/girls. Verified totals against known marks (6/0 morning, 4/2 afternoon, 83.3%), landscape A4 PDF, 360px fit.
+- [x] 4. End-term one-click and bulk approval, one PDF or ZIP. Verified: 2 complete reports approved, 4 incomplete skipped with reasons, rerun approves none; 6-page PDF, 6-file ZIP, single-learner PDF, remark approval badge.
+- [x] 5. Marks upload. Verified with a CSV: number matching, invalid/unmatched/missing/duplicate flags, overwrite only when ticked, template download. PDF/photo/Word reading not exercised.
+- [x] 6. Calendar and subjects upload. Verified with a CSV read by the document reader: three terms with half-terms, existing subject gained grades only, publish. PDF/photo/Word not exercised.
+- [x] 7. Letterheads. Verified in print view on analysis, library, sports talents and the attendance pages (initials fallback); real-logo rendering and career/clubs/trips/CSL prints not viewed (need records).
+- [x] 8. Break days and teaching days affected, preview with confirm/cancel. Verified on the real Grade 7 scheme without saving: Wed-Fri and whole-week breaks, cancel leaves it unchanged.
+- [x] 9. Typed "No stream" (also "None", "N/A", "-") stores no stream; duplicate refused.
+- [x] School isolation: other school's records unreadable and unwritable; forged school IDs refused by end-term and upload functions. Closed a gap: attendance now requires the learner to belong to the record's school.
+- [ ] Not exercised: saving a rescheduled scheme and the follow-on Records of Work / lesson plan updates on live data; uploads from PDF, photo and Word; letterhead with a real uploaded logo; teacher-role (non-admin) screens in the browser. Attendance report prints trailing blank pages for a short report (cosmetic, unconfirmed cause).
