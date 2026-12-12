@@ -1082,6 +1082,40 @@
       "name": "SelectScrollDownButton",
       "file": "src/components/ui/select",
       "import_path": ""
+    },
+    {
+      "name": "Checkbox",
+      "file": "src/components/ui/checkbox",
+      "import_path": "",
+      "usage": "A single on/off choice or one item in a list of independent choices, always paired with a Label.",
+      "examples": [
+        {
+          "label": "Labelled choice",
+          "code": "<div className=\"flex items-center gap-2\">\n  <Checkbox id=\"counts\" checked={counts} onCheckedChange={(v) => setCounts(v === true)} />\n  <Label htmlFor=\"counts\">Counts as a lesson</Label>\n</div>"
+        }
+      ],
+      "antipatterns": [
+        "Using it without a Label or aria-label.",
+        "Using it for mutually exclusive options; use Select instead.",
+        "Restyling the tick or border with raw colours instead of the theme tokens."
+      ]
+    },
+    {
+      "name": "Textarea",
+      "file": "src/components/ui/textarea",
+      "import_path": "",
+      "usage": "Multi-line free text such as remarks, notes or instructions; use Input for single-line values.",
+      "examples": [
+        {
+          "label": "Remarks field",
+          "code": "<Label htmlFor=\"remarks\">Remarks</Label>\n<Textarea id=\"remarks\" rows={3} value={remarks} onChange={(e) => setRemarks(e.target.value)} />"
+        }
+      ],
+      "antipatterns": [
+        "Using it for short single-line values.",
+        "Leaving it without a wired Label.",
+        "Setting fixed pixel heights instead of rows."
+      ]
     }
   ],
   "assets": [

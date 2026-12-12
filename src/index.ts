@@ -7,3 +7,5 @@ export { Dialog, DialogPortal, DialogOverlay, DialogTrigger, DialogClose, Dialog
 export { Input } from "./components/ui/input"
 export { Label } from "./components/ui/label"
 export { Select, SelectGroup, SelectValue, SelectTrigger, SelectContent, SelectLabel, SelectItem, SelectSeparator, SelectScrollUpButton, SelectScrollDownButton } from "./components/ui/select"
+export { Checkbox } from "./components/ui/checkbox"
+export { Textarea } from "./components/ui/textarea"
