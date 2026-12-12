@@ -40,6 +40,30 @@ import { Button } from "@ws-46213cdb04aa9bc00ba7/292d5a55-c137-47bd-b5c9-02fe564
 | `size` | default · sm · lg · icon | `default` |
 | `asChild` | boolean | `false` |
 
+### Checkbox
+
+```ts
+import { Checkbox } from "@ws-46213cdb04aa9bc00ba7/292d5a55-c137-47bd-b5c9-02fe56458b70"
+```
+
+A single on/off choice or one item in a list of independent choices, always paired with a Label.
+
+**Examples:**
+
+_Labelled choice_
+```tsx
+<div className="flex items-center gap-2">
+  <Checkbox id="counts" checked={counts} onCheckedChange={(v) => setCounts(v === true)} />
+  <Label htmlFor="counts">Counts as a lesson</Label>
+</div>
+```
+
+**Avoid:**
+
+- Using it without a Label or aria-label.
+- Using it for mutually exclusive options; use Select instead.
+- Restyling the tick or border with raw colours instead of the theme tokens.
+
 ### Dialog
 
 ```ts
@@ -183,4 +207,26 @@ import { SelectTrigger } from "@ws-46213cdb04aa9bc00ba7/292d5a55-c137-47bd-b5c9-
 ```ts
 import { SelectValue } from "@ws-46213cdb04aa9bc00ba7/292d5a55-c137-47bd-b5c9-02fe56458b70"
 ```
+
+### Textarea
+
+```ts
+import { Textarea } from "@ws-46213cdb04aa9bc00ba7/292d5a55-c137-47bd-b5c9-02fe56458b70"
+```
+
+Multi-line free text such as remarks, notes or instructions; use Input for single-line values.
+
+**Examples:**
+
+_Remarks field_
+```tsx
+<Label htmlFor="remarks">Remarks</Label>
+<Textarea id="remarks" rows={3} value={remarks} onChange={(e) => setRemarks(e.target.value)} />
+```
+
+**Avoid:**
+
+- Using it for short single-line values.
+- Leaving it without a wired Label.
+- Setting fixed pixel heights instead of rows.
 
