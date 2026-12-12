@@ -88,6 +88,8 @@ export type Database = {
       academic_terms: {
         Row: {
           end_date: string | null
+          half_term_end: string | null
+          half_term_start: string | null
           id: string
           is_current: boolean
           school_id: string
@@ -98,6 +100,8 @@ export type Database = {
         ComputedFields: never
         Insert: {
           end_date?: string | null
+          half_term_end?: string | null
+          half_term_start?: string | null
           id?: string
           is_current?: boolean
           school_id: string
@@ -107,6 +111,8 @@ export type Database = {
         }
         Update: {
           end_date?: string | null
+          half_term_end?: string | null
+          half_term_start?: string | null
           id?: string
           is_current?: boolean
           school_id?: string
@@ -397,6 +403,7 @@ export type Database = {
           reason: string | null
           recorded_by: string | null
           school_id: string
+          session: string
           status: Database["public"]["Enums"]["attendance_status"]
           updated_at: string
         }
@@ -408,6 +415,7 @@ export type Database = {
           reason?: string | null
           recorded_by?: string | null
           school_id: string
+          session?: string
           status: Database["public"]["Enums"]["attendance_status"]
           updated_at?: string
         }
@@ -418,6 +426,7 @@ export type Database = {
           reason?: string | null
           recorded_by?: string | null
           school_id?: string
+          session?: string
           status?: Database["public"]["Enums"]["attendance_status"]
           updated_at?: string
         }
@@ -4019,12 +4028,19 @@ export type Database = {
       teachers: {
         Row: {
           created_at: string
+          designation: string | null
           email: string | null
+          employment_date: string | null
+          employment_type: string | null
           first_name: string
+          gender: string | null
           id: string
           last_name: string
+          national_id: string | null
+          notes: string | null
           phone: string | null
           school_id: string
+          staff_role: string | null
           status: string
           subjects: string[]
           teacher_code: string
@@ -4033,12 +4049,19 @@ export type Database = {
         ComputedFields: never
         Insert: {
           created_at?: string
+          designation?: string | null
           email?: string | null
+          employment_date?: string | null
+          employment_type?: string | null
           first_name: string
+          gender?: string | null
           id?: string
           last_name: string
+          national_id?: string | null
+          notes?: string | null
           phone?: string | null
           school_id: string
+          staff_role?: string | null
           status?: string
           subjects?: string[]
           teacher_code: string
@@ -4046,12 +4069,19 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          designation?: string | null
           email?: string | null
+          employment_date?: string | null
+          employment_type?: string | null
           first_name?: string
+          gender?: string | null
           id?: string
           last_name?: string
+          national_id?: string | null
+          notes?: string | null
           phone?: string | null
           school_id?: string
+          staff_role?: string | null
           status?: string
           subjects?: string[]
           teacher_code?: string
@@ -4664,6 +4694,15 @@ export type Database = {
           title: string
           venue: string
         }[]
+      }
+      update_my_staff_profile: {
+        Args: {
+          _gender: string
+          _national_id: string
+          _phone: string
+          _teacher: string
+        }
+        Returns: undefined
       }
     }
     Enums: {

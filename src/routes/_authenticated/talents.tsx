@@ -1,3 +1,5 @@
+import { ReportLetterhead, schoolInitials, useSchoolLetterhead } from "@/components/report-letterhead";
+import { drawPdfLetterhead } from "@/lib/pdf-letterhead";
 import { classLabel } from "@/lib/class-match";
 import { brandTitle } from "@/lib/brand";
 import { createFileRoute } from "@tanstack/react-router";
@@ -56,6 +58,7 @@ function Talents() {
     },
   });
 
+  const letterhead = useSchoolLetterhead();
   if (!school) return <EmptyState>Select a school first.</EmptyState>;
   const shownTeams = (teams.data ?? []).filter((t) => bracket === "all" || t.age_group === bracket);
   const team = teams.data?.find((t) => t.id === teamId);
@@ -87,15 +90,16 @@ function Talents() {
   async function pdf() {
     const [{ jsPDF }, { default: autoTable }] = await Promise.all([import("jspdf"), import("jspdf-autotable")]);
     const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
-    doc.setFontSize(14); doc.text(school!.name.toUpperCase(), 148, 14, { align: "center" });
-    doc.setFontSize(11); doc.text(`TEAM LIST — ${sportName} · ${team?.name ?? ""}${team?.age_group ? ` · ${team.age_group}` : ""}${team?.gender_category ? ` · ${team.gender_category}` : ""}`, 148, 21, { align: "center" });
-    autoTable(doc, { head: [HEAD], body: rows(), startY: 26, styles: { fontSize: 9 }, headStyles: { fillColor: [20, 33, 61] } });
+    const startY = await drawPdfLetterhead(doc, { ...letterhead, initials: schoolInitials(letterhead.name) }, "Sports and Talents Report", `Team list — ${sportName} · ${team?.name ?? ""}${team?.age_group ? ` · ${team.age_group}` : ""}${team?.gender_category ? ` · ${team.gender_category}` : ""}`);
+    doc.setFont("helvetica", "normal"); doc.setFontSize(11);
+    autoTable(doc, { head: [HEAD], body: rows(), startY, styles: { fontSize: 9 }, headStyles: { fillColor: [20, 33, 61] } });
     doc.text("Coach / Teacher-in-charge: ____________________   Headteacher: ____________________   Stamp:", 14, 200);
     doc.save(`${fname}.pdf`);
   }
 
   return (
     <>
+      <ReportLetterhead title="Sports and Talents Report" printOnly />
       <PageHeader title="Sports Talents" subtitle="Talent rosters by sport and age bracket. Learner details stay private to your school." />
       <div className="mb-4 flex flex-wrap gap-2">
         <Select value={bracket} onValueChange={setBracket}><SelectTrigger className="w-40"><SelectValue /></SelectTrigger>

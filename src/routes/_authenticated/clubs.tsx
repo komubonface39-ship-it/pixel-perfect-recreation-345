@@ -1,3 +1,4 @@
+import { ReportLetterhead } from "@/components/report-letterhead";
 import { brandTitle } from "@/lib/brand";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
@@ -494,6 +495,7 @@ function ReportsTab({ sid, schoolName, clubs, club, terms, patronName }: {
       <p className="text-xs text-muted-foreground print:hidden">This report contains children's personal details — share it only with authorised staff.</p>
 
       <div className="rounded-xl border bg-card p-6">
+        <ReportLetterhead title="Clubs and Societies Report" termLabel={term ? `Academic year ${term.year} · Term ${term.term}` : "All terms"} printOnly />
         <h2 className="text-lg font-bold">{club.name} — {schoolName}</h2>
         <p className="text-sm text-muted-foreground">
           {CATEGORY_LABELS[club.category] ?? club.category} · Patron: {club.patron_id ? patronName.get(club.patron_id) : "not assigned"} · {term ? `${term.year} Term ${term.term}` : "All terms"}

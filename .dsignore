@@ -1,2 +1,6 @@
 src/components/stream-select.tsx
 AGENTS.md
+src/components/report-letterhead.tsx
+src/components/teacher-edit-dialog.tsx
+src/components/marks-upload.tsx
+src/components/calendar-upload.tsx

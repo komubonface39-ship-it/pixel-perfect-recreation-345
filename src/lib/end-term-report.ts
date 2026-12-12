@@ -4,7 +4,34 @@ import type { FinalAssessment, FinalMark, FinalReportRow } from "./final-report"
 export interface EndTermRule { assessment_id: string; status: string; weight: number }
 export interface EndTermAssessmentDetail { id: string; title: string; score: number | null; max: number; percentage: number | null; weight: number; state: string }
 export interface EndTermRow extends FinalReportRow { subjectId: string; remark: string; details: EndTermAssessmentDetail[] }
-export interface EndTermComments { subjects: Record<string,string>; teacher: string; head: string; strengths: string; improvement: string }
+export interface EndTermApprovals { subjects: string[]; teacher: boolean; head: boolean }
+export interface EndTermComments { subjects: Record<string,string>; teacher: string; head: string; strengths: string; improvement: string; approvals?: EndTermApprovals | undefined }
+export const readApprovals = (c: Pick<EndTermComments,"approvals"> | null | undefined): EndTermApprovals => ({subjects:[...(c?.approvals?.subjects ?? [])],teacher:!!c?.approvals?.teacher,head:!!c?.approvals?.head});
+
+/** Approval marks survive a save only for remarks whose wording is unchanged and not empty; edited remarks need approving again. */
+export function carryApprovals(prior: EndTermComments | null | undefined, next: EndTermComments): EndTermApprovals {
+  const a=readApprovals(prior);
+  return {
+    subjects:a.subjects.filter(id=>!!next.subjects[id]?.trim() && next.subjects[id]===prior?.subjects[id]),
+    teacher:a.teacher && !!next.teacher.trim() && next.teacher===prior?.teacher,
+    head:a.head && !!next.head.trim() && next.head===prior?.head,
+  };
+}
+
+export type RemarkScope = "subject_remarks" | "teacher_remark" | "head_remark" | "all_remarks";
+/** Marks every written, not-yet-approved remark in scope as approved. Empty remarks are never approved. */
+export function approveRemarks(comments: EndTermComments, scope: RemarkScope, onlySubjectId?: string) {
+  const a=readApprovals(comments);let added=0;
+  if(scope==="subject_remarks" || scope==="all_remarks"){
+    for(const [id,text] of Object.entries(comments.subjects)){
+      if(onlySubjectId && id!==onlySubjectId)continue;
+      if(text.trim() && !a.subjects.includes(id)){a.subjects.push(id);added++;}
+    }
+  }
+  if((scope==="teacher_remark" || scope==="all_remarks") && comments.teacher.trim() && !a.teacher){a.teacher=true;added++;}
+  if((scope==="head_remark" || scope==="all_remarks") && comments.head.trim() && !a.head){a.head=true;added++;}
+  return {approvals:a,added};
+}
 export const emptyEndTermComments = (): EndTermComments => ({subjects:{},teacher:"",head:"",strengths:"",improvement:""});
 
 /** Normalize each approved, recorded score before averaging; default weights are equal. */

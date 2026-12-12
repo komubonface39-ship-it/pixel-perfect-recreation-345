@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { MyStaffProfile, TeacherEditDialog } from "@/components/teacher-edit-dialog";
 import { TeacherSubjectEditor } from "@/routes/-teacher-subject-editor";
 import { decodeTeachingSubjects } from "@/lib/teacher-subjects";
 import type { Database } from "@/integrations/supabase/types";
@@ -23,21 +24,12 @@ export const Route = createFileRoute("/_authenticated/teachers")({
 const empty = { teacher_code: "", tsc_number: "", first_name: "", last_name: "", email: "", phone: "", subjects: "" };
 
 function Teachers() {
-  const { school, canManage } = useSchool();
+  const { school, canManage, email } = useSchool();
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState(empty);
   const [editing, setEditing] = useState<Database["public"]["Tables"]["teachers"]["Row"] | null>(null);
-  const [tscFor, setTscFor] = useState<{ id: string; name: string; value: string } | null>(null);
-  async function saveTsc(e: React.FormEvent) {
-    e.preventDefault();
-    if (!sid || !canManage || !tscFor) return;
-    const { data, error } = await supabase.from("teachers").update({ tsc_number: tscFor.value.trim() || null }).eq("id", tscFor.id).eq("school_id", sid).select("id");
-    if (error || !data?.length) { toast.error("The TSC number could not be saved."); return; }
-    toast.success("TSC number saved. Schemes, lesson plans and records of work now show it.");
-    setTscFor(null);
-    qc.invalidateQueries({ queryKey: ["teachers", sid] }); qc.invalidateQueries({ queryKey: ["cl-teachers", sid] });
-  }
+  const [details, setDetails] = useState<Database["public"]["Tables"]["teachers"]["Row"] | null>(null);
   const sid = school?.id;
 
   const { data: teachers = [] } = useQuery({
@@ -67,6 +59,7 @@ function Teachers() {
   }
 
   if (!school) return <EmptyState>Choose or register a school first.</EmptyState>;
+  const me = email ? teachers.find((t) => t.email?.toLowerCase() === email.toLowerCase()) : undefined;
   const f = (k: keyof typeof empty) => ({ value: form[k], onChange: (e: React.ChangeEvent<HTMLInputElement>) => setForm({ ...form, [k]: e.target.value }) });
 
   return (
@@ -95,6 +88,7 @@ function Teachers() {
           )
         }
       />
+      {me && <MyStaffProfile key={me.id} teacher={me} onSaved={() => qc.invalidateQueries({ queryKey: ["teachers", sid] })} />}
       {teachers.length === 0 ? (
         <EmptyState>No teachers yet.</EmptyState>
       ) : (
@@ -103,23 +97,15 @@ function Teachers() {
             <div key={t.id} className="rounded-xl border bg-card p-5">
               <h3 className="font-semibold">{t.first_name} {t.last_name}</h3>
               <p className="text-xs text-muted-foreground">ID {t.teacher_code}{t.tsc_number ? ` · TSC ${t.tsc_number}` : ""}</p>
-              <p className="mt-2 text-sm">{t.email}{t.phone ? ` · ${t.phone}` : ""}</p>
+              {(t.designation || t.staff_role) && <p className="mt-1 text-xs">{[t.designation, t.staff_role].filter(Boolean).join(" · ")}</p>}
+              <p className="mt-2 break-words text-sm">{t.email}{t.phone ? ` · ${t.phone}` : ""}</p>
               <div className="mt-3 flex flex-wrap gap-1">{decodeTeachingSubjects(t.subjects).map((s, i) => <Badge key={`${s.id ?? s.name}-${i}`} variant="secondary" className="max-w-full whitespace-normal">{s.name}{s.grades.length ? ` · ${s.grades.join(", ")}` : ""}</Badge>)}</div>
-              {canManage && <div className="mt-4 flex flex-wrap gap-2"><Button variant="outline" size="sm" onClick={() => setEditing(t)}>Edit Subjects</Button><Button variant="outline" size="sm" onClick={() => setTscFor({ id: t.id, name: `${t.first_name} ${t.last_name}`, value: t.tsc_number ?? "" })}>{t.tsc_number ? "Edit TSC number" : "Add TSC number"}</Button></div>}
+              {canManage && <div className="mt-4 flex flex-wrap gap-2"><Button size="sm" onClick={() => setDetails(t)}>Edit</Button><Button variant="outline" size="sm" onClick={() => setEditing(t)}>Edit Subjects</Button></div>}
             </div>
           ))}
         </div>
       )}
-      <Dialog open={!!tscFor} onOpenChange={(o) => !o && setTscFor(null)}>
-        <DialogContent>
-          <DialogHeader><DialogTitle className="break-words pr-6">TSC number · {tscFor?.name}</DialogTitle></DialogHeader>
-          <form onSubmit={saveTsc} className="space-y-3">
-            <div className="space-y-1.5"><Label htmlFor="tsc-edit">TSC number</Label><Input id="tsc-edit" maxLength={30} value={tscFor?.value ?? ""} onChange={(e) => tscFor && setTscFor({ ...tscFor, value: e.target.value })} /></div>
-            <p className="text-xs text-muted-foreground">It is printed beside the teacher's name on schemes of work, lesson plans and records of work.</p>
-            <Button type="submit" className="w-full">Save TSC number</Button>
-          </form>
-        </DialogContent>
-      </Dialog>
+      {details && details.school_id === sid && canManage && <TeacherEditDialog key={details.id} teacher={details} onClose={() => setDetails(null)} onEditSubjects={() => { setEditing(details); setDetails(null); }} />}
       {editing && editing.school_id === sid && canManage && <TeacherSubjectEditor key={editing.id} teacher={editing} onClose={() => setEditing(null)} />}
     </>
   );

@@ -1,3 +1,5 @@
+import { CalendarUpload } from "@/components/calendar-upload";
+import { termIssues } from "@/lib/calendar-upload";
 import { brandTitle } from "@/lib/brand";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
@@ -58,7 +60,7 @@ function Academics() {
     else refresh();
   };
 
-  const [term, setTerm] = useState({ year: String(new Date().getFullYear()), term: "1", start_date: "", end_date: "" });
+  const [term, setTerm] = useState({ year: String(new Date().getFullYear()), term: "1", start_date: "", end_date: "", half_term_start: "", half_term_end: "" });
   const [subj, setSubj] = useState({ name: "", code: "" });
   const [cls, setCls] = useState("");
 
@@ -71,7 +73,9 @@ function Academics() {
       toast.error("The end date cannot be before the start date.");
       return;
     }
-    const { error } = await supabase.from("academic_terms").insert({ school_id: sid!, year: +term.year, term: +term.term, start_date: term.start_date || null, end_date: term.end_date || null });
+    const half = termIssues(+term.year, { ...term, term: +term.term }, [], []).find((i) => i.startsWith("Half-term"));
+    if (half) { toast.error(half); return; }
+    const { error } = await supabase.from("academic_terms").insert({ school_id: sid!, year: +term.year, term: +term.term, start_date: term.start_date || null, end_date: term.end_date || null, half_term_start: term.half_term_start || null, half_term_end: term.half_term_end || null });
     fail(error);
   }
   async function makeCurrent(id: string) {
@@ -125,7 +129,10 @@ function Academics() {
               </Select>
               <Input className="w-40" type="date" value={term.start_date} onChange={(e) => setTerm({ ...term, start_date: e.target.value })} aria-label="Start" />
               <Input className="w-40" type="date" value={term.end_date} onChange={(e) => setTerm({ ...term, end_date: e.target.value })} aria-label="End" />
+              <label className="text-xs text-muted-foreground">Half-term starts<Input className="w-40" type="date" value={term.half_term_start} onChange={(e) => setTerm({ ...term, half_term_start: e.target.value })} /></label>
+              <label className="text-xs text-muted-foreground">Half-term ends<Input className="w-40" type="date" value={term.half_term_end} onChange={(e) => setTerm({ ...term, half_term_end: e.target.value })} /></label>
               <Button type="submit">Add term</Button>
+              {d && <CalendarUpload schoolId={sid!} terms={d.terms} subjects={d.subjects} />}
             </form>
           )}
           {!d?.terms.length ? <EmptyState>No terms yet.</EmptyState> : (
@@ -135,6 +142,7 @@ function Academics() {
                   <div>
                     <p className="font-medium">{t.year} · Term {t.term} {t.is_current && <Badge className="ml-2">Current</Badge>}</p>
                     <p className="text-sm text-muted-foreground">{t.start_date ?? "?"} → {t.end_date ?? "?"}</p>
+                    {(t.half_term_start || t.half_term_end) && <p className="text-sm text-muted-foreground">Half-term: {t.half_term_start ?? "?"} → {t.half_term_end ?? "?"}</p>}
                   </div>
                   {canManage && (
                     <div className="flex gap-1">

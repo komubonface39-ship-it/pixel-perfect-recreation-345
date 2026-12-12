@@ -1,3 +1,4 @@
+import { ReportLetterhead } from "@/components/report-letterhead";
 import { brandTitle } from "@/lib/brand";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
@@ -642,7 +643,8 @@ function ReportsTab({ sid, schoolName, sports, teams, events, sportName, teamNam
       <p className="text-xs text-muted-foreground print:hidden">Reports contain children's personal details — share them only with authorised school staff and officials. Learner photographs are never included.</p>
 
       <div className="rounded-xl border bg-card p-6">
-        <h2 className="text-lg font-bold">{schoolName}</h2>
+        <ReportLetterhead title="Sports and Talents Report" printOnly />
+        <h2 className="text-lg font-bold print:hidden">{schoolName}</h2>
 
         {report === "schedule" && (
           <>

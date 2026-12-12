@@ -302,6 +302,13 @@
       "when": 1797105816399,
       "tag": "0042_protect_all_class_dependencies",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1797107557937,
+      "tag": "0043_teacher_details_attendance_sessions_half_term",
+      "breakpoints": true
     }
   ]
 }

@@ -62,3 +62,14 @@
 - [x] Records of Work follow the approved scheme on opening while confirmed lessons stay in place; lesson plans not yet taught follow new weeks/dates when the scheme is saved; lesson plans inherit teacher, stream, planned date and assessment methods.
 - [x] Printed headings for all three documents: logo, school name and code, year, term, grade, stream, learning area, teacher and TSC number; break rows show dates and duration. TSC number editable from Teachers.
 - [x] 71 focused tests pass. Signed-in check on the real Grade 7 scheme without saving: Week 5 half-term break moved lessons to Week 6 onward, 27-page A4 landscape PDF, 360px fit, record editor and TSC dialog render. Not exercised: saving a rescheduled scheme and the resulting record/lesson-plan updates on live data, and new AI generation.
+
+## System enhancement list (Dec 2026)
+- [ ] 1. Teacher details editing (all fields, self-edit of permitted details, audit trail)
+- [ ] 2. Morning and afternoon register, corrections, print/PDF
+- [ ] 3. Attendance report by boys/girls with daily, weekly, termly totals, heading and signatures
+- [ ] 4. End-term: one-click and bulk approval; fix preview all / download all
+- [ ] 5. Assessment marks: bulk document upload with review
+- [ ] 6. Terms and subjects: bulk document/image upload with review
+- [ ] 7. School logo and Ministry letterhead on career, sports/talents, clubs, trips, CSL, library, analytics reports
+- [ ] 8. Breaks: day counts, exact placement, preview and confirm before rescheduling
+- [ ] 9. Allow typing or selecting "no stream"

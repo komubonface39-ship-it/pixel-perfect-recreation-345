@@ -1,3 +1,4 @@
+import { ReportLetterhead } from "@/components/report-letterhead";
 import { brandTitle } from "@/lib/brand";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
@@ -454,6 +455,7 @@ function SummaryTab({ sid, learner, termId, termLabel, questions, applicable, se
         <Button variant="outline" onClick={() => window.print()}><Printer className="mr-2 h-4 w-4" />Print summary</Button>
       </div>
       <div className="rounded-xl border bg-card p-6">
+        <ReportLetterhead title="Career Assessment Report" termLabel={termLabel ? `Academic year ${termLabel}` : ""} printOnly />
         <h2 className="text-lg font-bold">{learner.first_name} {learner.last_name}</h2>
         <p className="text-sm text-muted-foreground">{schoolName} · {learner.grade} · Assessment No. {learner.assessment_number} · {termLabel}</p>
 

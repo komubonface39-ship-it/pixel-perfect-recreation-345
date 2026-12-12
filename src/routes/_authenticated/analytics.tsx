@@ -1,3 +1,4 @@
+import { ReportLetterhead } from "@/components/report-letterhead";
 import { usePerformanceSettings } from "@/hooks/use-performance-settings";
 import { brandTitle } from "@/lib/brand";
 import { createFileRoute } from "@tanstack/react-router";
@@ -81,7 +82,7 @@ function AnalyticsPage() {
         supabase.from("academic_terms").select("id, year, term, is_current, start_date, end_date").eq("school_id", sid!).order("year").order("term"),
         supabase.from("subjects").select("id, name").eq("school_id", sid!).eq("active", true).order("name"),
         supabase.from("assessment_marks").select("learner_id, score, assessments(kind, max_score, term_id, class_id, subjects(name), classes(grade, stream))").eq("school_id", sid!),
-        supabase.from("attendance").select("date, status, learner_id").eq("school_id", sid!),
+        supabase.from("attendance").select("date, status, learner_id").eq("school_id", sid!).eq("session", "morning"),
         supabase.from("report_cards").select("id, status, term_id, learner_id").eq("school_id", sid!),
         supabase.from("club_memberships").select("club_id, status").eq("school_id", sid!),
         supabase.from("clubs").select("id, name").eq("school_id", sid!),
@@ -438,8 +439,9 @@ function ReportShell({ title, note, onExport, children }: { title: string; note:
   return (
     <Card>
       <CardHeader className="pb-2">
+        <ReportLetterhead title={title} printOnly />
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <CardTitle className="text-base">{title}</CardTitle>
+          <CardTitle className="text-base print:hidden">{title}</CardTitle>
           <div className="flex gap-2 print:hidden">
             <Button size="sm" variant="outline" onClick={onExport}>Export CSV</Button>
             <Button size="sm" variant="outline" onClick={() => window.print()}>Print</Button>

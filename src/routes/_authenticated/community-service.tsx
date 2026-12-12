@@ -1,3 +1,4 @@
+import { ReportLetterhead } from "@/components/report-letterhead";
 import { brandTitle } from "@/lib/brand";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
@@ -772,6 +773,7 @@ function SummaryTab({ sid, userId, schoolName, project, learners, teachers, crit
       )}
 
       <div className="rounded-xl border bg-card p-6">
+        <ReportLetterhead title="Community Service Learning Report" showTerm printOnly />
         <h2 className="text-lg font-bold">{project.title}</h2>
         <p className="text-sm text-muted-foreground">
           {schoolName} · {project.location ?? "no location"} · {project.start_date ?? "no date"}{project.end_date && project.end_date !== project.start_date ? ` → ${project.end_date}` : ""} · {CSL_STATUS_LABELS[project.status]}

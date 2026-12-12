@@ -9,6 +9,7 @@ import { useSchool } from "@/lib/school-context";
 import { autoEvaluate, nextComment } from "@/lib/cbc";
 import { streamMatches, streamLabel, learnersOutsideScope, normStream } from "@/lib/class-match";
 import { PageHeader, EmptyState } from "@/components/page-header";
+import { MarksUpload } from "@/components/marks-upload";
 import { ScanImageButton } from "@/components/scan-image-dialog";
 import { matchScannedMarks } from "@/lib/ocr";
 import { Button } from "@/components/ui/button";
@@ -249,6 +250,7 @@ function MarksGrid({ assessmentId, classId, grade, stream, schoolId }: { assessm
             setVals((v) => { const n = { ...v }; for (const [id, score] of Object.entries(matched)) n[id] = { ...(n[id] ?? { comment: "" }), score }; return n; });
             toast.info(`Filled ${Object.keys(matched).length} mark(s). Review, then press Save All Marks.${unmatched.length ? ` Not matched to this class: ${unmatched.slice(0, 5).join(", ")}${unmatched.length > 5 ? "…" : ""}` : ""}`);
           }} />
+          <MarksUpload schoolId={schoolId} grade={grade} stream={stream} assessment={{ id: assessmentId, title: data.a.title, max_score: max }} learners={data.learners} saved={data.marks} />
           <Button onClick={save} disabled={busy}>{busy ? "Saving…" : "Save All Marks"}</Button>
         </div>
       </div>

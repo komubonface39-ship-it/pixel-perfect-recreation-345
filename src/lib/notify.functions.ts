@@ -61,7 +61,7 @@ export async function buildAbsenceQueue(
   const [{ data: settings }, { data: school }, { data: rows, error }] = await Promise.all([
     client.from("notification_settings").select("*").eq("school_id", schoolId).maybeSingle(),
     client.from("schools").select("name").eq("id", schoolId).single(),
-    client.from("attendance").select("id, learner_id, reason, status").eq("school_id", schoolId).eq("date", date),
+    client.from("attendance").select("id, learner_id, reason, status").eq("school_id", schoolId).eq("date", date).eq("session", "morning"),
   ]);
   if (error) throw error;
   const eligible = eligibleAbsences(rows ?? [], settings?.unexplained_only ?? true);

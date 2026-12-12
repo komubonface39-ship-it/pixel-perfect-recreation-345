@@ -42,7 +42,7 @@ export function ClassRecord({ sid, cls, termId, termLabel, logoUrl }: { sid: str
       const none = Promise.resolve({ data: [] as never[] });
       const [marks, att, clubs, teams, csl] = await Promise.all([
         ids.length ? supabase.from("assessment_marks").select("assessment_id, learner_id, score, cbc_level").in("assessment_id", ids) : none,
-        lids.length && term.data ? supabase.from("attendance").select("learner_id, status").eq("school_id", sid).in("learner_id", lids).gte("date", term.data.start_date).lte("date", term.data.end_date) : none,
+        lids.length && term.data ? supabase.from("attendance").select("learner_id, status").eq("school_id", sid).eq("session", "morning").in("learner_id", lids).gte("date", term.data.start_date).lte("date", term.data.end_date) : none,
         lids.length ? supabase.from("club_memberships").select("learner_id, role, status, clubs(name, category)").eq("school_id", sid).in("learner_id", lids) : none,
         lids.length ? supabase.from("team_rosters").select("learner_id, position, sport_teams(name)").eq("school_id", sid).in("learner_id", lids) : none,
         lids.length ? supabase.from("csl_participants").select("learner_id, role, csl_projects(title, status, start_date)").eq("school_id", sid).in("learner_id", lids) : none,

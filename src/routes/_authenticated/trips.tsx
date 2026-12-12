@@ -1,3 +1,4 @@
+import { ReportLetterhead } from "@/components/report-letterhead";
 import { brandTitle } from "@/lib/brand";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
@@ -376,6 +377,10 @@ function RegisterTab({ sid, schoolName, trip, teachers }: { sid: string; schoolN
       <p className="text-xs text-muted-foreground print:hidden">The register contains children's personal and guardian details — share it only with supervisors and authorised staff.</p>
 
       <div className="rounded-xl border bg-card p-6">
+        <ReportLetterhead title="School Trip Report" printOnly>
+          <p><b>Destination:</b> {trip.destination} · <b>Dates:</b> {trip.start_date ?? "no date"}{trip.end_date && trip.end_date !== trip.start_date ? ` to ${trip.end_date}` : ""}</p>
+          <p><b>Participating learners:</b> {summary.total} · <b>Accompanying teachers:</b> {data?.supervisors.length ? data.supervisors.map((s) => teacherName.get(s.teacher_id)).filter(Boolean).join(", ") : "None assigned"}</p>
+        </ReportLetterhead>
         <h2 className="text-lg font-bold">{trip.title}</h2>
         <p className="text-sm text-muted-foreground">
           {schoolName} · {trip.destination} · {trip.start_date ?? "no date"}{trip.end_date && trip.end_date !== trip.start_date ? ` → ${trip.end_date}` : ""} · {TRIP_STATUS_LABELS[trip.status]}

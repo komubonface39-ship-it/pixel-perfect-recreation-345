@@ -399,3 +399,7 @@
   .progress-table thead { display: table-header-group; }
   .progress-table tr { break-inside: avoid; }
 }
+
+/* Attendance report: landscape A4 so both sessions' boys/girls columns fit. */
+@page attreport { size: A4 landscape; margin: 10mm; }
+@media print { .att-report { page: attreport; } .att-report table { font-size: 8.5pt; } .report-letterhead img { print-color-adjust: exact; } }

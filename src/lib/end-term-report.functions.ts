@@ -5,12 +5,12 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/integrations/supabase/types";
 import { validateBands, type PerformanceSettings, type PerformanceBand } from "./performance-settings";
 import { END_TERM_STAGES, endTermBands, readEndTermGrading } from "./end-term-grading";
-import { consolidateEndTerm, emptyEndTermComments, endTermCanFinalize, type EndTermComments } from "./end-term-report";
+import { approveRemarks, carryApprovals, consolidateEndTerm, emptyEndTermComments, endTermCanFinalize, type EndTermComments } from "./end-term-report";
 import { reportSchoolDetails, schoolLogoPathAllowed, type FinalReportModel } from "./final-report";
 import { streamMatches } from "./class-match";
 
 const scope=z.object({schoolId:z.string().uuid(),termId:z.string().uuid().optional()});
-const comments=z.object({subjects:z.record(z.string(),z.string().max(3000)),teacher:z.string().max(10000),head:z.string().max(10000),strengths:z.string().max(10000),improvement:z.string().max(10000)});
+const comments=z.object({subjects:z.record(z.string(),z.string().max(3000)),teacher:z.string().max(10000),head:z.string().max(10000),strengths:z.string().max(10000),improvement:z.string().max(10000),approvals:z.object({subjects:z.array(z.string()).max(200),teacher:z.boolean(),head:z.boolean()}).optional()});
 async function pages<T>(fetchPage:(from:number)=>PromiseLike<{data:T[]|null;error:{message:string}|null}>) {
  const rows:T[]=[];for(let from=0;;from+=1000){const r=await fetchPage(from);if(r.error)throw new Error(r.error.message);rows.push(...(r.data ?? []));if(!r.data || r.data.length<1000)break;}return rows;
 }
@@ -90,6 +90,8 @@ export const saveEndTermReports=createServerFn({method:"POST"}).middleware([requ
   const prior=latest ? comments.safeParse(latest.comments):null;
   const selected:EndTermComments=data.comments && data.learnerIds.length===1 ? data.comments:prior?.success ? prior.data:emptyEndTermComments();
   if(!permission.manage)selected.head=prior?.success ? prior.data.head:"";
+  // Approval marks are derived here, never trusted from the browser: only unchanged, previously approved remarks keep them.
+  selected.approvals=carryApprovals(prior?.success ? prior.data as EndTermComments:null,selected);
   snapshot.teacherComment=selected.teacher;snapshot.headComment=selected.head;snapshot.strengths=selected.strengths;snapshot.improvement=selected.improvement;
   snapshot.rows=snapshot.rows.map(r=>({...r,remark:selected.subjects[r.subjectId] ?? ""}));
   snapshot.status=data.status;snapshot.date=data.status==="approved" ? new Date().toLocaleDateString("en-GB"):"";
@@ -101,6 +103,52 @@ export const saveEndTermReports=createServerFn({method:"POST"}).middleware([requ
  const saved=await supabaseAdmin.from("end_term_reports").insert(prepared).select("id,learner_id,version,status");
  if(saved.error)throw new Error(saved.error.code==="23505" ? "Another version was saved. Refresh before saving again.":saved.error.message);
  return saved.data;
+});
+
+/**
+ * One-click and bulk approval. Managers only; every learner is recalculated from current school records and
+ * anything incomplete is skipped with a reason instead of being approved or failing the batch.
+ * dryRun reports what would happen so the screen can ask for confirmation first.
+ */
+export const approveEndTerm=createServerFn({method:"POST"}).middleware([requireSupabaseAuth]).inputValidator(scope.extend({termId:z.string().uuid(),learnerIds:z.array(z.string().uuid()).min(1).max(500),action:z.enum(["report","subject_remarks","teacher_remark","head_remark","all_remarks"]),subjectId:z.string().uuid().optional(),dryRun:z.boolean()})).handler(async({data,context})=>{
+ const permission=await access(context.supabase,context.userId,data.schoolId);
+ if(!permission.manage)throw new Error("Only authorized school administrators can approve end-term reports and remarks.");
+ const w=await workspace(context.supabase,data.schoolId,data.termId);
+ const prepared=[];const skipped:{learner:string;reason:string}[]=[];let records=0;
+ for(const id of [...new Set(data.learnerIds)]){
+  const l=w.learners.find(l=>l.id===id);
+  if(!l){skipped.push({learner:"Unknown learner",reason:"Not an active learner of this school"});continue;}
+  const learner=`${l.first_name} ${l.last_name}`;
+  let snapshot:EndTermSnapshot;
+  try{snapshot=await buildEndTermSnapshot(w,id);}catch(e){skipped.push({learner,reason:e instanceof Error ? e.message:"Report could not be calculated"});continue;}
+  const latest=w.saved.find(s=>s.learner_id===id);
+  const parsed=latest ? comments.safeParse(latest.comments):null;
+  const selected:EndTermComments=parsed?.success ? {...parsed.data,approvals:carryApprovals(parsed.data as EndTermComments,parsed.data as EndTermComments)}:emptyEndTermComments();
+  let status:"draft"|"submitted"|"approved";
+  if(data.action==="report"){
+   if(latest?.status==="approved" && latest.source_signature===snapshot.sourceSignature){skipped.push({learner,reason:"Already approved"});continue;}
+   if(!endTermCanFinalize(snapshot)){skipped.push({learner,reason:[snapshot.pending ? `${snapshot.pending} assessment(s) awaiting approval`:"",snapshot.missing ? `${snapshot.missing} missing mark(s)`:"",snapshot.unassessed.length ? `not assessed: ${snapshot.unassessed.join(", ")}`:"",!snapshot.included ? "no approved results":""].filter(Boolean).join("; ") || "Incomplete"});continue;}
+   status="approved";records++;
+  }else{
+   if(!latest || !parsed?.success){skipped.push({learner,reason:"No saved remarks yet"});continue;}
+   if(latest.status==="approved"){skipped.push({learner,reason:"Report already finalized"});continue;}
+   const result=approveRemarks(selected,data.action,data.subjectId);
+   if(!result.added){skipped.push({learner,reason:"No written remarks waiting for approval"});continue;}
+   selected.approvals=result.approvals;records+=result.added;
+   status=latest.status==="submitted" && endTermCanFinalize(snapshot) ? "submitted":"draft";
+  }
+  snapshot.teacherComment=selected.teacher;snapshot.headComment=selected.head;snapshot.strengths=selected.strengths;snapshot.improvement=selected.improvement;
+  snapshot.rows=snapshot.rows.map(r=>({...r,remark:selected.subjects[r.subjectId] ?? ""}));
+  snapshot.status=status;snapshot.date=status==="approved" ? new Date().toLocaleDateString("en-GB"):"";
+  prepared.push({school_id:data.schoolId,term_id:data.termId,learner_id:id,version:(latest?.version ?? 0)+1,status,snapshot:{...snapshot,logoUrl:null} as unknown as NonNullable<Json>,comments:selected as unknown as NonNullable<Json>,source_signature:snapshot.sourceSignature,created_by:context.userId,approved_by:status==="approved" ? context.userId:null,approved_at:status==="approved" ? new Date().toISOString():null});
+ }
+ if(!data.dryRun && prepared.length){
+  // One insert statement: either every eligible learner in this batch gets the new version, or none does.
+  const {supabaseAdmin}=await import("@/integrations/supabase/client.server");
+  const saved=await supabaseAdmin.from("end_term_reports").insert(prepared);
+  if(saved.error)throw new Error(saved.error.code==="23505" ? "Another version was saved meanwhile. Refresh and try again.":saved.error.message);
+ }
+ return {learners:prepared.length,records,skipped,applied:!data.dryRun};
 });
 
 const bandSchema=z.object({label:z.string().trim().min(1).max(200),code:z.string().trim().min(1).max(30),min:z.number().int().min(0).max(100),max:z.number().int().min(0).max(100),points:z.number().finite().min(0),descriptor:z.string().max(1000),color:z.string().regex(/^#[0-9a-f]{6}$/i)});

@@ -7,9 +7,10 @@ import { CheckCheck, Download, Eye, Printer, RefreshCw, Save, Sparkles } from "l
 import { toast } from "sonner";
 import { brandTitle } from "@/lib/brand";
 import { useSchool } from "@/lib/school-context";
-import { getEndTermWorkspace, saveEndTermReports, type EndTermSnapshot } from "@/lib/end-term-report.functions";
-import { emptyEndTermComments, endTermCommentSuggestions, endTermCanFinalize, type EndTermComments } from "@/lib/end-term-report";
-import { finalReportsPdf } from "@/lib/final-report-pdf";
+import { approveEndTerm, getEndTermWorkspace, saveEndTermReports, type EndTermSnapshot } from "@/lib/end-term-report.functions";
+import { emptyEndTermComments, endTermCommentSuggestions, endTermCanFinalize, readApprovals, type EndTermComments } from "@/lib/end-term-report";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { finalReportsPdf, finalReportsZip } from "@/lib/final-report-pdf";
 import { FinalLearnerReport } from "@/routes/-final-learner-report";
 import { supabase } from "@/integrations/supabase/client";
 import { PageHeader, EmptyState } from "@/components/page-header";
@@ -27,9 +28,11 @@ export const Route=createFileRoute("/_authenticated/end-term-reports")({head:()=
 
 function EndTermReports(){
  const {school}=useSchool();const sid=school?.id;const qc=useQueryClient();
- const load=useServerFn(getEndTermWorkspace),save=useServerFn(saveEndTermReports);
+ const load=useServerFn(getEndTermWorkspace),save=useServerFn(saveEndTermReports),approve=useServerFn(approveEndTerm);
  const [termId,setTermId]=useState("");const [grade,setGrade]=useState("");const [classId,setClassId]=useState("all");const [learnerId,setLearnerId]=useState("");const [version,setVersion]=useState("latest");
- const [busy,setBusy]=useState(false);const [draft,setDraft]=useState<EndTermComments>(emptyEndTermComments);const [dirty,setDirty]=useState(false);const [pdf,setPdf]=useState("");
+ const [busy,setBusy]=useState(false);const [draft,setDraft]=useState<EndTermComments>(emptyEndTermComments);const [dirty,setDirty]=useState(false);const [pdf,setPdfUrl]=useState("");const [fileName,setFileName]=useState("");const [progress,setProgress]=useState("");
+ const [confirm,setConfirm]=useState<{title:string;lines:string[];skipped:{learner:string;reason:string}[];run:()=>Promise<void>}|null>(null);
+ const setPdf=(url:string,name="")=>{setPdfUrl(url);setFileName(name);};
  const query=useQuery({queryKey:["end-term-workspace",sid,termId],enabled:!!sid,refetchInterval:5000,refetchOnWindowFocus:"always",queryFn:()=>{if(!sid)throw new Error("Choose a school.");return load({data:{schoolId:sid,...(termId?{termId}:{})}});}});
  const w=query.data;
  useEffect(()=>{
@@ -40,6 +43,7 @@ function EndTermReports(){
  },[sid,qc]);
  useEffect(()=>{setTermId("");setGrade("");setClassId("all");setLearnerId("");},[sid]);
  useEffect(()=>()=>{if(pdf)URL.revokeObjectURL(pdf);},[pdf]);
+ const savedApprovals=readApprovals((version==="latest" ? w?.saved.find(r=>r.learner_id===learnerId):w?.saved.find(r=>r.id===version))?.comments as unknown as EndTermComments | undefined);
  const selectedClass=w?.classes.find(c=>c.id===classId);
  const learners=useMemo(()=>w?.learners.filter(l=>(!grade || l.grade===grade) && (classId==="all" || (l.grade===selectedClass?.grade && streamMatches(l.stream,selectedClass?.stream)))).sort((a,b)=>`${a.first_name} ${a.last_name}`.localeCompare(`${b.first_name} ${b.last_name}`)) ?? [],[w,grade,classId,selectedClass]);
  const live=w?.previews.find(p=>p.learnerId===learnerId)?.snapshot;
@@ -74,8 +78,8 @@ function EndTermReports(){
      await refresh();setVersion("latest");setDirty(false);toast.success(status==="approved" ? "End-term report approved and saved.":`${ids.length} end-term report(s) saved.`);
    }catch(e){toast.error(e instanceof Error ? e.message:"Could not save reports.");}finally{setBusy(false);}
  }
- async function exportPdf(bulk=false){
-   if(!w || (!bulk && !model))return;setBusy(true);try{
+ async function exportPdf(bulk=false,zip=false){
+   if(!w || (!bulk && !model))return;setBusy(true);setProgress("Checking the latest results…");try{
      const fresh=await query.refetch();if(fresh.error || !fresh.data)throw fresh.error ?? new Error("Could not check the latest saved results.");
      const current=fresh.data;
      const reportFor=(id:string,history=false)=>{
@@ -87,8 +91,45 @@ function EndTermReports(){
       return [{...source,logoUrl:current.logoUrl,teacherComment:comments.teacher,headComment:comments.head,strengths:comments.strengths,improvement:comments.improvement,rows:source.rows.map(r=>({...r,remark:comments.subjects?.[r.subjectId] ?? ""}))}];
      };
      const models=bulk ? learners.flatMap(l=>reportFor(l.id)):reportFor(learnerId,true);
-     if(!models.length)throw new Error("No reports available.");const blob=await finalReportsPdf(models);setPdf(URL.createObjectURL(blob));
-   }catch(e){toast.error(e instanceof Error?e.message:"Could not export reports.");}finally{setBusy(false);}
+     if(!models.length)throw new Error(bulk ? "None of these learners has a report yet. Check that each learner is in a class with recorded assessments.":"No report is available for this learner.");
+     const step=(done:number,total:number)=>setProgress(`Preparing report ${Math.min(done+1,total)} of ${total}…`);
+     const blob=zip ? await finalReportsZip(models,step):await finalReportsPdf(models,{onProgress:step});
+     const label=bulk ? `End_Term_${(selectedClass ? `${selectedClass.grade}_${selectedClass.stream ?? ""}`:grade || "All").replace(/[^A-Za-z0-9]+/g,"_")}_${w.term?.year}_Term_${w.term?.term}`:`End_Term_${models[0]!.learnerName.replace(/[^A-Za-z0-9]+/g,"_")}_${w.term?.year}_Term_${w.term?.term}`;
+     if(pdf)URL.revokeObjectURL(pdf);
+     setPdf(URL.createObjectURL(blob),`${label}.${zip ? "zip":"pdf"}`);
+     const missing=bulk ? learners.length-models.length:0;
+     toast.success(`${models.length} report${models.length===1 ? "":"s"} ready.${missing ? ` ${missing} learner(s) have no report and were left out.`:""}${models[0]?.logoUrl ? "":" No school logo is saved, so the school name is used."}`);
+   }catch(e){toast.error(e instanceof Error?e.message:"Could not export reports.");}finally{setBusy(false);setProgress("");}
+ }
+ function downloadFile(){
+   if(!pdf)return;const a=document.createElement("a");a.href=pdf;a.download=fileName || "End_Term_Reports.pdf";document.body.appendChild(a);a.click();a.remove();
+ }
+ const filteredIds=()=>learners.map(l=>l.id);
+ async function runApproval(action:"report"|"subject_remarks"|"teacher_remark"|"head_remark"|"all_remarks",ids:string[],title:string,subjectId?:string){
+   if(!sid || !w?.term || !ids.length)return;
+   if(dirty){toast.error("Save the remarks you have typed before approving.");return;}
+   const termId=w.term.id;setBusy(true);
+   try{
+     const call=async(dryRun:boolean)=>{const total={learners:0,records:0,skipped:[] as {learner:string;reason:string}[]};
+       for(let i=0;i<ids.length;i+=500){const r=await approve({data:{schoolId:sid,termId,learnerIds:ids.slice(i,i+500),action,dryRun,...(subjectId ? {subjectId}:{})}});total.learners+=r.learners;total.records+=r.records;total.skipped.push(...r.skipped);}
+       return total;};
+     const plan=await call(true);
+     const what=action==="report" ? "report(s)":"remark(s)";
+     setConfirm({title,lines:[`${ids.length} learner(s) checked.`,`${plan.records} ${what} for ${plan.learners} learner(s) will be approved.`,`${plan.skipped.length} learner(s) will be skipped because they are incomplete, already approved or have nothing to approve.`,"Learners outside the current filter are not affected."],skipped:plan.skipped,run:async()=>{
+       const done=await call(false);await refresh();setVersion("latest");
+       toast.success(`Approved ${done.records} ${what} for ${done.learners} learner(s); ${done.skipped.length} skipped.`);
+     }});
+   }catch(e){toast.error(e instanceof Error ? e.message:"Could not check what can be approved.");}finally{setBusy(false);}
+ }
+ function approveAssessments(list:typeof relevantAssessments,title:string){
+   if(!sid || !w?.canManage)return;
+   const pending=list.filter(a=>(w.rules.find(r=>r.assessment_id===a.id)?.status ?? "pending")==="pending");
+   const classes=new Set(pending.map(a=>a.class_id)).size;
+   setConfirm({title,lines:[`${pending.length} assessment(s) awaiting approval in ${classes} class(es) will be approved for end-term reports.`,"Assessment approval applies to every learner in those classes.",`${list.length-pending.length} assessment(s) are already approved or excluded and stay as they are.`],skipped:[],run:async()=>{
+     if(!pending.length){toast.info("There is nothing waiting for approval.");return;}
+     const r=await supabase.from("end_term_assessment_rules").upsert(pending.map(a=>({school_id:sid,assessment_id:a.id,status:"approved",weight:Number(w.rules.find(r=>r.assessment_id===a.id)?.weight ?? 1)})),{onConflict:"assessment_id"});
+     if(r.error)throw r.error;await refresh();toast.success(`${pending.length} assessment(s) approved for end-term reports.`);
+   }});
  }
  async function printLatest(){
   setBusy(true);try{
@@ -117,7 +158,9 @@ function EndTermReports(){
      <Select value={grade || "all"} onValueChange={v=>{if(permitChange()){setGrade(v==="all"?"":v);setClassId("all");setLearnerId("");}}}><SelectTrigger aria-label="End-term grade"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="all">All grades</SelectItem>{[...new Set(w.classes.map(c=>c.grade))].map(g=><SelectItem key={g} value={g}>{g}</SelectItem>)}</SelectContent></Select>
      <Select value={classId} onValueChange={v=>{if(permitChange()){setClassId(v);setLearnerId("");}}}><SelectTrigger aria-label="End-term class or stream"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="all">All classes / streams</SelectItem>{w.classes.filter(c=>!grade || c.grade===grade).map(c=><SelectItem key={c.id} value={c.id}>{c.grade} · {c.stream || "No stream"}</SelectItem>)}</SelectContent></Select>
     </div>
-    <div className="mb-4 flex flex-wrap gap-2"><Select value={learnerId} onValueChange={v=>{if(permitChange())setLearnerId(v);}}><SelectTrigger className="w-full sm:w-80" aria-label="End-term learner"><SelectValue placeholder="Choose learner"/></SelectTrigger><SelectContent>{learners.map(l=><SelectItem key={l.id} value={l.id}>{l.first_name} {l.last_name}</SelectItem>)}</SelectContent></Select><Button variant="outline" disabled={busy} onClick={refresh}><RefreshCw className="mr-2 size-4"/>Refresh results</Button><Button disabled={busy || !w.term || !learners.length} onClick={()=>persist("draft",true)}><Save className="mr-2 size-4"/>Generate {learners.length} reports</Button><Button variant="outline" disabled={busy || !w.term || !learners.length} onClick={()=>exportPdf(true)}><Eye className="mr-2 size-4"/>Preview class / grade PDF</Button></div>
+    <div className="mb-4 flex flex-wrap gap-2"><Select value={learnerId} onValueChange={v=>{if(permitChange())setLearnerId(v);}}><SelectTrigger className="w-full sm:w-80" aria-label="End-term learner"><SelectValue placeholder="Choose learner"/></SelectTrigger><SelectContent>{learners.map(l=><SelectItem key={l.id} value={l.id}>{l.first_name} {l.last_name}</SelectItem>)}</SelectContent></Select><Button variant="outline" disabled={busy} onClick={refresh}><RefreshCw className="mr-2 size-4"/>Refresh results</Button><Button disabled={busy || !w.term || !learners.length} onClick={()=>persist("draft",true)}><Save className="mr-2 size-4"/>Generate {learners.length} reports</Button><Button variant="outline" disabled={busy || !w.term || !learners.length} onClick={()=>exportPdf(true)}><Eye className="mr-2 size-4"/>Preview all {learners.length} learners (one PDF)</Button><Button variant="outline" disabled={busy || !w.term || !learners.length} onClick={()=>exportPdf(true,true)}><Download className="mr-2 size-4"/>All learners as ZIP of PDFs</Button></div>
+    {progress && <p role="status" className="mb-3 text-sm font-medium">{progress}</p>}
+    {w.canManage && !!learners.length && w.term && <details className="mb-4 border-b pb-3"><summary className="cursor-pointer font-semibold">Bulk approval · {learners.length} learner(s) in the current filter</summary><p className="mt-2 text-sm text-muted-foreground">Each button first shows how many records will be approved and which learners will be skipped. Incomplete reports and empty remarks are never approved.</p><div className="mt-3 flex flex-wrap gap-2"><Button size="sm" disabled={busy} onClick={()=>runApproval("report",filteredIds(),"Approve all learners' reports")}><CheckCheck className="mr-2 size-4"/>Approve all learners' reports</Button><Button size="sm" variant="outline" disabled={busy} onClick={()=>approveAssessments(relevantAssessments,"Approve all subjects for all learners")}>Approve all subjects</Button><Button size="sm" variant="outline" disabled={busy} onClick={()=>runApproval("subject_remarks",filteredIds(),"Approve all subject remarks")}>Approve all subject remarks</Button><Button size="sm" variant="outline" disabled={busy} onClick={()=>runApproval("teacher_remark",filteredIds(),"Approve all class teacher remarks")}>Approve all class teacher remarks</Button><Button size="sm" variant="outline" disabled={busy} onClick={()=>runApproval("head_remark",filteredIds(),"Approve all headteacher remarks")}>Approve all headteacher remarks</Button></div></details>}
     {!w.logoUrl && w.canManage && <div className="mb-3 max-w-sm space-y-1"><Label htmlFor="end-term-school-logo">Upload official school logo</Label><Input id="end-term-school-logo" type="file" accept="image/png,image/jpeg" disabled={busy} onChange={e=>{const f=e.target.files?.[0];if(f)void uploadLogo(f);}}/></div>}
     {!w.terms.length && <EmptyState>Add an academic term first.</EmptyState>}
     {w.canManage && <EndTermGradingEditor key={sid} workspace={w} onSaved={refresh}/>}
@@ -129,11 +172,13 @@ function EndTermReports(){
    </>}
   </div>
   {model && w && <><FinalLearnerReport report={model}/><div className="mx-auto mt-5 max-w-4xl space-y-4 print:hidden">
-    {editable && <><h2 className="text-lg font-semibold">Teacher-selected remarks</h2><div className="grid gap-3 sm:grid-cols-2">{model.rows.map(r=><div key={r.subjectId} className="space-y-1"><Label htmlFor={`remark-${r.subjectId}`}>{r.subject}</Label><Textarea id={`remark-${r.subjectId}`} value={draft.subjects[r.subjectId] ?? ""} disabled={busy} onChange={e=>changeSubject(r.subjectId,e.target.value)}/><Button size="sm" variant="ghost" disabled={busy || r.average==null} onClick={()=>{const suggestion=endTermCommentSuggestions(model.rows).subjects[r.subjectId];if(suggestion && (!draft.subjects[r.subjectId] || window.confirm("Replace this remark with the suggested text?")))changeSubject(r.subjectId,suggestion);}}><Sparkles className="mr-1 size-3"/>Use result-based suggestion</Button></div>)}</div>
-     <div className="grid gap-3 sm:grid-cols-2">{([['teacher',"Class teacher's general remarks"],['head',"Headteacher's remarks"],['strengths',"Areas of strength"],['improvement',"Areas requiring improvement"]] as const).map(([key,label])=><div key={key} className="space-y-1"><Label htmlFor={`end-term-${key}`}>{label}</Label><Textarea id={`end-term-${key}`} value={draft[key]} disabled={busy || (key==='head' && !w.canManage)} onChange={e=>change(key,e.target.value)}/>{key!=='head' && <Button size="sm" variant="ghost" disabled={busy} onClick={()=>{const suggestion=endTermCommentSuggestions(model.rows)[key];if(suggestion && (!draft[key] || window.confirm("Replace this comment with the suggested text?")))change(key,suggestion);}}><Sparkles className="mr-1 size-3"/>Use result-based suggestion</Button>}</div>)}</div>
+    {editable && <><h2 className="text-lg font-semibold">Teacher-selected remarks</h2><div className="grid gap-3 sm:grid-cols-2">{model.rows.map(r=><div key={r.subjectId} className="space-y-1"><Label htmlFor={`remark-${r.subjectId}`}>{r.subject}{savedApprovals.subjects.includes(r.subjectId) && !dirty && <Badge variant="secondary" className="ml-2">Approved</Badge>}</Label><Textarea id={`remark-${r.subjectId}`} value={draft.subjects[r.subjectId] ?? ""} disabled={busy} onChange={e=>changeSubject(r.subjectId,e.target.value)}/><Button size="sm" variant="ghost" disabled={busy || r.average==null} onClick={()=>{const suggestion=endTermCommentSuggestions(model.rows).subjects[r.subjectId];if(suggestion && (!draft.subjects[r.subjectId] || window.confirm("Replace this remark with the suggested text?")))changeSubject(r.subjectId,suggestion);}}><Sparkles className="mr-1 size-3"/>Use result-based suggestion</Button>{w.canManage && !!selectedSaved && !!(draft.subjects[r.subjectId] ?? "").trim() && !savedApprovals.subjects.includes(r.subjectId) && <Button size="sm" variant="ghost" disabled={busy || dirty} onClick={()=>runApproval("subject_remarks",[learnerId],`Approve the ${r.subject} remark`,r.subjectId)}><CheckCheck className="mr-1 size-3"/>Approve this remark</Button>}</div>)}</div>
+     <div className="grid gap-3 sm:grid-cols-2">{([['teacher',"Class teacher's general remarks"],['head',"Headteacher's remarks"],['strengths',"Areas of strength"],['improvement',"Areas requiring improvement"]] as const).map(([key,label])=><div key={key} className="space-y-1"><Label htmlFor={`end-term-${key}`}>{label}{((key==="teacher" && savedApprovals.teacher) || (key==="head" && savedApprovals.head)) && !dirty && <Badge variant="secondary" className="ml-2">Approved</Badge>}</Label><Textarea id={`end-term-${key}`} value={draft[key]} disabled={busy || (key==='head' && !w.canManage)} onChange={e=>change(key,e.target.value)}/>{key!=='head' && <Button size="sm" variant="ghost" disabled={busy} onClick={()=>{const suggestion=endTermCommentSuggestions(model.rows)[key];if(suggestion && (!draft[key] || window.confirm("Replace this comment with the suggested text?")))change(key,suggestion);}}><Sparkles className="mr-1 size-3"/>Use result-based suggestion</Button>}</div>)}</div>
     </>}
-    <div className="flex flex-wrap gap-2 border-t pt-3">{editable && <><Button disabled={busy || stale} variant="outline" onClick={()=>persist("draft")}><Save className="mr-2 size-4"/>Save draft</Button><Button disabled={busy || stale || !endTermCanFinalize(model)} onClick={()=>persist("submitted")}>Submit for approval</Button>{w.canManage && <Button disabled={busy || stale || !endTermCanFinalize(model)} onClick={()=>{if(window.confirm("Approve and finalize this reviewed end-term report?"))void persist("approved");}}><CheckCheck className="mr-2 size-4"/>Approve final report</Button>}</>}<Button disabled={busy} variant="outline" onClick={()=>persist("draft",false,true)}><RefreshCw className="mr-2 size-4"/>Regenerate new draft</Button><Button variant="outline" onClick={()=>printLatest()}><Printer className="mr-2 size-4"/>Print report</Button><Button disabled={busy} variant="outline" onClick={()=>exportPdf()}><Eye className="mr-2 size-4"/>Preview / download PDF</Button></div>
+    {editable && w.canManage && <div className="flex flex-wrap gap-2 border-t pt-3"><span className="w-full text-sm font-semibold">One-click approval for this learner</span><Button size="sm" variant="outline" disabled={busy} onClick={()=>approveAssessments(w.assessments.filter(a=>model.rows.some(r=>r.details.some(d=>d.id===a.id))),"Approve all subjects")}>Approve all subjects</Button><Button size="sm" variant="outline" disabled={busy || dirty || !selectedSaved} onClick={()=>runApproval("all_remarks",[learnerId],"Approve all remarks")}>Approve all remarks</Button><Button size="sm" variant="outline" disabled={busy || dirty || !selectedSaved} onClick={()=>runApproval("teacher_remark",[learnerId],"Approve the class teacher's remarks")}>Approve class teacher's remarks</Button><Button size="sm" variant="outline" disabled={busy || dirty || !selectedSaved} onClick={()=>runApproval("head_remark",[learnerId],"Approve the headteacher's remarks")}>Approve headteacher's remarks</Button>{(dirty || !selectedSaved) && <span className="w-full text-xs text-muted-foreground">Save the remarks as a draft first; then they can be approved.</span>}</div>}
+    <div className="flex flex-wrap gap-2 border-t pt-3">{editable && <><Button disabled={busy || stale} variant="outline" onClick={()=>persist("draft")}><Save className="mr-2 size-4"/>Save draft</Button><Button disabled={busy || stale || !endTermCanFinalize(model)} onClick={()=>persist("submitted")}>Submit for approval</Button>{w.canManage && <Button disabled={busy || stale || !endTermCanFinalize(model)} onClick={()=>{if(window.confirm("Approve and finalize this reviewed end-term report?"))void persist("approved");}}><CheckCheck className="mr-2 size-4"/>Approve final report</Button>}</>}<Button disabled={busy} variant="outline" onClick={()=>persist("draft",false,true)}><RefreshCw className="mr-2 size-4"/>Regenerate new draft</Button><Button variant="outline" onClick={()=>printLatest()}><Printer className="mr-2 size-4"/>Print report</Button><Button disabled={busy} variant="outline" onClick={()=>exportPdf()}><Eye className="mr-2 size-4"/>Preview / download this learner's PDF</Button></div>
   </div></>}
-  {pdf && w && <div className="mt-4 space-y-3 print:hidden"><iframe title="End-term report PDF preview" src={pdf} className="h-[550px] w-full border"/><Button variant="outline" asChild><a href={pdf} download={`End_Term_${grade || "Reports"}_${w.term?.year}_Term_${w.term?.term}.pdf`}><Download className="mr-2 size-4"/>Download PDF</a></Button></div>}
+  {pdf && w && <div className="mt-4 space-y-3 print:hidden"><div className="flex flex-wrap items-center gap-2"><Button onClick={downloadFile}><Download className="mr-2 size-4"/>Download {fileName.endsWith(".zip") ? "ZIP":"PDF"}</Button>{!fileName.endsWith(".zip") && <Button variant="outline" asChild><a href={pdf} target="_blank" rel="noreferrer"><Eye className="mr-2 size-4"/>Open preview in a new tab</a></Button>}<span className="break-all text-sm text-muted-foreground">{fileName}</span></div>{fileName.endsWith(".zip") ? <p className="text-sm">The ZIP holds one PDF per learner.</p>:<iframe title="End-term report PDF preview" src={pdf} className="h-[550px] w-full border"/>}</div>}
+  <AlertDialog open={!!confirm} onOpenChange={o=>{if(!o)setConfirm(null);}}><AlertDialogContent className="max-h-[85vh] overflow-y-auto"><AlertDialogHeader><AlertDialogTitle>{confirm?.title}</AlertDialogTitle><AlertDialogDescription asChild><div className="space-y-1 text-sm">{confirm?.lines.map(l=><p key={l}>{l}</p>)}{!!confirm?.skipped.length && <details className="pt-1"><summary className="cursor-pointer font-medium">Skipped learners and reasons</summary><ul className="mt-1 max-h-48 overflow-y-auto text-xs">{confirm.skipped.map((x,i)=><li key={i}>{x.learner}: {x.reason}</li>)}</ul></details>}</div></AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel><AlertDialogAction disabled={busy} onClick={async e=>{e.preventDefault();const c=confirm;if(!c)return;setBusy(true);try{await c.run();setConfirm(null);}catch(err){toast.error(err instanceof Error ? err.message:"Approval could not be completed.");}finally{setBusy(false);}}}>Confirm approval</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
  </>;
 }

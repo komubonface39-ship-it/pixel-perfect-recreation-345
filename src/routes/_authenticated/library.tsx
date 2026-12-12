@@ -1,3 +1,4 @@
+import { ReportLetterhead } from "@/components/report-letterhead";
 import { brandTitle } from "@/lib/brand";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
@@ -570,7 +571,8 @@ function ReportsTab({ sid, schoolName, resources, copies, loans, settings, canMa
       )}
 
       <div className="rounded-xl border bg-card p-6">
-        <h2 className="text-lg font-bold">Library report — {schoolName}</h2>
+        <ReportLetterhead title="Library Report" printOnly />
+        <h2 className="text-lg font-bold print:hidden">Library report — {schoolName}</h2>
         <p className="text-sm text-muted-foreground">Generated {today} · Loan period {settings.loan_days} days · Max {settings.max_books} books per borrower</p>
 
         <div className="mt-4 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
