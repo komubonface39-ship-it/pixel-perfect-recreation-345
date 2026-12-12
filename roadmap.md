@@ -64,12 +64,14 @@
 - [x] 71 focused tests pass. Signed-in check on the real Grade 7 scheme without saving: Week 5 half-term break moved lessons to Week 6 onward, 27-page A4 landscape PDF, 360px fit, record editor and TSC dialog render. Not exercised: saving a rescheduled scheme and the resulting record/lesson-plan updates on live data, and new AI generation.
 
 ## System enhancement list (Dec 2026)
-- [ ] 1. Teacher details editing (all fields, self-edit of permitted details, audit trail)
-- [ ] 2. Morning and afternoon register, corrections, print/PDF
-- [ ] 3. Attendance report by boys/girls with daily, weekly, termly totals, heading and signatures
-- [ ] 4. End-term: one-click and bulk approval; fix preview all / download all
-- [ ] 5. Assessment marks: bulk document upload with review
-- [ ] 6. Terms and subjects: bulk document/image upload with review
-- [ ] 7. School logo and Ministry letterhead on career, sports/talents, clubs, trips, CSL, library, analytics reports
-- [ ] 8. Breaks: day counts, exact placement, preview and confirm before rescheduling
-- [ ] 9. Allow typing or selecting "no stream"
+Built and compiling; unit suite passes. None of items 1-7 has been exercised in a signed-in browser or against live school data yet.
+- [x] 1. Teacher details editing: full edit window (incl. National ID, gender, designation, employment), class-teacher ticks, edit history, teacher's own phone/gender/ID form. Not browser-tested; own-profile database function not exercised.
+- [x] 2. Morning and afternoon register (separate saves, who/when, corrections list, present-AM/absent-PM list, printable daily register). Other screens keep counting the morning record as the day. Not browser-tested.
+- [x] 3. Attendance report: boys/girls by session, daily rows, weekly and term totals, percentages, letterhead, signatures, landscape A4. Calculation tests pass (8). Not browser-tested.
+- [x] 4. End-term: one-click and bulk approval with confirmation and skip reasons; logo failure no longer aborts class PDFs; one PDF or ZIP of PDFs; download button and new-tab preview. No tests yet for approval helpers; not browser-tested.
+- [x] 5. Marks document upload with review (Excel/CSV/Word/PDF/photo, template). No tests yet for src/lib/marks-upload.ts; AI reading not exercised.
+- [x] 6. Calendar and subjects upload with review; half-term dates on terms. No tests yet for src/lib/calendar-upload.ts; AI reading not exercised. Other modules read the same terms/subjects tables; schemes do not yet pre-fill breaks from half-term dates.
+- [x] 7. Letterhead on career, sports, talents (incl. PDF), clubs, trips, CSL, library, analytics prints. Not print-previewed.
+- [ ] 8. Breaks: show number of days and teaching days affected, preview of moved lessons with confirm/cancel before applying (dated breaks, exact placement and rescheduling already exist from the earlier update).
+- [ ] 9. Allow typing "no stream" (selecting No stream already exists).
+- [ ] Add tests for marks-upload, calendar-upload, end-term approvals, teacherPatch; signed-in checks of every item; cross-school denial check for the new server functions.

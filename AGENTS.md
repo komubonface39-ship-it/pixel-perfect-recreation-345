@@ -46,3 +46,7 @@
 - Progress remarks: rule-based suggestions from recorded assessment type and level are shown only for teacher acceptance; saved remark text is never overwritten automatically.
 - Merit printing uses the same school-scoped logo, information grid and analysis as the screen; analysis follows the learner table in document flow so pagination never interleaves it with rankings.
 - Stream edits retain class IDs and check all learner/academic dependencies; app-only StreamSelect stays out of library attach and class changes invalidate screen caches.
+- Attendance stores one row per learner, date and session (morning/afternoon); the afternoon reuses the authorized status for early departure, and day-based consumers (notifications, analytics, portals, progress) read only the morning row so totals never double.
+- Printable school reports use the shared ReportLetterhead (src/components/report-letterhead.tsx; jsPDF variant in src/lib/pdf-letterhead.ts), which reads only the active school's own logo path and falls back to initials.
+- Uploaded marks lists and calendars are read by one authenticated server function (src/lib/doc-extract.functions.ts) that saves nothing; review and saving happen in the browser under RLS, with marks matched by Assessment Number.
+- End-term remark approvals live inside the saved comments JSON and are derived server-side (carryApprovals), so edited remarks lose approval; bulk approval recalculates per learner and skips incomplete ones.
