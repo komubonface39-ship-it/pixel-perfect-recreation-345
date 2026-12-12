@@ -56,3 +56,9 @@
 - [x] Learner registration, profile and bulk review offer configured streams and No stream; missing streams explicitly save null. Class changes invalidate other screen caches; notification and portal labels handle null.
 - [x] Pure scope/normalization tests and isolated database duplicate, rename and dependency checks run; temporary rows removed.
 - [ ] Full signed-in school workflow verification: provided test account is absent from the database, and requester's signed-in preview has no accessible school. Publication and external Vercel deployment remain untouched.
+
+## Planning calendar, breaks and TSC numbers
+- [x] Academic Calendar and Break Management on schemes: registered teacher with live TSC number, stream, term opening date, weeks, teaching days, lessons per week, minutes per lesson, lessons per sub-strand, dated breaks with edit/delete and automatic rescheduling; expected completion and overrun warnings.
+- [x] Records of Work follow the approved scheme on opening while confirmed lessons stay in place; lesson plans not yet taught follow new weeks/dates when the scheme is saved; lesson plans inherit teacher, stream, planned date and assessment methods.
+- [x] Printed headings for all three documents: logo, school name and code, year, term, grade, stream, learning area, teacher and TSC number; break rows show dates and duration. TSC number editable from Teachers.
+- [x] 71 focused tests pass. Signed-in check on the real Grade 7 scheme without saving: Week 5 half-term break moved lessons to Week 6 onward, 27-page A4 landscape PDF, 360px fit, record editor and TSC dialog render. Not exercised: saving a rescheduled scheme and the resulting record/lesson-plan updates on live data, and new AI generation.

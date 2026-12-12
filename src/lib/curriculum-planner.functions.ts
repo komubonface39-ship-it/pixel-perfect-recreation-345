@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { scheduledDates } from "./scheme-calendar";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { aiJson, ENTRY_SCHEMA, LESSON_SCHEMA } from "./curriculum-planner.server";
 import { allocateSlots, selectEntries, type ClEntryFields, type SchemeContent, type SchemeRow, type LessonPlanContent } from "./curriculum-planner";
@@ -69,6 +70,8 @@ const schemeInput = z.object({
   term: z.number().int().min(1).max(3), weeks: z.number().int().min(1).max(16), lessonsPerWeek: z.number().int().min(1).max(12),
   entryIds: z.array(z.string().uuid()).max(500).optional(),
   supportingDocumentIds: z.array(z.string().uuid()).max(3).default([]),
+  termStart: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), teachingDays: z.number().int().min(1).max(7).optional(),
+  lessonMinutes: z.number().int().min(10).max(180).optional(), teacherId: z.string().uuid().optional(), stream: z.string().max(60).optional(),
 });
 
 /** Builds a weekly scheme from APPROVED entries only. Strands and sub-strands come from the design, never the AI. */
@@ -128,7 +131,9 @@ export const generateScheme = createServerFn({ method: "POST" })
     let rows: SchemeRow[];
     try { rows = assembleSchemeRows(plan, result.value, pages); }
     catch (error) { return { ok: false, error: error instanceof Error ? error.message : "The scheme is incomplete; please retry." }; }
-    const content: SchemeContent = { rows, weeks: data.weeks, lessons_per_week: data.lessonsPerWeek };
+    const content: SchemeContent = { rows, weeks: data.weeks, lessons_per_week: data.lessonsPerWeek,
+      ...(data.termStart ? { term_start: data.termStart } : {}), ...(data.teachingDays ? { teaching_days: data.teachingDays } : {}),
+      ...(data.lessonMinutes ? { lesson_minutes: data.lessonMinutes } : {}), ...(data.teacherId ? { teacher_id: data.teacherId } : {}), ...(data.stream?.trim() ? { stream: data.stream.trim() } : {}) };
     const { data: saved, error } = await sb.from("cl_generated_docs").insert({
       kind: "scheme", title: `${doc.learning_area} ${doc.grade} — Term ${data.term} ${data.academicYear} Scheme of Work`,
       school_id: data.schoolId, design_id: doc.id, grade: doc.grade, learning_area: doc.learning_area,
@@ -147,7 +152,9 @@ export const generateLessonPlan = createServerFn({ method: "POST" })
     const sb = context.supabase;
     const { data: scheme } = await sb.from("cl_generated_docs").select("*").eq("id", data.schemeId).eq("kind", "scheme").maybeSingle();
     if (!scheme) return { ok: false, error: "Scheme of work not found." };
-    const row = ((scheme.content as unknown as SchemeContent).rows ?? []).find((r) => r.week === data.week && r.lesson === data.lesson);
+    const source = scheme.content as unknown as SchemeContent;
+    const rowIndex = (source.rows ?? []).findIndex((r) => r.week === data.week && r.lesson === data.lesson);
+    const row = source.rows?.[rowIndex];
     if (!row) return { ok: false, error: "That week and lesson are not in the scheme." };
     let entry: { core_competencies: string; values_text: string; pcis: string; learning_experiences: string } | null = null;
     if (scheme.design_id) {
@@ -167,7 +174,8 @@ export const generateLessonPlan = createServerFn({ method: "POST" })
       content: [{ type: "input_text", text: `SCHEME ROW:\nStrand: ${row.strand}\nSub-strand: ${row.sub_strand}\nOutcomes: ${row.specific_outcomes}\nExperiences: ${row.learning_experiences}\nInquiry questions: ${row.key_inquiry_questions}\nResources: ${row.resources}\nAssessment: ${row.assessment_methods}\n\nOFFICIAL ENTRY:\nCore competencies: ${entry?.core_competencies ?? ""}\nValues: ${entry?.values_text ?? ""}\nPCIs: ${entry?.pcis ?? ""}\nSuggested learning experiences: ${entry?.learning_experiences ?? ""}` }],
     });
     if (!result.ok) return result;
-    const content: LessonPlanContent = { ...result.value, date: data.date, duration: data.duration, strand: row.strand, sub_strand: row.sub_strand };
+    const content: LessonPlanContent = { ...result.value, date: data.date || scheduledDates(source)[rowIndex] || "", duration: data.duration, strand: row.strand, sub_strand: row.sub_strand,
+      ...(row.assessment_methods ? { assessment_methods: row.assessment_methods } : {}), ...(source.teacher_id ? { teacher_id: source.teacher_id } : {}), ...(source.stream ? { stream: source.stream } : {}) };
     const { data: saved, error } = await sb.from("cl_generated_docs").insert({
       kind: "lesson_plan", title: `${scheme.learning_area} ${scheme.grade} — Week ${data.week} Lesson ${data.lesson}`,
       school_id: scheme.school_id, design_id: scheme.design_id, scheme_id: scheme.id, grade: scheme.grade, learning_area: scheme.learning_area,

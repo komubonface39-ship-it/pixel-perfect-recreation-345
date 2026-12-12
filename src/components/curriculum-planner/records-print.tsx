@@ -1,32 +1,27 @@
 import type { RecordsContent } from '@/lib/planner-records';
 import { coverageProgress, recordLessonContent, recordTimeline } from '@/lib/planner-records';
-import { buildSchemeTimeline, specialBanner } from '@/lib/scheme-calendar';
-import { usePrintIdentity, type ClGenerated } from './shared';
+import { breakDetails, buildSchemeTimeline, formatDay, scheduledDates, specialBanner } from '@/lib/scheme-calendar';
+import { useDocTeacher, type ClGenerated } from './shared';
+import { DocHeader } from './print-view';
 
 export interface RecordsPrintProps { doc: ClGenerated; content: RecordsContent }
 export function RecordsPrint({ doc, content }: RecordsPrintProps) {
-  const { data: identity } = usePrintIdentity(doc.school_id);
+  const teacher = useDocTeacher(doc, { teacher_id: content.teacher_id, stream: content.class_name }, content.teacher);
+  const timeline = recordTimeline(content); const planned = scheduledDates(timeline);
   const progress = coverageProgress(content.rows);
   return <section className="records-work-print bg-card p-4 text-foreground">
-    <header className="mb-4 space-y-2 text-center">
-      {identity?.logoUrl && <img src={identity.logoUrl} alt={`${identity.name} logo`} className="mx-auto h-14 w-auto" />}
-      <h2 className="text-lg font-bold uppercase">{identity?.name ?? 'School'}</h2>
-      <h3 className="text-base font-bold uppercase">Records of Work</h3>
-      <div className="grid grid-cols-2 gap-2 text-left text-xs sm:grid-cols-3">
-        <span><b>Teacher:</b> {content.teacher || '________________'}</span><span><b>Grade / Class:</b> {doc.grade}{content.class_name ? ` / ${content.class_name}` : ''}</span>
-        <span><b>Learning area:</b> {doc.learning_area}</span><span><b>Year:</b> {doc.academic_year}</span><span><b>Term:</b> {doc.term}</span>
-        <span><b>Coverage:</b> {progress.covered}/{progress.total} lessons ({progress.percentage}%)</span>
-      </div>
-      <p className="text-left text-xs"><b>Scheme:</b> {content.scheme_title} · v{content.scheme_version}<br /><b>Approved curriculum design:</b> {content.design_title}</p>
-    </header>
+    <DocHeader doc={doc} teacher={teacher} heading="Records of Work">
+      <span className="col-span-2"><b>Coverage:</b> {progress.covered}/{progress.total} lessons ({progress.percentage}%)</span>
+    </DocHeader>
+    <p className="mb-2 text-left text-xs"><b>Scheme:</b> {content.scheme_title} · v{content.scheme_version}<br /><b>Approved curriculum design:</b> {content.design_title}</p>
     <table className="records-work-table planner-records-table w-full border-collapse text-xs">
       <colgroup>{Array.from({ length: 8 }, (_, i) => <col key={i} />)}</colgroup>
       <thead><tr>{['WK', 'LESSON', 'STRAND', 'SUB-STRAND', 'WORK COVERED', 'LEARNING OUTCOMES', 'ACTIVITIES', 'REMARKS'].map(h => <th scope="col" key={h}>{h}</th>)}</tr></thead>
-      <tbody>{buildSchemeTimeline(recordTimeline(content)).map(item => {
-        if (item.kind === 'special') return <tr key={item.entry.id} className="cl-special-row"><td>{item.entry.week}</td><td colSpan={7}><b>{specialBanner(item.entry)}</b>{item.entry.description && <p>{item.entry.description}</p>}</td></tr>;
+      <tbody>{buildSchemeTimeline(timeline).map(item => {
+        if (item.kind === 'special') { const d = breakDetails(item.entry, content.term_start); return <tr key={item.entry.id} className="cl-special-row"><td>{d.weekLabel}</td><td colSpan={7}><b>{specialBanner(item.entry)}</b>{(d.dates || d.duration) && <span> · {[d.dates, d.duration].filter(Boolean).join(' · ')}</span>}{item.entry.description && <p>{item.entry.description}</p>}</td></tr>; }
         const r = content.rows[item.index]; if (!r) return null;
         const lessonContent = recordLessonContent(r);
-        return <tr key={`${r.week}-${r.lesson}`}><td>{r.week}</td><td>{r.lesson}{r.date && <p className="mt-2"><b>Date:</b><br />{r.date}</p>}</td><td>{r.strand}</td><td>{r.sub_strand}</td>
+        return <tr key={`${r.week}-${r.lesson}`}><td>{r.week}</td><td>{r.lesson}{planned[item.index] && <p className="mt-2"><b>Planned:</b><br />{formatDay(planned[item.index])}</p>}{r.date && <p className="mt-2"><b>Taught:</b><br />{formatDay(r.date)}</p>}</td><td>{r.strand}</td><td>{r.sub_strand}</td>
           <td>{lessonContent.work}<p className="mt-1 font-semibold">{r.status}</p></td><td>{lessonContent.briefOutcomes}</td><td>{lessonContent.activities}</td><td>{r.remarks}</td></tr>;
       })}</tbody>
     </table>

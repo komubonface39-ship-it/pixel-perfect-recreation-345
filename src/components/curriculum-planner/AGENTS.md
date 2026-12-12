@@ -1,0 +1,4 @@
+# Curriculum planner rules
+- Scheme calendar entries (breaks, assessments, events) live in SchemeContent.special_entries, separate from rows, so lesson counts and lesson-plan slots never include them. Week and lesson numbers are derived by the pure reschedule() in src/lib/scheme-calendar.ts from term dates, teaching days and breaks; lesson dates are computed, never stored, so calendar edits cannot lose or duplicate lessons.
+- Planner documents store only teacher_id; name and TSC number are read live from the school's teachers table (lesson plans and records fall back to their scheme), so one staff-profile edit updates every document.
+- Records of Work follow an approved scheme through the server sync on open: confirmed lessons (covered, dated or with recorded work) are pinned and coverage saves cannot change weeks; linked lesson plans dated before today are never moved.

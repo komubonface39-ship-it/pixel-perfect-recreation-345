@@ -15,7 +15,9 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { EmptyState } from "@/components/page-header";
 import { FieldBlock, SimpleSelect, statusTone, STATUS_LABEL, useClSettings, useGeneratedDocs, type ClGenerated } from "./shared";
 import { PrintView } from "./print-view";
-import { CalendarEntriesEditor, SchemeSummaryLine } from "./calendar-entries";
+import { SchemeSummaryLine } from "./calendar-entries";
+import { SchedulePanel } from "./schedule-panel";
+import { formatDay, movedLessonPlan, scheduledDates } from "@/lib/scheme-calendar";
 import { PlannerRecords } from "./records";
 
 const KIND_LABEL: Record<string, string> = { scheme: "Scheme of work", lesson_plan: "Lesson plan", records_of_work: "Records of Work" };
@@ -76,8 +78,8 @@ export function DocumentsTab({ onOpen }: { onOpen: (id: string) => void }) {
 }
 
 const ROW_FIELDS: [keyof SchemeRow, string][] = [["strand", "Strand"], ["sub_strand", "Sub-strand"], ["specific_outcomes", "Lesson Learning Outcomes"], ["learning_experiences", "Learning Experiences"], ["key_inquiry_questions", "Key Inquiry Questions"], ["resources", "Learning Resources"], ["assessment_methods", "Assessment Methods"]];
-const PLAN_FIELDS: [keyof LessonPlanContent, string][] = [["date", "Date"], ["duration", "Duration"], ["strand", "Strand"], ["sub_strand", "Sub-strand"], ["specific_outcomes", "Specific learning outcomes"], ["key_inquiry_questions", "Key inquiry questions"], ["core_competencies", "Core competencies"], ["values", "Values"], ["pcis", "PCIs"], ["resources", "Learning resources"]];
-const PLAN_EXTRA: [keyof LessonPlanContent, string][] = [["differentiated_learning", "Differentiated learning"], ["remedial_activities", "Remedial activities"], ["enrichment_activities", "Enrichment activities"], ["homework", "Homework"], ["teacher_reflection", "Teacher reflection"], ["lesson_evaluation", "Lesson evaluation"]];
+const PLAN_FIELDS: [keyof LessonPlanContent, string][] = [["date", "Date"], ["duration", "Duration"], ["strand", "Strand"], ["sub_strand", "Sub-strand"], ["specific_outcomes", "Specific learning outcomes"], ["key_inquiry_questions", "Key inquiry questions"], ["core_competencies", "Core competencies"], ["values", "Values"], ["pcis", "PCIs"], ["resources", "Learning resources"], ["assessment_methods", "Assessment methods"]];
+const PLAN_EXTRA: [keyof LessonPlanContent, string][] = [["differentiated_learning", "Differentiated learning"], ["remedial_activities", "Remedial activities"], ["enrichment_activities", "Enrichment activities"], ["homework", "Homework"], ["teacher_reflection", "Teacher's remarks and reflection"], ["lesson_evaluation", "Lesson evaluation"]];
 
 export function DocumentEditor({ id, onBack, onLessonFromScheme }: { id: string; onBack: () => void; onLessonFromScheme: (schemeId: string) => void }) {
   const qc = useQueryClient();
@@ -104,7 +106,24 @@ export function DocumentEditor({ id, onBack, onLessonFromScheme }: { id: string;
     if (error) return void toast.error("Could not save. Please try again.");
     if (!data?.length) return void toast.error("This document was changed elsewhere. Reload it before saving so nothing is overwritten.");
     toast.success(status === "approved" ? "Document approved." : "Saved. The previous version is kept in history.");
+    if (doc.kind === "scheme") await followLessonPlans(original.content as unknown as SchemeContent, doc.content as unknown as SchemeContent);
     qc.invalidateQueries({ queryKey: ["cl-doc", id] }); qc.invalidateQueries({ queryKey: ["cl-generated"] }); qc.invalidateQueries({ queryKey: ["cl-versions", id] });
+  }
+
+  /** Lesson plans made from this scheme follow its new weeks and dates; plans already taught are left alone. */
+  async function followLessonPlans(before: SchemeContent, after: SchemeContent) {
+    const { data: plans } = await supabase.from("cl_generated_docs").select("id, title, week, lesson, version, content").eq("scheme_id", id).eq("kind", "lesson_plan").limit(1000);
+    const today = new Date().toISOString().slice(0, 10);
+    let moved = 0;
+    for (const p of plans ?? []) {
+      const c = p.content as unknown as LessonPlanContent;
+      const to = movedLessonPlan({ week: p.week, lesson: p.lesson, date: c.date ?? "" }, { ...before, rows: before.rows ?? [] }, { ...after, rows: after.rows ?? [] }, today);
+      if (!to) continue;
+      const title = p.title.replace(`Week ${p.week} Lesson ${p.lesson}`, `Week ${to.week} Lesson ${to.lesson}`);
+      const { data } = await supabase.from("cl_generated_docs").update({ week: to.week, lesson: to.lesson, title, content: { ...c, date: to.date } as never }).eq("id", p.id).eq("version", p.version).select("id");
+      if (data?.length) moved++;
+    }
+    if (moved) { toast.info(`${moved} lesson plan${moved === 1 ? "" : "s"} not yet taught now follow${moved === 1 ? "s" : ""} the new schedule.`); qc.invalidateQueries({ queryKey: ["cl-generated"] }); }
   }
 
   const teacher = settings?.teacher_name ?? "";
@@ -161,10 +180,10 @@ export function DocumentEditor({ id, onBack, onLessonFromScheme }: { id: string;
       {dirty && <p className="text-xs text-muted-foreground">You have unsaved changes.</p>}
 
       {scheme && <SchemeSummaryLine scheme={scheme} />}
-      {scheme && <CalendarEntriesEditor scheme={scheme} onChange={setContent} />}
-      {scheme && scheme.rows.map((r, i) => (
+      {scheme && <SchedulePanel doc={doc} scheme={scheme} onChange={setContent} />}
+      {scheme && (() => { const dates = scheduledDates(scheme); return scheme.rows.map((r, i) => (
         <details key={i} className="rounded-xl border bg-card p-3" open={i < 2}>
-          <summary className="cursor-pointer font-medium">Week {r.week}, Lesson {r.lesson} — {r.sub_strand}</summary>
+          <summary className="cursor-pointer font-medium">Week {r.week}, Lesson {r.lesson}{dates[i] ? ` · ${formatDay(dates[i])}` : ""} — {r.sub_strand}</summary>
           <div className="mt-3 grid gap-3 md:grid-cols-2">
             {(["week", "lesson"] as const).map((k) => <FieldBlock key={k} label={k === "week" ? "Week" : "L.SN"} htmlFor={`r${i}-${k}`}>
               <Input id={`r${i}-${k}`} type="number" min={1} value={r[k]} onChange={(e) => { const v = Number(e.target.value); if (Number.isInteger(v) && v > 0) setRow(i, k, v); }} />
@@ -175,7 +194,7 @@ export function DocumentEditor({ id, onBack, onLessonFromScheme }: { id: string;
             <RemarkField id={`r${i}-remarks`} row={r} onChange={(remarks, suggestion) => scheme && setContent({ ...scheme, rows: scheme.rows.map((x, j) => (j === i ? { ...x, remarks, remark_suggestion: suggestion } : x)) })} />
           </div>
         </details>
-      ))}
+      )); })()}
       {scheme && <Button variant="outline" size="sm" onClick={() => { const last = scheme.rows[scheme.rows.length - 1]; setContent({ ...scheme, rows: [...scheme.rows, { week: last?.week ?? 1, lesson: (last?.lesson ?? 0) + 1, strand: last?.strand ?? "", sub_strand: last?.sub_strand ?? "", specific_outcomes: "", learning_experiences: "", key_inquiry_questions: "", resources: "", assessment_methods: "", remarks: "" }] }); }}><Plus className="mr-1 h-4 w-4" />Add lesson row</Button>}
 
       {plan && (

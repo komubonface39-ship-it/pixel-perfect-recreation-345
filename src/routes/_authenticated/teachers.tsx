@@ -28,6 +28,16 @@ function Teachers() {
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState(empty);
   const [editing, setEditing] = useState<Database["public"]["Tables"]["teachers"]["Row"] | null>(null);
+  const [tscFor, setTscFor] = useState<{ id: string; name: string; value: string } | null>(null);
+  async function saveTsc(e: React.FormEvent) {
+    e.preventDefault();
+    if (!sid || !canManage || !tscFor) return;
+    const { data, error } = await supabase.from("teachers").update({ tsc_number: tscFor.value.trim() || null }).eq("id", tscFor.id).eq("school_id", sid).select("id");
+    if (error || !data?.length) { toast.error("The TSC number could not be saved."); return; }
+    toast.success("TSC number saved. Schemes, lesson plans and records of work now show it.");
+    setTscFor(null);
+    qc.invalidateQueries({ queryKey: ["teachers", sid] }); qc.invalidateQueries({ queryKey: ["cl-teachers", sid] });
+  }
   const sid = school?.id;
 
   const { data: teachers = [] } = useQuery({
@@ -95,11 +105,21 @@ function Teachers() {
               <p className="text-xs text-muted-foreground">ID {t.teacher_code}{t.tsc_number ? ` · TSC ${t.tsc_number}` : ""}</p>
               <p className="mt-2 text-sm">{t.email}{t.phone ? ` · ${t.phone}` : ""}</p>
               <div className="mt-3 flex flex-wrap gap-1">{decodeTeachingSubjects(t.subjects).map((s, i) => <Badge key={`${s.id ?? s.name}-${i}`} variant="secondary" className="max-w-full whitespace-normal">{s.name}{s.grades.length ? ` · ${s.grades.join(", ")}` : ""}</Badge>)}</div>
-              {canManage && <Button variant="outline" size="sm" className="mt-4" onClick={() => setEditing(t)}>Edit Subjects</Button>}
+              {canManage && <div className="mt-4 flex flex-wrap gap-2"><Button variant="outline" size="sm" onClick={() => setEditing(t)}>Edit Subjects</Button><Button variant="outline" size="sm" onClick={() => setTscFor({ id: t.id, name: `${t.first_name} ${t.last_name}`, value: t.tsc_number ?? "" })}>{t.tsc_number ? "Edit TSC number" : "Add TSC number"}</Button></div>}
             </div>
           ))}
         </div>
       )}
+      <Dialog open={!!tscFor} onOpenChange={(o) => !o && setTscFor(null)}>
+        <DialogContent>
+          <DialogHeader><DialogTitle className="break-words pr-6">TSC number · {tscFor?.name}</DialogTitle></DialogHeader>
+          <form onSubmit={saveTsc} className="space-y-3">
+            <div className="space-y-1.5"><Label htmlFor="tsc-edit">TSC number</Label><Input id="tsc-edit" maxLength={30} value={tscFor?.value ?? ""} onChange={(e) => tscFor && setTscFor({ ...tscFor, value: e.target.value })} /></div>
+            <p className="text-xs text-muted-foreground">It is printed beside the teacher's name on schemes of work, lesson plans and records of work.</p>
+            <Button type="submit" className="w-full">Save TSC number</Button>
+          </form>
+        </DialogContent>
+      </Dialog>
       {editing && editing.school_id === sid && canManage && <TeacherSubjectEditor key={editing.id} teacher={editing} onClose={() => setEditing(null)} />}
     </>
   );

@@ -34,7 +34,7 @@
 - Records of Work printing maps current lesson status to readable coverage text, uses lesson reflection separately from teaching-log reflections, and keeps a named landscape page so other reports remain unchanged.
 - Planning and Records of Work routes import their shared preview workspace from src/components/planning-workspace.tsx, never from each other, so route code splitting remains safe and school-scoped records are not duplicated.
 - Sidebar planning navigation exposes only Curriculum AI Planner, still system-admin-only; preserve standalone planning and Records of Work routes and data so navigation changes do not delete records or widen permissions.
-- Scheme calendar entries (breaks, assessments, events) live in SchemeContent.special_entries, separate from rows, so lesson counts and lesson-plan slots never include them; src/lib/scheme-calendar.ts merges them for display.
+- Scheme calendar entries live in SchemeContent.special_entries, separate from rows; weeks and dates derive from pure reschedule() in src/lib/scheme-calendar.ts so calendar edits never lose lessons (details: src/components/curriculum-planner/AGENTS.md).
 - Records of Work may snapshot per-lesson scheme outcomes/activities; shared helpers keep legacy content readable without rewriting records.
 - Consumer font-head requirements live in author-owned .lovable/system.md because file-copy attach excludes the preview root document head.
 - Timetables: one `timetables` row per school level/term/year holds that level's settings; slots link to it so levels regenerate independently, while clash checks read all levels' slots (teacher/room by minutes). Engine in src/lib/timetable-engine.ts stays pure and tested.

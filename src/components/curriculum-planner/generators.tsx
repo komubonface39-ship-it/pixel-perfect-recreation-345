@@ -11,7 +11,8 @@ import { isSupportingDocument } from "@/lib/scheme-generation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { EmptyState } from "@/components/page-header";
-import { FieldBlock, SimpleSelect, useClDocuments, useClSettings, useGeneratedDocs } from "./shared";
+import { scheduledDates } from "@/lib/scheme-calendar";
+import { FieldBlock, SimpleSelect, useClDocuments, useClSettings, useGeneratedDocs, useSchoolTeachers } from "./shared";
 
 const TERMS = [{ value: "1", label: "Term 1" }, { value: "2", label: "Term 2" }, { value: "3", label: "Term 3" }];
 
@@ -42,7 +43,8 @@ export function SchemeGeneratorTab({ onOpen }: { onOpen: (id: string) => void })
     },
   });
   const designs = docs.filter((d) => d.doc_type === "curriculum_design" && approvedIds.data?.has(d.id));
-  const [f, setF] = useState({ grade: "", area: "", design: "", year: String(new Date().getFullYear()), term: "1", weeks: "", lpw: "" });
+  const [f, setF] = useState({ grade: "", area: "", design: "", year: String(new Date().getFullYear()), term: "1", weeks: "", lpw: "", start: "", days: "5", minutes: "", teacher: "none", stream: "" });
+  const { data: teachers = [] } = useSchoolTeachers(school?.id);
   const [busy, setBusy] = useState(false); const [error, setError] = useState<string | null>(null);
   const weeks = f.weeks || String(settings?.default_weeks ?? 12);
   const lpw = f.lpw || String(settings?.default_lessons_per_week ?? 5);
@@ -81,9 +83,12 @@ export function SchemeGeneratorTab({ onOpen }: { onOpen: (id: string) => void })
     const entryIds = entries.filter((e) => picked.has(e.id) && pickedStrands.has(e.strand)).map((e) => e.id);
     if (!entryIds.length) return setError("Select at least one strand and sub-strand to include.");
     if (!(y >= 2000 && y <= 2100)) return setError("Enter a valid academic year.");
+    const days = Number(f.days), minutes = Number(f.minutes || settings?.default_duration_minutes || 40);
+    if (!(days >= 1 && days <= 7)) return setError("Teaching days per week must be between 1 and 7.");
+    if (!(minutes >= 10 && minutes <= 180)) return setError("Minutes per lesson must be between 10 and 180.");
     setBusy(true);
     try {
-      const r = await run({ data: { designId: f.design, schoolId: school?.id ?? null, academicYear: y, term: Number(f.term), weeks: w, lessonsPerWeek: l, entryIds, supportingDocumentIds: [...supportingIds] } });
+      const r = await run({ data: { designId: f.design, schoolId: school?.id ?? null, academicYear: y, term: Number(f.term), weeks: w, lessonsPerWeek: l, entryIds, supportingDocumentIds: [...supportingIds], teachingDays: days, lessonMinutes: minutes, ...(f.start ? { termStart: f.start } : {}), ...(f.teacher !== "none" ? { teacherId: f.teacher } : {}), ...(f.stream.trim() ? { stream: f.stream.trim() } : {}) } });
       if (!r.ok) return setError(r.error);
       toast.success("Scheme of work generated. Review and edit it below.");
       qc.invalidateQueries({ queryKey: ["cl-generated"] });
@@ -95,7 +100,7 @@ export function SchemeGeneratorTab({ onOpen }: { onOpen: (id: string) => void })
   if (approvedIds.isSuccess && !designs.length) return <EmptyState>No approved curriculum designs yet. Read and approve a design under Curriculum Designs first.</EmptyState>;
   return (
     <section className="space-y-4 rounded-xl border bg-card p-4">
-      <p className="text-sm text-muted-foreground">Only approved strands and sub-strands from the chosen design are used. Printed headers use the school selected in the sidebar{school ? ` (${school.name})` : ""}.</p>
+      <p className="text-sm text-muted-foreground">Breaks, closing dates and lessons per sub-strand are set on the scheme after it is generated. Only approved strands and sub-strands from the chosen design are used. Printed headers use the school selected in the sidebar{school ? ` (${school.name})` : ""}.</p>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <FieldBlock label="Grade" htmlFor="sg-grade"><SimpleSelect id="sg-grade" value={f.grade} onChange={(v) => setF({ ...f, grade: v, area: "", design: "" })} options={grades.map((g) => ({ value: g, label: g }))} /></FieldBlock>
         <FieldBlock label="Learning area" htmlFor="sg-area"><SimpleSelect id="sg-area" value={f.area} onChange={(v) => setF({ ...f, area: v, design: "" })} options={areas.map((a) => ({ value: a, label: a }))} /></FieldBlock>
@@ -104,6 +109,11 @@ export function SchemeGeneratorTab({ onOpen }: { onOpen: (id: string) => void })
         <FieldBlock label="Term" htmlFor="sg-term"><SimpleSelect id="sg-term" value={f.term} onChange={(v) => setF({ ...f, term: v })} options={TERMS} /></FieldBlock>
         <FieldBlock label="Teaching weeks" htmlFor="sg-weeks"><Input id="sg-weeks" inputMode="numeric" value={weeks} onChange={(e) => setF({ ...f, weeks: e.target.value.replace(/\D/g, "") })} /></FieldBlock>
         <FieldBlock label="Lessons per week" htmlFor="sg-lpw"><Input id="sg-lpw" inputMode="numeric" value={lpw} onChange={(e) => setF({ ...f, lpw: e.target.value.replace(/\D/g, "") })} /></FieldBlock>
+        <FieldBlock label="Term opening date" htmlFor="sg-start"><Input id="sg-start" type="date" value={f.start} onChange={(e) => setF({ ...f, start: e.target.value })} /></FieldBlock>
+        <FieldBlock label="Teaching days per week" htmlFor="sg-days"><Input id="sg-days" inputMode="numeric" value={f.days} onChange={(e) => setF({ ...f, days: e.target.value.replace(/\D/g, "").slice(0, 1) })} /></FieldBlock>
+        <FieldBlock label="Minutes per lesson" htmlFor="sg-min"><Input id="sg-min" inputMode="numeric" value={f.minutes || String(settings?.default_duration_minutes ?? 40)} onChange={(e) => setF({ ...f, minutes: e.target.value.replace(/\D/g, "").slice(0, 3) })} /></FieldBlock>
+        <FieldBlock label="Teacher (from staff records)" htmlFor="sg-teacher"><SimpleSelect id="sg-teacher" value={f.teacher} onChange={(v) => setF({ ...f, teacher: v })} options={[{ value: "none", label: "Not chosen" }, ...teachers.map((t) => ({ value: t.id, label: `${t.first_name} ${t.last_name}${t.tsc_number ? ` · TSC ${t.tsc_number}` : ""}` }))]} /></FieldBlock>
+        <FieldBlock label="Stream (optional)" htmlFor="sg-stream"><Input id="sg-stream" maxLength={60} value={f.stream} onChange={(e) => setF({ ...f, stream: e.target.value })} /></FieldBlock>
       </div>
       {f.design && (
         <fieldset className="space-y-3 rounded-lg border p-3">
@@ -171,8 +181,10 @@ export function LessonGeneratorTab({ onOpen, presetScheme }: { onOpen: (id: stri
     queryKey: ["cl-doc", schemeId], enabled: !!schemeId,
     queryFn: async () => (await supabase.from("cl_generated_docs").select("*").eq("id", schemeId).single()).data,
   });
-  const rows = ((content.data?.content as unknown as SchemeContent | undefined)?.rows ?? []);
-  const dur = duration || `${settings?.default_duration_minutes ?? 40} minutes`;
+  const source = content.data?.content as unknown as SchemeContent | undefined;
+  const rows = source?.rows ?? [];
+  const planned = source ? scheduledDates({ ...source, rows }) : [];
+  const dur = duration || `${source?.lesson_minutes ?? settings?.default_duration_minutes ?? 40} minutes`;
 
   async function go() {
     setError(null);
@@ -195,7 +207,7 @@ export function LessonGeneratorTab({ onOpen, presetScheme }: { onOpen: (id: stri
     <section className="space-y-4 rounded-xl border bg-card p-4">
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div className="sm:col-span-2"><FieldBlock label="Scheme of work" htmlFor="lg-scheme"><SimpleSelect id="lg-scheme" value={schemeId} onChange={(v) => { setSchemeId(v); setSlot(""); }} options={schemes.map((s) => ({ value: s.id, label: s.title }))} /></FieldBlock></div>
-        <div className="sm:col-span-2"><FieldBlock label="Week and lesson" htmlFor="lg-slot"><SimpleSelect id="lg-slot" value={slot} onChange={setSlot} options={rows.map((r) => ({ value: `${r.week}-${r.lesson}`, label: `Week ${r.week}, Lesson ${r.lesson} — ${r.sub_strand}` }))} /></FieldBlock></div>
+        <div className="sm:col-span-2"><FieldBlock label="Week and lesson" htmlFor="lg-slot"><SimpleSelect id="lg-slot" value={slot} onChange={(v) => { setSlot(v); setDate(planned[rows.findIndex((r) => `${r.week}-${r.lesson}` === v)] ?? ""); }} options={rows.map((r) => ({ value: `${r.week}-${r.lesson}`, label: `Week ${r.week}, Lesson ${r.lesson} — ${r.sub_strand}` }))} /></FieldBlock></div>
         <FieldBlock label="Date" htmlFor="lg-date"><Input id="lg-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></FieldBlock>
         <FieldBlock label="Duration" htmlFor="lg-dur"><Input id="lg-dur" value={dur} onChange={(e) => setDuration(e.target.value)} /></FieldBlock>
       </div>

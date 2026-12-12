@@ -127,11 +127,13 @@ export function formatRange(start?: string, end?: string): string {
 /** Text shown on a break row: week span, dates and duration. */
 export function breakDetails(e: SchemeSpecialEntry, termStart?: string): { weekLabel: string; dates: string; duration: string } {
   const n = blockedWeeks(e);
-  const weekLabel = n > 1 ? `${e.week}–${e.week + n - 1}` : String(e.week);
+  const first = termStart && e.start_date ? weekOfDate(termStart, e.start_date) : null;
+  const last = first ? weekOfDate(termStart, breakEnd(e)) ?? first : null;
+  const weekLabel = first && last ? (last > first ? `${first}–${last}` : String(first)) : n > 1 ? `${e.week}–${e.week + n - 1}` : String(e.week);
   const derived = n ? weekDates(termStart, e.week) : null;
   const start = e.start_date || derived?.start;
-  const end = e.end_date || (derived ? addDays(derived.start, (n - 1) * 7 + 4) : undefined);
-  const v = e.duration_value && e.duration_value > 0 ? e.duration_value : n || daysBetween(e.start_date, e.end_date);
+  const end = e.end_date || (e.start_date ? undefined : derived ? addDays(derived.start, (n - 1) * 7 + 4) : undefined);
+  const v = e.duration_value && e.duration_value > 0 ? e.duration_value : n || daysBetween(e.start_date, e.end_date || e.start_date);
   const unit = e.duration_value && e.duration_unit ? e.duration_unit : n ? "weeks" : "days";
   const duration = v ? `${v} ${unit === "weeks" ? (v === 1 ? "week" : "weeks") : v === 1 ? "day" : "days"}` : "";
   return { weekLabel, dates: formatRange(start, end), duration };
@@ -172,4 +174,138 @@ export function weekMoves(before: { week: number; lesson: number }[], after: { w
   if (before.length !== after.length) return moves;
   before.forEach((b, i) => { const a = after[i]!; if (a.week !== b.week || a.lesson !== b.lesson) moves.set(`${b.week}:${b.lesson}`, { week: a.week, lesson: a.lesson }); });
   return moves;
+}
+
+// ---- Date-aware rescheduling: breaks take teaching days away and the remaining work moves forward in order ----
+
+export interface ScheduleInput {
+  rows: { week: number }[];
+  special_entries?: SchemeSpecialEntry[];
+  term_start?: string | undefined;
+  teaching_days?: number | undefined;
+  lessons_per_week?: number | undefined;
+}
+
+/** Opening and closing dates are markers; an assessment counted as a lesson is teaching time. Everything else stops teaching. */
+export function blocksTeaching(e: SchemeSpecialEntry): boolean {
+  return e.type !== "opening" && e.type !== "closing" && !countsAsLesson(e);
+}
+export function teachingDayCount(c: Pick<ScheduleInput, "teaching_days">): number {
+  const n = Math.floor(c.teaching_days ?? 5);
+  return n >= 1 && n <= 7 ? n : 5;
+}
+const breakEnd = (e: SchemeSpecialEntry) => (e.end_date && e.start_date && e.end_date >= e.start_date ? e.end_date : e.start_date);
+
+/** Dates in a week on which lessons can be taught; empty when the term opening date is not set. */
+export function teachingDates(c: ScheduleInput, week: number): string[] {
+  if (!c.term_start || Number.isNaN(parseDay(c.term_start))) return [];
+  const breaks = specialEntries(c).filter((e) => blocksTeaching(e) && e.start_date);
+  const out: string[] = [];
+  for (let d = 0; d < teachingDayCount(c); d++) {
+    const date = addDays(c.term_start, (week - 1) * 7 + d);
+    if (!breaks.some((e) => date >= e.start_date! && date <= breakEnd(e)!)) out.push(date);
+  }
+  return out;
+}
+
+/** How many lessons fit in a week once break days are taken out. A fully blocked week holds none. */
+export function weekCapacity(c: ScheduleInput, week: number): number {
+  const lpw = Math.max(1, Math.floor(c.lessons_per_week ?? 1));
+  const dated = !!c.term_start;
+  if (specialEntries(c).some((e) => blocksTeaching(e) && !(dated && e.start_date) && week >= e.week && week < e.week + blockedWeeks(e))) return 0;
+  if (!dated) return lpw;
+  const days = teachingDayCount(c), free = teachingDates(c, week).length;
+  return free === days ? lpw : free === 0 ? 0 : Math.max(1, Math.round((lpw * free) / days));
+}
+
+/** The planned teaching date of every lesson, in row order; empty strings when the term opening date is not set. */
+export function scheduledDates(c: ScheduleInput): string[] {
+  const perWeek = new Map<number, number>();
+  c.rows.forEach((r) => perWeek.set(r.week, (perWeek.get(r.week) ?? 0) + 1));
+  const seen = new Map<number, number>();
+  return c.rows.map((r) => {
+    const pos = seen.get(r.week) ?? 0; seen.set(r.week, pos + 1);
+    const dates = teachingDates(c, r.week);
+    return dates.length ? dates[Math.min(dates.length - 1, Math.floor((pos * dates.length) / (perWeek.get(r.week) ?? 1)))]! : "";
+  });
+}
+export function expectedCompletion(c: ScheduleInput): string {
+  return scheduledDates(c).filter(Boolean).pop() ?? "";
+}
+
+/**
+ * Recalculates week and lesson numbers from the calendar. Lessons keep their order and content; none is
+ * dropped or duplicated. Weeks (or days) taken by a break receive no lessons, so later work moves forward.
+ */
+export type LessonSchedule = Omit<ScheduleInput, "rows"> & { rows: { week: number; lesson: number }[] };
+export function reschedule<T extends LessonSchedule>(c: T): T {
+  let week = 1, used = 0;
+  const rows = c.rows.map((r) => {
+    while (used >= weekCapacity(c, week) && week < 400) { week++; used = 0; }
+    used++;
+    return { ...r, week, lesson: used };
+  });
+  const next = { ...c, rows };
+  const dates = scheduledDates(next);
+  const special_entries = specialEntries(c).map((e) => {
+    const first = c.term_start && e.start_date ? weekOfDate(c.term_start, e.start_date) : null;
+    if (!first) return e;
+    const last = weekOfDate(c.term_start, breakEnd(e)) ?? first;
+    let full = 0;
+    if (blocksTeaching(e)) for (let w = first; w <= last; w++) {
+      const all = Array.from({ length: teachingDayCount(c) }, (_, d) => addDays(c.term_start!, (w - 1) * 7 + d));
+      if (all.every((d) => d >= e.start_date! && d <= breakEnd(e)!)) full++;
+    }
+    const before = rows.filter((r, i) => r.week === first && dates[i]! < e.start_date!).length;
+    return { ...e, week: first, after_lesson: before, weeks_blocked: full };
+  });
+  return { ...next, ...(c.special_entries || special_entries.length ? { special_entries } : {}) } as T;
+}
+
+/** Where a lesson plan made from the scheme belongs after rescheduling; null when it is unchanged or already delivered. */
+export function movedLessonPlan(
+  plan: { week: number | null; lesson: number | null; date: string },
+  before: LessonSchedule,
+  after: LessonSchedule,
+  today: string,
+): { week: number; lesson: number; date: string } | null {
+  const iso = /^\d{4}-\d{2}-\d{2}$/.test(plan.date);
+  if (iso && plan.date < today) return null;
+  if (before.rows.length !== after.rows.length) return null;
+  const i = before.rows.findIndex((r) => r.week === plan.week && r.lesson === plan.lesson);
+  const row = after.rows[i];
+  if (!row) return null;
+  const was = scheduledDates(before)[i] ?? "", now = scheduledDates(after)[i] ?? "";
+  const date = now && (!plan.date || (iso && was !== now)) ? now : plan.date;
+  return row.week === plan.week && row.lesson === plan.lesson && date === plan.date ? null : { week: row.week, lesson: row.lesson, date };
+}
+
+// ---- Lessons allocated to each sub-strand ----
+
+export interface LessonGroup { start: number; count: number; strand: string; sub_strand: string }
+export function lessonGroups(rows: { strand: string; sub_strand: string }[]): LessonGroup[] {
+  const out: LessonGroup[] = [];
+  rows.forEach((r, i) => {
+    const last = out[out.length - 1];
+    if (last && last.strand === r.strand && last.sub_strand === r.sub_strand) last.count++;
+    else out.push({ start: i, count: 1, strand: r.strand, sub_strand: r.sub_strand });
+  });
+  return out;
+}
+const TEXT_FIELDS = ["specific_outcomes", "learning_experiences", "key_inquiry_questions", "resources", "assessment_methods", "remarks"] as const;
+/** Adds one blank lesson at the end of a sub-strand. */
+export function addGroupLesson(rows: SchemeRow[], g: LessonGroup): SchemeRow[] {
+  const at = g.start + g.count;
+  const blank: SchemeRow = { week: rows[at - 1]?.week ?? 1, lesson: 0, strand: g.strand, sub_strand: g.sub_strand, specific_outcomes: "", learning_experiences: "", key_inquiry_questions: "", resources: "", assessment_methods: "", remarks: "" };
+  return [...rows.slice(0, at), blank, ...rows.slice(at)];
+}
+/** Removes the last lesson of a sub-strand only when it is empty, so entered work is never lost; null otherwise. */
+export function removeGroupLesson(rows: SchemeRow[], g: LessonGroup): SchemeRow[] | null {
+  const at = g.start + g.count - 1, row = rows[at];
+  if (!row || g.count < 2 || TEXT_FIELDS.some((k) => row[k]?.trim())) return null;
+  return rows.filter((_, i) => i !== at);
+}
+export function formatShort(iso?: string): string {
+  const t = parseDay(iso);
+  return Number.isNaN(t) ? "" : new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 }

@@ -24,7 +24,7 @@ export const createPlannerRecords = createServerFn({ method: 'POST' }).middlewar
     const { data: entries, error: entryError } = await sb.from('cl_curriculum_entries').select('*').eq('document_id', design.id).eq('status', 'approved').order('position');
     if (entryError || !entries?.length) throw new Error('Review and approve the curriculum entries first.');
     const source = scheme.content as unknown as SchemeContent;
-    const content = recordsContentSchema.parse({ scheme_version: scheme.version, scheme_title: scheme.title, design_title: design.title, teacher: data.teacher, class_name: '', ...(source.teacher_id ? { teacher_id: source.teacher_id } : {}), ...(source.term_start ? { term_start: source.term_start } : {}), rows: createRecordRows(source, entries), special_entries: recordsCalendar(source) });
+    const content = recordsContentSchema.parse({ scheme_version: scheme.version, scheme_title: scheme.title, design_title: design.title, teacher: data.teacher, class_name: source.stream ?? '', ...(source.teaching_days ? { teaching_days: source.teaching_days } : {}), ...(source.teacher_id ? { teacher_id: source.teacher_id } : {}), ...(source.term_start ? { term_start: source.term_start } : {}), rows: createRecordRows(source, entries), special_entries: recordsCalendar(source) });
     const { data: saved, error: saveError } = await sb.from('cl_generated_docs').insert({
       kind: 'records_of_work', title: `${scheme.learning_area} ${scheme.grade} — Term ${scheme.term} ${scheme.academic_year} Records of Work`,
       school_id: data.schoolId, scheme_id: scheme.id, design_id: design.id, grade: scheme.grade, learning_area: scheme.learning_area, academic_year: scheme.academic_year, term: scheme.term, content: content as unknown as NonNullable<Database['public']['Tables']['cl_generated_docs']['Insert']['content']>,
@@ -61,8 +61,11 @@ export const syncPlannerRecordsSchedule = createServerFn({ method: 'POST' }).mid
     const sb = context.supabase;
     const { data: doc } = await sb.from('cl_generated_docs').select('*').eq('id', data.id).eq('school_id', data.schoolId).eq('kind', 'records_of_work').maybeSingle();
     if (!doc || doc.version !== data.version || !doc.scheme_id) throw new Error('Save or reload the record before updating its schedule.');
-    const { data: scheme } = await sb.from('cl_generated_docs').select('version, content').eq('id', doc.scheme_id).eq('kind', 'scheme').eq('school_id', data.schoolId).maybeSingle();
+    const { data: scheme } = await sb.from('cl_generated_docs').select('version, status, content').eq('id', doc.scheme_id).eq('kind', 'scheme').eq('school_id', data.schoolId).maybeSingle();
     if (!scheme) throw new Error('The scheme of work for this record could not be found.');
+    const before = recordsContentSchema.parse(doc.content);
+    // Only an approved scheme feeds the record, and only when it has changed since the record last followed it.
+    if (scheme.status !== 'approved' || scheme.version === before.scheme_version) return doc;
     const content = recordsContentSchema.parse(syncRecordSchedule(recordsContentSchema.parse(doc.content), scheme.content as unknown as SchemeContent, scheme.version));
     const { data: saved, error } = await sb.from('cl_generated_docs').update({ content: content as unknown as NonNullable<Database['public']['Tables']['cl_generated_docs']['Update']['content']> }).eq('id', doc.id).eq('version', data.version).select('*').maybeSingle();
     if (error || !saved) throw new Error('The record changed elsewhere. Reload before updating its schedule.');

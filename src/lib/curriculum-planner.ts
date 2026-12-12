@@ -67,12 +67,20 @@ export interface SchemeContent {
   teacher_id?: string;
   /** First day of Week 1 (YYYY-MM-DD); when set, week dates are shown. */
   term_start?: string;
+  /** Days taught each week, counted from the term opening date (default 5). */
+  teaching_days?: number;
+  /** Length of one lesson in minutes. */
+  lesson_minutes?: number;
+  /** Stream or class shown beside the grade; blank when the grade has no stream. */
+  stream?: string;
 }
 
 export interface LessonStage { stage: string; teacher_activities: string; learner_activities: string; assessment: string }
 
 export interface LessonPlanContent {
   teacher_id?: string;
+  stream?: string;
+  assessment_methods?: string;
   date: string;
   duration: string;
   strand: string;

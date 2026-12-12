@@ -7,7 +7,7 @@ import { ArrowLeft, Check, Eye, Wand2, X, History, Plus, Printer, Save, Sparkles
 import { supabase } from '@/integrations/supabase/client';
 import { useSchool } from '@/lib/school-context';
 import { COVERAGE_STATUSES, coverageProgress, recordLessonContent, recordTimeline, recordsContentSchema, type RecordLesson, type RecordsContent } from '@/lib/planner-records';
-import { createPlannerRecords, loadPlannerRecords, savePlannerRecords, suggestPlannerRemark, generatePlannerRecordContent } from '@/lib/planner-records.functions';
+import { createPlannerRecords, loadPlannerRecords, savePlannerRecords, suggestPlannerRemark, generatePlannerRecordContent, syncPlannerRecordsSchedule } from '@/lib/planner-records.functions';
 import { RecordsOfWorkPage } from '@/components/planning-workspace';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -16,8 +16,8 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { EmptyState } from '@/components/page-header';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { CalendarEntriesEditor } from './calendar-entries';
-import { FieldBlock, SimpleSelect, useClSettings, useGeneratedDocs } from './shared';
+import { formatDay, scheduledDates, specialEntries } from '@/lib/scheme-calendar';
+import { FieldBlock, SimpleSelect, useClSettings, useGeneratedDocs, useSchoolTeachers } from './shared';
 import { RecordsPrint } from './records-print';
 
 export interface PlannerRecordsProps { presetId?: string; onBack?: () => void }
@@ -73,6 +73,20 @@ export function PlannerRecordEditor({ id, schoolId, onBack }: PlannerRecordEdito
     // Never overwrite unsaved edits on a background refetch.
     if (c.success && !content) { setContent(c.data); setVersion(q.data.version); setBaseline(JSON.stringify(c.data)); }
   }, [q.data, content]);
+  // An approved scheme that was rescheduled moves the lessons not yet taught; recorded work and unsaved edits are kept.
+  const followScheme = useServerFn(syncPlannerRecordsSchedule); const followed = useRef(false); const [scheduleChecked, setScheduleChecked] = useState(false);
+  useEffect(() => {
+    if (!q.data || followed.current) return;
+    followed.current = true; const loaded = q.data.version;
+    followScheme({ data: { id, schoolId, version: loaded } }).then(saved => {
+      if (saved.version === loaded) return;
+      const c = recordsContentSchema.safeParse(saved.content); if (!c.success) return;
+      setContent(prev => prev ? { ...c.data, teacher: prev.teacher, class_name: prev.class_name || c.data.class_name, rows: c.data.rows.map((r, i) => { const mine = prev.rows[i]; return mine ? { ...mine, week: r.week, lesson: r.lesson } : r; }) } : c.data);
+      setVersion(saved.version); setBaseline(JSON.stringify(c.data)); qc.setQueryData(['cl-record', id, schoolId], saved);
+      toast.info('The scheme of work was rescheduled. Lessons not yet taught now follow its new weeks and dates; your recorded work is unchanged.');
+    }).catch(e => toast.warning(e instanceof Error ? e.message : 'This record could not follow the updated scheme.')).finally(() => setScheduleChecked(true));
+  }, [q.data, followScheme, id, schoolId, qc]);
+  const { data: teachers = [] } = useSchoolTeachers(schoolId);
   const dirty = !!content && JSON.stringify(content) !== baseline;
   useBlocker({ shouldBlockFn: () => dirty && !window.confirm('Leave without saving your Records of Work edits?'), enableBeforeUnload: dirty });
   const versions = useQuery({ queryKey: ['cl-versions', id], enabled: history, queryFn: async () => {
@@ -82,6 +96,7 @@ export function PlannerRecordEditor({ id, schoolId, onBack }: PlannerRecordEdito
   if (parsed && !parsed.success) return <EmptyState>This record has an unsupported format. It has not been changed.</EmptyState>;
   if (!content || !q.data) return <p role="status">Loading Records of Work…</p>;
   const doc = q.data; const current = content; const progress = coverageProgress(current.rows);
+  const planned = scheduledDates(recordTimeline(current)); const staff = teachers.find(t => t.id === current.teacher_id); const breaks = specialEntries(current).length;
   const patch = (index: number, edit: Partial<RecordLesson>) => setContent(c => c ? { ...c, rows: c.rows.map((r, i) => i === index ? { ...r, ...edit } : r) } : c);
   const leave = () => { if (!dirty || window.confirm('Leave without saving your edits?')) onBack(); };
   async function persist() {
@@ -134,7 +149,7 @@ export function PlannerRecordEditor({ id, schoolId, onBack }: PlannerRecordEdito
     } catch (e) { toast.error(e instanceof Error ? e.message : 'Lesson content could not be generated.'); }
     finally { setFilling(null); }
   }
-  if (!autoStarted.current && !dirty && current.rows.every(r => !r.work_covered)) { autoStarted.current = true; queueMicrotask(() => void fillContent(true)); }
+  if (scheduleChecked && !autoStarted.current && !dirty && current.rows.every(r => !r.work_covered)) { autoStarted.current = true; queueMicrotask(() => void fillContent(true)); }
   if (preview) return <div className="space-y-3">
     <div className="flex flex-wrap gap-2 print:hidden"><Button variant="outline" onClick={() => setPreview(false)}><ArrowLeft className="mr-2 h-4 w-4" />Back to editing</Button><Button onClick={() => window.print()}><Printer className="mr-2 h-4 w-4" />Print / Save as PDF</Button>{dirty && <span className="text-sm text-warning">Preview includes unsaved edits.</span>}</div>
     <div className="overflow-x-auto"><RecordsPrint doc={doc} content={current} /></div>
@@ -147,15 +162,20 @@ export function PlannerRecordEditor({ id, schoolId, onBack }: PlannerRecordEdito
     <div className="flex flex-wrap gap-2"><Button onClick={persist} disabled={busy || generating !== null || !dirty}><Save className="mr-2 h-4 w-4" />{busy ? 'Saving…' : 'Save records'}</Button><Button variant="outline" onClick={() => setPreview(true)} disabled={busy}><Eye className="mr-2 h-4 w-4" />Print preview</Button><Button variant="outline" onClick={() => setHistory(true)}><History className="mr-2 h-4 w-4" />History</Button><Button variant="outline" disabled={busy || filling !== null} onClick={() => fillContent(current.rows.some(r => !r.work_covered))}><Wand2 className="mr-2 h-4 w-4" />{current.rows.some(r => !r.work_covered) ? 'Generate lesson content' : 'Regenerate lesson content'}</Button><Button variant="ghost" disabled={busy || generating !== null} onClick={reload}>Reload saved record</Button></div>
     {filling && <p role="status" className="text-sm text-muted-foreground">{filling} Remarks you wrote are never changed.</p>}
     <fieldset disabled={busy || filling !== null} className="min-w-0 space-y-4">
-      <div className="grid gap-3 sm:grid-cols-2"><FieldBlock label="Teacher" htmlFor="record-teacher"><Input id="record-teacher" value={current.teacher} onChange={e => setContent({ ...current, teacher: e.target.value })} /></FieldBlock><FieldBlock label="Class / Stream" htmlFor="record-class"><Input id="record-class" value={current.class_name} onChange={e => setContent({ ...current, class_name: e.target.value })} /></FieldBlock></div>
-      <CalendarEntriesEditor allowAssessmentAsLesson={false} scheme={recordTimeline(current)} onChange={s => setContent({ ...current, special_entries: (s.special_entries ?? []).map(e => ({ ...e, counts_as_lesson: false })) })} />
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <FieldBlock label="Teacher (from staff records)" htmlFor="record-staff"><SimpleSelect id="record-staff" value={current.teacher_id ?? 'none'} onChange={v => { const { teacher_id: _t, ...rest } = current; setContent(v === 'none' ? rest : { ...rest, teacher_id: v }); }} options={[{ value: 'none', label: 'Not chosen' }, ...teachers.map(t => ({ value: t.id, label: `${t.first_name} ${t.last_name}` }))]} /></FieldBlock>
+        <FieldBlock label="TSC number" htmlFor="record-tsc"><Input id="record-tsc" readOnly value={staff?.tsc_number ?? ''} placeholder={staff ? 'Not on the staff profile yet' : 'Choose a teacher'} /></FieldBlock>
+        {!staff && <FieldBlock label="Teacher name (if not registered)" htmlFor="record-teacher"><Input id="record-teacher" value={current.teacher} onChange={e => setContent({ ...current, teacher: e.target.value })} /></FieldBlock>}
+        <FieldBlock label="Class / Stream" htmlFor="record-class"><Input id="record-class" value={current.class_name} onChange={e => setContent({ ...current, class_name: e.target.value })} /></FieldBlock>
+      </div>
+      <p className="text-xs text-muted-foreground">Weeks, planned dates and {breaks ? `the ${breaks} break${breaks === 1 ? '' : 's'}` : 'breaks'} come from the approved Scheme of Work. Lessons you have recorded as taught keep their place when the scheme is rescheduled.</p>
       <div className="grid gap-3 sm:grid-cols-2"><FieldBlock label="Week filter"><SimpleSelect value={week} onChange={setWeek} options={[{ value: 'all', label: 'All weeks' }, ...[...new Set(current.rows.map(r => r.week))].sort((a,b) => a-b).map(w => ({ value: String(w), label: `Week ${w}` }))]} /></FieldBlock><FieldBlock label="Coverage filter"><SimpleSelect value={status} onChange={setStatus} options={[{ value: 'all', label: 'All statuses' }, ...COVERAGE_STATUSES.map(s => ({ value: s, label: s }))]} /></FieldBlock></div>
       <div className="overflow-x-auto">
         <table className="records-work-table w-full text-sm"><thead><tr>{['WK', 'LESSON', 'STRAND', 'SUB-STRAND', 'WORK COVERED', 'LEARNING OUTCOMES', 'ACTIVITIES', 'REMARKS'].map(h => <th scope="col" key={h}>{h}</th>)}</tr></thead>
           <tbody>{current.rows.map((r, i) => {
             if (week !== 'all' && String(r.week) !== week || status !== 'all' && r.status !== status) return null;
             const lessonContent = recordLessonContent(r);
-            return <tr key={`${r.week}-${r.lesson}`} className="align-top"><td>{r.week}</td><td>{r.lesson}<Label htmlFor={`date-${i}`} className="mt-2 block">Date</Label><Input id={`date-${i}`} type="date" aria-label={`Date week ${r.week} lesson ${r.lesson}`} value={r.date} onChange={e => patch(i, { date: e.target.value })} /></td><td>{r.strand}</td><td>{r.sub_strand}</td>
+            return <tr key={`${r.week}-${r.lesson}`} className="align-top"><td>{r.week}</td><td>{r.lesson}{planned[i] && <p className="mt-2 text-xs text-muted-foreground">Planned<br />{formatDay(planned[i])}</p>}<Label htmlFor={`date-${i}`} className="mt-2 block">Date taught</Label><Input id={`date-${i}`} type="date" aria-label={`Date week ${r.week} lesson ${r.lesson}`} value={r.date} onChange={e => patch(i, { date: e.target.value })} /></td><td>{r.strand}</td><td>{r.sub_strand}</td>
               <td className="min-w-56"><p className="mb-2 font-semibold">{lessonContent.hasGeneratedWork ? r.work_covered : <span className="text-muted-foreground">Not generated yet — use “Generate lesson content”.</span>}</p>
                 <div className="my-2 flex items-center gap-2"><Checkbox id={`covered-${i}`} checked={r.status === 'Covered'} onCheckedChange={v => patch(i, { status: v === true ? 'Covered' : 'Not Covered' })} /><Label htmlFor={`covered-${i}`}>Covered</Label></div><Label htmlFor={`status-${i}`}>Coverage status</Label><SimpleSelect id={`status-${i}`} value={r.status} onChange={v => patch(i, { status: v as RecordLesson['status'] })} options={COVERAGE_STATUSES.map(s => ({ value: s, label: s }))} />
                 <details className="mt-2"><summary className="cursor-pointer text-xs">Change work actually covered (optional)</summary><Textarea id={`work-${i}`} aria-label={`Actual work week ${r.week} lesson ${r.lesson}`} rows={3} value={r.actual_work} onChange={e => patch(i, { actual_work: e.target.value })} /></details>

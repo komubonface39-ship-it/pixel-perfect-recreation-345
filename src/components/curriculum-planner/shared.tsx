@@ -53,15 +53,46 @@ export function usePrintIdentity(schoolId: string | null) {
     enabled: !!schoolId,
     queryFn: async () => {
       const [{ data: school }, { data: ps }] = await Promise.all([
-        supabase.from("schools").select("name").eq("id", schoolId!).maybeSingle(),
+        supabase.from("schools").select("name, school_code").eq("id", schoolId!).maybeSingle(),
         supabase.from("school_print_settings").select("*").eq("school_id", schoolId!).maybeSingle(),
       ]);
       let logoUrl: string | null = null;
       if (ps?.show_logo && ps.logo_path) logoUrl = (await supabase.storage.from("school_assets").createSignedUrl(ps.logo_path, 3600)).data?.signedUrl ?? null;
-      return { name: school?.name ?? "", logoUrl };
+      return { name: school?.name ?? "", schoolCode: school?.school_code ?? "", logoUrl };
     },
   });
 }
+
+/** Registered teachers of one school, for choosing who a document belongs to. */
+export function useSchoolTeachers(schoolId: string | null | undefined) {
+  return useQuery({
+    queryKey: ["cl-teachers", schoolId],
+    enabled: !!schoolId,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("teachers").select("id, first_name, last_name, tsc_number").eq("school_id", schoolId!).order("last_name").limit(1000);
+      if (error) throw error;
+      return data;
+    },
+  });
+}
+
+/** Teacher name, TSC number and stream for a document, read live from the staff profile. Lesson plans and records fall back to their scheme. */
+export function useDocTeacher(doc: Pick<ClGenerated, "school_id" | "scheme_id" | "kind">, own: { teacher_id?: string | undefined; stream?: string | undefined }, fallbackName: string) {
+  const linked = useQuery({
+    queryKey: ["cl-doc-link", doc.scheme_id],
+    enabled: doc.kind !== "scheme" && !!doc.scheme_id && (!own.teacher_id || !own.stream),
+    queryFn: async () => {
+      const { data } = await supabase.from("cl_generated_docs").select("content").eq("id", doc.scheme_id!).maybeSingle();
+      const c = (data?.content ?? {}) as { teacher_id?: string; stream?: string };
+      return { teacher_id: c.teacher_id ?? null, stream: c.stream ?? null };
+    },
+  });
+  const teacherId = own.teacher_id ?? linked.data?.teacher_id ?? null;
+  const { data: teachers = [] } = useSchoolTeachers(teacherId ? doc.school_id : null);
+  const t = teachers.find((x) => x.id === teacherId);
+  return { name: t ? `${t.first_name} ${t.last_name}`.trim() : fallbackName, tsc: t?.tsc_number?.trim() ?? "", stream: own.stream || linked.data?.stream || "" };
+}
+export type DocTeacher = ReturnType<typeof useDocTeacher>;
 
 export function FieldBlock({ label, htmlFor, children }: { label: string; htmlFor?: string; children: ReactNode }) {
   return <div className="space-y-1.5"><Label htmlFor={htmlFor}>{label}</Label>{children}</div>;

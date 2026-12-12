@@ -19,7 +19,7 @@ export type RecordLesson = z.infer<typeof recordLessonSchema>;
 export const recordsContentSchema = z.object({
   scheme_version: z.number().int().positive(), scheme_title: z.string(), design_title: z.string(),
   teacher: z.string().max(200), class_name: z.string().max(200),
-  teacher_id: z.string().uuid().optional(), term_start: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  teacher_id: z.string().uuid().optional(), term_start: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), teaching_days: z.number().int().min(1).max(7).optional(),
   rows: z.array(recordLessonSchema).min(1).max(500),
   special_entries: z.array(z.object({ id: z.string().uuid(), week: z.number().int().positive(), after_lesson: z.number().int().nonnegative(),
     type: z.enum(SPECIAL_ENTRY_TYPES.map(t => t.value) as [typeof SPECIAL_ENTRY_TYPES[number]['value'], ...typeof SPECIAL_ENTRY_TYPES[number]['value'][]]),
@@ -73,7 +73,7 @@ export function recordsCalendar(scheme: SchemeContent): RecordsContent['special_
 export function recordTimeline(content: RecordsContent) {
   // The existing calendar merger carries row indices, keeping actual teaching data separate from planned content.
   const rows: SchemeRow[] = content.rows.map(r => ({ ...r, resources: '', key_inquiry_questions: '' }));
-  return { rows, weeks: Math.max(1, ...rows.map(r => r.week)), lessons_per_week: 1, special_entries: content.special_entries, ...(content.term_start ? { term_start: content.term_start } : {}) };
+  return { rows, weeks: Math.max(1, ...rows.map(r => r.week)), lessons_per_week: 1, special_entries: content.special_entries, ...(content.term_start ? { term_start: content.term_start } : {}), ...(content.teaching_days ? { teaching_days: content.teaching_days } : {}) };
 }
 /** Without reported assessment evidence, never let AI assert attainment or learner participation. */
 export function safeRemark(row: Pick<RecordLesson, 'status' | 'actual_work' | 'assessment_evidence'>): string | null {
@@ -87,13 +87,11 @@ export function safeRemark(row: Pick<RecordLesson, 'status' | 'actual_work' | 'a
 /** Fixed curriculum snapshots and slot identity cannot be rewritten by a coverage save. */
 export function preserveRecordSources(original: RecordsContent, next: RecordsContent): RecordsContent {
   if (next.rows.length !== original.rows.length) throw new Error('Coverage edits cannot add or remove planned lessons.');
-  // Breaks may move lessons to later weeks, but never reorder, merge or renumber them.
-  const seen = new Set<string>(); let lastWeek = 0;
+  // Weeks and lesson numbers follow the scheme; a coverage save can never move, reorder or renumber lessons.
   const rows = original.rows.map((source, i) => {
     const edit = next.rows[i];
-    if (!edit || edit.lesson !== source.lesson || edit.week < lastWeek || seen.has(`${edit.week}:${edit.lesson}`)) throw new Error('Planned lesson order changed. Reload before saving.');
-    lastWeek = edit.week; seen.add(`${edit.week}:${edit.lesson}`);
-    return { ...source, week: edit.week, date: edit.date, actual_work: edit.actual_work, actual_activities: edit.actual_activities, assessment_evidence: edit.assessment_evidence, status: edit.status, remarks: edit.remarks, ...(edit.suggested_remark === '' ? { suggested_remark: '' } : {}) };
+    if (!edit || edit.lesson !== source.lesson || edit.week !== source.week) throw new Error('Planned lesson order changed. Reload before saving.');
+    return { ...source, date: edit.date, actual_work: edit.actual_work, actual_activities: edit.actual_activities, assessment_evidence: edit.assessment_evidence, status: edit.status, remarks: edit.remarks, ...(edit.suggested_remark === '' ? { suggested_remark: '' } : {}) };
   });
   const { teacher_id: _t, term_start: _s, ...base } = original;
   return { ...base, teacher: next.teacher, class_name: next.class_name, ...(next.teacher_id ? { teacher_id: next.teacher_id } : {}), ...(next.term_start ? { term_start: next.term_start } : {}), rows, special_entries: next.special_entries };
@@ -108,10 +106,23 @@ export function applyGeneratedContent(rows: RecordLesson[], start: number, gener
   });
 }
 
-/** Brings an existing record in line with its rescheduled scheme: weeks, breaks and dates only; everything the teacher recorded stays. */
+/** A lesson the teacher has already confirmed: its week, lesson number and recorded work are history and never move. */
+export function isConfirmedLesson(r: Pick<RecordLesson, 'status' | 'date' | 'actual_work'>): boolean {
+  return r.status === 'Covered' || r.status === 'Partially Covered' || !!r.date || !!r.actual_work.trim();
+}
+/** Brings a record in line with its rescheduled scheme. Only lessons not yet taught move; everything the teacher recorded stays. */
 export function syncRecordSchedule(record: RecordsContent, scheme: SchemeContent, schemeVersion: number): RecordsContent {
   if (scheme.rows.length !== record.rows.length) throw new Error('The scheme now has a different number of lessons, so this record cannot follow it automatically. Your record is unchanged.');
-  const { term_start: _s, ...base } = record;
-  return { ...base, scheme_version: schemeVersion, ...(scheme.term_start ? { term_start: scheme.term_start } : {}),
-    rows: record.rows.map((r, i) => ({ ...r, week: scheme.rows[i]!.week, lesson: scheme.rows[i]!.lesson })), special_entries: recordsCalendar(scheme) };
+  const { term_start: _s, teaching_days: _d, ...base } = record;
+  const taken = new Set(record.rows.filter(isConfirmedLesson).map(r => `${r.week}:${r.lesson}`));
+  const rows = record.rows.map((r, i) => {
+    if (isConfirmedLesson(r)) return r;
+    const week = scheme.rows[i]!.week; let lesson = scheme.rows[i]!.lesson;
+    while (taken.has(`${week}:${lesson}`)) lesson++;
+    taken.add(`${week}:${lesson}`);
+    return { ...r, week, lesson };
+  });
+  return { ...base, scheme_version: schemeVersion, ...(!record.teacher_id && scheme.teacher_id ? { teacher_id: scheme.teacher_id } : {}),
+    ...(scheme.term_start ? { term_start: scheme.term_start } : {}), ...(scheme.teaching_days ? { teaching_days: scheme.teaching_days } : {}),
+    class_name: record.class_name || scheme.stream || '', rows, special_entries: recordsCalendar(scheme) };
 }
