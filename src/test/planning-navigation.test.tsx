@@ -9,9 +9,10 @@ vi.mock("@tanstack/react-router", () => ({
   redirect: vi.fn(),
   Outlet: () => null,
   useNavigate: () => vi.fn(),
+  useRouterState: () => "/dashboard",
   Link: ({ to }: { to: string }) => { state.destinations.push(to); return null; },
 }));
-vi.mock("@tanstack/react-query", () => ({ useQueryClient: () => ({}) }));
+vi.mock("@tanstack/react-query", () => ({ useQueryClient: () => ({}), useQuery: () => ({ data: [] }) }));
 vi.mock("@/lib/school-context", () => ({
   SchoolProvider: ({ children }: { children: ReactNode }) => children,
   useSchool: () => ({ schools: [], school: null, email: "", roles: state.roles, isSystemAdmin: state.isSystemAdmin }),

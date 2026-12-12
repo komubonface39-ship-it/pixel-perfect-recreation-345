@@ -3770,6 +3770,156 @@ export type Database = {
           },
         ]
       }
+      school_application_documents: {
+        Row: {
+          application_id: string
+          created_at: string
+          file_name: string
+          file_path: string
+          id: string
+          kind: string
+          school_id: string
+          uploaded_by: string
+        }
+        ComputedFields: never
+        Insert: {
+          application_id: string
+          created_at?: string
+          file_name: string
+          file_path: string
+          id?: string
+          kind?: string
+          school_id: string
+          uploaded_by?: string
+        }
+        Update: {
+          application_id?: string
+          created_at?: string
+          file_name?: string
+          file_path?: string
+          id?: string
+          kind?: string
+          school_id?: string
+          uploaded_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "school_application_documents_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "school_applications"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      school_application_events: {
+        Row: {
+          action: string
+          actor_id: string | null
+          actor_name: string
+          applicant_id: string
+          application_id: string
+          created_at: string
+          from_status: string | null
+          id: number
+          reason: string | null
+          school_id: string
+          to_status: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_id?: string | null
+          actor_name?: string
+          applicant_id: string
+          application_id: string
+          created_at?: string
+          from_status?: string | null
+          id?: never
+          reason?: string | null
+          school_id: string
+          to_status: string
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          actor_name?: string
+          applicant_id?: string
+          application_id?: string
+          created_at?: string
+          from_status?: string | null
+          id?: never
+          reason?: string | null
+          school_id?: string
+          to_status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "school_application_events_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "school_applications"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      school_applications: {
+        Row: {
+          applicant_id: string
+          applicant_seen_at: string | null
+          decided_at: string | null
+          decided_by: string | null
+          decision_reason: string | null
+          details: NonNullable<Json>
+          id: string
+          original: Json | null
+          resubmitted_at: string | null
+          school_id: string
+          status: string
+          submitted_at: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          applicant_id: string
+          applicant_seen_at?: string | null
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_reason?: string | null
+          details?: NonNullable<Json>
+          id?: string
+          original?: Json | null
+          resubmitted_at?: string | null
+          school_id: string
+          status?: string
+          submitted_at?: string
+          updated_at?: string
+        }
+        Update: {
+          applicant_id?: string
+          applicant_seen_at?: string | null
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_reason?: string | null
+          details?: NonNullable<Json>
+          id?: string
+          original?: Json | null
+          resubmitted_at?: string | null
+          school_id?: string
+          status?: string
+          submitted_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "school_applications_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: true
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       school_print_settings: {
         Row: {
           logo_path: string | null
@@ -3807,6 +3957,7 @@ export type Database = {
           id: string
           levels: string[]
           name: string
+          platform_code: string | null
           profile: string | null
           registered_at: string
           school_code: string
@@ -3820,6 +3971,7 @@ export type Database = {
           id?: string
           levels?: string[]
           name: string
+          platform_code?: string | null
           profile?: string | null
           registered_at?: string
           school_code: string
@@ -3832,6 +3984,7 @@ export type Database = {
           id?: string
           levels?: string[]
           name?: string
+          platform_code?: string | null
           profile?: string | null
           registered_at?: string
           school_code?: string
@@ -4566,6 +4719,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      acknowledge_school_decision: {
+        Args: { _application: string }
+        Returns: undefined
+      }
       assessment_class_metrics: {
         Args: { _assessment: string }
         Returns: {
@@ -4631,6 +4788,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      next_school_platform_code: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       norm_stream: { Args: { _s: string }; Returns: string }
       parent_absence_notifications: {
         Args: { _learner: string }
@@ -4694,6 +4855,39 @@ export type Database = {
           title: string
           venue: string
         }[]
+      }
+      resubmit_school_application: {
+        Args: { _application: string; _details: Json; _school: Json }
+        Returns: string
+      }
+      review_school_application: {
+        Args: { _action: string; _application: string; _reason: string }
+        Returns: {
+          applicant_id: string
+          applicant_seen_at: string | null
+          decided_at: string | null
+          decided_by: string | null
+          decision_reason: string | null
+          details: NonNullable<Json>
+          id: string
+          original: Json | null
+          resubmitted_at: string | null
+          school_id: string
+          status: string
+          submitted_at: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "school_applications"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      school_application_details: { Args: { _d: Json }; Returns: Json }
+      submit_school_application: {
+        Args: { _details: Json; _school: Json }
+        Returns: string
       }
       update_my_staff_profile: {
         Args: {

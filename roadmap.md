@@ -76,3 +76,8 @@ All nine items built. 399 automated tests pass. Signed-in checks ran in two temp
 - [x] 9. Typed "No stream" (also "None", "N/A", "-") stores no stream; duplicate refused.
 - [x] School isolation: other school's records unreadable and unwritable; forged school IDs refused by end-term and upload functions. Closed a gap: attendance now requires the learner to belong to the record's school.
 - [ ] Not exercised: saving a rescheduled scheme and the follow-on Records of Work / lesson plan updates on live data; uploads from PDF, photo and Word; letterhead with a real uploaded logo; teacher-role (non-admin) screens in the browser. Attendance report prints trailing blank pages for a short report (cosmetic, unconfirmed cause).
+
+## School registration review
+- [x] Application review on the Schools page: pending dashboard with status tabs and search, full application view (details, identifiers, contacts, location, documents, changes since original, history), approve / request correction / reject / cancel / reopen with confirmation and required reasons, applicant update-and-resubmit on the same record, generated Worshipper Edu code on approval, in-app decision notices, blocked school pages for unapproved schools. Database rules verified in a rolled-back run (non-admin refused, direct activation blocked, duplicate code refused, other user cannot resubmit); signed-in full cycle with a temporary school verified and removed; 13 rule tests.
+- [ ] Email notices to applicants: blocked until an email sender domain is set up (in-app notices work now).
+- [ ] Not tried signed in as a non-administrator applicant (blocked-page notice and applicant-only view are covered by rule tests and database checks only).
