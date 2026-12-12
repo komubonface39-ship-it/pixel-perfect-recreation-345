@@ -860,6 +860,7 @@ export type Database = {
         Row: {
           id: boolean
           learner_rate: number
+          payment_instructions: string | null
           teacher_rate: number
           updated_at: string
         }
@@ -867,12 +868,14 @@ export type Database = {
         Insert: {
           id?: boolean
           learner_rate?: number
+          payment_instructions?: string | null
           teacher_rate?: number
           updated_at?: string
         }
         Update: {
           id?: boolean
           learner_rate?: number
+          payment_instructions?: string | null
           teacher_rate?: number
           updated_at?: string
         }
@@ -5449,6 +5452,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      my_school_billing_quote: { Args: { _school: string }; Returns: Json }
       next_school_platform_code: {
         Args: Record<PropertyKey, never>
         Returns: string

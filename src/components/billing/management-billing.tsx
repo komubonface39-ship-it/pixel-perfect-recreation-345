@@ -32,6 +32,7 @@ export function ManagementBilling({ schools }: { schools: School[] }) {
   const q = useManagementBilling(true);
   const today = todayIso();
   const [rates, setRates] = useState<{ learner: string; teacher: string } | null>(null);
+  const [payHow, setPayHow] = useState<string | null>(null);
   const [pkg, setPkg] = useState({ name: "", amount: "" });
   const [managing, setManaging] = useState<School | null>(null);
   const [form, setForm] = useState<ManageForm | null>(null);
@@ -42,7 +43,7 @@ export function ManagementBilling({ schools }: { schools: School[] }) {
   if (q.isLoading) return <p className="text-sm text-muted-foreground">Loading school management billing…</p>;
   if (q.error || !q.data) return <p className="text-sm text-destructive">School management billing could not be loaded.</p>;
   const d = q.data;
-  const refresh = () => { qc.invalidateQueries({ queryKey: MANAGEMENT_KEY }); qc.invalidateQueries({ queryKey: ["billing", "blocked"] }); };
+  const refresh = () => { qc.invalidateQueries({ queryKey: MANAGEMENT_KEY }); qc.invalidateQueries({ queryKey: ["billing", "blocked"] }); qc.invalidateQueries({ queryKey: ["billing", "quote"] }); };
   const done = (error: { message: string } | null, message: string) => { if (error) { toast.error(error.message); return false; } toast.success(message); refresh(); return true; };
   const defaults = { learner: Number(d.settings?.learner_rate ?? 0), teacher: Number(d.settings?.teacher_rate ?? 0) };
   const listed = schools.filter((s) => s.status !== "pending");
@@ -111,6 +112,15 @@ export function ManagementBilling({ schools }: { schools: School[] }) {
             const { error } = await supabase.from("billing_settings").update({ learner_rate: Number(rates.learner || 0), teacher_rate: Number(rates.teacher || 0), updated_at: new Date().toISOString() }).eq("id", true);
             if (done(error, "Standard rates saved.")) setRates(null);
           }}>Save rates</Button>
+          <div className="mt-4 border-t pt-3">
+            <Label htmlFor="pay-how">How schools pay</Label>
+            <p className="text-xs text-muted-foreground">Shown to school administrators under Pay Now for both subscriptions.</p>
+            <Textarea id="pay-how" className="mt-1" rows={3} placeholder="M-Pesa Send Money number and the registered name" value={payHow ?? d.settings?.payment_instructions ?? ""} onChange={(e) => setPayHow(e.target.value)} />
+            <Button className="mt-2" size="sm" variant="outline" disabled={payHow === null} onClick={async () => {
+              const { error } = await supabase.from("billing_settings").update({ payment_instructions: (payHow ?? "").trim() || null, updated_at: new Date().toISOString() }).eq("id", true);
+              if (done(error, "Payment details saved.")) setPayHow(null);
+            }}>Save payment details</Button>
+          </div>
         </div>
         <div className="rounded-xl border bg-card p-4">
           <h3 className="font-semibold">Fixed packages</h3>

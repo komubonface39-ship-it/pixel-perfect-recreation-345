@@ -77,3 +77,28 @@ export function billingBlocked(pathname: string, managementSuspended: boolean, i
   if (isSystemAdmin || !managementSuspended) return false;
   return !BILLING_OPEN_PATHS.some((p) => pathname === p || pathname.startsWith(p + "/"));
 }
+
+export const BILLING_VIEW_ROLES = ["school_admin", "headteacher", "deputy_headteacher"] as const;
+/** Billing is confidential: only the System Administrator and a school's administrator or head teachers see it. The database enforces the same rule. */
+export function canViewBilling(roles: readonly string[], isSystemAdmin: boolean): boolean {
+  return isSystemAdmin || roles.some((r) => (BILLING_VIEW_ROLES as readonly string[]).includes(r));
+}
+
+export type PaymentStatus = "No invoice yet" | "Paid" | "Part paid" | "Unpaid";
+/** Payment status of ONE subscription from its own invoices and payments; cancelled invoices are ignored. */
+export function paymentStatus(invoices: InvoiceLike[], payments: PaymentLike[]): PaymentStatus {
+  const live = invoices.filter((i) => i.status !== "void");
+  if (live.length === 0) return "No invoice yet";
+  const balances = live.map((i) => invoiceBalance(i, payments));
+  if (balances.every((b) => b.balance === 0)) return "Paid";
+  return balances.some((b) => b.paid > 0) ? "Part paid" : "Unpaid";
+}
+/** The invoice a school should look at first: the oldest one still owing, otherwise the newest. Expects newest-first input. */
+export function invoiceToShow<T extends InvoiceLike>(invoices: T[], payments: PaymentLike[]): T | null {
+  const live = invoices.filter((i) => i.status !== "void");
+  return [...live].reverse().find((i) => invoiceBalance(i, payments).balance > 0) ?? live[0] ?? null;
+}
+/** Both subscriptions side by side. The combined figures are for information only; each system is still invoiced and paid on its own. */
+export function combinedForInfo(management: { amount: number; outstanding: number }, ai: { amount: number; outstanding: number }) {
+  return { amount: money(management.amount + ai.amount), outstanding: money(management.outstanding + ai.outstanding) };
+}

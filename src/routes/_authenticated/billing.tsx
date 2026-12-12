@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { brandTitle } from "@/lib/brand";
+import { canViewBilling } from "@/lib/billing";
 import { useSchool } from "@/lib/school-context";
 import { PageHeader, EmptyState } from "@/components/page-header";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -15,7 +16,7 @@ export const Route = createFileRoute("/_authenticated/billing")({
 });
 
 function Billing() {
-  const { isSystemAdmin, schools, school, canManage, roles } = useSchool();
+  const { isSystemAdmin, schools, school, roles } = useSchool();
   const [tab, setTab] = useState("management");
   if (isSystemAdmin) {
     return (
@@ -31,7 +32,7 @@ function Billing() {
       </>
     );
   }
-  const manager = canManage || roles.some((r) => ["school_admin", "headteacher", "deputy_headteacher"].includes(r));
+  const manager = canViewBilling(roles, false);
   return (
     <>
       <div className="print:hidden"><PageHeader title="Billing" subtitle="Your school's subscriptions, invoices and payments." /></div>

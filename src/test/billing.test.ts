@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { aiAllowed, aiRemaining, aiState, billingBlocked, currentAiSubscription, invoiceBalance, managementAmount, managementState, outstanding, type AiSubscriptionLike } from "@/lib/billing";
+import { canViewBilling, combinedForInfo, invoiceToShow, paymentStatus, aiAllowed, aiRemaining, aiState, billingBlocked, currentAiSubscription, invoiceBalance, managementAmount, managementState, outstanding, type AiSubscriptionLike } from "@/lib/billing";
 
 const ai = (o: Partial<AiSubscriptionLike> = {}): AiSubscriptionLike => ({
   status: "active", starts_on: "2027-01-05", expires_on: "2027-04-09",
@@ -88,5 +88,33 @@ describe("AI document reading is charged to AI credits only", () => {
     rpc.mockResolvedValueOnce({ data: { ok: true, usage_id: "use-2" }, error: null }).mockResolvedValueOnce({ data: null, error: null });
     expect(await meteredAi(charge, async () => ({ ok: false as const, error: "unreadable" }))).toEqual({ ok: false, error: "unreadable" });
     expect(rpc).toHaveBeenLastCalledWith("ai_refund", { _usage: "use-2" });
+  });
+});
+
+describe("school dashboard billing summary", () => {
+  it("is hidden from teachers and shown to school administrators, head teachers and the System Administrator", () => {
+    expect(canViewBilling(["teacher", "class_teacher"], false)).toBe(false);
+    expect(canViewBilling(["librarian"], false)).toBe(false);
+    expect(canViewBilling(["school_admin"], false)).toBe(true);
+    expect(canViewBilling(["teacher", "deputy_headteacher"], false)).toBe(true);
+    expect(canViewBilling([], true)).toBe(true);
+  });
+  it("gives each subscription its own payment status", () => {
+    const inv = { id: "a", total: 1000, status: "issued" };
+    expect(paymentStatus([], [])).toBe("No invoice yet");
+    expect(paymentStatus([{ ...inv, status: "void" }], [])).toBe("No invoice yet");
+    expect(paymentStatus([inv], [])).toBe("Unpaid");
+    expect(paymentStatus([inv], [{ invoice_id: "a", amount: 400, status: "confirmed" }])).toBe("Part paid");
+    expect(paymentStatus([inv], [{ invoice_id: "a", amount: 1000, status: "confirmed" }])).toBe("Paid");
+    expect(paymentStatus([inv], [{ invoice_id: "a", amount: 1000, status: "reversed" }])).toBe("Unpaid");
+  });
+  it("opens the oldest invoice still owing, otherwise the newest", () => {
+    const newest = { id: "n", total: 500, status: "issued" }; const old = { id: "o", total: 800, status: "issued" };
+    expect(invoiceToShow([newest, old], [])?.id).toBe("o");
+    expect(invoiceToShow([newest, old], [{ invoice_id: "o", amount: 800, status: "confirmed" }, { invoice_id: "n", amount: 500, status: "confirmed" }])?.id).toBe("n");
+    expect(invoiceToShow([], [])).toBeNull();
+  });
+  it("adds the two subscriptions only for the information total", () => {
+    expect(combinedForInfo({ amount: 16200, outstanding: 6200 }, { amount: 5500, outstanding: 5500 })).toEqual({ amount: 21700, outstanding: 11700 });
   });
 });

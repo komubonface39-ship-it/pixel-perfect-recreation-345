@@ -351,6 +351,13 @@
       "when": 1797117162295,
       "tag": "0049_billing_payment_check_not_callable",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1797118374052,
+      "tag": "0050_school_admin_billing_summary",
+      "breakpoints": true
     }
   ]
 }

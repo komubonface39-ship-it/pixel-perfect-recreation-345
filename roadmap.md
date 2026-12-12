@@ -87,3 +87,9 @@ All nine items built. 399 automated tests pass. Signed-in checks ran in two temp
 - [x] AI Planner Billing: four termly packages with separate scheme / lesson plan / upload limits, assign/renew, top-ups, limit adjustments, own invoices and payments, usage log; AI scheme and lesson-plan generation and AI document reading stop without credits, ordinary pages unaffected.
 - [x] Billing page: two tabs for the System Administrator; school administrators see their own two statements. 427 tests pass; rules verified in a rolled-back database run (counts, rates, discount, overpayment, credit limits, refund, top-up, expiry, suspension, non-admin refusal); page viewed signed in on desktop and 360px.
 - [ ] Not exercised in the browser: saving a subscription, invoice or payment on live data; a real AI generation against credits; the school administrator's view and the suspended-school notice (no such account available).
+
+## My School Billing on the dashboard
+- [x] Dashboard section for school administrators, head teachers and the System Administrator only: both subscription amounts (school management worked out from active learners, teachers, package, rates and discount), payment status, next renewal, outstanding balance, separate View Invoice and Pay Now, combined total for information only. Teachers and other schools refused by the database (checked).
+- [x] Pay Now shows M-Pesa Send Money, the amount and the invoice number as reference; payment is still confirmed by the System Administrator.
+- [x] M-Pesa number 0795638780 saved as the payment details (editable under Billing > How schools pay). No registered name was given.
+- [ ] Not exercised: Pay Now and View Invoice with a real issued invoice (none exists yet); the dashboard signed in as a teacher (refusal checked in the database and by rule tests only).

@@ -7,6 +7,8 @@ import { useSchool, ROLE_LABELS } from "@/lib/school-context";
 import { PageHeader, EmptyState } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { canViewBilling } from "@/lib/billing";
+import { MySchoolBilling } from "@/components/billing/my-school-billing";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({ meta: [{ title: brandTitle("Dashboard") }, { name: "description", content: "View school enrolment, staffing, recent activity and reports awaiting approval." }, { property: "og:title", content: brandTitle("Dashboard") }, { property: "og:description", content: "View school enrolment, staffing, recent activity and reports awaiting approval." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
@@ -79,6 +81,7 @@ function Dashboard() {
           This school is awaiting approval by a system administrator. You can add records once it's approved.
         </div>
       )}
+      {canViewBilling(roles, isSystemAdmin) && <MySchoolBilling school={school} />}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {cards.map((c) => (
           <div key={c.label} className="rounded-xl border bg-card p-5">
