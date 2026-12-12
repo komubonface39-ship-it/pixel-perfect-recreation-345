@@ -18,6 +18,7 @@ import { Route as AuthenticatedAnalyticsRouteImport } from './routes/_authentica
 import { Route as AuthenticatedAssessmentsRouteImport } from './routes/_authenticated/assessments'
 import { Route as AuthenticatedAttendanceRouteImport } from './routes/_authenticated/attendance'
 import { Route as AuthenticatedAttendanceReportRouteImport } from './routes/_authenticated/attendance-report'
+import { Route as AuthenticatedBillingRouteImport } from './routes/_authenticated/billing'
 import { Route as AuthenticatedCareerRouteImport } from './routes/_authenticated/career'
 import { Route as AuthenticatedClassesRouteImport } from './routes/_authenticated/classes'
 import { Route as AuthenticatedClubsRouteImport } from './routes/_authenticated/clubs'
@@ -93,6 +94,11 @@ const AuthenticatedAttendanceReportRoute =
     path: '/attendance-report',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedBillingRoute = AuthenticatedBillingRouteImport.update({
+  id: '/billing',
+  path: '/billing',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedCareerRoute = AuthenticatedCareerRouteImport.update({
   id: '/career',
   path: '/career',
@@ -252,6 +258,7 @@ export interface FileRoutesByFullPath {
   '/assessments': typeof AuthenticatedAssessmentsRoute
   '/attendance': typeof AuthenticatedAttendanceRoute
   '/attendance-report': typeof AuthenticatedAttendanceReportRoute
+  '/billing': typeof AuthenticatedBillingRoute
   '/career': typeof AuthenticatedCareerRoute
   '/classes': typeof AuthenticatedClassesRoute
   '/clubs': typeof AuthenticatedClubsRoute
@@ -290,6 +297,7 @@ export interface FileRoutesByTo {
   '/assessments': typeof AuthenticatedAssessmentsRoute
   '/attendance': typeof AuthenticatedAttendanceRoute
   '/attendance-report': typeof AuthenticatedAttendanceReportRoute
+  '/billing': typeof AuthenticatedBillingRoute
   '/career': typeof AuthenticatedCareerRoute
   '/classes': typeof AuthenticatedClassesRoute
   '/clubs': typeof AuthenticatedClubsRoute
@@ -330,6 +338,7 @@ export interface FileRoutesById {
   '/_authenticated/assessments': typeof AuthenticatedAssessmentsRoute
   '/_authenticated/attendance': typeof AuthenticatedAttendanceRoute
   '/_authenticated/attendance-report': typeof AuthenticatedAttendanceReportRoute
+  '/_authenticated/billing': typeof AuthenticatedBillingRoute
   '/_authenticated/career': typeof AuthenticatedCareerRoute
   '/_authenticated/classes': typeof AuthenticatedClassesRoute
   '/_authenticated/clubs': typeof AuthenticatedClubsRoute
@@ -370,6 +379,7 @@ export interface FileRouteTypes {
     | '/assessments'
     | '/attendance'
     | '/attendance-report'
+    | '/billing'
     | '/career'
     | '/classes'
     | '/clubs'
@@ -408,6 +418,7 @@ export interface FileRouteTypes {
     | '/assessments'
     | '/attendance'
     | '/attendance-report'
+    | '/billing'
     | '/career'
     | '/classes'
     | '/clubs'
@@ -447,6 +458,7 @@ export interface FileRouteTypes {
     | '/_authenticated/assessments'
     | '/_authenticated/attendance'
     | '/_authenticated/attendance-report'
+    | '/_authenticated/billing'
     | '/_authenticated/career'
     | '/_authenticated/classes'
     | '/_authenticated/clubs'
@@ -548,6 +560,13 @@ declare module '@tanstack/react-router' {
       path: '/attendance-report'
       fullPath: '/attendance-report'
       preLoaderRoute: typeof AuthenticatedAttendanceReportRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/billing': {
+      id: '/_authenticated/billing'
+      path: '/billing'
+      fullPath: '/billing'
+      preLoaderRoute: typeof AuthenticatedBillingRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/career': {
@@ -755,6 +774,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAssessmentsRoute: typeof AuthenticatedAssessmentsRoute
   AuthenticatedAttendanceRoute: typeof AuthenticatedAttendanceRoute
   AuthenticatedAttendanceReportRoute: typeof AuthenticatedAttendanceReportRoute
+  AuthenticatedBillingRoute: typeof AuthenticatedBillingRoute
   AuthenticatedCareerRoute: typeof AuthenticatedCareerRoute
   AuthenticatedClassesRoute: typeof AuthenticatedClassesRoute
   AuthenticatedClubsRoute: typeof AuthenticatedClubsRoute
@@ -790,6 +810,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAssessmentsRoute: AuthenticatedAssessmentsRoute,
   AuthenticatedAttendanceRoute: AuthenticatedAttendanceRoute,
   AuthenticatedAttendanceReportRoute: AuthenticatedAttendanceReportRoute,
+  AuthenticatedBillingRoute: AuthenticatedBillingRoute,
   AuthenticatedCareerRoute: AuthenticatedCareerRoute,
   AuthenticatedClassesRoute: AuthenticatedClassesRoute,
   AuthenticatedClubsRoute: AuthenticatedClubsRoute,

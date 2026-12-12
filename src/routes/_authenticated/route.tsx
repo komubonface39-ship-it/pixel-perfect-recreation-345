@@ -1,11 +1,12 @@
 import { BRAND } from "@/lib/brand";
 import { BrandIdentity } from "@/components/brand-identity";
 import { createFileRoute, redirect, Outlet, Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { LayoutDashboard, Grid3x3, CalendarClock, Medal, School, GraduationCap, Users, Layers, UserCog, LogOut, Menu, BookOpen, CalendarCheck, ClipboardList, FileText, BarChart3, Compass, Trophy, Drama, Bus, HeartHandshake, LibraryBig, UsersRound, ContactRound, Backpack, KeyRound, Megaphone, PieChart, Settings, Sparkles } from "lucide-react";
+import { LayoutDashboard, Grid3x3, CalendarClock, Medal, School, GraduationCap, Users, Layers, UserCog, LogOut, Menu, BookOpen, CalendarCheck, ClipboardList, FileText, BarChart3, Compass, Trophy, Drama, Bus, HeartHandshake, LibraryBig, UsersRound, ContactRound, Backpack, KeyRound, Megaphone, PieChart, Settings, Sparkles, CreditCard } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { SchoolProvider, useSchool } from "@/lib/school-context";
+import { billingBlocked } from "@/lib/billing";
 import { decisionMessage, moduleBlocked, unseenDecisions } from "@/lib/school-application";
 import { APPLICATIONS_KEY, useSchoolApplications } from "@/components/school-applications/use-applications";
 import { Button } from "@/components/ui/button";
@@ -56,6 +57,7 @@ const nav = [
   { to: "/analytics", label: "Reports & Analytics", icon: PieChart },
   { to: "/settings", label: "Settings", icon: Settings },
   { to: "/staff", label: "Staff Access", icon: UserCog },
+  { to: "/billing", label: "Billing", icon: CreditCard },
 ] as const;
 
 function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
@@ -120,6 +122,12 @@ function Shell() {
   const notices = unseenDecisions(applications.data ?? [], userId);
   const blocked = moduleBlocked(pathname, school?.status, isSystemAdmin);
   const own = (applications.data ?? []).find((a) => a.school_id === school?.id);
+  const suspended = useQuery({
+    queryKey: ["billing", "blocked", school?.id],
+    enabled: !!school && !isSystemAdmin,
+    queryFn: async () => (await supabase.rpc("school_billing_blocked", { _school: school!.id })).data === true,
+  });
+  const unpaid = billingBlocked(pathname, suspended.data === true, isSystemAdmin);
   async function dismiss(id: string) {
     await supabase.rpc("acknowledge_school_decision", { _application: id });
     qc.invalidateQueries({ queryKey: APPLICATIONS_KEY });
@@ -153,7 +161,13 @@ function Shell() {
               <Button size="sm" variant="ghost" onClick={() => dismiss(a.id)}>Dismiss</Button>
             </div>
           ))}
-          {blocked ? (
+          {unpaid ? (
+            <div className="mx-auto max-w-xl rounded-xl border bg-card p-8 text-center">
+              <h1 className="text-xl font-bold">{school?.name}: school management subscription suspended</h1>
+              <p className="mt-2 text-sm text-muted-foreground">School pages are closed until the subscription is reactivated. Your records are kept. See your invoices and balance under Billing.</p>
+              <Button asChild className="mt-4"><Link to="/billing">Open Billing</Link></Button>
+            </div>
+          ) : blocked ? (
             <div className="mx-auto max-w-xl rounded-xl border bg-card p-8 text-center">
               <h1 className="text-xl font-bold">{school?.name} is not active yet</h1>
               <p className="mt-2 text-sm text-muted-foreground">

@@ -28,7 +28,10 @@ export const extractIntakeDocument = createServerFn({ method: "POST" })
     const mime = blob.type || (data.path.toLowerCase().endsWith(".pdf") ? "application/pdf" : "image/jpeg");
     if (!/^(application\/pdf|image\/(png|jpeg))$/.test(mime)) return { ok: false as const, error: "Only PDF, JPG and PNG files can be read this way." };
     const { extractLearners } = await import("./learner-intake.server");
-    return extractLearners({ base64: toBase64(await blob.arrayBuffer()), mime, name: data.path.split("/").pop() ?? "register" });
+    const { meteredAi } = await import("./ai-billing.server");
+    const base64 = toBase64(await blob.arrayBuffer());
+    const name = data.path.split("/").pop() ?? "register";
+    return meteredAi({ schoolId: data.schoolId, kind: "uploads", userId: context.userId, detail: `Learner register: ${name}` }, () => extractLearners({ base64, mime, name }));
   });
 
 /** Removes temporary intake uploads belonging to the caller's school. */

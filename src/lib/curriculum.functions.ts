@@ -39,6 +39,8 @@ export const extractCurriculumDesign = createServerFn({ method: "POST" })
     if (!staff) return { ok: false, error: "Only staff of this school can upload curriculum designs." };
     const key = process.env["LOVABLE_API_KEY"];
     if (!key) return { ok: false, error: "AI reading is not configured." };
+    const { meteredAi } = await import("./ai-billing.server");
+    return meteredAi({ schoolId: data.schoolId, kind: "uploads", userId: context.userId, detail: `Curriculum design: ${data.fileName}` }, async (): Promise<{ ok: true; entries: CurriculumEntry[] } | { ok: false; error: string }> => {
 
     const schema = {
       type: "object", additionalProperties: false, required: ["entries"],
@@ -96,4 +98,5 @@ export const extractCurriculumDesign = createServerFn({ method: "POST" })
     } catch {
       return { ok: false, error: "The document could not be read. Try a clearer PDF." };
     }
+    });
   });

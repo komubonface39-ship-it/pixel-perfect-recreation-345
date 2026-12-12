@@ -337,6 +337,20 @@
       "when": 1797113795867,
       "tag": "0047_reject_after_approval",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1797116809716,
+      "tag": "0048_separate_school_and_ai_billing",
+      "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1797117162295,
+      "tag": "0049_billing_payment_check_not_callable",
+      "breakpoints": true
     }
   ]
 }

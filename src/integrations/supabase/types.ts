@@ -130,6 +130,345 @@ export type Database = {
           },
         ]
       }
+      ai_invoices: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          description: string
+          due_on: string | null
+          id: string
+          invoice_no: string
+          notes: string
+          school_id: string
+          status: string
+          subscription_id: string | null
+          total: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          description: string
+          due_on?: string | null
+          id?: string
+          invoice_no: string
+          notes?: string
+          school_id: string
+          status?: string
+          subscription_id?: string | null
+          total: number
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          description?: string
+          due_on?: string | null
+          id?: string
+          invoice_no?: string
+          notes?: string
+          school_id?: string
+          status?: string
+          subscription_id?: string | null
+          total?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_invoices_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ai_invoices_subscription_id_fkey"
+            columns: ["subscription_id"]
+            isOneToOne: false
+            referencedRelation: "ai_subscriptions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ai_packages: {
+        Row: {
+          active: boolean
+          created_at: string
+          id: string
+          lesson_plans: number
+          name: string
+          position: number
+          price: number
+          schemes: number
+          uploads: number
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          created_at?: string
+          id?: string
+          lesson_plans: number
+          name: string
+          position?: number
+          price: number
+          schemes: number
+          uploads: number
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          id?: string
+          lesson_plans?: number
+          name?: string
+          position?: number
+          price?: number
+          schemes?: number
+          uploads?: number
+        }
+        Relationships: []
+      }
+      ai_payments: {
+        Row: {
+          amount: number
+          confirmed_by: string | null
+          created_at: string
+          id: string
+          invoice_id: string
+          method: string
+          notes: string
+          paid_on: string
+          reference: string
+          school_id: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          confirmed_by?: string | null
+          created_at?: string
+          id?: string
+          invoice_id: string
+          method?: string
+          notes?: string
+          paid_on?: string
+          reference?: string
+          school_id: string
+          status?: string
+        }
+        Update: {
+          amount?: number
+          confirmed_by?: string | null
+          created_at?: string
+          id?: string
+          invoice_id?: string
+          method?: string
+          notes?: string
+          paid_on?: string
+          reference?: string
+          school_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_payments_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "ai_invoices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ai_payments_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ai_subscriptions: {
+        Row: {
+          academic_year: number
+          created_at: string
+          created_by: string | null
+          expires_on: string
+          id: string
+          lesson_plans_quota: number
+          lesson_plans_used: number
+          notes: string
+          package_id: string | null
+          package_name: string
+          price: number
+          schemes_quota: number
+          schemes_used: number
+          school_id: string
+          starts_on: string
+          status: string
+          term: number
+          uploads_quota: number
+          uploads_used: number
+        }
+        ComputedFields: never
+        Insert: {
+          academic_year: number
+          created_at?: string
+          created_by?: string | null
+          expires_on: string
+          id?: string
+          lesson_plans_quota?: number
+          lesson_plans_used?: number
+          notes?: string
+          package_id?: string | null
+          package_name: string
+          price?: number
+          schemes_quota?: number
+          schemes_used?: number
+          school_id: string
+          starts_on: string
+          status?: string
+          term: number
+          uploads_quota?: number
+          uploads_used?: number
+        }
+        Update: {
+          academic_year?: number
+          created_at?: string
+          created_by?: string | null
+          expires_on?: string
+          id?: string
+          lesson_plans_quota?: number
+          lesson_plans_used?: number
+          notes?: string
+          package_id?: string | null
+          package_name?: string
+          price?: number
+          schemes_quota?: number
+          schemes_used?: number
+          school_id?: string
+          starts_on?: string
+          status?: string
+          term?: number
+          uploads_quota?: number
+          uploads_used?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_subscriptions_package_id_fkey"
+            columns: ["package_id"]
+            isOneToOne: false
+            referencedRelation: "ai_packages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ai_subscriptions_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ai_topups: {
+        Row: {
+          amount: number
+          created_at: string
+          created_by: string | null
+          id: string
+          lesson_plans: number
+          note: string
+          schemes: number
+          school_id: string
+          subscription_id: string
+          uploads: number
+        }
+        ComputedFields: never
+        Insert: {
+          amount?: number
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          lesson_plans?: number
+          note?: string
+          schemes?: number
+          school_id: string
+          subscription_id: string
+          uploads?: number
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          lesson_plans?: number
+          note?: string
+          schemes?: number
+          school_id?: string
+          subscription_id?: string
+          uploads?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_topups_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ai_topups_subscription_id_fkey"
+            columns: ["subscription_id"]
+            isOneToOne: false
+            referencedRelation: "ai_subscriptions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ai_usage: {
+        Row: {
+          created_at: string
+          detail: string
+          id: string
+          kind: string
+          refunded_at: string | null
+          school_id: string
+          subscription_id: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          detail?: string
+          id?: string
+          kind: string
+          refunded_at?: string | null
+          school_id: string
+          subscription_id: string
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          detail?: string
+          id?: string
+          kind?: string
+          refunded_at?: string | null
+          school_id?: string
+          subscription_id?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_usage_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ai_usage_subscription_id_fkey"
+            columns: ["subscription_id"]
+            isOneToOne: false
+            referencedRelation: "ai_subscriptions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       announcement_recipients: {
         Row: {
           announcement_id: string
@@ -514,6 +853,28 @@ export type Database = {
           id?: never
           school_id?: string | null
           user_id?: string | null
+        }
+        Relationships: []
+      }
+      billing_settings: {
+        Row: {
+          id: boolean
+          learner_rate: number
+          teacher_rate: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: boolean
+          learner_rate?: number
+          teacher_rate?: number
+          updated_at?: string
+        }
+        Update: {
+          id?: boolean
+          learner_rate?: number
+          teacher_rate?: number
+          updated_at?: string
         }
         Relationships: []
       }
@@ -3920,6 +4281,173 @@ export type Database = {
           },
         ]
       }
+      school_invoices: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          discount_amount: number
+          discount_percent: number
+          due_on: string | null
+          id: string
+          invoice_no: string
+          learner_rate: number
+          learners: number
+          notes: string
+          package_name: string | null
+          period_end: string | null
+          period_label: string
+          period_start: string | null
+          plan: string
+          school_id: string
+          status: string
+          subtotal: number
+          teacher_rate: number
+          teachers: number
+          total: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          discount_amount?: number
+          discount_percent?: number
+          due_on?: string | null
+          id?: string
+          invoice_no: string
+          learner_rate?: number
+          learners?: number
+          notes?: string
+          package_name?: string | null
+          period_end?: string | null
+          period_label: string
+          period_start?: string | null
+          plan: string
+          school_id: string
+          status?: string
+          subtotal: number
+          teacher_rate?: number
+          teachers?: number
+          total: number
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          discount_amount?: number
+          discount_percent?: number
+          due_on?: string | null
+          id?: string
+          invoice_no?: string
+          learner_rate?: number
+          learners?: number
+          notes?: string
+          package_name?: string | null
+          period_end?: string | null
+          period_label?: string
+          period_start?: string | null
+          plan?: string
+          school_id?: string
+          status?: string
+          subtotal?: number
+          teacher_rate?: number
+          teachers?: number
+          total?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "school_invoices_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      school_packages: {
+        Row: {
+          active: boolean
+          amount: number
+          created_at: string
+          description: string
+          id: string
+          name: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          amount: number
+          created_at?: string
+          description?: string
+          id?: string
+          name: string
+        }
+        Update: {
+          active?: boolean
+          amount?: number
+          created_at?: string
+          description?: string
+          id?: string
+          name?: string
+        }
+        Relationships: []
+      }
+      school_payments: {
+        Row: {
+          amount: number
+          confirmed_by: string | null
+          created_at: string
+          id: string
+          invoice_id: string
+          method: string
+          notes: string
+          paid_on: string
+          reference: string
+          school_id: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          confirmed_by?: string | null
+          created_at?: string
+          id?: string
+          invoice_id: string
+          method?: string
+          notes?: string
+          paid_on?: string
+          reference?: string
+          school_id: string
+          status?: string
+        }
+        Update: {
+          amount?: number
+          confirmed_by?: string | null
+          created_at?: string
+          id?: string
+          invoice_id?: string
+          method?: string
+          notes?: string
+          paid_on?: string
+          reference?: string
+          school_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "school_payments_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "school_invoices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "school_payments_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       school_print_settings: {
         Row: {
           logo_path: string | null
@@ -3943,6 +4471,67 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "school_print_settings_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: true
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      school_subscriptions: {
+        Row: {
+          discount_percent: number
+          expires_on: string | null
+          learner_rate: number | null
+          notes: string
+          package_id: string | null
+          plan: string
+          school_id: string
+          starts_on: string | null
+          status: string
+          teacher_rate: number | null
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          discount_percent?: number
+          expires_on?: string | null
+          learner_rate?: number | null
+          notes?: string
+          package_id?: string | null
+          plan?: string
+          school_id: string
+          starts_on?: string | null
+          status?: string
+          teacher_rate?: number | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          discount_percent?: number
+          expires_on?: string | null
+          learner_rate?: number | null
+          notes?: string
+          package_id?: string | null
+          plan?: string
+          school_id?: string
+          starts_on?: string | null
+          status?: string
+          teacher_rate?: number | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "school_subscriptions_package_id_fkey"
+            columns: ["package_id"]
+            isOneToOne: false
+            referencedRelation: "school_packages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "school_subscriptions_school_id_fkey"
             columns: ["school_id"]
             isOneToOne: true
             referencedRelation: "schools"
@@ -4723,6 +5312,22 @@ export type Database = {
         Args: { _application: string }
         Returns: undefined
       }
+      ai_add_topup: {
+        Args: {
+          _amount: number
+          _lesson_plans: number
+          _note: string
+          _schemes: number
+          _subscription: string
+          _uploads: number
+        }
+        Returns: undefined
+      }
+      ai_consume: {
+        Args: { _detail: string; _kind: string; _school: string; _user: string }
+        Returns: Json
+      }
+      ai_refund: { Args: { _usage: string }; Returns: undefined }
       assessment_class_metrics: {
         Args: { _assessment: string }
         Returns: {
@@ -4734,7 +5339,24 @@ export type Database = {
           recorded: number
         }[]
       }
+      assign_ai_package: {
+        Args: {
+          _expires: string
+          _package: string
+          _school: string
+          _starts: string
+          _term: number
+          _with_invoice: boolean
+          _year: number
+        }
+        Returns: string
+      }
+      billing_quote_internal: { Args: { _school: string }; Returns: Json }
       can_manage_school: {
+        Args: { _school: string; _uid: string }
+        Returns: boolean
+      }
+      can_view_billing: {
         Args: { _school: string; _uid: string }
         Returns: boolean
       }
@@ -4747,6 +5369,45 @@ export type Database = {
           _uid: string
         }
         Returns: boolean
+      }
+      create_school_invoice: {
+        Args: {
+          _due_on: string
+          _notes: string
+          _period_end: string
+          _period_label: string
+          _period_start: string
+          _school: string
+        }
+        Returns: {
+          created_at: string
+          created_by: string | null
+          discount_amount: number
+          discount_percent: number
+          due_on: string | null
+          id: string
+          invoice_no: string
+          learner_rate: number
+          learners: number
+          notes: string
+          package_name: string | null
+          period_end: string | null
+          period_label: string
+          period_start: string | null
+          plan: string
+          school_id: string
+          status: string
+          subtotal: number
+          teacher_rate: number
+          teachers: number
+          total: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "school_invoices"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       is_linked_learner: {
         Args: { _learner: string; _uid: string }
@@ -4885,6 +5546,15 @@ export type Database = {
         }
       }
       school_application_details: { Args: { _d: Json }; Returns: Json }
+      school_billing_blocked: { Args: { _school: string }; Returns: boolean }
+      school_billing_overview: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          learners: number
+          school_id: string
+          teachers: number
+        }[]
+      }
       submit_school_application: {
         Args: { _details: Json; _school: Json }
         Returns: string

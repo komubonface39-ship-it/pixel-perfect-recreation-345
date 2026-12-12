@@ -19,6 +19,8 @@ export const scanDocumentImage = createServerFn({ method: "POST" })
     if (!staff) return { ok: false, error: "Only staff of this school can scan documents." };
     const key = process.env["LOVABLE_API_KEY"];
     if (!key) return { ok: false, error: "AI scanning is not configured." };
+    const { meteredAi } = await import("./ai-billing.server");
+    return meteredAi({ schoolId: data.schoolId, kind: "uploads", userId: context.userId, detail: `Photo scan: ${data.kind}` }, async (): Promise<{ ok: true; result: OcrResult } | { ok: false; error: string }> => {
 
     const spec = OCR_FIELDS[data.kind];
     const cell = { type: "object", additionalProperties: false, required: ["key", "value", "confidence"], properties: { key: { type: "string", enum: spec.fields }, value: { type: "string" }, confidence: { type: "number" } } };
@@ -66,4 +68,5 @@ export const scanDocumentImage = createServerFn({ method: "POST" })
     if (!text.trim()) return { ok: false, error: "No readable text was found in the photo." };
     try { return { ok: true, result: JSON.parse(text) as OcrResult }; }
     catch { return { ok: false, error: "The scan could not be read. Try a clearer photo." }; }
+    });
   });

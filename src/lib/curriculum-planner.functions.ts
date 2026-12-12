@@ -123,14 +123,18 @@ export const generateScheme = createServerFn({ method: "POST" })
     }
     const supportingText = pages.map((p) => `DOCUMENT ${p.documentId} | TITLE ${p.title} | PDF PAGE ${p.page}\n${p.text}`).join("\n\n");
     if (supportingText.length > 400000) return { ok: false, error: "Supporting materials contain too much text. Select smaller PDF sections and try again." };
+    const { chargeAi, refundAi } = await import("./ai-billing.server");
+    const credit = data.schoolId ? await chargeAi(data.schoolId, "schemes", context.userId, `${doc.learning_area} ${doc.grade} Term ${data.term} ${data.academicYear}`) : null;
+    if (credit && !credit.ok) return credit;
+    const giveBack = async () => { if (credit?.ok) await refundAi(credit.usageId); };
     const result = await generateDetailedScheme(
       `Prepare ${doc.learning_area}, ${doc.grade}, Term ${data.term} ${data.academicYear}.\n${DETAILED_SCHEME_INSTRUCTIONS}`,
       `APPROVED KICD ENTRIES:\n${source}\n\nSLOTS:\n${slotList}\n\nSUPPORTING UPLOADED MATERIALS:\n${supportingText || "None selected. Use the approved design only; do not invent textbook references."}`,
-    );
-    if (!result.ok) return result;
+    ).catch(async (e: unknown) => { await giveBack(); throw e; });
+    if (!result.ok) { await giveBack(); return result; }
     let rows: SchemeRow[];
     try { rows = assembleSchemeRows(plan, result.value, pages); }
-    catch (error) { return { ok: false, error: error instanceof Error ? error.message : "The scheme is incomplete; please retry." }; }
+    catch (error) { await giveBack(); return { ok: false, error: error instanceof Error ? error.message : "The scheme is incomplete; please retry." }; }
     const content: SchemeContent = { rows, weeks: data.weeks, lessons_per_week: data.lessonsPerWeek,
       ...(data.termStart ? { term_start: data.termStart } : {}), ...(data.teachingDays ? { teaching_days: data.teachingDays } : {}),
       ...(data.lessonMinutes ? { lesson_minutes: data.lessonMinutes } : {}), ...(data.teacherId ? { teacher_id: data.teacherId } : {}), ...(data.stream?.trim() ? { stream: data.stream.trim() } : {}) };
@@ -139,7 +143,7 @@ export const generateScheme = createServerFn({ method: "POST" })
       school_id: data.schoolId, design_id: doc.id, grade: doc.grade, learning_area: doc.learning_area,
       academic_year: data.academicYear, term: data.term, content: content as never,
     }).select("id").single();
-    if (error || !saved) return { ok: false, error: "The scheme was generated but could not be saved. Please try again." };
+    if (error || !saved) { await giveBack(); return { ok: false, error: "The scheme was generated but could not be saved. Please try again." }; }
     return { ok: true, id: saved.id };
   });
 
@@ -162,6 +166,10 @@ export const generateLessonPlan = createServerFn({ method: "POST" })
         .eq("document_id", scheme.design_id).eq("status", "approved").eq("sub_strand", row.sub_strand).limit(1).maybeSingle();
       entry = e;
     }
+    const { chargeAi, refundAi } = await import("./ai-billing.server");
+    const credit = scheme.school_id ? await chargeAi(scheme.school_id, "lesson_plans", context.userId, `${scheme.learning_area} ${scheme.grade} Week ${data.week} Lesson ${data.lesson}`) : null;
+    if (credit && !credit.ok) return credit;
+    const giveBack = async () => { if (credit?.ok) await refundAi(credit.usageId); };
     const result = await aiJson<Omit<LessonPlanContent, "date" | "duration" | "strand" | "sub_strand">>({
       schemaName: "lesson_plan", schema: LESSON_SCHEMA, effort: "medium",
       instructions: [
@@ -173,7 +181,7 @@ export const generateLessonPlan = createServerFn({ method: "POST" })
       ].join(" "),
       content: [{ type: "input_text", text: `SCHEME ROW:\nStrand: ${row.strand}\nSub-strand: ${row.sub_strand}\nOutcomes: ${row.specific_outcomes}\nExperiences: ${row.learning_experiences}\nInquiry questions: ${row.key_inquiry_questions}\nResources: ${row.resources}\nAssessment: ${row.assessment_methods}\n\nOFFICIAL ENTRY:\nCore competencies: ${entry?.core_competencies ?? ""}\nValues: ${entry?.values_text ?? ""}\nPCIs: ${entry?.pcis ?? ""}\nSuggested learning experiences: ${entry?.learning_experiences ?? ""}` }],
     });
-    if (!result.ok) return result;
+    if (!result.ok) { await giveBack(); return result; }
     const content: LessonPlanContent = { ...result.value, date: data.date || scheduledDates(source)[rowIndex] || "", duration: data.duration, strand: row.strand, sub_strand: row.sub_strand,
       ...(row.assessment_methods ? { assessment_methods: row.assessment_methods } : {}), ...(source.teacher_id ? { teacher_id: source.teacher_id } : {}), ...(source.stream ? { stream: source.stream } : {}) };
     const { data: saved, error } = await sb.from("cl_generated_docs").insert({
@@ -181,7 +189,7 @@ export const generateLessonPlan = createServerFn({ method: "POST" })
       school_id: scheme.school_id, design_id: scheme.design_id, scheme_id: scheme.id, grade: scheme.grade, learning_area: scheme.learning_area,
       academic_year: scheme.academic_year, term: scheme.term, week: data.week, lesson: data.lesson, content: content as never,
     }).select("id").single();
-    if (error || !saved) return { ok: false, error: "The lesson plan was generated but could not be saved. Please try again." };
+    if (error || !saved) { await giveBack(); return { ok: false, error: "The lesson plan was generated but could not be saved. Please try again." }; }
     return { ok: true, id: saved.id };
   });
 

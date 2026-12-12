@@ -1,0 +1,1 @@
+revoke execute on function public.check_billing_payment() from public, anon, authenticated;
