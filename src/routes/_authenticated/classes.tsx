@@ -63,9 +63,10 @@ function Classes() {
   async function openDialog(mode: "rename" | "remove", row: ClassRow) {
     setNewName(row.stream ?? "");
     setDialog({ mode, row, learners: null });
-    let q = supabase.from("learners").select("id", { count: "exact", head: true }).eq("school_id", sid!).eq("grade", row.grade).eq("status", "active");
+    let q = supabase.from("learners").select("id", { count: "exact", head: true }).eq("school_id", sid!).eq("grade", row.grade);
     q = row.stream ? q.eq("stream", row.stream) : q.is("stream", null);
-    const { count } = await q;
+    const { count, error } = await q;
+    if (error) { toast.error("Unable to check learners. Please try again."); return; }
     setDialog((d) => (d && d.row.id === row.id ? { ...d, learners: count ?? 0 } : d));
   }
   async function rename(e: React.FormEvent) {
@@ -144,7 +145,7 @@ function Classes() {
                 <DialogHeader>
                   <DialogTitle>Rename stream — {dialog.row.grade}</DialogTitle>
                   <DialogDescription>
-                    {dialog.learners === null ? "Checking learners…" : `${dialog.learners} active learner${dialog.learners === 1 ? "" : "s"} will follow the new name.`} Marks, attendance, timetables and reports stay attached to this class.
+                    {dialog.learners === null ? "Checking learners…" : `${dialog.learners} learner${dialog.learners === 1 ? "" : "s"} will follow the new name.`} Marks, attendance, timetables and reports stay attached to this class.
                   </DialogDescription>
                 </DialogHeader>
                 <Input autoFocus aria-label="New stream name" placeholder="Leave blank for No stream" value={newName} onChange={(e) => setNewName(e.target.value)} />
@@ -161,8 +162,8 @@ function Classes() {
                     {dialog.learners === null
                       ? "Checking for learners in this class…"
                       : blocked
-                        ? `${dialog.learners} active learner${dialog.learners === 1 ? " is" : "s are"} in this class. Move them to another stream first; nothing has been removed.`
-                        : "No active learners are in this class. It can only be removed if no marks, timetable lessons or progress notes are attached to it."}
+                        ? `${dialog.learners} learner${dialog.learners === 1 ? " is" : "s are"} in this class. Their records must stay linked; move current learners to another stream first; nothing has been removed.`
+                        : "No learners are in this class. It can only be removed if no marks, timetable lessons, progress notes or subject assignments are attached to it."}
                   </DialogDescription>
                 </DialogHeader>
                 <DialogFooter>

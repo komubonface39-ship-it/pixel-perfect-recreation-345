@@ -20,7 +20,8 @@ export function StreamSelect({ schoolId, grade, value, onChange, disabled = fals
     queryKey: ["class-streams", schoolId],
     enabled: !!schoolId,
     queryFn: async () => {
-      const { data, error } = await supabase.from("classes").select("grade, stream").eq("school_id", schoolId!);
+      if (!schoolId) throw new Error("Choose a school first.");
+      const { data, error } = await supabase.from("classes").select("grade, stream").eq("school_id", schoolId);
       if (error) throw error;
       return data;
     },

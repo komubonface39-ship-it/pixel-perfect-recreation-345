@@ -45,3 +45,4 @@
 - Progress records read source modules live; only typed notes live in learner_progress_entries, so corrections always show.
 - Progress remarks: rule-based suggestions from recorded assessment type and level are shown only for teacher acceptance; saved remark text is never overwritten automatically.
 - Merit printing uses the same school-scoped logo, information grid and analysis as the screen; analysis follows the learner table in document flow so pagination never interleaves it with rankings.
+- Stream edits retain class IDs and check all learner/academic dependencies; app-only StreamSelect stays out of library attach and class changes invalidate screen caches.

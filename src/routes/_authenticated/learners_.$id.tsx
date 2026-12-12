@@ -1,5 +1,5 @@
 import { StreamSelect } from "@/components/stream-select";
-import { classLabel } from "@/lib/class-match";
+import { classLabel, streamValue } from "@/lib/class-match";
 import { brandTitle } from "@/lib/brand";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -69,7 +69,7 @@ function LearnerProfile() {
   async function save(e: React.FormEvent) {
     e.preventDefault();
     const cleaned = Object.fromEntries(Object.entries(form).map(([k, v]) => [k, v.trim()]));
-    const { error } = await supabase.from("learners").update({ ...cleaned, date_of_birth: form["date_of_birth"] || null, county_of_origin: cleaned["county_of_origin"] || null, sub_county: cleaned["sub_county"] || null, village_estate: cleaned["village_estate"] || null }).eq("id", id);
+    const { error } = await supabase.from("learners").update({ ...cleaned, stream: streamValue(cleaned["stream"]), date_of_birth: form["date_of_birth"] || null, county_of_origin: cleaned["county_of_origin"] || null, sub_county: cleaned["sub_county"] || null, village_estate: cleaned["village_estate"] || null }).eq("id", id);
     if (error) { toast.error(error.code === "23505" ? "Admission number already used." : error.message); return; }
     toast.success("Saved");
     refresh();
@@ -94,7 +94,7 @@ function LearnerProfile() {
   const pick = (k: string, label: string, opts: string[]) => (
     <div className="space-y-1.5">
       <Label>{label}</Label>
-      <Select disabled={!editable} value={form[k] ?? ""} onValueChange={(v) => setForm({ ...form, [k]: v })}>
+      <Select disabled={!editable} value={form[k] ?? ""} onValueChange={(v) => setForm({ ...form, [k]: v, ...(k === "grade" ? { stream: "" } : {}) })}>
         <SelectTrigger className="capitalize"><SelectValue /></SelectTrigger>
         <SelectContent>{opts.map((o) => <SelectItem key={o} value={o} className="capitalize">{o}</SelectItem>)}</SelectContent>
       </Select>

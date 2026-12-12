@@ -49,3 +49,10 @@
 - [x] School-scoped marks save invalidation and cross-tab updates, five-second foreground fallback, live working reports/summaries and fresh print/PDF checks; finalized/historical versions unchanged.
 - [x] In-module school/stage grading editor using existing school profile and audit trigger, validated ranges and explicit recalculation choice; no migrations or individual grading changes.
 - [x] 61 focused tests passed. Temporary school: saved/reopened grading and remarks, missing mark entry and correction updated open report (70%, 75%), custom code applied, final 75% remained protected after correction while summary became 50%, one-page PDF/print, 360px fit and actor audit verified. Existing reports route/PDF unchanged. Separate-school and teacher denials covered by handler tests, not live alternate accounts; direct download event unavailable, generated download blob verified. Temporary school removed; no deployment.
+
+## Flexible classes and streams
+- [x] Existing class structure reused: nullable streams, per-school/grade duplicates prevented, stable class IDs and school-scoped learner rename sync.
+- [x] Added rename/removal confirmation and learner dependency warnings; removal also protects inactive learners, assessments, timetable slots, progress notes and subject assignments.
+- [x] Learner registration, profile and bulk review offer configured streams and No stream; missing streams explicitly save null. Class changes invalidate other screen caches; notification and portal labels handle null.
+- [x] Pure scope/normalization tests and isolated database duplicate, rename and dependency checks run; temporary rows removed.
+- [ ] Full signed-in school workflow verification: provided test account is absent from the database, and requester's signed-in preview has no accessible school. Publication and external Vercel deployment remain untouched.

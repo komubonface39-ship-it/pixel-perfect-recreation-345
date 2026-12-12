@@ -1,3 +1,4 @@
+import { streamValue } from "@/lib/class-match";
 import { StreamSelect } from "@/components/stream-select";
 import { useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -27,6 +28,7 @@ export function BulkRegister({ schoolId, onRegistered }: { schoolId: string; onR
   const [busy, setBusy] = useState<string | null>(null);
   const [results, setResults] = useState<Result[]>([]);
   const [uploads, setUploads] = useState<string[]>([]);
+  const [applyStream, setApplyStream] = useState(false);
   const [defaults, setDefaults] = useState({ grade: "", stream: "" });
   const fileRef = useRef<HTMLInputElement>(null);
   const camRef = useRef<HTMLInputElement>(null);
@@ -97,7 +99,7 @@ export function BulkRegister({ schoolId, onRegistered }: { schoolId: string; onR
   const update = (key: string, f: IntakeField, v: string) => setRows((rs) => rs.map((r) => r.key === key ? { ...r, [f]: v, uncertain: r.uncertain.filter((u) => u !== f) } : r));
   const remove = (key: string) => { setRows((rs) => rs.filter((r) => r.key !== key)); setSelected((s) => { const n = new Set(s); n.delete(key); return n; }); };
   function applyDefaults() {
-    setRows((rs) => rs.map((r) => ({ ...r, grade: defaults.grade || r.grade, stream: defaults.stream || r.stream })));
+    setRows((rs) => rs.map((r) => ({ ...r, grade: defaults.grade || r.grade, stream: applyStream ? defaults.stream : r.stream })));
   }
   const ready = (r: IntakeRow) => !missingFields(r).length && !dupes.has(r.key);
 
@@ -108,7 +110,7 @@ export function BulkRegister({ schoolId, onRegistered }: { schoolId: string; onR
     const out: Result[] = [];
     for (let i = 0; i < targets.length; i += 50) {
       const chunk = targets.slice(i, i + 50);
-      const payload = chunk.map(({ key: _k, source: _s, uncertain: _u, ...r }) => ({ ...Object.fromEntries(Object.entries(r).map(([k, v]) => [k, v.trim()])), date_of_birth: r.date_of_birth || null, guardian_name: r.guardian_name.trim() || null, guardian_phone: r.guardian_phone.trim() || null, guardian_email: r.guardian_email.trim() || null, previous_school: r.previous_school.trim() || null, school_id: schoolId })) as never[];
+      const payload = chunk.map(({ key: _k, source: _s, uncertain: _u, ...r }) => ({ ...Object.fromEntries(Object.entries(r).map(([k, v]) => [k, v.trim()])), stream: streamValue(r.stream), date_of_birth: r.date_of_birth || null, guardian_name: r.guardian_name.trim() || null, guardian_phone: r.guardian_phone.trim() || null, guardian_email: r.guardian_email.trim() || null, previous_school: r.previous_school.trim() || null, school_id: schoolId })) as never[];
       const { error } = await supabase.from("learners").insert(payload);
       if (!error) { chunk.forEach((r) => out.push({ key: r.key, name: `${r.first_name} ${r.last_name}`, ok: true, message: "Registered" })); continue; }
       for (const [j, r] of chunk.entries()) {
@@ -152,8 +154,8 @@ export function BulkRegister({ schoolId, onRegistered }: { schoolId: string; onR
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent><SelectItem value="none">Use document value</SelectItem>{GRADES.map((g) => <SelectItem key={g} value={g}>{g}</SelectItem>)}</SelectContent>
             </Select></div>
-          <div className="space-y-1"><Label>Stream for learners without one</Label>{defaults.grade ? <StreamSelect schoolId={schoolId} grade={defaults.grade} value={defaults.stream} onChange={(v) => setDefaults({ ...defaults, stream: v })} /> : <Input value={defaults.stream} placeholder="Choose a grade to pick a stream" onChange={(e) => setDefaults({ ...defaults, stream: e.target.value })} />}</div>
-          {rows.length > 0 && <Button variant="secondary" className="self-end" onClick={applyDefaults} disabled={!defaults.grade && !defaults.stream}>Apply to all rows</Button>}
+          <div className="space-y-1"><Label>Stream</Label>{defaults.grade ? <StreamSelect schoolId={schoolId} grade={defaults.grade} value={defaults.stream} onChange={(v) => { setDefaults({ ...defaults, stream: v }); setApplyStream(true); }} /> : <Input value={defaults.stream} placeholder="Choose a grade to pick a stream" onChange={(e) => setDefaults({ ...defaults, stream: e.target.value })} />}<label className="flex items-center gap-2 text-xs"><Checkbox checked={applyStream} onCheckedChange={(v) => setApplyStream(v === true)} />Replace document streams with this choice</label></div>
+          {rows.length > 0 && <Button variant="secondary" className="self-end" onClick={applyDefaults} disabled={!defaults.grade && !applyStream}>Apply to all rows</Button>}
         </div>
 
         <div className="flex flex-wrap gap-2">
@@ -188,6 +190,7 @@ export function BulkRegister({ schoolId, onRegistered }: { schoolId: string; onR
                         <td className="p-1.5"><Checkbox checked={selected.has(r.key)} onCheckedChange={(c) => setSelected((s) => { const n = new Set(s); if (c) n.add(r.key); else n.delete(r.key); return n; })} aria-label={`Select ${r.first_name}`} /></td>
                         {INTAKE_FIELDS.map((f) => {
                           const cls = miss.includes(f) ? "border-destructive bg-destructive/5" : r.uncertain.includes(f) ? "border-amber-500 bg-amber-50" : "";
+                          if (f === "stream") return <td key={f} className="min-w-36 p-1"><StreamSelect schoolId={schoolId} grade={r.grade} value={r.stream} onChange={(v) => update(r.key, f, v)} /></td>;
                           if (f === "gender") return <td key={f} className="p-1"><select aria-label={FIELD_LABELS[f]} className={`h-8 w-24 rounded-md border px-1 ${cls}`} value={r.gender} onChange={(e) => update(r.key, f, e.target.value)}><option value="">—</option><option>Female</option><option>Male</option></select></td>;
                           if (f === "grade") return <td key={f} className="p-1"><select aria-label={FIELD_LABELS[f]} className={`h-8 w-24 rounded-md border px-1 ${cls}`} value={r.grade} onChange={(e) => update(r.key, f, e.target.value)}><option value="">—</option>{GRADES.map((g) => <option key={g}>{g}</option>)}</select></td>;
                           return <td key={f} className="p-1"><Input aria-label={FIELD_LABELS[f]} type={f === "date_of_birth" ? "date" : "text"} className={`h-8 min-w-28 text-xs ${cls}`} value={r[f]} onChange={(e) => update(r.key, f, e.target.value)} /></td>;

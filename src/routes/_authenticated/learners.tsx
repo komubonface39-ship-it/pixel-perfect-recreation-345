@@ -1,5 +1,5 @@
 import { StreamSelect } from "@/components/stream-select";
-import { classLabel } from "@/lib/class-match";
+import { classLabel, streamValue } from "@/lib/class-match";
 import { brandTitle } from "@/lib/brand";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { nextGrade } from "@/lib/grades";
@@ -65,7 +65,7 @@ function Learners() {
     e.preventDefault();
     if (!sid || !canManage) return;
     const cleaned = Object.fromEntries(Object.entries(form).map(([k, v]) => [k, v.trim()])) as typeof empty;
-    const { error } = await supabase.from("learners").insert({ ...cleaned, date_of_birth: form.date_of_birth || null, school_id: sid });
+    const { error } = await supabase.from("learners").insert({ ...cleaned, stream: streamValue(cleaned.stream), date_of_birth: form.date_of_birth || null, school_id: sid });
     if (error) {
       if (error.code === "23505") { toast.error("A learner with this assessment or admission number already exists."); return; }
       { toast.error(error.message); return; }
