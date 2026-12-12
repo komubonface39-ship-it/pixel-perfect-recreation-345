@@ -134,7 +134,7 @@ function Learners() {
                       <SelectContent>{GRADES.map((g) => <SelectItem key={g} value={g}>{g}</SelectItem>)}</SelectContent>
                     </Select>
                   </div>
-                  <div className="space-y-1.5"><Label>Stream <span className="text-muted-foreground">(optional)</span></Label><StreamSelect schoolId={sid} grade={form.grade} value={form.stream} onChange={(v) => setForm({ ...form, stream: v })} /></div>
+                  <div className="space-y-1.5"><Label>Stream <span className="text-muted-foreground">(optional)</span></Label><StreamSelect allowTyping schoolId={sid} grade={form.grade} value={form.stream} onChange={(v) => setForm({ ...form, stream: v })} /></div>
                   <div className="space-y-1.5"><Label>Guardian name</Label><Input {...f("guardian_name")} /></div>
                   <div className="space-y-1.5"><Label>Guardian phone</Label><Input type="tel" {...f("guardian_phone")} /></div>
                   <div className="space-y-1.5"><Label>Guardian email</Label><Input type="email" {...f("guardian_email")} /></div>

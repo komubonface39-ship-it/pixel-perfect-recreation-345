@@ -154,7 +154,7 @@ export function BulkRegister({ schoolId, onRegistered }: { schoolId: string; onR
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent><SelectItem value="none">Use document value</SelectItem>{GRADES.map((g) => <SelectItem key={g} value={g}>{g}</SelectItem>)}</SelectContent>
             </Select></div>
-          <div className="space-y-1"><Label>Stream</Label>{defaults.grade ? <StreamSelect schoolId={schoolId} grade={defaults.grade} value={defaults.stream} onChange={(v) => { setDefaults({ ...defaults, stream: v }); setApplyStream(true); }} /> : <Input value={defaults.stream} placeholder="Choose a grade to pick a stream" onChange={(e) => setDefaults({ ...defaults, stream: e.target.value })} />}<label className="flex items-center gap-2 text-xs"><Checkbox checked={applyStream} onCheckedChange={(v) => setApplyStream(v === true)} />Replace document streams with this choice</label></div>
+          <div className="space-y-1"><Label>Stream</Label><StreamSelect allowTyping schoolId={schoolId} grade={defaults.grade} value={defaults.stream} onChange={(v) => { setDefaults({ ...defaults, stream: v }); setApplyStream(true); }} /><label className="flex items-center gap-2 text-xs"><Checkbox checked={applyStream} onCheckedChange={(v) => setApplyStream(v === true)} />Replace document streams with this choice</label></div>
           {rows.length > 0 && <Button variant="secondary" className="self-end" onClick={applyDefaults} disabled={!defaults.grade && !applyStream}>Apply to all rows</Button>}
         </div>
 
@@ -190,7 +190,7 @@ export function BulkRegister({ schoolId, onRegistered }: { schoolId: string; onR
                         <td className="p-1.5"><Checkbox checked={selected.has(r.key)} onCheckedChange={(c) => setSelected((s) => { const n = new Set(s); if (c) n.add(r.key); else n.delete(r.key); return n; })} aria-label={`Select ${r.first_name}`} /></td>
                         {INTAKE_FIELDS.map((f) => {
                           const cls = miss.includes(f) ? "border-destructive bg-destructive/5" : r.uncertain.includes(f) ? "border-amber-500 bg-amber-50" : "";
-                          if (f === "stream") return <td key={f} className="min-w-36 p-1"><StreamSelect schoolId={schoolId} grade={r.grade} value={r.stream} onChange={(v) => update(r.key, f, v)} /></td>;
+                          if (f === "stream") return <td key={f} className="min-w-36 p-1"><StreamSelect allowTyping schoolId={schoolId} grade={r.grade} value={r.stream} onChange={(v) => update(r.key, f, v)} /></td>;
                           if (f === "gender") return <td key={f} className="p-1"><select aria-label={FIELD_LABELS[f]} className={`h-8 w-24 rounded-md border px-1 ${cls}`} value={r.gender} onChange={(e) => update(r.key, f, e.target.value)}><option value="">—</option><option>Female</option><option>Male</option></select></td>;
                           if (f === "grade") return <td key={f} className="p-1"><select aria-label={FIELD_LABELS[f]} className={`h-8 w-24 rounded-md border px-1 ${cls}`} value={r.grade} onChange={(e) => update(r.key, f, e.target.value)}><option value="">—</option>{GRADES.map((g) => <option key={g}>{g}</option>)}</select></td>;
                           return <td key={f} className="p-1"><Input aria-label={FIELD_LABELS[f]} type={f === "date_of_birth" ? "date" : "text"} className={`h-8 min-w-28 text-xs ${cls}`} value={r[f]} onChange={(e) => update(r.key, f, e.target.value)} /></td>;

@@ -1,4 +1,5 @@
 # Library rules
+- Registration opts into StreamSelect's typed-name mode while other selectors stay unchanged; blank or typed No stream values still save through streamValue to preserve nullable storage.
 - Printable school reports use the shared ReportLetterhead (src/components/report-letterhead.tsx; jsPDF variant in src/lib/pdf-letterhead.ts), which reads only the active school's own logo path and falls back to initials.
 - Uploaded marks lists and calendars are read by one authenticated server function (src/lib/doc-extract.functions.ts) that saves nothing; review and saving happen in the browser under RLS, with marks matched by Assessment Number.
 - End-term remark approvals live inside the saved comments JSON and are derived server-side (carryApprovals), so edited remarks lose approval; bulk approval recalculates per learner and skips incomplete ones.
