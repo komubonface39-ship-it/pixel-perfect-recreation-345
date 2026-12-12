@@ -1,3 +1,4 @@
+import { classLabel } from "@/lib/class-match";
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { eligibleAbsences, messageFor, recipientFor, type Channel, type LearnerContact } from "./notify-message";
@@ -129,7 +130,7 @@ export const previewAbsences = createServerFn({ method: "POST" })
     const map = (list: AbsenceItem[]) =>
       list.map((i) => ({
         learnerName: `${i.learner.first_name} ${i.learner.last_name}`,
-        klass: `${i.learner.grade} ${i.learner.stream}`,
+        klass: classLabel(i.learner.grade, i.learner.stream, " "),
         recipient: i.recipient,
         message: i.message,
         already: i.already,

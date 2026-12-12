@@ -1,3 +1,4 @@
+import { classLabel } from "@/lib/class-match";
 import { brandTitle } from "@/lib/brand";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
@@ -50,7 +51,7 @@ type RecipientRow = {
   status: string; error: string | null; sent_at: string | null;
 };
 type Template = { id: string; name: string; channel: string; body: string };
-type ClassRow = { id: string; grade: string; stream: string };
+type ClassRow = { id: string; grade: string; stream: string | null };
 
 function NotificationsPage() {
   const { school, canManage } = useSchool();
@@ -262,7 +263,7 @@ function Composer({ schoolId, classes, templates, onDone }: { schoolId: string; 
                   <div className="flex flex-wrap gap-2">
                     {classes.map((c) => (
                       <Badge key={c.id} variant={classIds.includes(c.id) ? "default" : "outline"} className="cursor-pointer" onClick={() => toggle(classIds, setClassIds, c.id)}>
-                        {c.grade} {c.stream}
+                        {classLabel(c.grade, c.stream, " ")}
                       </Badge>
                     ))}
                   </div>

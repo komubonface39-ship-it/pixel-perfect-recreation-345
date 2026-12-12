@@ -1,3 +1,4 @@
+import { classLabel } from "@/lib/class-match";
 import { brandTitle } from "@/lib/brand";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
@@ -32,7 +33,7 @@ export const Route = createFileRoute("/_authenticated/parent-portal")({
 
 type LinkedLearner = {
   id: string; school_id: string; assessment_number: string; first_name: string; last_name: string;
-  gender: string; grade: string; stream: string; status: string; relationship: string;
+  gender: string; grade: string; stream: string | null; status: string; relationship: string;
 };
 type LinkRow = { id: string; learner_id: string; status: LinkStatus; relationship: Relationship; created_at: string };
 type Report = { id: string; term_id: string; teacher_comment: string | null; head_comment: string | null; approved_at: string | null };
@@ -215,7 +216,7 @@ function LearnerView({ learner, schoolName }: { learner: LinkedLearner; schoolNa
         <CardHeader className="pb-2">
           <CardTitle>{learner.first_name} {learner.last_name}</CardTitle>
           <p className="text-sm text-muted-foreground">
-            {schoolName} · {learner.grade} {learner.stream} · Assessment No. {learner.assessment_number} · {RELATIONSHIP_LABELS[learner.relationship as Relationship] ?? learner.relationship}
+            {schoolName} · {classLabel(learner.grade, learner.stream, " ")} · Assessment No. {learner.assessment_number} · {RELATIONSHIP_LABELS[learner.relationship as Relationship] ?? learner.relationship}
           </p>
         </CardHeader>
       </Card>

@@ -1,3 +1,5 @@
+import { StreamSelect } from "@/components/stream-select";
+import { classLabel } from "@/lib/class-match";
 import { brandTitle } from "@/lib/brand";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { nextGrade } from "@/lib/grades";
@@ -127,12 +129,12 @@ function Learners() {
                   <div className="space-y-1.5"><Label>Date of birth</Label><Input type="date" {...f("date_of_birth")} /></div>
                   <div className="space-y-1.5">
                     <Label>Grade</Label>
-                    <Select value={form.grade} onValueChange={(v) => setForm({ ...form, grade: v })}>
+                    <Select value={form.grade} onValueChange={(v) => setForm({ ...form, grade: v, stream: "" })}>
                       <SelectTrigger><SelectValue /></SelectTrigger>
                       <SelectContent>{GRADES.map((g) => <SelectItem key={g} value={g}>{g}</SelectItem>)}</SelectContent>
                     </Select>
                   </div>
-                  <div className="space-y-1.5"><Label>Stream <span className="text-muted-foreground">(optional)</span></Label><Input placeholder="Leave blank if not assigned" {...f("stream")} /></div>
+                  <div className="space-y-1.5"><Label>Stream <span className="text-muted-foreground">(optional)</span></Label><StreamSelect schoolId={sid} grade={form.grade} value={form.stream} onChange={(v) => setForm({ ...form, stream: v })} /></div>
                   <div className="space-y-1.5"><Label>Guardian name</Label><Input {...f("guardian_name")} /></div>
                   <div className="space-y-1.5"><Label>Guardian phone</Label><Input type="tel" {...f("guardian_phone")} /></div>
                   <div className="space-y-1.5"><Label>Guardian email</Label><Input type="email" {...f("guardian_email")} /></div>
@@ -171,7 +173,7 @@ function Learners() {
                   <TableCell className="font-medium"><Link to="/learners/$id" params={{ id: l.id }} className="text-primary hover:underline">{l.first_name} {l.last_name}</Link></TableCell>
                   <TableCell>{l.assessment_number}</TableCell>
                   <TableCell>{l.admission_number || <span className="text-muted-foreground">Not assigned</span>}</TableCell>
-                  <TableCell>{l.grade} {l.stream ?? ""}</TableCell>
+                  <TableCell>{classLabel(l.grade, l.stream, " ")}</TableCell>
                   <TableCell>{l.guardian_name}{l.guardian_phone ? ` · ${l.guardian_phone}` : ""}</TableCell>
                   <TableCell><Badge variant="secondary" className="capitalize">{l.status}</Badge></TableCell>
                 </TableRow>

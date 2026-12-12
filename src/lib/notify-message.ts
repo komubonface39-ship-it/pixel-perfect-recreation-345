@@ -1,3 +1,4 @@
+import { classLabel } from "@/lib/class-match";
 /** Pure helpers for absence notification messages — shared by preview, sending and tests. */
 
 export type NotifyVars = {
@@ -24,7 +25,7 @@ export type LearnerContact = {
   first_name: string;
   last_name: string;
   grade: string;
-  stream: string;
+  stream: string | null;
   guardian_name: string | null;
   guardian_phone: string | null;
   guardian_email: string | null;
@@ -52,7 +53,7 @@ export function messageFor(
   return renderTemplate(template, {
     school: schoolName,
     learner: `${learner.first_name} ${learner.last_name}`,
-    class: `${learner.grade} ${learner.stream}`,
+    class: classLabel(learner.grade, learner.stream, " "),
     date,
     guardian: learner.guardian_name?.trim() || "Parent/Guardian",
   });

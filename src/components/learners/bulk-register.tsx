@@ -1,3 +1,4 @@
+import { StreamSelect } from "@/components/stream-select";
 import { useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Camera, FileUp, Loader2, Plus, Trash2, AlertTriangle, CheckCircle2 } from "lucide-react";
@@ -147,11 +148,11 @@ export function BulkRegister({ schoolId, onRegistered }: { schoolId: string; onR
 
         <div className="grid gap-3 rounded-md border p-3 sm:grid-cols-[1fr_1fr_auto]">
           <div className="space-y-1"><Label>Grade for learners without one</Label>
-            <Select value={defaults.grade || "none"} onValueChange={(v) => setDefaults({ ...defaults, grade: v === "none" ? "" : v })}>
+            <Select value={defaults.grade || "none"} onValueChange={(v) => setDefaults({ grade: v === "none" ? "" : v, stream: "" })}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent><SelectItem value="none">Use document value</SelectItem>{GRADES.map((g) => <SelectItem key={g} value={g}>{g}</SelectItem>)}</SelectContent>
             </Select></div>
-          <div className="space-y-1"><Label>Stream for learners without one</Label><Input value={defaults.stream} placeholder="e.g. East" onChange={(e) => setDefaults({ ...defaults, stream: e.target.value })} /></div>
+          <div className="space-y-1"><Label>Stream for learners without one</Label>{defaults.grade ? <StreamSelect schoolId={schoolId} grade={defaults.grade} value={defaults.stream} onChange={(v) => setDefaults({ ...defaults, stream: v })} /> : <Input value={defaults.stream} placeholder="Choose a grade to pick a stream" onChange={(e) => setDefaults({ ...defaults, stream: e.target.value })} />}</div>
           {rows.length > 0 && <Button variant="secondary" className="self-end" onClick={applyDefaults} disabled={!defaults.grade && !defaults.stream}>Apply to all rows</Button>}
         </div>
 

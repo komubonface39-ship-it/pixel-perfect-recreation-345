@@ -24,7 +24,7 @@ export const Route = createFileRoute("/_authenticated/learner-access")({
   component: LearnerAccess,
 });
 
-type Learner = { id: string; first_name: string; last_name: string; assessment_number: string; grade: string; stream: string; status: string };
+type Learner = { id: string; first_name: string; last_name: string; assessment_number: string; grade: string; stream: string | null; status: string };
 type Link = {
   id: string; learner_id: string; learner_user_id: string; status: LearnerLinkStatus;
   supervision_note: string | null; created_at: string; approved_at: string | null;

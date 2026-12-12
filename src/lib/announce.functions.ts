@@ -1,3 +1,4 @@
+import { normStream } from "@/lib/class-match";
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import {
@@ -76,8 +77,8 @@ async function resolveAudience(admin: any, schoolId: string, audience: Audience)
   }
   if (audience.classes?.length) {
     const { data: classes } = await admin.from("classes").select("id, grade, stream").eq("school_id", schoolId).in("id", audience.classes);
-    const classKeys = new Set((classes ?? []).map((c: any) => `${c.grade}|${(c.stream ?? "").trim()}`));
-    rows = rows.filter((r) => classKeys.has(`${r.learners.grade}|${(r.learners.stream ?? "").trim()}`) || audience.learners?.includes(r.learners.id));
+    const classKeys = new Set((classes ?? []).map((c: any) => `${c.grade}|${normStream(c.stream)}`));
+    rows = rows.filter((r) => classKeys.has(`${r.learners.grade}|${normStream(r.learners.stream)}`) || audience.learners?.includes(r.learners.id));
   }
   const parentIds = [...new Set(rows.map((r) => r.parent_user_id as string))];
   const { data: profiles } = parentIds.length

@@ -29,7 +29,7 @@ export const Route = createFileRoute("/_authenticated/career")({
   component: CareerGuidance,
 });
 
-type Learner = { id: string; first_name: string; last_name: string; admission_number: string; assessment_number: string; grade: string; stream: string };
+type Learner = { id: string; first_name: string; last_name: string; admission_number: string; assessment_number: string; grade: string; stream: string | null };
 
 function CareerGuidance() {
   const { school, canManage, userId } = useSchool();

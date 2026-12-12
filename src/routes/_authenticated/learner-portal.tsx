@@ -1,3 +1,4 @@
+import { classLabel } from "@/lib/class-match";
 import { brandTitle } from "@/lib/brand";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
@@ -30,7 +31,7 @@ export const Route = createFileRoute("/_authenticated/learner-portal")({
 
 type MyLearner = {
   id: string; school_id: string; assessment_number: string; first_name: string; last_name: string;
-  gender: string; grade: string; stream: string; status: string;
+  gender: string; grade: string; stream: string | null; status: string;
 };
 type LinkRow = { id: string; status: LearnerLinkStatus; created_at: string; supervision_note: string | null };
 type Report = { id: string; term_id: string; teacher_comment: string | null; head_comment: string | null; approved_at: string | null };
@@ -153,7 +154,7 @@ function MyLearning({ me }: { me: MyLearner }) {
       <Card>
         <CardHeader className="pb-2">
           <CardTitle>{me.first_name} {me.last_name}</CardTitle>
-          <p className="text-sm text-muted-foreground">{me.grade} {me.stream} · Assessment No. {me.assessment_number}</p>
+          <p className="text-sm text-muted-foreground">{classLabel(me.grade, me.stream, " ")} · Assessment No. {me.assessment_number}</p>
         </CardHeader>
       </Card>
 

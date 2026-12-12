@@ -13,7 +13,7 @@ export const transferLearner = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: { learnerId: string; targetCode: string; grade: string; stream: string }) => {
     if (!input.learnerId || !input.targetCode || !input.grade) throw new Error("Missing fields");
-    return { ...input, targetCode: input.targetCode.trim().toUpperCase(), grade: input.grade.trim(), stream: input.stream.trim() || "None" };
+    return { ...input, targetCode: input.targetCode.trim().toUpperCase(), grade: input.grade.trim(), stream: input.stream.trim() || null };
   })
   .handler(async ({ data, context }) => {
     const { data: learner, error: le } = await context.supabase

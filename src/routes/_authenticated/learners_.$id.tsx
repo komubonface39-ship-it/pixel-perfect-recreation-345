@@ -1,3 +1,5 @@
+import { StreamSelect } from "@/components/stream-select";
+import { classLabel } from "@/lib/class-match";
 import { brandTitle } from "@/lib/brand";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -104,7 +106,7 @@ function LearnerProfile() {
       <Link to="/learners" className="mb-4 inline-flex items-center text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="mr-1 h-4 w-4" />Learners</Link>
       <PageHeader
         title={`${learner.first_name} ${learner.last_name}`}
-        subtitle={`Assessment no. ${learner.assessment_number} · ${learner.grade} ${learner.stream ?? ""}${learner.previous_school ? ` · from ${learner.previous_school}` : ""}`}
+        subtitle={`Assessment no. ${learner.assessment_number} · ${classLabel(learner.grade, learner.stream, " ")}${learner.previous_school ? ` · from ${learner.previous_school}` : ""}`}
         action={
           <div className="flex items-center gap-2">
             <Badge variant="secondary" className="capitalize">{learner.status}</Badge>
@@ -141,7 +143,7 @@ function LearnerProfile() {
           {field("date_of_birth", "Date of birth", "date")}
           {pick("status", "Status", STATUSES)}
           {pick("grade", "Grade", GRADES)}
-          {field("stream", "Stream")}
+          <div className="space-y-1.5"><Label>Stream</Label><StreamSelect schoolId={learner.school_id} grade={form["grade"] ?? learner.grade} value={form["stream"] ?? ""} onChange={(v) => setForm({ ...form, stream: v })} disabled={!editable} /></div>
           {field("guardian_name", "Guardian name")}
           {field("guardian_phone", "Guardian phone", "tel")}
           {field("guardian_email", "Guardian email", "email")}

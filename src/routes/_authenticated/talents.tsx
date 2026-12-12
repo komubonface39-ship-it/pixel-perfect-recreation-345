@@ -1,3 +1,4 @@
+import { classLabel } from "@/lib/class-match";
 import { brandTitle } from "@/lib/brand";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -26,7 +27,7 @@ function ageBracket(dob: string | null, year = new Date().getFullYear()): string
   return age < 13 ? "Under 13" : age < 15 ? "Under 15" : age < 17 ? "Under 17" : null;
 }
 
-type Player = { id: string; position: string | null; learners: { id: string; first_name: string; last_name: string; assessment_number: string; grade: string; stream: string; gender: string; date_of_birth: string | null; county_of_origin: string | null; sub_county: string | null; village_estate: string | null } };
+type Player = { id: string; position: string | null; learners: { id: string; first_name: string; last_name: string; assessment_number: string; grade: string; stream: string | null; gender: string; date_of_birth: string | null; county_of_origin: string | null; sub_county: string | null; village_estate: string | null } };
 
 function Talents() {
   const { school } = useSchool();
@@ -75,7 +76,7 @@ function Talents() {
     const { error } = await supabase.from("team_rosters").delete().eq("id", id);
     if (error) toast.error(error.message); else qc.invalidateQueries({ queryKey: ["roster", teamId] });
   }
-  const rows = () => players.map((p, i) => [String(i + 1), `${p.learners.first_name} ${p.learners.last_name}`, p.learners.assessment_number, `${p.learners.grade} ${p.learners.stream}`.trim(), p.learners.gender, p.position ?? "", p.learners.county_of_origin ?? "", p.learners.sub_county ?? "", p.learners.village_estate ?? ""]);
+  const rows = () => players.map((p, i) => [String(i + 1), `${p.learners.first_name} ${p.learners.last_name}`, p.learners.assessment_number, classLabel(p.learners.grade, p.learners.stream, " "), p.learners.gender, p.position ?? "", p.learners.county_of_origin ?? "", p.learners.sub_county ?? "", p.learners.village_estate ?? ""]);
   const HEAD = ["#", "Player", "Assessment No.", "Grade", "Gender", "Position", "County", "Sub-county", "Village/Estate"];
   const fname = `${school.name}-${team?.name ?? "team"}-team-list`.replace(/[^a-z0-9]+/gi, "-");
   function csv() {
@@ -133,7 +134,7 @@ function Talents() {
                     <tr key={p.id}>
                       <td className="p-2">{i + 1}</td>
                       <td className="p-2">{p.learners.first_name} {p.learners.last_name} {b && <Badge variant="secondary" className="ml-1">{b}</Badge>}</td>
-                      <td className="p-2">{p.learners.assessment_number}</td><td className="p-2">{p.learners.grade} {p.learners.stream}</td>
+                      <td className="p-2">{p.learners.assessment_number}</td><td className="p-2">{classLabel(p.learners.grade, p.learners.stream, " ")}</td>
                       <td className="p-2">{p.learners.gender}</td><td className="p-2">{p.position ?? ""}</td>
                       <td className="p-2">{p.learners.county_of_origin ?? "—"}</td><td className="p-2">{p.learners.sub_county ?? "—"}</td><td className="p-2">{p.learners.village_estate ?? "—"}</td>
                       <td className="p-2"><Button size="icon" variant="ghost" aria-label="Remove player" onClick={() => remove(p.id)}><Trash2 className="h-4 w-4" /></Button></td>
