@@ -2,7 +2,7 @@
   "meta": {
     "name": "Pixel Perfect Recreation",
     "package": "@ws-46213cdb04aa9bc00ba7/292d5a55-c137-47bd-b5c9-02fe56458b70",
-    "version": "1.37.0",
+    "version": "1.38.0",
     "framework": "react",
     "css_framework": "tailwind",
     "starter_template": "custom_design_system",
@@ -127,7 +127,7 @@
       "package.json": "0e2995aa46c842d4e13fbb71b042e2a9",
       "public/favicon.svg": "a1423dc2d0ade056a6f9f95475d615db",
       "public/robots.txt": "f9dff89adf98833e676de2205921996a",
-      "roadmap.md": "a7f322c0a7f2b87e3bf647d70f28a495",
+      "roadmap.md": "792ef4cacabade304d00f887e3e3d0e2",
       "src/ai-gateway.types.ts": "052c89f386ce8f08143cd377e5f3f7fc",
       "src/assets/coat-of-arms.png": "5c83138cfd78094adfe80cfea1022d13",
       "src/assets/hero/cleanup.jpg": "be7628e7041de1773a2c55adc41ebcfc",
