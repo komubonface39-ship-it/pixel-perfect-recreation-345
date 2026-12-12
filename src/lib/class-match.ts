@@ -1,10 +1,13 @@
+/** Typed ways of saying a class has no stream; the database rule norm_stream() keeps the same list. */
+const NO_STREAM_WORDS = new Set(["none", "no stream", "no streams", "nostream", "n/a", "-"]);
+
 /**
  * Normalize a stream name for comparison: trims whitespace, lowercases,
- * and treats blank / null / "none" as the same (a class with no stream).
+ * and treats blank / null / "none" / a typed "No stream" as the same (a class with no stream).
  */
 export function normStream(stream: string | null | undefined): string {
   const s = (stream ?? "").trim().toLowerCase();
-  return s === "none" ? "" : s;
+  return NO_STREAM_WORDS.has(s.replace(/\s+/g, " ")) ? "" : s;
 }
 
 /** True when a learner's stream belongs to the class stream, ignoring case, stray spaces and blank/"None" variants. */

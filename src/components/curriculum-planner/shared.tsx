@@ -1,3 +1,4 @@
+import { streamValue } from "@/lib/class-match";
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -90,7 +91,7 @@ export function useDocTeacher(doc: Pick<ClGenerated, "school_id" | "scheme_id" |
   const teacherId = own.teacher_id ?? linked.data?.teacher_id ?? null;
   const { data: teachers = [] } = useSchoolTeachers(teacherId ? doc.school_id : null);
   const t = teachers.find((x) => x.id === teacherId);
-  return { name: t ? `${t.first_name} ${t.last_name}`.trim() : fallbackName, tsc: t?.tsc_number?.trim() ?? "", stream: own.stream || linked.data?.stream || "" };
+  return { name: t ? `${t.first_name} ${t.last_name}`.trim() : fallbackName, tsc: t?.tsc_number?.trim() ?? "", stream: streamValue(own.stream) ?? streamValue(linked.data?.stream) ?? "" };
 }
 export type DocTeacher = ReturnType<typeof useDocTeacher>;
 

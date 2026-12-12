@@ -309,3 +309,33 @@ export function formatShort(iso?: string): string {
   const t = parseDay(iso);
   return Number.isNaN(t) ? "" : new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 }
+
+/** Calendar days a break lasts and how many of them are teaching days; weeks are used when the break has no dates. */
+export function breakDayCounts(e: SchemeSpecialEntry, c: Pick<ScheduleInput, "term_start" | "teaching_days">): { days: number; teachingDays: number } {
+  const perWeek = teachingDayCount(c);
+  if (!(c.term_start && e.start_date)) { const w = blockedWeeks(e); return { days: w * 7, teachingDays: w * perWeek }; }
+  const days = daysBetween(e.start_date, breakEnd(e));
+  let teachingDays = 0;
+  for (let i = 0; i < days; i++) {
+    const offset = daysBetween(c.term_start, addDays(e.start_date, i)) - 1;
+    if (offset >= 0 && offset % 7 < perWeek) teachingDays++;
+  }
+  return { days, teachingDays };
+}
+
+export interface LessonMove { index: number; fromWeek: number; fromLesson: number; fromDate: string; toWeek: number; toLesson: number; toDate: string }
+/** What a calendar change would do, for showing before it is applied: which lessons get a new week or date, and the new finishing point. */
+export function scheduleChanges(before: LessonSchedule, after: LessonSchedule) {
+  const a = scheduledDates(before), b = scheduledDates(after);
+  const moves: LessonMove[] = [];
+  after.rows.forEach((r, index) => {
+    const old = before.rows[index];
+    if (!old) return;
+    if (old.week !== r.week || old.lesson !== r.lesson || (a[index] ?? "") !== (b[index] ?? "")) moves.push({ index, fromWeek: old.week, fromLesson: old.lesson, fromDate: a[index] ?? "", toWeek: r.week, toLesson: r.lesson, toDate: b[index] ?? "" });
+  });
+  return {
+    moves, lessons: after.rows.length,
+    lastWeekBefore: Math.max(0, ...before.rows.map((r) => r.week)), lastWeekAfter: Math.max(0, ...after.rows.map((r) => r.week)),
+    completionBefore: a.filter(Boolean).pop() ?? "", completionAfter: b.filter(Boolean).pop() ?? "",
+  };
+}

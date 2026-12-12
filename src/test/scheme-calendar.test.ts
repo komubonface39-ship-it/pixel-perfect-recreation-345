@@ -113,3 +113,41 @@ describe("date-aware rescheduling", () => {
     expect(out.term_start).toBe("2026-01-05");
   });
 });
+
+import { breakDayCounts, scheduleChanges } from "@/lib/scheme-calendar";
+import { normStream, streamValue } from "@/lib/class-match";
+describe("break duration and preview", () => {
+  const rows = Array.from({ length: 20 }, (_, i) => ({ week: Math.floor(i / 5) + 1, lesson: (i % 5) + 1 }));
+  const base = { rows, term_start: "2026-01-05", teaching_days: 5, lessons_per_week: 5, special_entries: [] as SchemeSpecialEntry[] };
+  const brk = (start: string, end: string): SchemeSpecialEntry => ({ id: "b", week: 1, after_lesson: 0, type: "half_term", title: "", description: "", counts_as_lesson: false, start_date: start, end_date: end });
+
+  it("a Wednesday-to-Friday break keeps Monday and Tuesday for teaching", () => {
+    const e = brk("2026-01-21", "2026-01-23");
+    expect(breakDayCounts(e, base)).toEqual({ days: 3, teachingDays: 3 });
+    const next = reschedule({ ...base, special_entries: [e] });
+    expect(next.rows.filter((r) => r.week === 3)).toHaveLength(2);
+    expect(scheduledDates(next).filter((d) => d >= "2026-01-21" && d <= "2026-01-23")).toEqual([]);
+    const ch = scheduleChanges(base, next);
+    expect(ch.moves[0]!.index).toBe(12); // weeks 1-2 and the Monday and Tuesday lessons of week 3 are untouched
+    expect(ch.moves.every((m) => m.index >= 12)).toBe(true);
+    expect(ch.lessons).toBe(20);
+    expect(ch.lastWeekAfter).toBe(5);
+  });
+  it("a break covering a whole week leaves that week with no lessons", () => {
+    const e = brk("2026-01-19", "2026-01-25");
+    expect(breakDayCounts(e, base)).toEqual({ days: 7, teachingDays: 5 });
+    const next = reschedule({ ...base, special_entries: [e] });
+    expect(next.rows.some((r) => r.week === 3)).toBe(false);
+    expect(next.rows).toHaveLength(20);
+    expect(scheduleChanges(base, next).moves).toHaveLength(10);
+  });
+  it("previewing does not change the scheme until it is confirmed", () => {
+    const before = JSON.stringify(base);
+    scheduleChanges(base, reschedule({ ...base, special_entries: [brk("2026-01-19", "2026-01-25")] }));
+    expect(JSON.stringify(base)).toBe(before);
+  });
+  it("typing No stream means no stream", () => {
+    for (const v of ["No stream", " no  STREAM ", "None", "N/A", "-", ""]) { expect(normStream(v)).toBe(""); expect(streamValue(v)).toBeNull(); }
+    expect(streamValue("North")).toBe("North");
+  });
+});

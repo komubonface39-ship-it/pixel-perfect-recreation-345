@@ -1,7 +1,9 @@
+import { useState } from "react";
 import { CalendarPlus, Minus, Plus, Trash2 } from "lucide-react";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import type { SchemeContent } from "@/lib/curriculum-planner";
 import {
-  SPECIAL_ENTRY_TYPES, addGroupLesson, blocksTeaching, breakDetails, expectedCompletion, formatDay, lessonGroups, removeGroupLesson,
+  SPECIAL_ENTRY_TYPES, addGroupLesson, blocksTeaching, breakDayCounts, breakDetails, formatShort, scheduleChanges, expectedCompletion, formatDay, lessonGroups, removeGroupLesson,
   reschedule, specialBanner, specialEntries, type SchemeSpecialEntry, type SpecialEntryType,
 } from "@/lib/scheme-calendar";
 import { Button } from "@/components/ui/button";
@@ -25,7 +27,21 @@ export function SchedulePanel({ doc, scheme, onChange }: SchedulePanelProps) {
     onChange(reflow ? reschedule(next) : next);
   };
   const setEntries = (next: SchemeSpecialEntry[], reflow: boolean) => { const c = { ...scheme, special_entries: next }; onChange(reflow ? reschedule(c) : c); };
-  const patch = (id: string, p: Partial<SchemeSpecialEntry>, reflow: boolean) => setEntries(list.map((e) => (e.id === id ? { ...e, ...p } : e)), reflow);
+  // Changes that move lessons wait here as a draft until the teacher has seen the preview and confirmed.
+  const [drafts, setDrafts] = useState<Record<string, SchemeSpecialEntry>>({});
+  const [pending, setPending] = useState<{ title: string; next: SchemeContent; changes: ReturnType<typeof scheduleChanges>; counts: { days: number; teachingDays: number } | null; clear: string } | null>(null);
+  const dropDraft = (id: string) => setDrafts((d) => { const { [id]: _gone, ...rest } = d; return rest; });
+  const patch = (id: string, p: Partial<SchemeSpecialEntry>, reflow: boolean) => {
+    if (reflow) { const base = drafts[id] ?? list.find((e) => e.id === id); if (base) setDrafts((d) => ({ ...d, [id]: { ...base, ...p } })); return; }
+    if (drafts[id]) setDrafts((d) => ({ ...d, [id]: { ...d[id]!, ...p } }));
+    setEntries(list.map((e) => (e.id === id ? { ...e, ...p } : e)), false);
+  };
+  const propose = (entries: SchemeSpecialEntry[], title: string, clear: string, entry: SchemeSpecialEntry | null) => {
+    const next = reschedule({ ...scheme, special_entries: entries });
+    const changes = scheduleChanges(scheme, next);
+    if (!changes.moves.length) { onChange(next); dropDraft(clear); toast.success("Calendar updated. No lessons needed to move."); return; }
+    setPending({ title, next, changes, counts: entry && blocksTeaching(entry) ? breakDayCounts(entry, scheme) : null, clear });
+  };
   const add = () => setEntries([...list, { id: crypto.randomUUID(), week: Math.max(1, ...scheme.rows.map((r) => r.week)), after_lesson: 99, type: "half_term", title: "", description: "", counts_as_lesson: false }], false);
   const int = (v: string, min: number, max: number) => { const n = Number(v); return Number.isInteger(n) && n >= min && n <= max ? n : null; };
 
@@ -50,7 +66,7 @@ export function SchedulePanel({ doc, scheme, onChange }: SchedulePanelProps) {
         <FieldBlock label="TSC number" htmlFor="sp-tsc">
           <Input id="sp-tsc" readOnly value={teacher?.tsc_number ?? ""} placeholder={teacher ? "Not on the staff profile yet" : "Choose a teacher"} />
         </FieldBlock>
-        <FieldBlock label="Stream (optional)" htmlFor="sp-stream"><Input id="sp-stream" maxLength={60} value={scheme.stream ?? ""} onChange={(e) => setField("stream", e.target.value, false)} /></FieldBlock>
+        <FieldBlock label="Stream (type No stream if none)" htmlFor="sp-stream"><Input id="sp-stream" maxLength={60} placeholder="e.g. East, or No stream" value={scheme.stream ?? ""} onChange={(e) => setField("stream", e.target.value, false)} /></FieldBlock>
         <FieldBlock label="Term opening date" htmlFor="sp-start"><Input id="sp-start" type="date" value={scheme.term_start ?? ""} onChange={(e) => setField("term_start", e.target.value, true)} /></FieldBlock>
         <FieldBlock label="Weeks in the term" htmlFor="sp-weeks"><Input id="sp-weeks" type="number" min={1} max={20} value={scheme.weeks} onChange={(e) => { const n = int(e.target.value, 1, 20); if (n) onChange({ ...scheme, weeks: n }); }} /></FieldBlock>
         <FieldBlock label="Teaching days per week" htmlFor="sp-days"><Input id="sp-days" type="number" min={1} max={7} value={scheme.teaching_days ?? 5} onChange={(e) => { const n = int(e.target.value, 1, 7); if (n) setField("teaching_days", n, true); }} /></FieldBlock>
@@ -70,8 +86,11 @@ export function SchedulePanel({ doc, scheme, onChange }: SchedulePanelProps) {
           <Button variant="outline" size="sm" onClick={add}><CalendarPlus className="mr-1 h-4 w-4" />Insert break</Button>
         </div>
         {!list.length && <p className="text-xs text-muted-foreground">No breaks yet. Insert a half-term break, public holiday, examination period, opening or closing date.</p>}
-        {list.map((e, n) => {
+        {list.map((saved, n) => {
+          const e = drafts[saved.id] ?? saved;
           const d = breakDetails(e, scheme.term_start);
+          const counts = breakDayCounts(e, scheme);
+          const label = specialBanner(e) || "Break";
           return (
             <div key={e.id} className="grid gap-3 rounded-lg border bg-muted/40 p-3 sm:grid-cols-2 lg:grid-cols-4">
               <FieldBlock label="Break type" htmlFor={`br${n}-type`}><SimpleSelect id={`br${n}-type`} value={e.type} options={SPECIAL_ENTRY_TYPES} onChange={(v) => patch(e.id, { type: v as SpecialEntryType, counts_as_lesson: v === "assessment" ? e.counts_as_lesson : false }, true)} /></FieldBlock>
@@ -82,14 +101,22 @@ export function SchedulePanel({ doc, scheme, onChange }: SchedulePanelProps) {
                 <FieldBlock label="Week" htmlFor={`br${n}-week`}><Input id={`br${n}-week`} type="number" min={1} value={e.week} onChange={(ev) => { const v = int(ev.target.value, 1, 60); if (v) patch(e.id, { week: v, after_lesson: 0 }, true); }} /></FieldBlock>
                 <FieldBlock label="Weeks without teaching" htmlFor={`br${n}-len`}><Input id={`br${n}-len`} type="number" min={0} max={12} value={e.weeks_blocked ?? 0} onChange={(ev) => { const v = int(ev.target.value, 0, 12); if (v !== null) patch(e.id, { weeks_blocked: v, after_lesson: 0 }, true); }} /></FieldBlock>
               </>}
-              <div className="flex items-end justify-end"><Button variant="outline" size="sm" onClick={() => setEntries(list.filter((x) => x.id !== e.id), true)}><Trash2 className="mr-1 h-4 w-4" />Delete break</Button></div>
+              <div className="flex items-end justify-end"><Button variant="outline" size="sm" onClick={() => propose(list.filter((x) => x.id !== e.id), `Delete ${label}`, e.id, null)}><Trash2 className="mr-1 h-4 w-4" />Delete break</Button></div>
               <FieldBlock label={e.type === "other" ? "Name of the break" : "Name (optional)"} htmlFor={`br${n}-title`}><Input id={`br${n}-title`} maxLength={200} value={e.title} onChange={(ev) => patch(e.id, { title: ev.target.value }, false)} /></FieldBlock>
               <div className="sm:col-span-2 lg:col-span-3"><FieldBlock label="Description or remarks" htmlFor={`br${n}-desc`}><Textarea id={`br${n}-desc`} rows={1} value={e.description} onChange={(ev) => patch(e.id, { description: ev.target.value }, false)} /></FieldBlock></div>
               {e.type === "assessment" && <div className="flex items-center gap-2 sm:col-span-2 lg:col-span-4"><Checkbox id={`br${n}-count`} checked={e.counts_as_lesson} onCheckedChange={(v) => patch(e.id, { counts_as_lesson: v === true }, true)} /><Label htmlFor={`br${n}-count`}>Count this assessment as a teaching lesson</Label></div>}
               <p className="text-xs text-muted-foreground sm:col-span-2 lg:col-span-4">
-                {specialBanner(e) || "Break"} · Week {d.weekLabel}{d.dates ? ` · ${d.dates}` : ""}{d.duration ? ` · ${d.duration}` : ""}
+                {label} · Week {d.weekLabel}{d.dates ? ` · ${d.dates}` : ""}{d.duration && !(blocksTeaching(e) && counts.days > 0) ? ` · ${d.duration}` : ""}
+                {blocksTeaching(e) && counts.days > 0 ? ` · ${counts.days} day${counts.days === 1 ? "" : "s"}, ${counts.teachingDays} teaching day${counts.teachingDays === 1 ? "" : "s"} affected` : ""}
                 {!blocksTeaching(e) ? " · marks a date; teaching continues" : dated && !e.start_date ? " · choose the dates to move lessons" : " · no lessons are scheduled here"}
               </p>
+              {drafts[saved.id] && (
+                <div className="flex flex-wrap items-center gap-2 sm:col-span-2 lg:col-span-4">
+                  <span className="text-xs font-medium text-warning">Not applied yet.</span>
+                  <Button size="sm" onClick={() => propose(list.map((x) => (x.id === e.id ? e : x)), label, e.id, e)}>Preview changes</Button>
+                  <Button size="sm" variant="ghost" onClick={() => dropDraft(saved.id)}>Discard</Button>
+                </div>
+              )}
             </div>
           );
         })}
@@ -113,6 +140,31 @@ export function SchedulePanel({ doc, scheme, onChange }: SchedulePanelProps) {
           ))}
         </ul>
       </details>
+
+      <AlertDialog open={!!pending} onOpenChange={(o) => { if (!o) setPending(null); }}>
+        <AlertDialogContent className="max-h-[88vh] overflow-y-auto sm:max-w-xl">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Preview: {pending?.title}</AlertDialogTitle>
+            <AlertDialogDescription asChild>
+              <div className="space-y-2 text-sm">
+                {pending?.counts && <p><b>Break length:</b> {pending.counts.days} day{pending.counts.days === 1 ? "" : "s"} · <b>Teaching days affected:</b> {pending.counts.teachingDays}</p>}
+                <p><b>{pending?.changes.moves.length}</b> of {pending?.changes.lessons} lessons get a new week or date. No lesson is removed or repeated, and the order of strands and sub-strands stays the same.</p>
+                <p><b>Expected completion:</b> {pending?.changes.completionBefore ? formatDay(pending.changes.completionBefore) : `Week ${pending?.changes.lastWeekBefore}`} → {pending?.changes.completionAfter ? formatDay(pending.changes.completionAfter) : `Week ${pending?.changes.lastWeekAfter}`} (Week {pending?.changes.lastWeekBefore} → Week {pending?.changes.lastWeekAfter})</p>
+                <ul className="max-h-56 overflow-y-auto rounded-md border p-2 text-xs">
+                  {pending?.changes.moves.map((m) => (
+                    <li key={m.index} className="py-0.5">Lesson {m.index + 1} · {scheme.rows[m.index]?.sub_strand || "Untitled"}: Week {m.fromWeek}{m.fromDate ? `, ${formatShort(m.fromDate)}` : ""} → <b>Week {m.toWeek}{m.toDate ? `, ${formatShort(m.toDate)}` : ""}</b></li>
+                  ))}
+                </ul>
+                <p className="text-xs">After you save the scheme, Records of Work move only lessons that are not yet confirmed, and lesson plans not yet taught take the new dates. Completed work and its dates are not changed.</p>
+              </div>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={() => { if (!pending) return; onChange(pending.next); dropDraft(pending.clear); setPending(null); toast.success("Calendar updated. Save the scheme to keep the new dates."); }}>Confirm rescheduling</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </section>
   );
 }

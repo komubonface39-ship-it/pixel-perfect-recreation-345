@@ -148,7 +148,7 @@ function Assessments() {
           <p className="text-sm text-muted-foreground">Only active learners of {school.name} in this grade and stream are listed. One subject per marks-entry session.</p>
         </div>
         <div className="grid gap-6 lg:grid-cols-3">
-          <div className="space-y-2">
+          <div className="min-w-0 space-y-2">
             {!list.filter((a) => a.subject_id === subjectId).length && <EmptyState>No {subjectName(subjectId)} assessments yet this term. Create one with “New assessment”.</EmptyState>}
             {list.filter((a) => a.subject_id === subjectId).map((a) => (
               <Button variant="outline" key={a.id} onClick={() => setActive(a.id)}
@@ -158,7 +158,7 @@ function Assessments() {
               </Button>
             ))}
           </div>
-          <div className="lg:col-span-2">
+          <div className="min-w-0 lg:col-span-2">
             {active && sid ? <MarksGrid key={active} assessmentId={active} classId={klass.id} grade={klass.grade} stream={klass.stream} schoolId={sid} /> : <EmptyState>Select an assessment to enter marks.</EmptyState>}
           </div>
         </div>

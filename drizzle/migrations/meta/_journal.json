@@ -309,6 +309,20 @@
       "when": 1797107557937,
       "tag": "0043_teacher_details_attendance_sessions_half_term",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1797108586561,
+      "tag": "0044_typed_no_stream_means_no_stream",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1797109108094,
+      "tag": "0045_attendance_learner_must_belong_to_school",
+      "breakpoints": true
     }
   ]
 }
