@@ -44,6 +44,19 @@ export function SchemeGeneratorTab({ onOpen }: { onOpen: (id: string) => void })
   });
   const designs = docs.filter((d) => d.doc_type === "curriculum_design" && approvedIds.data?.has(d.id));
   const [f, setF] = useState({ grade: "", area: "", design: "", year: String(new Date().getFullYear()), term: "1", weeks: "", lpw: "", start: "", days: "5", minutes: "", teacher: "none", stream: "" });
+  const termQ = useQuery({
+    queryKey: ["cl-school-term", school?.id, f.year, f.term],
+    enabled: !!school?.id && f.year.length === 4,
+    queryFn: async () => {
+      if (!school) return null;
+      const { data, error } = await supabase.from("academic_terms")
+        .select("start_date, end_date, half_term_start, half_term_end")
+        .eq("school_id", school.id).eq("year", Number(f.year)).eq("term", Number(f.term)).maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+  });
+  const termStart = termQ.data?.start_date || f.start;
   const { data: teachers = [] } = useSchoolTeachers(school?.id);
   const [busy, setBusy] = useState(false); const [error, setError] = useState<string | null>(null);
   const weeks = f.weeks || String(settings?.default_weeks ?? 12);
@@ -76,6 +89,8 @@ export function SchemeGeneratorTab({ onOpen }: { onOpen: (id: string) => void })
 
   async function go() {
     setError(null);
+    if (termQ.isFetching) return setError("Please wait for the school term dates to load.");
+    if (termQ.isError) return setError("The school term dates could not be loaded. Please try again.");
     const w = Number(weeks), l = Number(lpw), y = Number(f.year);
     if (!f.design) return setError("Choose an approved curriculum design.");
     if (!(w >= 1 && w <= 16)) return setError("Teaching weeks must be between 1 and 16.");
@@ -88,7 +103,7 @@ export function SchemeGeneratorTab({ onOpen }: { onOpen: (id: string) => void })
     if (!(minutes >= 10 && minutes <= 180)) return setError("Minutes per lesson must be between 10 and 180.");
     setBusy(true);
     try {
-      const r = await run({ data: { designId: f.design, schoolId: school?.id ?? null, academicYear: y, term: Number(f.term), weeks: w, lessonsPerWeek: l, entryIds, supportingDocumentIds: [...supportingIds], teachingDays: days, lessonMinutes: minutes, ...(f.start ? { termStart: f.start } : {}), ...(f.teacher !== "none" ? { teacherId: f.teacher } : {}), ...(f.stream.trim() ? { stream: f.stream.trim() } : {}) } });
+      const r = await run({ data: { designId: f.design, schoolId: school?.id ?? null, academicYear: y, term: Number(f.term), weeks: w, lessonsPerWeek: l, entryIds, supportingDocumentIds: [...supportingIds], teachingDays: days, lessonMinutes: minutes, ...(termStart ? { termStart } : {}), ...(f.teacher !== "none" ? { teacherId: f.teacher } : {}), ...(f.stream.trim() ? { stream: f.stream.trim() } : {}) } });
       if (!r.ok) return setError(r.error);
       toast.success("Scheme of work generated. Review and edit it below.");
       qc.invalidateQueries({ queryKey: ["cl-generated"] });
@@ -100,7 +115,7 @@ export function SchemeGeneratorTab({ onOpen }: { onOpen: (id: string) => void })
   if (approvedIds.isSuccess && !designs.length) return <EmptyState>No approved curriculum designs yet. Read and approve a design under Curriculum Designs first.</EmptyState>;
   return (
     <section className="space-y-4 rounded-xl border bg-card p-4">
-      <p className="text-sm text-muted-foreground">Breaks, closing dates and lessons per sub-strand are set on the scheme after it is generated. Only approved strands and sub-strands from the chosen design are used. Printed headers use the school selected in the sidebar{school ? ` (${school.name})` : ""}.</p>
+      <p className="text-sm text-muted-foreground">{termQ.isFetching ? "Loading school term dates…" : termQ.isError ? "School term dates could not be loaded." : termQ.data ? `Saved school calendar · Term ${f.term}, ${f.year}${termQ.data.half_term_start ? ` · Half-term: ${termQ.data.half_term_start} to ${termQ.data.half_term_end || termQ.data.half_term_start}` : ""}` : "No saved dates for this school, year and term."}</p>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <FieldBlock label="Grade" htmlFor="sg-grade"><SimpleSelect id="sg-grade" value={f.grade} onChange={(v) => setF({ ...f, grade: v, area: "", design: "" })} options={grades.map((g) => ({ value: g, label: g }))} /></FieldBlock>
         <FieldBlock label="Learning area" htmlFor="sg-area"><SimpleSelect id="sg-area" value={f.area} onChange={(v) => setF({ ...f, area: v, design: "" })} options={areas.map((a) => ({ value: a, label: a }))} /></FieldBlock>
@@ -109,7 +124,8 @@ export function SchemeGeneratorTab({ onOpen }: { onOpen: (id: string) => void })
         <FieldBlock label="Term" htmlFor="sg-term"><SimpleSelect id="sg-term" value={f.term} onChange={(v) => setF({ ...f, term: v })} options={TERMS} /></FieldBlock>
         <FieldBlock label="Teaching weeks" htmlFor="sg-weeks"><Input id="sg-weeks" inputMode="numeric" value={weeks} onChange={(e) => setF({ ...f, weeks: e.target.value.replace(/\D/g, "") })} /></FieldBlock>
         <FieldBlock label="Lessons per week" htmlFor="sg-lpw"><Input id="sg-lpw" inputMode="numeric" value={lpw} onChange={(e) => setF({ ...f, lpw: e.target.value.replace(/\D/g, "") })} /></FieldBlock>
-        <FieldBlock label="Term opening date" htmlFor="sg-start"><Input id="sg-start" type="date" value={f.start} onChange={(e) => setF({ ...f, start: e.target.value })} /></FieldBlock>
+        <FieldBlock label="Term opening date" htmlFor="sg-start"><Input id="sg-start" type="date" value={termStart} readOnly={!!termQ.data?.start_date} onChange={(e) => setF({ ...f, start: e.target.value })} /></FieldBlock>
+        <FieldBlock label="Term closing date" htmlFor="sg-end"><Input id="sg-end" type="date" value={termQ.data?.end_date ?? ""} readOnly /></FieldBlock>
         <FieldBlock label="Teaching days per week" htmlFor="sg-days"><Input id="sg-days" inputMode="numeric" value={f.days} onChange={(e) => setF({ ...f, days: e.target.value.replace(/\D/g, "").slice(0, 1) })} /></FieldBlock>
         <FieldBlock label="Minutes per lesson" htmlFor="sg-min"><Input id="sg-min" inputMode="numeric" value={f.minutes || String(settings?.default_duration_minutes ?? 40)} onChange={(e) => setF({ ...f, minutes: e.target.value.replace(/\D/g, "").slice(0, 3) })} /></FieldBlock>
         <FieldBlock label="Teacher (from staff records)" htmlFor="sg-teacher"><SimpleSelect id="sg-teacher" value={f.teacher} onChange={(v) => setF({ ...f, teacher: v })} options={[{ value: "none", label: "Not chosen" }, ...teachers.map((t) => ({ value: t.id, label: `${t.first_name} ${t.last_name}${t.tsc_number ? ` · TSC ${t.tsc_number}` : ""}` }))]} /></FieldBlock>
@@ -160,7 +176,7 @@ export function SchemeGeneratorTab({ onOpen }: { onOpen: (id: string) => void })
           <p className="text-xs text-muted-foreground">{supportingIds.size}/3 selected · 15 MB combined maximum</p>
         </fieldset>
       )}
-      <Button onClick={go} disabled={busy}><Sparkles className="mr-2 h-4 w-4" />Generate scheme of work</Button>
+      <Button onClick={go} disabled={busy || termQ.isFetching || termQ.isError}><Sparkles className="mr-2 h-4 w-4" />Generate scheme of work</Button>
       <Status busy={busy} error={error} onRetry={go} label="Preparing detailed individual lessons" />
     </section>
   );

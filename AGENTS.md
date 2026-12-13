@@ -29,6 +29,7 @@
 - Merit exam analysis groups assessments by term, normalized title and kind; comparisons use common recorded subjects/learners, and school rankings exclude classes without scores rather than inventing values.
 - Curriculum Library & AI Planner (/curriculum-planner, cl_* tables, curriculum-library bucket) is System Administrator-only: RLS uses is_system_admin and every server function re-checks the role, because the module is platform-wide rather than school-scoped.
 - Generated schemes take strands from approved cl_curriculum_entries; AI writes only lesson wording.
+- New AI schemes read academic_terms by school, year and term on the server and seed opening, closing and half-term entries through applySavedTermDates; existing documents stay unchanged to protect confirmed teaching records.
 - cl_generated_docs saves use an optimistic version check and a trigger copies the prior version into cl_doc_versions, so edits never silently overwrite.
 - AI planner schemes retain existing JSON field names (including remarks for Reflection) and validate complete per-slot responses before saving; supporting PDFs enrich teaching only and never replace approved curriculum structure.
 - Records of Work printing maps current lesson status to readable coverage text, uses lesson reflection separately from teaching-log reflections, and keeps a named landscape page so other reports remain unchanged.

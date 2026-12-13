@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { scheduledDates } from "./scheme-calendar";
+import { applySavedTermDates, type SavedSchemeTerm } from "./scheme-term-dates";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { aiJson, ENTRY_SCHEMA, LESSON_SCHEMA } from "./curriculum-planner.server";
 import { allocateSlots, selectEntries, type ClEntryFields, type SchemeContent, type SchemeRow, type LessonPlanContent } from "./curriculum-planner";
@@ -81,6 +82,14 @@ export const generateScheme = createServerFn({ method: "POST" })
   .handler(async ({ data, context }): Promise<{ ok: true; id: string } | { ok: false; error: string }> => {
     if (!(await isSystemAdmin(context))) return DENIED;
     const sb = context.supabase;
+    let savedTerm: SavedSchemeTerm | null = null;
+    if (data.schoolId) {
+      const { data: term, error } = await sb.from("academic_terms")
+        .select("start_date, end_date, half_term_start, half_term_end")
+        .eq("school_id", data.schoolId).eq("year", data.academicYear).eq("term", data.term).maybeSingle();
+      if (error) return { ok: false, error: "The school term dates could not be loaded. Please try again." };
+      savedTerm = term;
+    }
     const { data: doc } = await sb.from("cl_documents").select("*").eq("id", data.designId).maybeSingle();
     if (!doc || doc.doc_type !== "curriculum_design") return { ok: false, error: "Curriculum design not found." };
     const { data: allEntries } = await sb.from("cl_curriculum_entries").select("*").eq("document_id", doc.id).eq("status", "approved").order("position");
@@ -135,9 +144,9 @@ export const generateScheme = createServerFn({ method: "POST" })
     let rows: SchemeRow[];
     try { rows = assembleSchemeRows(plan, result.value, pages); }
     catch (error) { await giveBack(); return { ok: false, error: error instanceof Error ? error.message : "The scheme is incomplete; please retry." }; }
-    const content: SchemeContent = { rows, weeks: data.weeks, lessons_per_week: data.lessonsPerWeek,
+    const content: SchemeContent = applySavedTermDates({ rows, weeks: data.weeks, lessons_per_week: data.lessonsPerWeek,
       ...(data.termStart ? { term_start: data.termStart } : {}), ...(data.teachingDays ? { teaching_days: data.teachingDays } : {}),
-      ...(data.lessonMinutes ? { lesson_minutes: data.lessonMinutes } : {}), ...(data.teacherId ? { teacher_id: data.teacherId } : {}), ...(data.stream?.trim() ? { stream: data.stream.trim() } : {}) };
+      ...(data.lessonMinutes ? { lesson_minutes: data.lessonMinutes } : {}), ...(data.teacherId ? { teacher_id: data.teacherId } : {}), ...(data.stream?.trim() ? { stream: data.stream.trim() } : {}) }, savedTerm);
     const { data: saved, error } = await sb.from("cl_generated_docs").insert({
       kind: "scheme", title: `${doc.learning_area} ${doc.grade} — Term ${data.term} ${data.academicYear} Scheme of Work`,
       school_id: data.schoolId, design_id: doc.id, grade: doc.grade, learning_area: doc.learning_area,
