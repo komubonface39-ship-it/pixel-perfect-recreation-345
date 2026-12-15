@@ -2,10 +2,10 @@ import { BRAND } from "@/lib/brand";
 import { BrandIdentity } from "@/components/brand-identity";
 import { createFileRoute, redirect, Outlet, Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
-import { LayoutDashboard, Grid3x3, CalendarClock, Medal, School, GraduationCap, Users, Layers, UserCog, LogOut, Menu, BookOpen, CalendarCheck, ClipboardList, FileText, BarChart3, Compass, Trophy, Drama, Bus, HeartHandshake, LibraryBig, UsersRound, ContactRound, Backpack, KeyRound, Megaphone, PieChart, Settings, Sparkles, CreditCard } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Activity, Backpack, BarChart3, Bell, BookOpen, Bus, CalendarCheck, CalendarClock, ChartNoAxesCombined, ChevronDown, ClipboardList, ContactRound, CreditCard, Drama, FileText, GraduationCap, Grid3x3, HeartHandshake, KeyRound, Layers, LibraryBig, LogOut, Medal, Menu, School, Settings, ShieldCheck, Sparkles, Trophy, UserCog, Users, UsersRound, LayoutDashboard, Compass } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { SchoolProvider, useSchool } from "@/lib/school-context";
+import { ROLE_LABELS, SchoolProvider, useSchool } from "@/lib/school-context";
 import { billingBlocked } from "@/lib/billing";
 import { decisionMessage, moduleBlocked, unseenDecisions } from "@/lib/school-application";
 import { APPLICATIONS_KEY, useSchoolApplications } from "@/components/school-applications/use-applications";
@@ -27,95 +27,147 @@ export const Route = createFileRoute("/_authenticated")({
   ),
 });
 
-const nav = [
-  { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { to: "/schools", label: "Schools", icon: School },
-  { to: "/learners", label: "Learners", icon: GraduationCap },
-  { to: "/teachers", label: "Teachers", icon: Users },
-  { to: "/classes", label: "Classes & Streams", icon: Layers },
-  { to: "/academics", label: "Subjects & Terms", icon: BookOpen },
-  { to: "/attendance", label: "Attendance", icon: CalendarCheck },
-  { to: "/attendance-report", label: "Attendance Report", icon: BarChart3 },
-  { to: "/assessments", label: "Assessments & Marks", icon: ClipboardList },
-  { to: "/reports", label: "Report Cards", icon: FileText },
-  { to: "/end-term-reports", label: "End-Term Final Report", icon: FileText },
-  { to: "/curriculum-planner", label: "Curriculum AI Planner", icon: Sparkles, adminOnly: true },
-  { to: "/progress", label: "Progress Matrix", icon: Grid3x3 },
-  { to: "/timetable", label: "Timetable", icon: CalendarClock },
-  { to: "/career", label: "Career Guidance", icon: Compass },
-  { to: "/sports", label: "Sports & Competitions", icon: Trophy },
-  { to: "/talents", label: "Sports Talents", icon: Medal },
-  { to: "/clubs", label: "Clubs & Societies", icon: Drama },
-  { to: "/trips", label: "Trips & Visits", icon: Bus },
-  { to: "/community-service", label: "Community Service", icon: HeartHandshake },
-  { to: "/library", label: "Library", icon: LibraryBig },
-  { to: "/parent-portal", label: "Parent Portal", icon: UsersRound },
-  { to: "/parents", label: "Parents & Guardians", icon: ContactRound },
-  { to: "/learner-portal", label: "Learner Portal", icon: Backpack },
-  { to: "/learner-access", label: "Learner Access", icon: KeyRound },
-  { to: "/notifications", label: "Notifications", icon: Megaphone },
-  { to: "/analytics", label: "Reports & Analytics", icon: PieChart },
-  { to: "/settings", label: "Settings", icon: Settings },
-  { to: "/staff", label: "Staff Access", icon: UserCog },
-  { to: "/billing", label: "Billing", icon: CreditCard },
+const navItems = [
+  { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard, group: "overview" },
+  { to: "/schools", label: "Schools", icon: School, group: "schools" },
+  { to: "/learners", label: "Learners", icon: GraduationCap, group: "school" },
+  { to: "/teachers", label: "Teachers", icon: Users, group: "school" },
+  { to: "/classes", label: "Classes & Streams", icon: Layers, group: "school" },
+  { to: "/academics", label: "Subjects & Terms", icon: BookOpen, group: "school" },
+  { to: "/attendance", label: "Attendance", icon: CalendarCheck, group: "teaching" },
+  { to: "/attendance-report", label: "Attendance Report", icon: BarChart3, group: "teaching" },
+  { to: "/assessments", label: "Assessments & Marks", icon: ClipboardList, group: "teaching" },
+  { to: "/reports", label: "Report Cards", icon: FileText, group: "teaching" },
+  { to: "/end-term-reports", label: "End-Term Final Report", icon: FileText, group: "teaching" },
+  { to: "/curriculum-planner", label: "Curriculum AI Planner", icon: Sparkles, group: "platform", adminOnly: true },
+  { to: "/progress", label: "Progress Matrix", icon: Grid3x3, group: "teaching" },
+  { to: "/timetable", label: "Timetable", icon: CalendarClock, group: "teaching" },
+  { to: "/career", label: "Career Guidance", icon: Compass, group: "life" },
+  { to: "/sports", label: "Sports & Competitions", icon: Trophy, group: "life" },
+  { to: "/talents", label: "Sports Talents", icon: Medal, group: "life" },
+  { to: "/clubs", label: "Clubs & Societies", icon: Drama, group: "life" },
+  { to: "/trips", label: "Trips & Visits", icon: Bus, group: "life" },
+  { to: "/community-service", label: "Community Service", icon: HeartHandshake, group: "life" },
+  { to: "/library", label: "Library", icon: LibraryBig, group: "life" },
+  { to: "/parent-portal", label: "Parent Portal", icon: UsersRound, group: "family" },
+  { to: "/parents", label: "Parents & Guardians", icon: ContactRound, group: "family" },
+  { to: "/learner-portal", label: "Learner Portal", icon: Backpack, group: "family" },
+  { to: "/learner-access", label: "Learner Access", icon: KeyRound, group: "family" },
+  { to: "/notifications", label: "Notifications", icon: Bell, group: "family" },
+  { to: "/analytics", label: "Reports & Analytics", icon: ChartNoAxesCombined, group: "insights" },
+  { to: "/settings", label: "Settings", icon: Settings, group: "school" },
+  { to: "/staff", label: "Staff Access", icon: UserCog, group: "school" },
+  { to: "/billing", label: "Billing", icon: CreditCard, group: "school" },
 ] as const;
 
+function isActivePath(pathname: string, to: string) {
+  return pathname === to || pathname.startsWith(`${to}/`);
+}
+
 function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
-  const { schools, school, setSchoolId, email, isSystemAdmin } = useSchool();
-  const navigate = useNavigate();
-  const qc = useQueryClient();
+  const { isSystemAdmin } = useSchool();
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const applications = useSchoolApplications();
   const awaiting = isSystemAdmin ? (applications.data ?? []).filter((a) => a.status === "pending").length : 0;
-  async function signOut() {
-    await qc.cancelQueries();
-    qc.clear();
-    await supabase.auth.signOut();
-    navigate({ to: "/auth", replace: true });
-  }
+  const groups = useMemo(() => {
+    const available = navItems.filter((item) => !("adminOnly" in item) || isSystemAdmin);
+    const itemsFor = (id: string) => available.filter((item) => item.group === id);
+    const schoolItems = [
+      ...itemsFor("school"),
+      ...(!isSystemAdmin ? available.filter((item) => item.group === "schools") : []),
+    ];
+    const platformItems = isSystemAdmin
+      ? [...itemsFor("platform"), ...itemsFor("schools")]
+      : [];
+
+    return [
+      { id: "overview", label: "Overview", icon: LayoutDashboard, items: itemsFor("overview") },
+      ...(isSystemAdmin
+        ? [{ id: "platform", label: "Platform administration", icon: ShieldCheck, items: platformItems }]
+        : []),
+      { id: "school", label: isSystemAdmin ? "School workspace" : "School administration", icon: School, items: schoolItems },
+      { id: "teaching", label: "Teaching & assessment", icon: BookOpen, items: itemsFor("teaching") },
+      { id: "life", label: "Student life", icon: Trophy, items: itemsFor("life") },
+      { id: "family", label: "Family & communication", icon: UsersRound, items: itemsFor("family") },
+      { id: "insights", label: "Insights", icon: Activity, items: itemsFor("insights") },
+    ].filter((group) => group.items.length > 0);
+  }, [isSystemAdmin]);
+
+  useEffect(() => {
+    const current = groups.find((group) => group.items.some((item) => isActivePath(pathname, item.to)));
+    if (current) {
+      setExpanded((value) => value[current.id] ? value : { ...value, [current.id]: true });
+    }
+  }, [groups, pathname]);
+
   return (
-    <div className="flex h-full flex-col gap-4 overflow-y-auto bg-sidebar p-4 text-sidebar-foreground">
-      <Link to="/dashboard" className="shrink-0 px-1"><BrandIdentity provider /></Link>
-      {schools.length > 0 && (
-        <Select value={school?.id ?? ""} onValueChange={setSchoolId}>
-          <SelectTrigger className="border-sidebar-border bg-sidebar-accent text-sidebar-accent-foreground">
-            <SelectValue placeholder="Choose school" />
-          </SelectTrigger>
-          <SelectContent>
-            {schools.map((s) => (
-              <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      )}
-      <nav className="flex flex-1 flex-col gap-1">
-        {nav.filter((n) => !("adminOnly" in n) || isSystemAdmin).map((n) => (
-          <Link
-            key={n.to}
-            to={n.to}
-            onClick={onNavigate}
-            className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm hover:bg-sidebar-accent"
-            activeProps={{ className: "bg-sidebar-primary text-sidebar-primary-foreground hover:bg-sidebar-primary" }}
-          >
-            <n.icon className="h-4 w-4" />
-            <span className="flex-1">{n.label}</span>
-            {n.to === "/schools" && awaiting > 0 && <Badge variant="secondary" aria-label={`${awaiting} applications awaiting review`}>{awaiting}</Badge>}
-          </Link>
-        ))}
+    <div className="flex h-full flex-col overflow-y-auto bg-sidebar text-sidebar-foreground">
+      <Link to="/dashboard" className="shrink-0 border-b border-sidebar-border px-5 py-5">
+        <BrandIdentity provider />
+      </Link>
+      <nav aria-label="School management navigation" className="flex-1 space-y-2 px-3 py-4">
+        {groups.map((group) => {
+          const currentGroup = group.items.some((item) => isActivePath(pathname, item.to));
+          const isExpanded = expanded[group.id] ?? currentGroup;
+          return (
+            <section key={group.id} className={group.id === "platform" ? "mb-4 border-b border-sidebar-border pb-3" : ""}>
+              <button
+                type="button"
+                aria-expanded={isExpanded}
+                onClick={() => setExpanded((value) => ({
+                  ...value,
+                  [group.id]: !(value[group.id] ?? currentGroup),
+                }))}
+                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-semibold uppercase tracking-wider text-sidebar-foreground/70 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+              >
+                <group.icon className="h-4 w-4 shrink-0" />
+                <span className="min-w-0 flex-1">{group.label}</span>
+                <ChevronDown className={`h-4 w-4 shrink-0 transition-transform ${isExpanded ? "rotate-180" : ""}`} />
+              </button>
+              {isExpanded && (
+                <div className="mt-1 space-y-1">
+                  {group.items.map((item) => {
+                    const active = isActivePath(pathname, item.to);
+                    return (
+                      <Link
+                        key={item.to}
+                        to={item.to}
+                        onClick={onNavigate}
+                        aria-current={active ? "page" : undefined}
+                        className={`flex items-center gap-3 rounded-lg border-l-2 px-3 py-2.5 text-sm transition-colors ${
+                          active
+                            ? "border-sidebar-primary bg-sidebar-primary text-sidebar-primary-foreground font-semibold"
+                            : "border-transparent text-sidebar-foreground/85 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                        }`}
+                      >
+                        <item.icon className="h-4 w-4 shrink-0" />
+                        <span className="min-w-0 flex-1">{item.label}</span>
+                        {item.to === "/schools" && awaiting > 0 && (
+                          <Badge variant="secondary" aria-label={`${awaiting} applications awaiting review`}>
+                            {awaiting}
+                          </Badge>
+                        )}
+                      </Link>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
+          );
+        })}
       </nav>
-      <div className="space-y-2 border-t border-sidebar-border pt-3 text-xs">
-        <p className="truncate opacity-80">{email}</p>
-        {isSystemAdmin && <Badge variant="secondary">System Administrator</Badge>}
-        <Button variant="ghost" size="sm" className="w-full justify-start text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground" onClick={signOut}>
-          <LogOut className="mr-2 h-4 w-4" /> Sign out
-        </Button>
-      </div>
+      <p className="border-t border-sidebar-border px-5 py-3 text-xs text-sidebar-foreground/55">
+        Worshipper Edu · School management
+      </p>
     </div>
   );
 }
 
 function Shell() {
   const [open, setOpen] = useState(false);
-  const { school, isSystemAdmin, userId } = useSchool();
+  const { school, schools, setSchoolId, roles, email, isSystemAdmin, userId } = useSchool();
+  const navigate = useNavigate();
   const qc = useQueryClient();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const applications = useSchoolApplications();
@@ -132,25 +184,78 @@ function Shell() {
     await supabase.rpc("acknowledge_school_decision", { _application: id });
     qc.invalidateQueries({ queryKey: APPLICATIONS_KEY });
   }
+  async function signOut() {
+    await qc.cancelQueries();
+    qc.clear();
+    await supabase.auth.signOut();
+    navigate({ to: "/auth", replace: true });
+  }
+  const pageTitle = navItems.find((item) => isActivePath(pathname, item.to))?.label ?? "School workspace";
+  const roleLabel = roles.map((role) => ROLE_LABELS[role]).join(", ");
+
   return (
-    <div className="flex min-h-screen">
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 md:block print:hidden">
+    <div className="flex min-h-screen bg-background">
+      <aside className="sticky top-0 hidden h-screen w-72 shrink-0 border-r border-sidebar-border md:block print:hidden">
         <SidebarBody />
       </aside>
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex items-center gap-3 border-b bg-card px-4 py-3 md:hidden print:hidden">
-          <Sheet open={open} onOpenChange={setOpen}>
-            <SheetTrigger asChild>
-              <Button variant="ghost" size="icon" aria-label="Open menu"><Menu /></Button>
-            </SheetTrigger>
-            <SheetContent side="left" className="w-64 bg-sidebar p-0 text-sidebar-foreground">
-              <SidebarBody onNavigate={() => setOpen(false)} />
-            </SheetContent>
-          </Sheet>
-          <BrandIdentity compact />
-          <span className="truncate font-sans font-bold">{school?.name ?? BRAND.product}</span>
+      <div className="flex min-h-screen min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-30 border-b bg-card/95 shadow-sm backdrop-blur print:hidden">
+          <div className="mx-auto flex w-full max-w-[100rem] flex-wrap items-center gap-x-4 gap-y-3 px-3 py-3 sm:px-5 lg:px-8">
+            <div className="flex min-w-0 flex-1 items-center gap-3">
+              <Sheet open={open} onOpenChange={setOpen}>
+                <SheetTrigger asChild>
+                  <Button variant="outline" size="icon" className="shrink-0 md:hidden" aria-label="Open navigation menu"><Menu /></Button>
+                </SheetTrigger>
+                <SheetContent side="left" className="w-[min(20rem,85vw)] bg-sidebar p-0 text-sidebar-foreground md:hidden">
+                  <SidebarBody onNavigate={() => setOpen(false)} />
+                </SheetContent>
+              </Sheet>
+              <BrandIdentity compact className="shrink-0 md:hidden" />
+              <div className="min-w-0">
+                <p className="truncate text-sm font-bold text-foreground sm:text-base">{pageTitle}</p>
+                <p className="truncate text-xs text-muted-foreground">
+                  {school?.name ?? BRAND.product}
+                  {school?.school_code ? ` · ${school.school_code}` : ""}
+                  {isSystemAdmin
+                    ? ` · System Administrator${roleLabel ? ` · ${roleLabel}` : ""}`
+                    : roleLabel ? ` · ${roleLabel}` : ""}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex w-full min-w-0 items-center gap-2 md:w-auto md:flex-none">
+              {schools.length > 0 && (
+                <Select value={school?.id ?? ""} onValueChange={setSchoolId}>
+                  <SelectTrigger className="min-w-0 flex-1 border-input bg-background md:w-56 md:flex-none">
+                    <SelectValue placeholder="Choose school" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {schools.map((s) => (
+                      <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+              {school && (
+                <Badge variant={school.status === "active" ? "default" : "secondary"} className="hidden shrink-0 capitalize sm:inline-flex">
+                  {school.status}
+                </Badge>
+              )}
+              <Button asChild variant="outline" size="icon" className="shrink-0" aria-label="Open notifications">
+                <Link to="/notifications"><Bell className="h-4 w-4" /></Link>
+              </Button>
+              <div className="hidden min-w-0 flex-col items-end lg:flex">
+                <span className="max-w-52 truncate text-xs font-medium text-foreground">{email}</span>
+                {isSystemAdmin && <span className="text-[10px] font-semibold uppercase tracking-wide text-primary">System Administrator</span>}
+              </div>
+              <Button variant="ghost" size="sm" className="shrink-0 gap-2 px-2 sm:px-3" onClick={signOut} aria-label="Sign out">
+                <LogOut className="h-4 w-4" />
+                <span className="hidden sm:inline">Sign out</span>
+              </Button>
+            </div>
+          </div>
         </header>
-        <main className="flex-1 p-4 md:p-8">
+        <main className="mx-auto w-full max-w-[100rem] flex-1 p-3 sm:p-5 lg:p-8">
           {notices.map((a) => (
             <div key={a.id} role="status" className="mb-4 flex flex-wrap items-start gap-3 rounded-xl border border-accent bg-accent/10 p-4 text-sm print:hidden">
               <div className="min-w-0 flex-1">

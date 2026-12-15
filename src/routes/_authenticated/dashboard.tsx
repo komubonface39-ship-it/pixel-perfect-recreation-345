@@ -77,43 +77,88 @@ function Dashboard() {
         action={<Badge variant={school.status === "active" ? "default" : "secondary"} className="capitalize">{school.status}</Badge>}
       />
       {school.status === "pending" && (
-        <div className="mb-6 rounded-xl border border-warning bg-warning/10 p-4 text-sm">
+        <div className="mb-6 flex items-start gap-3 rounded-xl border border-warning bg-warning/10 p-4 text-sm">
+          <School className="mt-0.5 h-5 w-5 shrink-0 text-warning" aria-hidden="true" />
           This school is awaiting approval by a system administrator. You can add records once it's approved.
         </div>
       )}
       {canViewBilling(roles, isSystemAdmin) && <MySchoolBilling school={school} />}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        {cards.map((c) => (
-          <div key={c.label} className="rounded-xl border bg-card p-5">
-            <c.icon className="h-5 w-5 text-primary" />
-            <p className="mt-3 font-display text-3xl font-bold">{c.value ?? "–"}</p>
-            <p className="text-sm text-muted-foreground">{c.label}</p>
+      <section aria-label="School overview" className="mb-8">
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Overview</p>
+            <h2 className="mt-1 text-lg font-semibold">School at a glance</h2>
           </div>
-        ))}
-      </div>
-      <div className="mt-8 grid gap-6 lg:grid-cols-2">
-        <section className="rounded-xl border bg-card p-5">
-          <h2 className="text-lg font-semibold">Quick actions</h2>
-          <div className="mt-4 grid grid-cols-2 gap-3">
-            <Button asChild variant="outline"><Link to="/learners"><UserPlus className="mr-2 h-4 w-4" />Register learner</Link></Button>
-            <Button asChild variant="outline"><Link to="/teachers"><Users className="mr-2 h-4 w-4" />Add teacher</Link></Button>
-            <Button asChild variant="outline"><Link to="/attendance"><Layers className="mr-2 h-4 w-4" />Attendance</Link></Button>
-            <Button asChild variant="outline"><Link to="/reports"><FileText className="mr-2 h-4 w-4" />Report cards</Link></Button>
+          <p className="text-xs text-muted-foreground">Live counts from this school’s records</p>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {cards.map((c, index) => (
+            <article key={c.label} className="relative overflow-hidden rounded-xl border bg-card p-4 shadow-sm transition-shadow hover:shadow-md sm:p-5">
+              <div className="flex items-start justify-between gap-3">
+                <p className="text-sm font-medium leading-snug text-muted-foreground">{c.label}</p>
+                <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-lg ${index % 2 === 0 ? "bg-primary/10 text-primary" : "bg-accent/25 text-accent-foreground"}`}>
+                  <c.icon className="h-5 w-5" aria-hidden="true" />
+                </span>
+              </div>
+              <p className="mt-4 font-display text-3xl font-bold tracking-tight text-foreground">{c.value ?? "–"}</p>
+              <div className="absolute inset-x-0 bottom-0 h-1 bg-gradient-to-r from-primary via-primary/60 to-accent" />
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
+        <section className="rounded-xl border bg-card p-4 shadow-sm sm:p-6">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Shortcuts</p>
+              <h2 className="mt-1 text-lg font-semibold">Quick actions</h2>
+              <p className="mt-1 text-sm text-muted-foreground">Jump into common school tasks.</p>
+            </div>
+            <div className="hidden h-10 w-10 place-items-center rounded-lg bg-primary/10 text-primary sm:grid">
+              <UserPlus className="h-5 w-5" aria-hidden="true" />
+            </div>
+          </div>
+          <div className="mt-5 grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <Button asChild variant="outline" className="h-auto min-h-12 justify-start whitespace-normal px-3 py-3 text-left">
+              <Link to="/learners"><UserPlus className="mr-2 h-4 w-4 shrink-0" />Register learner</Link>
+            </Button>
+            <Button asChild variant="outline" className="h-auto min-h-12 justify-start whitespace-normal px-3 py-3 text-left">
+              <Link to="/teachers"><Users className="mr-2 h-4 w-4 shrink-0" />Add teacher</Link>
+            </Button>
+            <Button asChild variant="outline" className="h-auto min-h-12 justify-start whitespace-normal px-3 py-3 text-left">
+              <Link to="/attendance"><Layers className="mr-2 h-4 w-4 shrink-0" />Attendance</Link>
+            </Button>
+            <Button asChild variant="outline" className="h-auto min-h-12 justify-start whitespace-normal px-3 py-3 text-left">
+              <Link to="/reports"><FileText className="mr-2 h-4 w-4 shrink-0" />Report cards</Link>
+            </Button>
           </div>
         </section>
-        <section className="rounded-xl border bg-card p-5">
-          <h2 className="text-lg font-semibold">Recent activity</h2>
+
+        <section className="rounded-xl border bg-card p-4 shadow-sm sm:p-6">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Audit trail</p>
+              <h2 className="mt-1 text-lg font-semibold">Recent activity</h2>
+              <p className="mt-1 text-sm text-muted-foreground">Latest recorded changes for this school.</p>
+            </div>
+            <div className="hidden h-10 w-10 place-items-center rounded-lg bg-accent/25 text-accent-foreground sm:grid">
+              <ClipboardList className="h-5 w-5" aria-hidden="true" />
+            </div>
+          </div>
           {activity && activity.length > 0 ? (
-            <ul className="mt-3 divide-y text-sm">
+            <ul className="mt-4 divide-y">
               {activity.map((a) => (
-                <li key={a.id} className="flex justify-between py-2">
-                  <span className="capitalize">{a.action} · {a.entity}</span>
-                  <span className="text-muted-foreground">{new Date(a.created_at).toLocaleString()}</span>
+                <li key={a.id} className="flex flex-col gap-1 py-3 text-sm sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+                  <span className="min-w-0 capitalize font-medium">{a.action} · {a.entity}</span>
+                  <time className="shrink-0 text-xs text-muted-foreground" dateTime={a.created_at}>
+                    {new Date(a.created_at).toLocaleString()}
+                  </time>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="mt-3 text-sm text-muted-foreground">No activity yet.</p>
+            <p className="mt-4 rounded-lg border border-dashed p-4 text-sm text-muted-foreground">No activity yet.</p>
           )}
         </section>
       </div>
