@@ -1,6 +1,10 @@
 // Shared, client-safe types and pure helpers for the Curriculum Library & AI Planner.
 
-export const CL_GRADES = ["PP1", "PP2", ...Array.from({ length: 12 }, (_, i) => `Grade ${i + 1}`)] as const;
+export const CL_GRADES = [
+  "PP1",
+  "PP2",
+  ...Array.from({ length: 12 }, (_, i) => `Grade ${i + 1}`),
+] as const;
 
 export const CL_DOC_TYPES = [
   { value: "curriculum_design", label: "KICD curriculum design" },
@@ -10,7 +14,13 @@ export const CL_DOC_TYPES = [
   { value: "other", label: "Other resource" },
 ] as const;
 
-export const CL_LEVELS = ["Pre-Primary", "Lower Primary", "Upper Primary", "Junior School", "Senior School"] as const;
+export const CL_LEVELS = [
+  "Pre-Primary",
+  "Lower Primary",
+  "Upper Primary",
+  "Junior School",
+  "Senior School",
+] as const;
 
 export function docTypeLabel(v: string): string {
   return CL_DOC_TYPES.find((d) => d.value === v)?.label ?? v;
@@ -34,6 +44,7 @@ export interface ClEntryFields {
 export interface SchemeRow {
   week: number;
   lesson: number;
+  schedule_status?: "scheduled" | "unscheduled";
   strand: string;
   sub_strand: string;
   specific_outcomes: string;
@@ -56,26 +67,47 @@ export function cleanRemarkSuggestion(text: string): string {
 }
 
 /** Replaces only suggestions by row index; teacher remarks are never touched. */
-export function applySchemeRemarkSuggestions(rows: SchemeRow[], suggestions: { index: number; remark: string }[]): SchemeRow[] {
+export function applySchemeRemarkSuggestions(
+  rows: SchemeRow[],
+  suggestions: { index: number; remark: string }[],
+): SchemeRow[] {
   const map = new Map(suggestions.map((x) => [x.index, cleanRemarkSuggestion(x.remark)]));
-  return rows.map((r, i) => { const s = map.get(i); return s ? { ...r, remark_suggestion: s } : r; });
+  return rows.map((r, i) => {
+    const s = map.get(i);
+    return s ? { ...r, remark_suggestion: s } : r;
+  });
 }
 
 export interface SchemeContent {
-  rows: SchemeRow[]; lessons_per_week: number; weeks: number; special_entries?: import("./scheme-calendar").SchemeSpecialEntry[];
+  rows: SchemeRow[];
+  lessons_per_week: number;
+  weeks: number;
+  special_entries?: import("./scheme-calendar").SchemeSpecialEntry[];
   /** Registered teacher shown on the document; name and TSC number are read from the teacher's profile. */
   teacher_id?: string;
   /** First day of Week 1 (YYYY-MM-DD); when set, week dates are shown. */
   term_start?: string;
+  term_end?: string;
   /** Days taught each week, counted from the term opening date (default 5). */
   teaching_days?: number;
+  /** Per-week subject lesson capacity by ISO weekday (Monday=1), from the published timetable or explicit settings. */
+  daily_lesson_slots?: { day: number; lessons: number }[];
+  /** School class used to resolve the published weekly timetable. */
+  class_id?: string;
+  /** Hash of official term dates, events, and timetable capacity used for this schedule. */
+  calendar_signature?: string;
   /** Length of one lesson in minutes. */
   lesson_minutes?: number;
   /** Stream or class shown beside the grade; blank when the grade has no stream. */
   stream?: string;
 }
 
-export interface LessonStage { stage: string; teacher_activities: string; learner_activities: string; assessment: string }
+export interface LessonStage {
+  stage: string;
+  teacher_activities: string;
+  learner_activities: string;
+  assessment: string;
+}
 
 export interface LessonPlanContent {
   teacher_id?: string;
@@ -108,19 +140,29 @@ export interface LessonPlanContent {
 export function allocateSlots(weights: (number | null)[], totalSlots: number): number[] {
   const n = weights.length;
   if (n === 0 || totalSlots <= 0) return [];
-  if (totalSlots <= n) return Array.from({ length: totalSlots }, (_, i) => Math.floor((i * n) / totalSlots));
+  if (totalSlots <= n)
+    return Array.from({ length: totalSlots }, (_, i) => Math.floor((i * n) / totalSlots));
   const w = weights.map((x) => (x && x > 0 ? x : 1));
   const sum = w.reduce((a, b) => a + b, 0);
   const counts = w.map((x) => Math.max(1, Math.floor((x / sum) * totalSlots)));
   let used = counts.reduce((a, b) => a + b, 0);
   // Hand out remaining slots by largest fractional share, then trim any excess from the largest.
-  const order = w.map((x, i) => ({ i, f: (x / sum) * totalSlots - Math.floor((x / sum) * totalSlots) })).sort((a, b) => b.f - a.f);
+  const order = w
+    .map((x, i) => ({ i, f: (x / sum) * totalSlots - Math.floor((x / sum) * totalSlots) }))
+    .sort((a, b) => b.f - a.f);
   let k = 0;
-  while (used < totalSlots) { counts[order[k % n]!.i]! += 1; used++; k++; }
+  while (used < totalSlots) {
+    counts[order[k % n]!.i]! += 1;
+    used++;
+    k++;
+  }
   while (used > totalSlots) {
     let max = 0;
-    counts.forEach((c, i) => { if (c > (counts[max] ?? 0)) max = i; });
-    counts[max]! -= 1; used--;
+    counts.forEach((c, i) => {
+      if (c > (counts[max] ?? 0)) max = i;
+    });
+    counts[max]! -= 1;
+    used--;
   }
   return counts.flatMap((c, i) => Array.from({ length: c }, () => i));
 }
