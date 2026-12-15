@@ -2,7 +2,7 @@
   "meta": {
     "name": "Pixel Perfect Recreation",
     "package": "@ws-46213cdb04aa9bc00ba7/292d5a55-c137-47bd-b5c9-02fe56458b70",
-    "version": "1.44.0",
+    "version": "1.45.0",
     "framework": "react",
     "css_framework": "tailwind",
     "starter_template": "custom_design_system",
@@ -11,7 +11,7 @@
     ],
     "source_type": "local",
     "source_manifest": {
-      "#enrichment": "c71eabdda338db92e00c86fae4ce8662f50aef0d3aa0d2448873a1f0c364a385",
+      "#enrichment": "7b633d1db2f296c6aa004455b506fc20174b51e1e6fed7b5ef99c7220316dba3",
       ".dsignore": "a4634cde40e906170999145270cd6bc3",
       ".gitignore": "6d9e901a692b46a83707c245fb03bc91",
       ".lovable/meta.yaml": "8794970d6049858cc148d2b86f7a2b22",
@@ -171,7 +171,7 @@
       "src/components/curriculum-planner/settings.tsx": "e9784ae070570d7fb9125068df089877",
       "src/components/curriculum-planner/shared.tsx": "5d21cac37e365c4abce2b2f82351bafb",
       "src/components/evidence-photos.tsx": "7cffafabf053bbf90955ead32328ba34",
-      "src/components/hero-carousel.tsx": "34f0db396d4acf08b31230a54a05d157",
+      "src/components/hero-carousel.tsx": "3a8aaf4df7ab44cc1be972f950247687",
       "src/components/learner-books.tsx": "112b4f1fa81b66fd9338df9e6b98103a",
       "src/components/learner-documents.tsx": "b6732742a4e40ec862024925bfdcffe7",
       "src/components/learners/bulk-register.tsx": "b84c3a30391d1327f74a2f79e760bdee",
@@ -346,7 +346,7 @@
       "src/routes/_authenticated/clubs.tsx": "5208e42af97b36a0b711abb063ae5298",
       "src/routes/_authenticated/community-service.tsx": "061d6b5ac86cbdd880cb460579addab7",
       "src/routes/_authenticated/curriculum-planner.tsx": "d3a88623d1546f94b93d5c6e908498a3",
-      "src/routes/_authenticated/dashboard.tsx": "d684a3fe34ae6ceea02f37319fc70b48",
+      "src/routes/_authenticated/dashboard.tsx": "04b7bf02f0b95a93ba97e544ab2efd66",
       "src/routes/_authenticated/end-term-reports.tsx": "fd5ec75f7b961e2f887c23611a882339",
       "src/routes/_authenticated/learner-access.tsx": "09d11304fc3627346005552f0ca63421",
       "src/routes/_authenticated/learner-portal.tsx": "94b90a41f32588f393546caf651d1b41",
@@ -360,7 +360,7 @@
       "src/routes/_authenticated/progress.tsx": "400e75fcea0c5bc924f270a7e5b0472f",
       "src/routes/_authenticated/records-of-work.tsx": "e1f6864e3b1996e5e6380f84ac6252d2",
       "src/routes/_authenticated/reports.tsx": "a85780f54083e0a8cb0367b3141c0a39",
-      "src/routes/_authenticated/route.tsx": "ca9b6d0b6257b310d563d971ffbe9054",
+      "src/routes/_authenticated/route.tsx": "0dea5948eeddf713ffd5e290d29ae960",
       "src/routes/_authenticated/schools.tsx": "a0c491f89bc08d15901be528f2452ace",
       "src/routes/_authenticated/settings.tsx": "9215e9fee743a13c279e8f640f8d821c",
       "src/routes/_authenticated/sports.tsx": "8b21d2e2eb283d5f82159db2941b5608",
@@ -371,11 +371,11 @@
       "src/routes/_authenticated/trips.tsx": "e9cbc1d6da87812d351a892c71320f81",
       "src/routes/api/public/jobs/absence-notifications.ts": "8f299d050388f7e45f5d6ffbac9b8026",
       "src/routes/auth.tsx": "a28f1e2bf7ddeeb10ce18a9a641dc936",
-      "src/routes/index.tsx": "cc9407bd9ad87c1e1d7b33628167990f",
+      "src/routes/index.tsx": "35631d983b61896ec897565fd7e6267d",
       "src/routes/reset-password.tsx": "ebbb55e1a406d30d0147835cc2460e98",
       "src/server.ts": "c7bbc49bb70e318af618d92775ee0f27",
       "src/start.ts": "d77c1c12904be5077c6955d9b30071af",
-      "src/styles.css": "1adfbee7ad5ba66a8375f91d37013116",
+      "src/styles.css": "49fe79918a73176a8181b19a4c23bfb7",
       "src/test/analytics.test.ts": "bb60551e4e9346d20198111813eff829",
       "src/test/announce.test.ts": "4b4976803da9308a69cf5cfe213814ee",
       "src/test/app-routing.test.tsx": "dda0393c89450a1e5b7874b424dca80d",
@@ -627,6 +627,46 @@
       {
         "name": "--sidebar-ring",
         "raw": "oklch(0.79 0.13 85)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--public-navy",
+        "raw": "#102a43",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--public-blue",
+        "raw": "#1769aa",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--public-blue-deep",
+        "raw": "#11558d",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--public-gold",
+        "raw": "#d3aa5b",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--public-ink",
+        "raw": "#20364b",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--public-muted",
+        "raw": "#5d7082",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--public-border",
+        "raw": "#dce5ed",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--public-tint",
+        "raw": "#f3f7fb",
         "source": "src/styles.css"
       },
       {

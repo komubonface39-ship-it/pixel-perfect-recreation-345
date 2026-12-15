@@ -46,6 +46,14 @@ Apply with any color utility: `bg-<name>`, `text-<name>`, `border-<name>`, `ring
 | `sidebar-accent-foreground` | `--sidebar-accent-foreground` |
 | `sidebar-border` | `--sidebar-border` |
 | `sidebar-ring` | `--sidebar-ring` |
+| `public-navy` | `--public-navy` |
+| `public-blue` | `--public-blue` |
+| `public-blue-deep` | `--public-blue-deep` |
+| `public-gold` | `--public-gold` |
+| `public-ink` | `--public-ink` |
+| `public-muted` | `--public-muted` |
+| `public-border` | `--public-border` |
+| `public-tint` | `--public-tint` |
 | `tt-ink` | `--tt-ink` |
 | `tt-title` | `--tt-title` |
 | `tt-head` | `--tt-head` |
