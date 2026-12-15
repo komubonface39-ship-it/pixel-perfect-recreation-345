@@ -7,10 +7,15 @@ const state = vi.hoisted(() => ({ schoolId: "school-a", filters: [] as [string, 
 vi.mock("@/lib/school-context", () => ({ useSchool: () => ({ school: { id: state.schoolId, name: "School" } }) }));
 vi.mock("@tanstack/react-start", () => ({ useServerFn: () => vi.fn() }));
 vi.mock("@/lib/curriculum-planner.functions", () => ({ generateScheme: vi.fn(), generateLessonPlan: vi.fn() }));
+vi.mock("@/components/curriculum-planner/shared-data", () => ({
+  useClDocuments: () => ({ data: [{ id: "design", doc_type: "curriculum_design", grade: "Grade 7", learning_area: "CRE", title: "CRE" }] }),
+  useClSettings: () => ({ data: {} }),
+  useGeneratedDocs: () => ({ data: [] }),
+  useSchoolTeachers: () => ({ data: [] }),
+}));
 vi.mock("@/components/curriculum-planner/shared", async importOriginal => {
   const original = await importOriginal<typeof import("@/components/curriculum-planner/shared")>();
-  return { ...original, useClDocuments: () => ({ data: [{ id: "design", doc_type: "curriculum_design", grade: "Grade 7", learning_area: "CRE", title: "CRE" }] }),
-    useClSettings: () => ({ data: {} }), useSchoolTeachers: () => ({ data: [] }),
+  return { ...original,
     SimpleSelect: ({ id, value, onChange, options }: { id: string; value: string; onChange: (value: string) => void; options: { value: string; label: string }[] }) =>
       <select id={id} value={value} onChange={e => onChange(e.target.value)}><option value="" />{options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}</select> };
 });
