@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { canViewBilling } from "@/lib/billing";
 import { MySchoolBilling } from "@/components/billing/my-school-billing";
+import workshop from "@/assets/hero/workshop.jpg";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({ meta: [{ title: brandTitle("Dashboard") }, { name: "description", content: "View school enrolment, staffing, recent activity and reports awaiting approval." }, { property: "og:title", content: brandTitle("Dashboard") }, { property: "og:description", content: "View school enrolment, staffing, recent activity and reports awaiting approval." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
@@ -76,6 +77,23 @@ function Dashboard() {
         subtitle={`Code ${school.school_code} · ${roles.map((r) => ROLE_LABELS[r]).join(", ") || (isSystemAdmin ? "System Administrator" : "")}`}
         action={<Badge variant={school.status === "active" ? "default" : "secondary"} className="capitalize">{school.status}</Badge>}
       />
+      <section className="dashboard-welcome" aria-label="Welcome to your school workspace">
+        <div className="dashboard-welcome-copy">
+          <p>School day, in focus</p>
+          <h2>Your school, connected.</h2>
+          <span>Keep the people, records and everyday work of your school in view.</span>
+        </div>
+        <div className="dashboard-welcome-image">
+          <img
+            src={workshop}
+            alt="Learners and teachers sharing ideas during a school workshop"
+            width={1600}
+            height={912}
+            decoding="async"
+            onError={(event) => { event.currentTarget.hidden = true; }}
+          />
+        </div>
+      </section>
       {school.status === "pending" && (
         <div className="mb-6 flex items-start gap-3 rounded-xl border border-warning bg-warning/10 p-4 text-sm">
           <School className="mt-0.5 h-5 w-5 shrink-0 text-warning" aria-hidden="true" />
