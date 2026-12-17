@@ -3,6 +3,9 @@ import { HeroCarousel } from "@/components/hero-carousel";
 import { BRAND, brandTitle } from "@/lib/brand";
 import { Button } from "@/components/ui/button";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import cleanup from "@/assets/hero/cleanup.jpg";
+import shamba from "@/assets/hero/shamba.jpg";
+import trees from "@/assets/hero/tree-planting.jpg";
 import {
   ArrowRight,
   BarChart3,
@@ -207,6 +210,72 @@ function Landing() {
               <a className="public-text-link" href="#modules">
                 Discover the system modules <ArrowRight aria-hidden="true" />
               </a>
+            </div>
+          </div>
+        </section>
+
+        <section className="public-section" aria-labelledby="school-life-title">
+          <div className="public-container">
+            <div className="public-section-heading">
+              <p className="public-eyebrow public-eyebrow-blue">Learning in action</p>
+              <h2 id="school-life-title">A school day is more than a lesson.</h2>
+              <p>
+                Celebrate the practical learning, shared responsibility and curiosity that help
+                school communities thrive.
+              </p>
+            </div>
+            <div className="public-story-grid">
+              <article className="public-story-card">
+                <div className="public-story-image">
+                  <img
+                    src={shamba}
+                    alt="Learners taking part in hands-on learning in a school shamba"
+                    width={1600}
+                    height={912}
+                    loading="lazy"
+                    decoding="async"
+                    onError={(event) => { event.currentTarget.hidden = true; }}
+                  />
+                </div>
+                <div className="public-story-copy">
+                  <h3>Learning by doing</h3>
+                  <p>Bring classroom ideas to life through practical school activities.</p>
+                </div>
+              </article>
+              <article className="public-story-card">
+                <div className="public-story-image">
+                  <img
+                    src={cleanup}
+                    alt="Learners working together during a school community clean-up"
+                    width={1600}
+                    height={912}
+                    loading="lazy"
+                    decoding="async"
+                    onError={(event) => { event.currentTarget.hidden = true; }}
+                  />
+                </div>
+                <div className="public-story-copy">
+                  <h3>Community in action</h3>
+                  <p>Encourage shared responsibility and care for school spaces.</p>
+                </div>
+              </article>
+              <article className="public-story-card">
+                <div className="public-story-image">
+                  <img
+                    src={trees}
+                    alt="Learners and teachers planting trees together at school"
+                    width={1600}
+                    height={912}
+                    loading="lazy"
+                    decoding="async"
+                    onError={(event) => { event.currentTarget.hidden = true; }}
+                  />
+                </div>
+                <div className="public-story-copy">
+                  <h3>Growing a greener future</h3>
+                  <p>Make space for environmental learning and learner initiative.</p>
+                </div>
+              </article>
             </div>
           </div>
         </section>

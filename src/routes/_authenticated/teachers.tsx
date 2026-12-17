@@ -2,6 +2,7 @@ import { brandTitle } from "@/lib/brand";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useSchool } from "@/lib/school-context";
@@ -13,6 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { MyStaffProfile, TeacherEditDialog } from "@/components/teacher-edit-dialog";
 import { TeacherSubjectEditor } from "@/routes/-teacher-subject-editor";
+import { linkTeacherAccount } from "@/lib/staff-attendance.functions";
 import { decodeTeachingSubjects } from "@/lib/teacher-subjects";
 import type { Database } from "@/integrations/supabase/types";
 
@@ -24,13 +26,18 @@ export const Route = createFileRoute("/_authenticated/teachers")({
 const empty = { teacher_code: "", tsc_number: "", first_name: "", last_name: "", email: "", phone: "", subjects: "" };
 
 function Teachers() {
-  const { school, canManage, email } = useSchool();
+  const { school, canManage, email, roles } = useSchool();
+  const canLinkTeacherAccounts = roles.some((role) => role === "headteacher" || role === "deputy_headteacher");
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState(empty);
   const [editing, setEditing] = useState<Database["public"]["Tables"]["teachers"]["Row"] | null>(null);
   const [details, setDetails] = useState<Database["public"]["Tables"]["teachers"]["Row"] | null>(null);
+  const [linkingTeacher, setLinkingTeacher] = useState<Database["public"]["Tables"]["teachers"]["Row"] | null>(null);
+  const [accountEmail, setAccountEmail] = useState("");
+  const [linkBusy, setLinkBusy] = useState(false);
   const sid = school?.id;
+  const linkAccount = useServerFn(linkTeacherAccount);
 
   const { data: teachers = [] } = useQuery({
     queryKey: ["teachers", sid],
@@ -56,6 +63,29 @@ function Teachers() {
     setForm(empty);
     setOpen(false);
     qc.invalidateQueries({ queryKey: ["teachers", sid] });
+  }
+
+  async function linkAccountToTeacher(e: React.FormEvent) {
+    e.preventDefault();
+    if (!sid || !canLinkTeacherAccounts || !linkingTeacher) return;
+    setLinkBusy(true);
+    try {
+      await linkAccount({
+        data: {
+          email: accountEmail,
+          schoolId: sid,
+          teacherId: linkingTeacher.id,
+        },
+      });
+      toast.success("Teacher account linked");
+      setLinkingTeacher(null);
+      setAccountEmail("");
+      qc.invalidateQueries({ queryKey: ["teachers", sid] });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not link this account.");
+    } finally {
+      setLinkBusy(false);
+    }
   }
 
   if (!school) return <EmptyState>Choose or register a school first.</EmptyState>;
@@ -99,6 +129,22 @@ function Teachers() {
               <p className="text-xs text-muted-foreground">ID {t.teacher_code}{t.tsc_number ? ` · TSC ${t.tsc_number}` : ""}</p>
               {(t.designation || t.staff_role) && <p className="mt-1 text-xs">{[t.designation, t.staff_role].filter(Boolean).join(" · ")}</p>}
               <p className="mt-2 break-words text-sm">{t.email}{t.phone ? ` · ${t.phone}` : ""}</p>
+              <p className="mt-2 text-xs">
+                {t.auth_user_id
+                  ? <Badge variant="secondary">Account linked</Badge>
+                  : canLinkTeacherAccounts && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => {
+                        setLinkingTeacher(t);
+                        setAccountEmail(t.email ?? "");
+                      }}
+                    >
+                      Link existing account
+                    </Button>
+                  )}
+              </p>
               <div className="mt-3 flex flex-wrap gap-1">{decodeTeachingSubjects(t.subjects).map((s, i) => <Badge key={`${s.id ?? s.name}-${i}`} variant="secondary" className="max-w-full whitespace-normal">{s.name}{s.grades.length ? ` · ${s.grades.join(", ")}` : ""}</Badge>)}</div>
               {canManage && <div className="mt-4 flex flex-wrap gap-2"><Button size="sm" onClick={() => setDetails(t)}>Edit</Button><Button variant="outline" size="sm" onClick={() => setEditing(t)}>Edit Subjects</Button></div>}
             </div>
@@ -107,6 +153,42 @@ function Teachers() {
       )}
       {details && details.school_id === sid && canManage && <TeacherEditDialog key={details.id} teacher={details} onClose={() => setDetails(null)} onEditSubjects={() => { setEditing(details); setDetails(null); }} />}
       {editing && editing.school_id === sid && canManage && <TeacherSubjectEditor key={editing.id} teacher={editing} onClose={() => setEditing(null)} />}
+      <Dialog
+        open={!!linkingTeacher}
+        onOpenChange={(open) => {
+          if (!open) {
+            setLinkingTeacher(null);
+            setAccountEmail("");
+          }
+        }}
+      >
+        <DialogContent>
+          <DialogHeader><DialogTitle>Link existing teacher account</DialogTitle></DialogHeader>
+          <p className="text-sm text-muted-foreground">
+            Enter the email of an existing account with the teacher, headteacher or deputy headteacher role at {school.name}. No account or teacher record will be created.
+          </p>
+          <form onSubmit={linkAccountToTeacher} className="space-y-3">
+            <div className="space-y-1.5">
+              <Label htmlFor="teacher-account-email">Account email</Label>
+              <Input
+                id="teacher-account-email"
+                type="email"
+                required
+                value={accountEmail}
+                onChange={(event) => setAccountEmail(event.target.value)}
+              />
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="outline" onClick={() => setLinkingTeacher(null)}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={linkBusy || !canLinkTeacherAccounts}>
+                {linkBusy ? "Linking…" : "Link account"}
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }

@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Activity, Backpack, BarChart3, Bell, BookOpen, Bus, CalendarCheck, CalendarClock, ChartNoAxesCombined, ChevronDown, ClipboardList, ContactRound, CreditCard, Drama, FileText, GraduationCap, Grid3x3, HeartHandshake, KeyRound, Layers, LibraryBig, LogOut, Medal, Menu, School, Settings, ShieldCheck, Sparkles, Trophy, UserCog, Users, UsersRound, LayoutDashboard, Compass } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { ROLE_LABELS, SchoolProvider, useSchool } from "@/lib/school-context";
+import { APPROVED_STAFF_ATTENDANCE_ROLES } from "@/lib/staff-attendance";
 import { billingBlocked } from "@/lib/billing";
 import { decisionMessage, moduleBlocked, unseenDecisions } from "@/lib/school-application";
 import { APPLICATIONS_KEY, useSchoolApplications } from "@/components/school-applications/use-applications";
@@ -35,11 +36,15 @@ const navItems = [
   { to: "/classes", label: "Classes & Streams", icon: Layers, group: "school" },
   { to: "/academics", label: "Subjects & Terms", icon: BookOpen, group: "school" },
   { to: "/attendance", label: "Attendance", icon: CalendarCheck, group: "teaching" },
+  { to: "/staff-attendance", label: "Staff Attendance", icon: CalendarCheck, group: "teaching", staffOnly: true },
+  { to: "/staff-attendance-corrections", label: "Attendance Corrections", icon: CalendarCheck, group: "teaching", staffOnly: true },
+  { to: "/staff-attendance-report", label: "Staff Attendance Report", icon: BarChart3, group: "teaching", staffManagerOnly: true },
   { to: "/attendance-report", label: "Attendance Report", icon: BarChart3, group: "teaching" },
   { to: "/assessments", label: "Assessments & Marks", icon: ClipboardList, group: "teaching" },
   { to: "/reports", label: "Report Cards", icon: FileText, group: "teaching" },
   { to: "/end-term-reports", label: "End-Term Final Report", icon: FileText, group: "teaching" },
   { to: "/curriculum-planner", label: "Curriculum AI Planner", icon: Sparkles, group: "platform", adminOnly: true },
+  { to: "/staff-attendance-correction-review", label: "Attendance Correction Review", icon: ClipboardList, group: "teaching", staffManagerOrAdminOnly: true },
   { to: "/progress", label: "Progress Matrix", icon: Grid3x3, group: "teaching" },
   { to: "/timetable", label: "Timetable", icon: CalendarClock, group: "teaching" },
   { to: "/career", label: "Career Guidance", icon: Compass, group: "life" },
@@ -65,13 +70,22 @@ function isActivePath(pathname: string, to: string) {
 }
 
 function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
-  const { isSystemAdmin } = useSchool();
+  const { isSystemAdmin, roles } = useSchool();
+  const isStaffManager = roles.some((role) => role === "headteacher" || role === "deputy_headteacher");
+  const hasStaffAttendanceRole = roles.some((role) =>
+    APPROVED_STAFF_ATTENDANCE_ROLES.includes(role as (typeof APPROVED_STAFF_ATTENDANCE_ROLES)[number]),
+  );
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const applications = useSchoolApplications();
   const awaiting = isSystemAdmin ? (applications.data ?? []).filter((a) => a.status === "pending").length : 0;
   const groups = useMemo(() => {
-    const available = navItems.filter((item) => !("adminOnly" in item) || isSystemAdmin);
+    const available = navItems.filter((item) =>
+      (!("adminOnly" in item) || isSystemAdmin)
+      && (!("staffOnly" in item) || hasStaffAttendanceRole)
+      && (!("staffManagerOnly" in item) || isStaffManager)
+      && (!("staffManagerOrAdminOnly" in item) || isStaffManager || isSystemAdmin),
+    );
     const itemsFor = (id: string) => available.filter((item) => item.group === id);
     const schoolItems = [
       ...itemsFor("school"),
@@ -92,7 +106,7 @@ function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
       { id: "family", label: "Family & communication", icon: UsersRound, items: itemsFor("family") },
       { id: "insights", label: "Insights", icon: Activity, items: itemsFor("insights") },
     ].filter((group) => group.items.length > 0);
-  }, [isSystemAdmin]);
+  }, [hasStaffAttendanceRole, isStaffManager, isSystemAdmin]);
 
   useEffect(() => {
     const current = groups.find((group) => group.items.some((item) => isActivePath(pathname, item.to)));

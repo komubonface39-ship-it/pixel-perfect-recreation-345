@@ -9,13 +9,27 @@ vi.mock("@tanstack/react-router", () => ({
   redirect: vi.fn(),
   Outlet: () => null,
   useNavigate: () => vi.fn(),
-  useRouterState: () => "/dashboard",
+  useRouterState: () => "/curriculum-planner",
   Link: ({ to }: { to: string }) => { state.destinations.push(to); return null; },
 }));
 vi.mock("@tanstack/react-query", () => ({ useQueryClient: () => ({}), useQuery: () => ({ data: [] }) }));
 vi.mock("@/lib/school-context", () => ({
   SchoolProvider: ({ children }: { children: ReactNode }) => children,
   useSchool: () => ({ schools: [], school: null, email: "", roles: state.roles, isSystemAdmin: state.isSystemAdmin }),
+  ROLE_LABELS: {
+    system_admin: "System Administrator",
+    school_admin: "School Administrator",
+    headteacher: "Headteacher",
+    deputy_headteacher: "Deputy Headteacher",
+    teacher: "Teacher",
+    class_teacher: "Class Teacher",
+    sports_coordinator: "Sports Coordinator",
+    career_teacher: "Career Guidance Teacher",
+    librarian: "Librarian",
+    parent: "Parent",
+    learner: "Learner",
+    competition_official: "Competition Official",
+  },
 }));
 
 import { Route } from "@/routes/_authenticated/route";

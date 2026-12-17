@@ -41,6 +41,11 @@ import { Route as AuthenticatedSchoolsRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedSportsRouteImport } from './routes/_authenticated/sports'
 import { Route as AuthenticatedStaffRouteImport } from './routes/_authenticated/staff'
+import { Route as AuthenticatedStaffAttendanceRouteImport } from './routes/_authenticated/staff-attendance'
+import { Route as AuthenticatedStaffAttendanceCorrectionReviewRouteImport } from './routes/_authenticated/staff-attendance-correction-review'
+import { Route as AuthenticatedStaffAttendanceCorrectionsRouteImport } from './routes/_authenticated/staff-attendance-corrections'
+import { Route as AuthenticatedStaffAttendanceReportRouteImport } from './routes/_authenticated/staff-attendance-report'
+import { Route as AuthenticatedStaffAttendanceSettingsRouteImport } from './routes/_authenticated/staff-attendance-settings'
 import { Route as AuthenticatedTalentsRouteImport } from './routes/_authenticated/talents'
 import { Route as AuthenticatedTeachersRouteImport } from './routes/_authenticated/teachers'
 import { Route as AuthenticatedTimetableRouteImport } from './routes/_authenticated/timetable'
@@ -217,6 +222,36 @@ const AuthenticatedStaffRoute = AuthenticatedStaffRouteImport.update({
   path: '/staff',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedStaffAttendanceRoute =
+  AuthenticatedStaffAttendanceRouteImport.update({
+    id: '/staff-attendance',
+    path: '/staff-attendance',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedStaffAttendanceCorrectionReviewRoute =
+  AuthenticatedStaffAttendanceCorrectionReviewRouteImport.update({
+    id: '/staff-attendance-correction-review',
+    path: '/staff-attendance-correction-review',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedStaffAttendanceCorrectionsRoute =
+  AuthenticatedStaffAttendanceCorrectionsRouteImport.update({
+    id: '/staff-attendance-corrections',
+    path: '/staff-attendance-corrections',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedStaffAttendanceReportRoute =
+  AuthenticatedStaffAttendanceReportRouteImport.update({
+    id: '/staff-attendance-report',
+    path: '/staff-attendance-report',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedStaffAttendanceSettingsRoute =
+  AuthenticatedStaffAttendanceSettingsRouteImport.update({
+    id: '/staff-attendance-settings',
+    path: '/staff-attendance-settings',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedTalentsRoute = AuthenticatedTalentsRouteImport.update({
   id: '/talents',
   path: '/talents',
@@ -281,6 +316,11 @@ export interface FileRoutesByFullPath {
   '/settings': typeof AuthenticatedSettingsRoute
   '/sports': typeof AuthenticatedSportsRoute
   '/staff': typeof AuthenticatedStaffRoute
+  '/staff-attendance': typeof AuthenticatedStaffAttendanceRoute
+  '/staff-attendance-correction-review': typeof AuthenticatedStaffAttendanceCorrectionReviewRoute
+  '/staff-attendance-corrections': typeof AuthenticatedStaffAttendanceCorrectionsRoute
+  '/staff-attendance-report': typeof AuthenticatedStaffAttendanceReportRoute
+  '/staff-attendance-settings': typeof AuthenticatedStaffAttendanceSettingsRoute
   '/talents': typeof AuthenticatedTalentsRoute
   '/teachers': typeof AuthenticatedTeachersRoute
   '/timetable': typeof AuthenticatedTimetableRoute
@@ -320,6 +360,11 @@ export interface FileRoutesByTo {
   '/settings': typeof AuthenticatedSettingsRoute
   '/sports': typeof AuthenticatedSportsRoute
   '/staff': typeof AuthenticatedStaffRoute
+  '/staff-attendance': typeof AuthenticatedStaffAttendanceRoute
+  '/staff-attendance-correction-review': typeof AuthenticatedStaffAttendanceCorrectionReviewRoute
+  '/staff-attendance-corrections': typeof AuthenticatedStaffAttendanceCorrectionsRoute
+  '/staff-attendance-report': typeof AuthenticatedStaffAttendanceReportRoute
+  '/staff-attendance-settings': typeof AuthenticatedStaffAttendanceSettingsRoute
   '/talents': typeof AuthenticatedTalentsRoute
   '/teachers': typeof AuthenticatedTeachersRoute
   '/timetable': typeof AuthenticatedTimetableRoute
@@ -361,6 +406,11 @@ export interface FileRoutesById {
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/_authenticated/sports': typeof AuthenticatedSportsRoute
   '/_authenticated/staff': typeof AuthenticatedStaffRoute
+  '/_authenticated/staff-attendance': typeof AuthenticatedStaffAttendanceRoute
+  '/_authenticated/staff-attendance-correction-review': typeof AuthenticatedStaffAttendanceCorrectionReviewRoute
+  '/_authenticated/staff-attendance-corrections': typeof AuthenticatedStaffAttendanceCorrectionsRoute
+  '/_authenticated/staff-attendance-report': typeof AuthenticatedStaffAttendanceReportRoute
+  '/_authenticated/staff-attendance-settings': typeof AuthenticatedStaffAttendanceSettingsRoute
   '/_authenticated/talents': typeof AuthenticatedTalentsRoute
   '/_authenticated/teachers': typeof AuthenticatedTeachersRoute
   '/_authenticated/timetable': typeof AuthenticatedTimetableRoute
@@ -402,6 +452,11 @@ export interface FileRouteTypes {
     | '/settings'
     | '/sports'
     | '/staff'
+    | '/staff-attendance'
+    | '/staff-attendance-correction-review'
+    | '/staff-attendance-corrections'
+    | '/staff-attendance-report'
+    | '/staff-attendance-settings'
     | '/talents'
     | '/teachers'
     | '/timetable'
@@ -441,6 +496,11 @@ export interface FileRouteTypes {
     | '/settings'
     | '/sports'
     | '/staff'
+    | '/staff-attendance'
+    | '/staff-attendance-correction-review'
+    | '/staff-attendance-corrections'
+    | '/staff-attendance-report'
+    | '/staff-attendance-settings'
     | '/talents'
     | '/teachers'
     | '/timetable'
@@ -481,6 +541,11 @@ export interface FileRouteTypes {
     | '/_authenticated/settings'
     | '/_authenticated/sports'
     | '/_authenticated/staff'
+    | '/_authenticated/staff-attendance'
+    | '/_authenticated/staff-attendance-correction-review'
+    | '/_authenticated/staff-attendance-corrections'
+    | '/_authenticated/staff-attendance-report'
+    | '/_authenticated/staff-attendance-settings'
     | '/_authenticated/talents'
     | '/_authenticated/teachers'
     | '/_authenticated/timetable'
@@ -723,6 +788,41 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedStaffRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/staff-attendance': {
+      id: '/_authenticated/staff-attendance'
+      path: '/staff-attendance'
+      fullPath: '/staff-attendance'
+      preLoaderRoute: typeof AuthenticatedStaffAttendanceRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/staff-attendance-correction-review': {
+      id: '/_authenticated/staff-attendance-correction-review'
+      path: '/staff-attendance-correction-review'
+      fullPath: '/staff-attendance-correction-review'
+      preLoaderRoute: typeof AuthenticatedStaffAttendanceCorrectionReviewRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/staff-attendance-corrections': {
+      id: '/_authenticated/staff-attendance-corrections'
+      path: '/staff-attendance-corrections'
+      fullPath: '/staff-attendance-corrections'
+      preLoaderRoute: typeof AuthenticatedStaffAttendanceCorrectionsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/staff-attendance-report': {
+      id: '/_authenticated/staff-attendance-report'
+      path: '/staff-attendance-report'
+      fullPath: '/staff-attendance-report'
+      preLoaderRoute: typeof AuthenticatedStaffAttendanceReportRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/staff-attendance-settings': {
+      id: '/_authenticated/staff-attendance-settings'
+      path: '/staff-attendance-settings'
+      fullPath: '/staff-attendance-settings'
+      preLoaderRoute: typeof AuthenticatedStaffAttendanceSettingsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/talents': {
       id: '/_authenticated/talents'
       path: '/talents'
@@ -797,6 +897,11 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
   AuthenticatedSportsRoute: typeof AuthenticatedSportsRoute
   AuthenticatedStaffRoute: typeof AuthenticatedStaffRoute
+  AuthenticatedStaffAttendanceRoute: typeof AuthenticatedStaffAttendanceRoute
+  AuthenticatedStaffAttendanceCorrectionReviewRoute: typeof AuthenticatedStaffAttendanceCorrectionReviewRoute
+  AuthenticatedStaffAttendanceCorrectionsRoute: typeof AuthenticatedStaffAttendanceCorrectionsRoute
+  AuthenticatedStaffAttendanceReportRoute: typeof AuthenticatedStaffAttendanceReportRoute
+  AuthenticatedStaffAttendanceSettingsRoute: typeof AuthenticatedStaffAttendanceSettingsRoute
   AuthenticatedTalentsRoute: typeof AuthenticatedTalentsRoute
   AuthenticatedTeachersRoute: typeof AuthenticatedTeachersRoute
   AuthenticatedTimetableRoute: typeof AuthenticatedTimetableRoute
@@ -833,6 +938,15 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
   AuthenticatedSportsRoute: AuthenticatedSportsRoute,
   AuthenticatedStaffRoute: AuthenticatedStaffRoute,
+  AuthenticatedStaffAttendanceRoute: AuthenticatedStaffAttendanceRoute,
+  AuthenticatedStaffAttendanceCorrectionReviewRoute:
+    AuthenticatedStaffAttendanceCorrectionReviewRoute,
+  AuthenticatedStaffAttendanceCorrectionsRoute:
+    AuthenticatedStaffAttendanceCorrectionsRoute,
+  AuthenticatedStaffAttendanceReportRoute:
+    AuthenticatedStaffAttendanceReportRoute,
+  AuthenticatedStaffAttendanceSettingsRoute:
+    AuthenticatedStaffAttendanceSettingsRoute,
   AuthenticatedTalentsRoute: AuthenticatedTalentsRoute,
   AuthenticatedTeachersRoute: AuthenticatedTeachersRoute,
   AuthenticatedTimetableRoute: AuthenticatedTimetableRoute,
