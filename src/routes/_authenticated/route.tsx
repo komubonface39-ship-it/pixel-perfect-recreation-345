@@ -41,6 +41,7 @@ const navItems = [
   { to: "/staff-attendance-report", label: "Staff Attendance Report", icon: BarChart3, group: "teaching", staffManagerOnly: true },
   { to: "/attendance-report", label: "Attendance Report", icon: BarChart3, group: "teaching" },
   { to: "/assessments", label: "Assessments & Marks", icon: ClipboardList, group: "teaching" },
+  { to: "/ai-slides", label: "AI Slide Generator", icon: Sparkles, group: "teaching" },
   { to: "/reports", label: "Report Cards", icon: FileText, group: "teaching" },
   { to: "/end-term-reports", label: "End-Term Final Report", icon: FileText, group: "teaching" },
   { to: "/curriculum-planner", label: "Curriculum AI Planner", icon: Sparkles, group: "platform", adminOnly: true },
