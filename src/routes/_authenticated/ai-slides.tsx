@@ -1,0 +1,170 @@
+
+import { createFileRoute } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { useState } from "react";
+import { toast } from "sonner";
+import { Sparkles, Loader2, Printer } from "lucide-react";
+import { useSchool } from "@/lib/school-context";
+import { generateAiSlides } from "@/lib/ai-slides.functions";
+import { PageHeader, EmptyState } from "@/components/page-header";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+
+export const Route = createFileRoute("/_authenticated/ai-slides")({
+  component: AiSlides,
+});
+
+type Slide = {
+  title: string;
+  content: string[];
+  teacher_notes: string;
+  activity: string;
+};
+
+function AiSlides() {
+  const { school } = useSchool();
+  const generate = useServerFn(generateAiSlides);
+  const [subject, setSubject] = useState("");
+  const [grade, setGrade] = useState("");
+  const [topic, setTopic] = useState("");
+  const [objectives, setObjectives] = useState("");
+  const [duration, setDuration] = useState("40");
+  const [slideCount, setSlideCount] = useState("10");
+  const [slides, setSlides] = useState<Slide[]>([]);
+  const [busy, setBusy] = useState(false);
+
+  async function createSlides(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!school?.id) {
+      toast.error("Please select a school first.");
+      return;
+    }
+
+    setBusy(true);
+    setSlides([]);
+
+    try {
+      const result = await generate({
+        data: {
+          schoolId: school.id,
+          subject,
+          grade,
+          topic,
+          objectives,
+          duration: Number(duration),
+          slideCount: Number(slideCount),
+        },
+      });
+
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
+
+      setSlides(result.slides);
+      toast.success("Your slides have been generated.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not generate slides.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!school) {
+    return <EmptyState>Choose or register a school first.</EmptyState>;
+  }
+
+  return (
+    <div className="mx-auto max-w-5xl space-y-6">
+      <div className="print:hidden">
+        <PageHeader
+          title="AI Slide Generator"
+          subtitle="Create classroom presentation slides using your lesson topic and learning objectives."
+        />
+      </div>
+
+      <form onSubmit={createSlides} className="space-y-4 rounded-xl border bg-card p-4 print:hidden">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="space-y-2">
+            <Label>Learning area / Subject</Label>
+            <Input required value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="e.g. Entrepreneurship" />
+          </div>
+
+          <div className="space-y-2">
+            <Label>Grade</Label>
+            <Input required value={grade} onChange={(e) => setGrade(e.target.value)} placeholder="e.g. Grade 6" />
+          </div>
+
+          <div className="space-y-2 sm:col-span-2">
+            <Label>Lesson topic</Label>
+            <Input required value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="Enter the topic for your presentation" />
+          </div>
+
+          <div className="space-y-2 sm:col-span-2">
+            <Label>Learning objectives</Label>
+            <Textarea value={objectives} onChange={(e) => setObjectives(e.target.value)} placeholder="What should learners know or be able to do by the end of the lesson?" rows={3} />
+          </div>
+
+          <div className="space-y-2">
+            <Label>Lesson duration (minutes)</Label>
+            <Input type="number" min="10" max="240" value={duration} onChange={(e) => setDuration(e.target.value)} required />
+          </div>
+
+          <div className="space-y-2">
+            <Label>Number of slides</Label>
+            <Select value={slideCount} onValueChange={setSlideCount}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {["5", "8", "10", "12", "15", "20", "25", "30"].map((n) => (
+                  <SelectItem key={n} value={n}>{n} slides</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+
+        <Button type="submit" disabled={busy} className="w-full sm:w-auto">
+          {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}
+          {busy ? "Generating slides..." : "Generate presentation"}
+        </Button>
+      </form>
+
+      {slides.length > 0 && (
+        <section className="space-y-4">
+          <div className="flex items-center justify-between print:hidden">
+            <h2 className="text-xl font-semibold">Generated presentation</h2>
+            <Button variant="outline" onClick={() => window.print()}>
+              <Printer className="mr-2 h-4 w-4" />Print slides
+            </Button>
+          </div>
+
+          {slides.map((slide, index) => (
+            <article key={index} className="break-inside-avoid rounded-xl border bg-card p-6 shadow-sm">
+              <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Slide {index + 1} of {slides.length}
+              </p>
+              <h2 className="mb-4 text-2xl font-bold">{slide.title}</h2>
+              <ul className="mb-5 list-disc space-y-2 pl-6 text-lg">
+                {slide.content.map((item, i) => <li key={i}>{item}</li>)}
+              </ul>
+              {slide.activity && (
+                <div className="mb-4 rounded-lg bg-secondary p-4">
+                  <h3 className="mb-1 font-semibold">Learner activity</h3>
+                  <p>{slide.activity}</p>
+                </div>
+              )}
+              {slide.teacher_notes && (
+                <div className="border-t pt-3 text-sm text-muted-foreground">
+                  <strong>Teacher notes:</strong> {slide.teacher_notes}
+                </div>
+              )}
+            </article>
+          ))}
+        </section>
+      )}
+    </div>
+  );
+                                                                                                  }
