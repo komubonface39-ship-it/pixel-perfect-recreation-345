@@ -4401,6 +4401,63 @@ export type Database = {
           },
         ]
       }
+      school_calendar_events: {
+        Row: {
+          academic_year: number
+          available_lessons_per_day: number | null
+          created_at: string
+          description: string
+          end_date: string
+          event_type: string
+          id: string
+          school_id: string
+          shared_with_planner: boolean
+          start_date: string
+          teaching_effect: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          academic_year: number
+          available_lessons_per_day?: number | null
+          created_at?: string
+          description?: string
+          end_date: string
+          event_type: string
+          id?: string
+          school_id: string
+          shared_with_planner?: boolean
+          start_date: string
+          teaching_effect: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          academic_year?: number
+          available_lessons_per_day?: number | null
+          created_at?: string
+          description?: string
+          end_date?: string
+          event_type?: string
+          id?: string
+          school_id?: string
+          shared_with_planner?: boolean
+          start_date?: string
+          teaching_effect?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "school_calendar_events_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       school_invoices: {
         Row: {
           created_at: string
@@ -4593,62 +4650,6 @@ export type Database = {
             foreignKeyName: "school_print_settings_school_id_fkey"
             columns: ["school_id"]
             isOneToOne: true
-            referencedRelation: "schools"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      school_calendar_events: {
-        Row: {
-          academic_year: number
-          available_lessons_per_day: number | null
-          created_at: string
-          description: string
-          end_date: string
-          event_type: string
-          id: string
-          school_id: string
-          shared_with_planner: boolean
-          start_date: string
-          teaching_effect: string
-          title: string
-          updated_at: string
-        }
-        Insert: {
-          academic_year: number
-          available_lessons_per_day?: number | null
-          created_at?: string
-          description?: string
-          end_date: string
-          event_type: string
-          id?: string
-          school_id: string
-          shared_with_planner?: boolean
-          start_date: string
-          teaching_effect: string
-          title: string
-          updated_at?: string
-        }
-        Update: {
-          academic_year?: number
-          available_lessons_per_day?: number | null
-          created_at?: string
-          description?: string
-          end_date?: string
-          event_type?: string
-          id?: string
-          school_id?: string
-          shared_with_planner?: boolean
-          start_date?: string
-          teaching_effect?: string
-          title?: string
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "school_calendar_events_school_id_fkey"
-            columns: ["school_id"]
-            isOneToOne: false
             referencedRelation: "schools"
             referencedColumns: ["id"]
           },

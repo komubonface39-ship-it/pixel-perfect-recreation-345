@@ -41,8 +41,8 @@ export function SimpleSelect({
   disabled?: boolean;
 }) {
   return (
-    <Select value={value} onValueChange={onChange} disabled={disabled}>
-      <SelectTrigger id={id} disabled={disabled}>
+    <Select value={value} onValueChange={onChange} disabled={disabled ?? false}>
+      <SelectTrigger id={id} disabled={disabled ?? false}>
         <SelectValue placeholder={placeholder ?? "Choose"} />
       </SelectTrigger>
       <SelectContent>
