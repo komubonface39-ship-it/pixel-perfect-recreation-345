@@ -180,7 +180,8 @@ function CorrectionRequestForm({
       const { error } = await supabase.rpc("request_staff_attendance_correction", {
         _attendance: selected.id,
         _requested_clock_in_at: requestedClockIn,
-        _requested_clock_out_at: requestedClockOut,
+        // The database accepts no clock-out; the generated argument type cannot express it.
+        _requested_clock_out_at: requestedClockOut as unknown as string,
         _reason: reason.trim(),
       });
       if (error) throw new Error(error.message);

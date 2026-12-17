@@ -786,6 +786,85 @@ export type Database = {
           },
         ]
       }
+      attendance_correction_requests: {
+        Row: {
+          attendance_id: string
+          created_at: string
+          decided_at: string | null
+          decided_by: string | null
+          decision_reason: string | null
+          id: string
+          original_clock_in_at: string
+          original_clock_in_corrected: boolean
+          original_clock_out_at: string | null
+          original_clock_out_corrected: boolean
+          original_early_departure_minutes: number
+          original_late_minutes: number
+          reason: string
+          requested_by: string
+          requested_clock_in_at: string
+          requested_clock_out_at: string | null
+          school_id: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          attendance_id: string
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_reason?: string | null
+          id?: string
+          original_clock_in_at: string
+          original_clock_in_corrected: boolean
+          original_clock_out_at?: string | null
+          original_clock_out_corrected: boolean
+          original_early_departure_minutes: number
+          original_late_minutes: number
+          reason: string
+          requested_by: string
+          requested_clock_in_at: string
+          requested_clock_out_at?: string | null
+          school_id: string
+          status?: string
+        }
+        Update: {
+          attendance_id?: string
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_reason?: string | null
+          id?: string
+          original_clock_in_at?: string
+          original_clock_in_corrected?: boolean
+          original_clock_out_at?: string | null
+          original_clock_out_corrected?: boolean
+          original_early_departure_minutes?: number
+          original_late_minutes?: number
+          reason?: string
+          requested_by?: string
+          requested_clock_in_at?: string
+          requested_clock_out_at?: string | null
+          school_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "attendance_correction_requests_school_attendance_fkey"
+            columns: ["school_id", "attendance_id"]
+            isOneToOne: false
+            referencedRelation: "staff_attendance"
+            referencedColumns: ["school_id", "id"]
+          },
+          {
+            foreignKeyName: "attendance_correction_requests_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       attendance_corrections: {
         Row: {
           attendance_id: string
@@ -4284,6 +4363,69 @@ export type Database = {
           },
         ]
       }
+      school_attendance_settings: {
+        Row: {
+          correction_window_days: number
+          created_at: string
+          created_by: string | null
+          early_grace_minutes: number
+          enabled: boolean
+          late_grace_minutes: number
+          latitude: number
+          longitude: number
+          max_accuracy_m: number
+          radius_m: number
+          reporting_end: string
+          reporting_start: string
+          school_id: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          correction_window_days?: number
+          created_at?: string
+          created_by?: string | null
+          early_grace_minutes?: number
+          enabled?: boolean
+          late_grace_minutes?: number
+          latitude: number
+          longitude: number
+          max_accuracy_m?: number
+          radius_m?: number
+          reporting_end?: string
+          reporting_start?: string
+          school_id: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          correction_window_days?: number
+          created_at?: string
+          created_by?: string | null
+          early_grace_minutes?: number
+          enabled?: boolean
+          late_grace_minutes?: number
+          latitude?: number
+          longitude?: number
+          max_accuracy_m?: number
+          radius_m?: number
+          reporting_end?: string
+          reporting_start?: string
+          school_id?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "school_attendance_settings_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: true
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       school_calendar_events: {
         Row: {
           academic_year: number
@@ -4737,6 +4879,112 @@ export type Database = {
           },
         ]
       }
+      staff_attendance: {
+        Row: {
+          attendance_date: string
+          attendance_user_id: string
+          clock_in_accuracy_m: number
+          clock_in_at: string
+          clock_in_corrected: boolean
+          clock_in_distance_m: number
+          clock_in_latitude: number
+          clock_in_longitude: number
+          clock_in_radius_m: number
+          clock_out_accuracy_m: number | null
+          clock_out_at: string | null
+          clock_out_corrected: boolean
+          clock_out_distance_m: number | null
+          clock_out_latitude: number | null
+          clock_out_longitude: number | null
+          clock_out_radius_m: number | null
+          created_at: string
+          early_departure_minutes: number
+          early_grace_minutes: number
+          id: string
+          late_grace_minutes: number
+          late_minutes: number
+          scheduled_end: string
+          scheduled_start: string
+          school_id: string
+          teacher_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          attendance_date: string
+          attendance_user_id: string
+          clock_in_accuracy_m: number
+          clock_in_at: string
+          clock_in_corrected?: boolean
+          clock_in_distance_m: number
+          clock_in_latitude: number
+          clock_in_longitude: number
+          clock_in_radius_m: number
+          clock_out_accuracy_m?: number | null
+          clock_out_at?: string | null
+          clock_out_corrected?: boolean
+          clock_out_distance_m?: number | null
+          clock_out_latitude?: number | null
+          clock_out_longitude?: number | null
+          clock_out_radius_m?: number | null
+          created_at?: string
+          early_departure_minutes?: number
+          early_grace_minutes: number
+          id?: string
+          late_grace_minutes: number
+          late_minutes?: number
+          scheduled_end: string
+          scheduled_start: string
+          school_id: string
+          teacher_id: string
+          updated_at?: string
+        }
+        Update: {
+          attendance_date?: string
+          attendance_user_id?: string
+          clock_in_accuracy_m?: number
+          clock_in_at?: string
+          clock_in_corrected?: boolean
+          clock_in_distance_m?: number
+          clock_in_latitude?: number
+          clock_in_longitude?: number
+          clock_in_radius_m?: number
+          clock_out_accuracy_m?: number | null
+          clock_out_at?: string | null
+          clock_out_corrected?: boolean
+          clock_out_distance_m?: number | null
+          clock_out_latitude?: number | null
+          clock_out_longitude?: number | null
+          clock_out_radius_m?: number | null
+          created_at?: string
+          early_departure_minutes?: number
+          early_grace_minutes?: number
+          id?: string
+          late_grace_minutes?: number
+          late_minutes?: number
+          scheduled_end?: string
+          scheduled_start?: string
+          school_id?: string
+          teacher_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_attendance_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_attendance_school_teacher_fkey"
+            columns: ["school_id", "teacher_id"]
+            isOneToOne: false
+            referencedRelation: "teachers"
+            referencedColumns: ["school_id", "id"]
+          },
+        ]
+      }
       subject_assignments: {
         Row: {
           class_id: string
@@ -4829,6 +5077,7 @@ export type Database = {
       }
       teachers: {
         Row: {
+          auth_user_id: string | null
           created_at: string
           designation: string | null
           email: string | null
@@ -4850,6 +5099,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          auth_user_id?: string | null
           created_at?: string
           designation?: string | null
           email?: string | null
@@ -4870,6 +5120,7 @@ export type Database = {
           tsc_number?: string | null
         }
         Update: {
+          auth_user_id?: string | null
           created_at?: string
           designation?: string | null
           email?: string | null
@@ -5430,6 +5681,92 @@ export type Database = {
         }
         Returns: boolean
       }
+      clock_in_staff_attendance: {
+        Args: {
+          _accuracy_m: number
+          _latitude: number
+          _longitude: number
+          _school: string
+        }
+        Returns: {
+          attendance_date: string
+          attendance_user_id: string
+          clock_in_accuracy_m: number
+          clock_in_at: string
+          clock_in_corrected: boolean
+          clock_in_distance_m: number
+          clock_in_latitude: number
+          clock_in_longitude: number
+          clock_in_radius_m: number
+          clock_out_accuracy_m: number | null
+          clock_out_at: string | null
+          clock_out_corrected: boolean
+          clock_out_distance_m: number | null
+          clock_out_latitude: number | null
+          clock_out_longitude: number | null
+          clock_out_radius_m: number | null
+          created_at: string
+          early_departure_minutes: number
+          early_grace_minutes: number
+          id: string
+          late_grace_minutes: number
+          late_minutes: number
+          scheduled_end: string
+          scheduled_start: string
+          school_id: string
+          teacher_id: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "staff_attendance"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      clock_out_staff_attendance: {
+        Args: {
+          _accuracy_m: number
+          _attendance: string
+          _latitude: number
+          _longitude: number
+        }
+        Returns: {
+          attendance_date: string
+          attendance_user_id: string
+          clock_in_accuracy_m: number
+          clock_in_at: string
+          clock_in_corrected: boolean
+          clock_in_distance_m: number
+          clock_in_latitude: number
+          clock_in_longitude: number
+          clock_in_radius_m: number
+          clock_out_accuracy_m: number | null
+          clock_out_at: string | null
+          clock_out_corrected: boolean
+          clock_out_distance_m: number | null
+          clock_out_latitude: number | null
+          clock_out_longitude: number | null
+          clock_out_radius_m: number | null
+          created_at: string
+          early_departure_minutes: number
+          early_grace_minutes: number
+          id: string
+          late_grace_minutes: number
+          late_minutes: number
+          scheduled_end: string
+          scheduled_start: string
+          school_id: string
+          teacher_id: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "staff_attendance"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       create_school_invoice: {
         Args: {
           _due_on: string
@@ -5485,6 +5822,14 @@ export type Database = {
         Args: { _school: string; _uid: string }
         Returns: boolean
       }
+      is_staff_attendance_eligible: {
+        Args: { _school: string; _uid: string }
+        Returns: boolean
+      }
+      is_staff_attendance_manager: {
+        Args: { _school: string; _uid: string }
+        Returns: boolean
+      }
       is_system_admin: { Args: { _uid: string }; Returns: boolean }
       learner_my_learner: {
         Args: Record<PropertyKey, never>
@@ -5499,6 +5844,10 @@ export type Database = {
           status: string
           stream: string
         }[]
+      }
+      link_teacher_account: {
+        Args: { _school: string; _teacher: string; _user: string }
+        Returns: undefined
       }
       log_parent_access: {
         Args: {
@@ -5578,6 +5927,40 @@ export type Database = {
           venue: string
         }[]
       }
+      request_staff_attendance_correction: {
+        Args: {
+          _attendance: string
+          _reason: string
+          _requested_clock_in_at: string
+          _requested_clock_out_at: string
+        }
+        Returns: {
+          attendance_id: string
+          created_at: string
+          decided_at: string | null
+          decided_by: string | null
+          decision_reason: string | null
+          id: string
+          original_clock_in_at: string
+          original_clock_in_corrected: boolean
+          original_clock_out_at: string | null
+          original_clock_out_corrected: boolean
+          original_early_departure_minutes: number
+          original_late_minutes: number
+          reason: string
+          requested_by: string
+          requested_clock_in_at: string
+          requested_clock_out_at: string | null
+          school_id: string
+          status: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "attendance_correction_requests"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       resubmit_school_application: {
         Args: { _application: string; _details: Json; _school: Json }
         Returns: string
@@ -5606,6 +5989,73 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      review_staff_attendance_correction: {
+        Args: { _approve: boolean; _decision_reason: string; _request: string }
+        Returns: {
+          attendance_id: string
+          created_at: string
+          decided_at: string | null
+          decided_by: string | null
+          decision_reason: string | null
+          id: string
+          original_clock_in_at: string
+          original_clock_in_corrected: boolean
+          original_clock_out_at: string | null
+          original_clock_out_corrected: boolean
+          original_early_departure_minutes: number
+          original_late_minutes: number
+          reason: string
+          requested_by: string
+          requested_clock_in_at: string
+          requested_clock_out_at: string | null
+          school_id: string
+          status: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "attendance_correction_requests"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      save_school_attendance_settings: {
+        Args: {
+          _correction_window_days: number
+          _early_grace_minutes: number
+          _enabled: boolean
+          _late_grace_minutes: number
+          _latitude: number
+          _longitude: number
+          _max_accuracy_m: number
+          _radius_m: number
+          _reporting_end: string
+          _reporting_start: string
+          _school: string
+        }
+        Returns: {
+          correction_window_days: number
+          created_at: string
+          created_by: string | null
+          early_grace_minutes: number
+          enabled: boolean
+          late_grace_minutes: number
+          latitude: number
+          longitude: number
+          max_accuracy_m: number
+          radius_m: number
+          reporting_end: string
+          reporting_start: string
+          school_id: string
+          updated_at: string
+          updated_by: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "school_attendance_settings"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       school_application_details: { Args: { _d: Json }; Returns: Json }
       school_billing_blocked: { Args: { _school: string }; Returns: boolean }
       school_billing_overview: {
@@ -5615,6 +6065,15 @@ export type Database = {
           school_id: string
           teachers: number
         }[]
+      }
+      staff_attendance_distance_m: {
+        Args: {
+          _latitude: number
+          _longitude: number
+          _school_latitude: number
+          _school_longitude: number
+        }
+        Returns: number
       }
       submit_school_application: {
         Args: { _details: Json; _school: Json }

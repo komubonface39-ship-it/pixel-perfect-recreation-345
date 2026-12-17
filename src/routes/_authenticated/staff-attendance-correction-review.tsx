@@ -95,7 +95,8 @@ function CorrectionReviewCard({ request, schoolName }: { request: CorrectionRequ
       const { error } = await supabase.rpc("review_staff_attendance_correction", {
         _request: request.id,
         _approve: approve,
-        _decision_reason: decisionReason.trim() || null,
+        // The database accepts no reason; the generated argument type cannot express it.
+        _decision_reason: (decisionReason.trim() || null) as unknown as string,
       });
       if (error) throw new Error(error.message);
       toast.success(approve ? "Correction approved." : "Correction rejected.");
