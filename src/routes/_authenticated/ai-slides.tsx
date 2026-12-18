@@ -87,6 +87,66 @@ export function AiSlides() {
   });
   setEditingSlide(null);
   }
+  async function downloadPowerPoint() {
+  if (slides.length === 0) {
+    toast.error("There are no slides to download.");
+    return;
+  }
+
+  try {
+    const pptx = new pptxgen();
+    pptx.layout = "LAYOUT_WIDE";
+    pptx.author = "Worshipper Edu";
+    pptx.subject = topic;
+    pptx.title = `${subject} - ${topic}`;
+
+    slides.forEach((slide) => {
+      const page = pptx.addSlide();
+
+      page.addText(slide.title, {
+        x: 0.5,
+        y: 0.4,
+        w: 12,
+        h: 0.8,
+        fontSize: 28,
+        bold: true,
+      });
+
+      page.addText(
+        slide.content.map((item) => `• ${item}`).join("\n"),
+        {
+          x: 0.8,
+          y: 1.5,
+          w: 11.5,
+          h: 3.5,
+          fontSize: 20,
+          breakLine: false,
+          valign: "top",
+        }
+      );
+
+      page.addText(
+        `Learner activity: ${slide.activity}\n\nTeacher notes: ${slide.teacher_notes}`,
+        {
+          x: 0.8,
+          y: 5.2,
+          w: 11.5,
+          h: 1.5,
+          fontSize: 14,
+          valign: "top",
+        }
+      );
+    });
+
+    await pptx.writeFile({
+      fileName: "Worshipper-Edu-Presentation.pptx",
+    });
+
+    toast.success("PowerPoint downloaded successfully.");
+  } catch {
+    toast.error("Could not download the PowerPoint.");
+  }
+  }
   async function createSlides(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!school?.id) {
