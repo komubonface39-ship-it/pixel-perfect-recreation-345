@@ -12,7 +12,7 @@ import { PlannerSettings } from "@/components/curriculum-planner/settings";
 import { PlannerRecords } from "@/components/curriculum-planner/records";
 import { AiSlides } from "./ai-slides";
 
-const TABS = ["dashboard", "library", "designs", "scheme", "lesson", "records", "documents", "settings"] as const;
+const TABS = ["dashboard", "library", "designs", "scheme", "lesson", "slides", "records", "documents", "settings"] as const;
 type Tab = (typeof TABS)[number];
 const TITLE = "Curriculum Library & AI Planner";
 const DESC = "Upload KICD curriculum designs and generate CBC schemes of work and detailed lesson plans.";
