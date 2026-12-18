@@ -213,4 +213,5 @@ Use ONLY content present in the supplied curriculum text; do not invent topics, 
       error: "Lesson content could not be generated. Check OpenAI availability and retry; your record is kept.",
     };
   }
+}
                       

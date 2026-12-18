@@ -221,7 +221,7 @@ export async function extractDocument<K extends ExtractKind>(
   { ok: false; error: string }
 > {
   const spec = SPECS[kind];
-  const apiKey = process.env.OPENAI_API_KEY;
+  const apiKey = process.env["OPENAI_API_KEY"];
 
   if (!apiKey) {
     console.error("Document extraction: OPENAI_API_KEY is missing.");
