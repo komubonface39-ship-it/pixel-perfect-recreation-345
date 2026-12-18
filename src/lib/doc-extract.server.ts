@@ -202,6 +202,38 @@ export type Extracted<K extends ExtractKind> = z.infer<
   (typeof SPECS)[K]["parse"]
 >;
 
+type StreamEvent = {
+  type?: string;
+  delta?: string;
+  response?: {
+    error?: {
+      message?: string;
+    };
+    output?: Array<{
+      type?: string;
+      content?: Array<{
+        type?: string;
+        text?: string;
+      }>;
+    }>;
+  };
+  error?: {
+    message?: string;
+  };
+};
+
+function extractCompletedText(event: StreamEvent): string {
+  const output = event.response?.output;
+
+  if (!Array.isArray(output)) return "";
+
+  return output
+    .flatMap((item) => item.content ?? [])
+    .filter((item) => item.type === "output_text" && typeof item.text === "string")
+    .map((item) => item.text ?? "")
+    .join("");
+}
+
 /**
  * Reads one document (file or already-extracted text).
  * Unreadable values come back empty; nothing is guessed or saved.
@@ -225,9 +257,11 @@ export async function extractDocument<K extends ExtractKind>(
 
   if (!apiKey) {
     console.error("Document extraction: OPENAI_API_KEY is missing.");
+
     return {
       ok: false,
-      error: "AI document reading is not configured. Please contact your administrator.",
+      error:
+        "AI document reading is not configured. Please contact your administrator.",
     };
   }
 
@@ -235,6 +269,13 @@ export async function extractDocument<K extends ExtractKind>(
     return {
       ok: false,
       error: "Please select a document or provide text to read.",
+    };
+  }
+
+  if (source.file && !source.file.base64) {
+    return {
+      ok: false,
+      error: "The uploaded file is empty. Please select the file again.",
     };
   }
 
@@ -314,7 +355,8 @@ export async function extractDocument<K extends ExtractKind>(
     if (!response.body) {
       return {
         ok: false,
-        error: "The document reading service returned no response. Please try again.",
+        error:
+          "The document reading service returned no response. Please try again.",
       };
     }
 
@@ -325,58 +367,68 @@ export async function extractDocument<K extends ExtractKind>(
     let outputText = "";
     let completed = false;
     let streamFailed = false;
+    let streamError = "";
 
     const processEvent = (rawEvent: string) => {
-      const lines = rawEvent.split("\n");
-      let eventData = "";
+      const lines = rawEvent.replace(/\r\n/g, "\n").split("\n");
+      const dataLines: string[] = [];
 
       for (const line of lines) {
         if (line.startsWith("data:")) {
-          eventData += line.slice(5).trim();
+          dataLines.push(line.slice(5).replace(/^ /, ""));
         }
       }
 
+      const eventData = dataLines.join("\n");
+
       if (!eventData || eventData === "[DONE]") return;
 
-      let event: {
-        type?: string;
-        delta?: string;
-        response?: {
-          error?: {
-            message?: string;
-          };
-        };
-        error?: {
-          message?: string;
-        };
-      };
+      let event: StreamEvent;
 
       try {
-        event = JSON.parse(eventData);
+        event = JSON.parse(eventData) as StreamEvent;
       } catch {
+        console.error("Could not parse an OpenAI streaming event.");
         return;
       }
 
       if (event.type === "response.output_text.delta") {
         outputText += event.delta ?? "";
+        return;
+      }
+
+      if (event.type === "response.output_text.done") {
+        if (!outputText && typeof event.delta === "string") {
+          outputText = event.delta;
+        }
+        return;
       }
 
       if (event.type === "response.completed") {
         completed = true;
+
+        // Use the completed response output if no deltas were received.
+        if (!outputText) {
+          outputText = extractCompletedText(event);
+        }
+
+        return;
       }
 
       if (
         event.type === "response.failed" ||
-        event.type === "error" ||
-        event.type === "response.incomplete"
+        event.type === "response.incomplete" ||
+        event.type === "error"
       ) {
         streamFailed = true;
+        streamError =
+          event.response?.error?.message ??
+          event.error?.message ??
+          "The response did not complete.";
+
         console.error("OpenAI document extraction stream error:", {
           type: event.type,
-          error:
-            event.response?.error?.message ??
-            event.error?.message ??
-            "The response did not complete.",
+          error: streamError,
         });
       }
     };
@@ -389,6 +441,9 @@ export async function extractDocument<K extends ExtractKind>(
 
         buffer += decoder.decode(value, { stream: true });
 
+        // Normalize line endings before identifying SSE event boundaries.
+        buffer = buffer.replace(/\r\n/g, "\n");
+
         const events = buffer.split("\n\n");
         buffer = events.pop() ?? "";
 
@@ -399,6 +454,9 @@ export async function extractDocument<K extends ExtractKind>(
 
       buffer += decoder.decode();
 
+      // Process the final event even when the stream has no trailing separator.
+      buffer = buffer.replace(/\r\n/g, "\n");
+
       if (buffer.trim()) {
         processEvent(buffer);
       }
@@ -406,10 +464,29 @@ export async function extractDocument<K extends ExtractKind>(
       reader.releaseLock();
     }
 
-    if (!completed || streamFailed) {
+    if (streamFailed) {
+      console.error("Document extraction stopped:", streamError);
+
       return {
         ok: false,
-        error: "Reading was interrupted. Try this file again.",
+        error:
+          "The document reading service could not complete the extraction. Please try again.",
+      };
+    }
+
+    if (!completed) {
+      return {
+        ok: false,
+        error:
+          "Reading was interrupted before the service completed. Please try again.",
+      };
+    }
+
+    if (!outputText.trim()) {
+      return {
+        ok: false,
+        error:
+          "The reading service returned no document data. Please try again with a clearer file.",
       };
     }
 
@@ -422,7 +499,8 @@ export async function extractDocument<K extends ExtractKind>(
 
       return {
         ok: false,
-        error: "The document could not be read reliably. Try a clearer copy.",
+        error:
+          "The document could not be read reliably. Try a clearer copy.",
       };
     }
 
@@ -436,7 +514,8 @@ export async function extractDocument<K extends ExtractKind>(
 
       return {
         ok: false,
-        error: "The document could not be read reliably. Try a clearer copy.",
+        error:
+          "The document could not be read reliably. Try a clearer copy.",
       };
     }
 
@@ -453,4 +532,5 @@ export async function extractDocument<K extends ExtractKind>(
         "The document could not be read right now. Please try again, or enter the details by hand.",
     };
   }
-}
+  }
+          
