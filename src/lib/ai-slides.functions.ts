@@ -13,6 +13,7 @@ const inputSchema = z.object({
   objectives: z.string().max(2000).default(""),
   duration: z.number().int().min(10).max(240).default(40),
   slideCount: z.number().int().min(3).max(30).default(10),
+  selectedEntryId: z.string().uuid().optional(),
 });
 
 const slideSchema = {
