@@ -38,9 +38,14 @@ export const generateAiSlides = createServerFn({ method: "POST" })
       .eq("user_id", context.userId)
       .eq("school_id", data.schoolId);
 
-    if (roleError || !roles?.some((r) =>
+      const { data: isSystemAdmin } = await context.supabase.rpc(
+      "is_system_admin",
+      { _uid: context.userId }
+    );
+
+    if (!isSystemAdmin && (roleError || !roles?.some((r) =>
       ["school_admin", "headteacher", "deputy_headteacher", "teacher", "class_teacher"].includes(r.role)
-    )) {
+    ))) {
       return { ok: false as const, error: "You are not authorised to create slides for this school." };
     }
 
