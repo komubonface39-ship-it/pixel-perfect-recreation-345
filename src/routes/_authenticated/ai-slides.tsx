@@ -109,6 +109,34 @@ export function AiSlides() {
 
       <form onSubmit={createSlides} className="space-y-4 rounded-xl border bg-card p-4 print:hidden">
         <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="space-y-2 sm:col-span-2">
+            <Label>Select uploaded curriculum design</Label>
+            <Select
+              value={selectedDesignId}
+              onValueChange={(id) => {
+                setSelectedDesignId(id);
+                const doc = curriculumDocs.find((d) => d.id === id);
+                if (doc) {
+                  setSubject(doc.learning_area);
+                  setGrade(doc.grade);
+                }
+              }}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Choose a curriculum design" />
+              </SelectTrigger>
+
+              <SelectContent>
+                {curriculumDocs
+                  .filter((d) => d.doc_type === "curriculum_design")
+                  .map((doc) => (
+                    <SelectItem key={doc.id} value={doc.id}>
+                      {doc.grade} — {doc.learning_area} — {doc.title}
+                    </SelectItem>
+                  ))}
+              </SelectContent>
+            </Select>
+          </div>
           <div className="space-y-2">
             <Label>Learning area / Subject</Label>
             <Input required value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="e.g. Entrepreneurship" />
