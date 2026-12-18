@@ -83,7 +83,7 @@ function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
     const available = navItems.filter((item) =>
       (!("adminOnly" in item) || isSystemAdmin)
       && (!("staffOnly" in item) || hasStaffAttendanceRole || isSystemAdmin)
-      && (!("staffManagerOnly" in item) || isStaffManager)
+      && (!("staffManagerOnly" in item) || isStaffManager || isSystemAdmin)
       && (!("staffManagerOrAdminOnly" in item) || isStaffManager || isSystemAdmin),
     );
     const itemsFor = (id: string) => available.filter((item) => item.group === id);
