@@ -2,6 +2,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { useClDocuments } from "@/components/curriculum-planner/shared-data";
 import { toast } from "sonner";
 import { Sparkles, Loader2, Printer } from "lucide-react";
 import { useSchool } from "@/lib/school-context";
