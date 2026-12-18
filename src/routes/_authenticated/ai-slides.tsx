@@ -245,7 +245,23 @@ export function AiSlides() {
   <h2 className="mb-4 text-2xl font-bold">{slide.title}</h2>
 )}
               <ul className="mb-5 list-disc space-y-2 pl-6 text-lg">
-                {slide.content.map((item, i) => <li key={i}>{item}</li>)}
+                {slide.content.map((item, i) => (
+  <li key={i}>
+    {editingSlide === index ? (
+      <Textarea
+        value={item}
+        onChange={(e) => {
+          const updated = [...slide.content];
+          updated[i] = e.target.value;
+          updateSlide(index, "content", updated);
+        }}
+        rows={2}
+      />
+    ) : (
+      item
+    )}
+  </li>
+))}
               </ul>
               {slide.activity && (
                 <div className="mb-4 rounded-lg bg-secondary p-4">
