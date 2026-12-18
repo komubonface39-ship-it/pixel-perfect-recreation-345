@@ -78,10 +78,12 @@ export function AiSlides() {
 
     if (newIndex < 0 || newIndex >= newSlides.length) return current;
 
-    [newSlides[index], newSlides[newIndex]] = [
-      newSlides[newIndex],
-      newSlides[index],
-    ];
+    const moving = newSlides[index];
+    const target = newSlides[newIndex];
+    if (!moving || !target) return current;
+
+    newSlides[index] = target;
+    newSlides[newIndex] = moving;
 
     return newSlides;
   });
