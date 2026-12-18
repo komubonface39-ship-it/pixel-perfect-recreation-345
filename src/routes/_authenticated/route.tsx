@@ -1,9 +1,18 @@
+
 import { BRAND } from "@/lib/brand";
 import { BrandIdentity } from "@/components/brand-identity";
 import { createFileRoute, redirect, Outlet, Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
-import { Activity, Backpack, BarChart3, Bell, BookOpen, Bus, CalendarCheck, CalendarClock, ChartNoAxesCombined, ChevronDown, ClipboardList, ContactRound, CreditCard, Drama, FileText, GraduationCap, Grid3x3, HeartHandshake, KeyRound, Layers, LibraryBig, LogOut, Medal, Menu, School, Settings, ShieldCheck, Sparkles, Trophy, UserCog, Users, UsersRound, LayoutDashboard, Compass } from "lucide-react";
+import {
+  Activity, Backpack, BarChart3, Bell, BookOpen, Bus,
+  CalendarCheck, CalendarClock, ChartNoAxesCombined,
+  ChevronDown, ClipboardList, ContactRound, CreditCard,
+  Drama, FileText, GraduationCap, Grid3x3, HeartHandshake,
+  KeyRound, Layers, LibraryBig, LogOut, Medal, Menu,
+  School, Settings, ShieldCheck, Sparkles, Trophy,
+  UserCog, Users, UsersRound, LayoutDashboard, Compass
+} from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { ROLE_LABELS, SchoolProvider, useSchool } from "@/lib/school-context";
 import { APPROVED_STAFF_ATTENDANCE_ROLES } from "@/lib/staff-attendance";
@@ -71,94 +80,185 @@ function isActivePath(pathname: string, to: string) {
 
 function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
   const { isSystemAdmin, roles } = useSchool();
-  const isStaffManager = roles.some((role) => role === "headteacher" || role === "deputy_headteacher");
-  const hasStaffAttendanceRole = roles.some((role) =>
-    APPROVED_STAFF_ATTENDANCE_ROLES.includes(role as (typeof APPROVED_STAFF_ATTENDANCE_ROLES)[number]),
+
+  const isStaffManager = roles.some(
+    (role) => role === "headteacher" || role === "deputy_headteacher"
   );
-  const pathname = useRouterState({ select: (state) => state.location.pathname });
+
+  const hasStaffAttendanceRole = roles.some((role) =>
+    APPROVED_STAFF_ATTENDANCE_ROLES.includes(
+      role as (typeof APPROVED_STAFF_ATTENDANCE_ROLES)[number]
+    )
+  );
+
+  const pathname = useRouterState({
+    select: (state) => state.location.pathname,
+  });
+
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const applications = useSchoolApplications();
-  const awaiting = isSystemAdmin ? (applications.data ?? []).filter((a) => a.status === "pending").length : 0;
+
+  const awaiting = isSystemAdmin
+    ? (applications.data ?? []).filter((a) => a.status === "pending").length
+    : 0;
+
   const groups = useMemo(() => {
     const available = navItems.filter((item) =>
-      (!("adminOnly" in item) || isSystemAdmin)
-      && (!("staffOnly" in item) || hasStaffAttendanceRole || isSystemAdmin)
-      && (!("staffManagerOnly" in item) || isStaffManager || isSystemAdmin)
-      && (!("staffManagerOrAdminOnly" in item) || isStaffManager || isSystemAdmin),
+      (!("adminOnly" in item) || isSystemAdmin) &&
+      (!("staffOnly" in item) || hasStaffAttendanceRole || isSystemAdmin) &&
+      (!("staffManagerOnly" in item) || isStaffManager || isSystemAdmin) &&
+      (!("staffManagerOrAdminOnly" in item) || isStaffManager || isSystemAdmin)
     );
-    const itemsFor = (id: string) => available.filter((item) => item.group === id);
+
+    const itemsFor = (id: string) =>
+      available.filter((item) => item.group === id);
+
     const schoolItems = [
       ...itemsFor("school"),
-      ...(!isSystemAdmin ? available.filter((item) => item.group === "schools") : []),
+      ...(!isSystemAdmin
+        ? available.filter((item) => item.group === "schools")
+        : []),
     ];
+
     const platformItems = isSystemAdmin
       ? [...itemsFor("platform"), ...itemsFor("schools")]
       : [];
 
     return [
-      { id: "overview", label: "Overview", icon: LayoutDashboard, items: itemsFor("overview") },
+      {
+        id: "overview",
+        label: "Overview",
+        icon: LayoutDashboard,
+        items: itemsFor("overview"),
+      },
       ...(isSystemAdmin
-        ? [{ id: "platform", label: "Platform administration", icon: ShieldCheck, items: platformItems }]
+        ? [{
+            id: "platform",
+            label: "Platform administration",
+            icon: ShieldCheck,
+            items: platformItems,
+          }]
         : []),
-      { id: "school", label: isSystemAdmin ? "School workspace" : "School administration", icon: School, items: schoolItems },
-      { id: "teaching", label: "Teaching & assessment", icon: BookOpen, items: itemsFor("teaching") },
-      { id: "life", label: "Student life", icon: Trophy, items: itemsFor("life") },
-      { id: "family", label: "Family & communication", icon: UsersRound, items: itemsFor("family") },
-      { id: "insights", label: "Insights", icon: Activity, items: itemsFor("insights") },
+      {
+        id: "school",
+        label: isSystemAdmin ? "School workspace" : "School administration",
+        icon: School,
+        items: schoolItems,
+      },
+      {
+        id: "teaching",
+        label: "Teaching & assessment",
+        icon: BookOpen,
+        items: itemsFor("teaching"),
+      },
+      {
+        id: "life",
+        label: "Student life",
+        icon: Trophy,
+        items: itemsFor("life"),
+      },
+      {
+        id: "family",
+        label: "Family & communication",
+        icon: UsersRound,
+        items: itemsFor("family"),
+      },
+      {
+        id: "insights",
+        label: "Insights",
+        icon: Activity,
+        items: itemsFor("insights"),
+      },
     ].filter((group) => group.items.length > 0);
   }, [hasStaffAttendanceRole, isStaffManager, isSystemAdmin]);
 
   useEffect(() => {
-    const current = groups.find((group) => group.items.some((item) => isActivePath(pathname, item.to)));
+    const current = groups.find((group) =>
+      group.items.some((item) => isActivePath(pathname, item.to))
+    );
+
     if (current) {
-      setExpanded((value) => value[current.id] ? value : { ...value, [current.id]: true });
+      setExpanded((value) =>
+        value[current.id] ? value : { ...value, [current.id]: true }
+      );
     }
   }, [groups, pathname]);
 
   return (
-    <div className="flex h-full flex-col overflow-y-auto bg-sidebar text-sidebar-foreground">
-      <Link to="/dashboard" className="shrink-0 border-b border-sidebar-border px-5 py-5">
+    <div className="flex h-full flex-col overflow-y-auto bg-[#08264f] text-white">
+      <Link
+        to="/dashboard"
+        onClick={onNavigate}
+        className="shrink-0 border-b border-white/10 px-5 py-5"
+      >
         <BrandIdentity provider />
       </Link>
-      <nav aria-label="School management navigation" className="flex-1 space-y-2 px-3 py-4">
+
+      <nav
+        aria-label="School management navigation"
+        className="flex-1 space-y-4 px-3 py-5"
+      >
         {groups.map((group) => {
-          const currentGroup = group.items.some((item) => isActivePath(pathname, item.to));
+          const currentGroup = group.items.some((item) =>
+            isActivePath(pathname, item.to)
+          );
+
           const isExpanded = expanded[group.id] ?? currentGroup;
+
           return (
-            <section key={group.id} className={group.id === "platform" ? "mb-4 border-b border-sidebar-border pb-3" : ""}>
+            <section
+              key={group.id}
+              className={
+                group.id === "platform"
+                  ? "border-b border-white/10 pb-4"
+                  : ""
+              }
+            >
               <button
                 type="button"
                 aria-expanded={isExpanded}
-                onClick={() => setExpanded((value) => ({
-                  ...value,
-                  [group.id]: !(value[group.id] ?? currentGroup),
-                }))}
-                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-semibold uppercase tracking-wider text-sidebar-foreground/70 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                onClick={() =>
+                  setExpanded((value) => ({
+                    ...value,
+                    [group.id]: !(value[group.id] ?? currentGroup),
+                  }))
+                }
+                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[10px] font-bold uppercase tracking-[0.16em] text-blue-200/70 transition hover:bg-white/10 hover:text-white"
               >
-                <group.icon className="h-4 w-4 shrink-0" />
+                <group.icon className="h-4 w-4 shrink-0 text-amber-300" />
                 <span className="min-w-0 flex-1">{group.label}</span>
-                <ChevronDown className={`h-4 w-4 shrink-0 transition-transform ${isExpanded ? "rotate-180" : ""}`} />
+                <ChevronDown
+                  className={`h-4 w-4 shrink-0 transition-transform ${
+                    isExpanded ? "rotate-180" : ""
+                  }`}
+                />
               </button>
+
               {isExpanded && (
                 <div className="mt-1 space-y-1">
                   {group.items.map((item) => {
                     const active = isActivePath(pathname, item.to);
+
                     return (
                       <Link
                         key={item.to}
                         to={item.to}
                         onClick={onNavigate}
                         aria-current={active ? "page" : undefined}
-                        className={`flex items-center gap-3 rounded-lg border-l-2 px-3 py-2.5 text-sm transition-colors ${
+                        className={`flex items-center gap-3 rounded-lg border-l-[3px] px-3 py-3 text-sm transition-all ${
                           active
-                            ? "border-sidebar-primary bg-sidebar-primary text-sidebar-primary-foreground font-semibold"
-                            : "border-transparent text-sidebar-foreground/85 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                            ? "border-amber-400 bg-[#1479e8] font-bold text-white shadow-md"
+                            : "border-transparent text-blue-50/90 hover:border-white/20 hover:bg-white/10 hover:text-white"
                         }`}
                       >
-                        <item.icon className="h-4 w-4 shrink-0" />
+                        <item.icon className="h-[18px] w-[18px] shrink-0" />
                         <span className="min-w-0 flex-1">{item.label}</span>
+
                         {item.to === "/schools" && awaiting > 0 && (
-                          <Badge variant="secondary" aria-label={`${awaiting} applications awaiting review`}>
+                          <Badge
+                            variant="secondary"
+                            aria-label={`${awaiting} applications awaiting review`}
+                          >
                             {awaiting}
                           </Badge>
                         )}
@@ -171,9 +271,15 @@ function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
           );
         })}
       </nav>
-      <p className="border-t border-sidebar-border px-5 py-3 text-xs text-sidebar-foreground/55">
-        Worshipper Edu · School management
-      </p>
+
+      <div className="border-t border-white/10 px-5 py-4">
+        <p className="text-xs font-medium text-blue-100/60">
+          Worshipper Edu
+        </p>
+        <p className="mt-1 text-[10px] text-blue-100/40">
+          School Management System
+        </p>
+      </div>
     </div>
   );
 }
@@ -183,50 +289,92 @@ function Shell() {
   const { school, schools, setSchoolId, roles, email, isSystemAdmin, userId } = useSchool();
   const navigate = useNavigate();
   const qc = useQueryClient();
-  const pathname = useRouterState({ select: (state) => state.location.pathname });
+
+  const pathname = useRouterState({
+    select: (state) => state.location.pathname,
+  });
+
   const applications = useSchoolApplications();
   const notices = unseenDecisions(applications.data ?? [], userId);
   const blocked = moduleBlocked(pathname, school?.status, isSystemAdmin);
-  const own = (applications.data ?? []).find((a) => a.school_id === school?.id);
+
+  const own = (applications.data ?? []).find(
+    (a) => a.school_id === school?.id
+  );
+
   const suspended = useQuery({
     queryKey: ["billing", "blocked", school?.id],
     enabled: !!school && !isSystemAdmin,
-    queryFn: async () => (await supabase.rpc("school_billing_blocked", { _school: school!.id })).data === true,
+    queryFn: async () =>
+      (await supabase.rpc("school_billing_blocked", {
+        _school: school!.id,
+      })).data === true,
   });
-  const unpaid = billingBlocked(pathname, suspended.data === true, isSystemAdmin);
+
+  const unpaid = billingBlocked(
+    pathname,
+    suspended.data === true,
+    isSystemAdmin
+  );
+
   async function dismiss(id: string) {
-    await supabase.rpc("acknowledge_school_decision", { _application: id });
+    await supabase.rpc("acknowledge_school_decision", {
+      _application: id,
+    });
     qc.invalidateQueries({ queryKey: APPLICATIONS_KEY });
   }
+
   async function signOut() {
     await qc.cancelQueries();
     qc.clear();
     await supabase.auth.signOut();
     navigate({ to: "/auth", replace: true });
   }
-  const pageTitle = navItems.find((item) => isActivePath(pathname, item.to))?.label ?? "School workspace";
+
+  const pageTitle =
+    navItems.find((item) => isActivePath(pathname, item.to))?.label ??
+    "School workspace";
+
   const roleLabel = roles.map((role) => ROLE_LABELS[role]).join(", ");
 
   return (
     <div className="flex min-h-screen bg-background">
-      <aside className="sticky top-0 hidden h-screen w-72 shrink-0 border-r border-sidebar-border md:block print:hidden">
+      {/* Desktop sidebar */}
+      <aside className="sticky top-0 hidden h-screen w-72 shrink-0 border-r border-[#08264f] md:block print:hidden">
         <SidebarBody />
       </aside>
+
       <div className="flex min-h-screen min-w-0 flex-1 flex-col">
+        {/* Top navigation */}
         <header className="sticky top-0 z-30 border-b bg-card/95 shadow-sm backdrop-blur print:hidden">
           <div className="mx-auto flex w-full max-w-[100rem] flex-wrap items-center gap-x-4 gap-y-3 px-3 py-3 sm:px-5 lg:px-8">
             <div className="flex min-w-0 flex-1 items-center gap-3">
               <Sheet open={open} onOpenChange={setOpen}>
                 <SheetTrigger asChild>
-                  <Button variant="outline" size="icon" className="shrink-0 md:hidden" aria-label="Open navigation menu"><Menu /></Button>
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    className="shrink-0 md:hidden"
+                    aria-label="Open navigation menu"
+                  >
+                    <Menu />
+                  </Button>
                 </SheetTrigger>
-                <SheetContent side="left" className="w-[min(20rem,85vw)] bg-sidebar p-0 text-sidebar-foreground md:hidden">
+
+                <SheetContent
+                  side="left"
+                  className="w-[min(20rem,85vw)] border-r-0 bg-[#08264f] p-0 text-white md:hidden"
+                >
                   <SidebarBody onNavigate={() => setOpen(false)} />
                 </SheetContent>
               </Sheet>
+
               <BrandIdentity compact className="shrink-0 md:hidden" />
+
               <div className="min-w-0">
-                <p className="truncate text-sm font-bold text-foreground sm:text-base">{pageTitle}</p>
+                <p className="truncate text-sm font-bold text-foreground sm:text-base">
+                  {pageTitle}
+                </p>
                 <p className="truncate text-xs text-muted-foreground">
                   {school?.name ?? BRAND.product}
                   {school?.school_code ? ` · ${school.school_code}` : ""}
@@ -237,67 +385,140 @@ function Shell() {
               </div>
             </div>
 
+            {/* School selector and account actions */}
             <div className="flex w-full min-w-0 items-center gap-2 md:w-auto md:flex-none">
               {schools.length > 0 && (
-                <Select value={school?.id ?? ""} onValueChange={setSchoolId}>
+                <Select
+                  value={school?.id ?? ""}
+                  onValueChange={setSchoolId}
+                >
                   <SelectTrigger className="min-w-0 flex-1 border-input bg-background md:w-56 md:flex-none">
                     <SelectValue placeholder="Choose school" />
                   </SelectTrigger>
                   <SelectContent>
                     {schools.map((s) => (
-                      <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>
+                      <SelectItem key={s.id} value={s.id}>
+                        {s.name}
+                      </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               )}
+
               {school && (
-                <Badge variant={school.status === "active" ? "default" : "secondary"} className="hidden shrink-0 capitalize sm:inline-flex">
+                <Badge
+                  variant={school.status === "active" ? "default" : "secondary"}
+                  className="hidden shrink-0 capitalize sm:inline-flex"
+                >
                   {school.status}
                 </Badge>
               )}
-              <Button asChild variant="outline" size="icon" className="shrink-0" aria-label="Open notifications">
-                <Link to="/notifications"><Bell className="h-4 w-4" /></Link>
+
+              <Button
+                asChild
+                variant="outline"
+                size="icon"
+                className="shrink-0"
+                aria-label="Open notifications"
+              >
+                <Link to="/notifications">
+                  <Bell className="h-4 w-4" />
+                </Link>
               </Button>
+
               <div className="hidden min-w-0 flex-col items-end lg:flex">
-                <span className="max-w-52 truncate text-xs font-medium text-foreground">{email}</span>
-                {isSystemAdmin && <span className="text-[10px] font-semibold uppercase tracking-wide text-primary">System Administrator</span>}
+                <span className="max-w-52 truncate text-xs font-medium text-foreground">
+                  {email}
+                </span>
+                {isSystemAdmin && (
+                  <span className="text-[10px] font-semibold uppercase tracking-wide text-primary">
+                    System Administrator
+                  </span>
+                )}
               </div>
-              <Button variant="ghost" size="sm" className="shrink-0 gap-2 px-2 sm:px-3" onClick={signOut} aria-label="Sign out">
+
+              <Button
+                variant="ghost"
+                size="sm"
+                className="shrink-0 gap-2 px-2 sm:px-3"
+                onClick={signOut}
+                aria-label="Sign out"
+              >
                 <LogOut className="h-4 w-4" />
                 <span className="hidden sm:inline">Sign out</span>
               </Button>
             </div>
           </div>
         </header>
+
         <main className="mx-auto w-full max-w-[100rem] flex-1 p-3 sm:p-5 lg:p-8">
           {notices.map((a) => (
-            <div key={a.id} role="status" className="mb-4 flex flex-wrap items-start gap-3 rounded-xl border border-accent bg-accent/10 p-4 text-sm print:hidden">
+            <div
+              key={a.id}
+              role="status"
+              className="mb-4 flex flex-wrap items-start gap-3 rounded-xl border border-accent bg-accent/10 p-4 text-sm print:hidden"
+            >
               <div className="min-w-0 flex-1">
-                <p className="font-semibold">{decisionMessage(a.status, a.schools?.name ?? "your school", a.schools?.platform_code)}</p>
-                {a.decision_reason && <p className="mt-1">Reason: {a.decision_reason}</p>}
+                <p className="font-semibold">
+                  {decisionMessage(
+                    a.status,
+                    a.schools?.name ?? "your school",
+                    a.schools?.platform_code
+                  )}
+                </p>
+                {a.decision_reason && (
+                  <p className="mt-1">Reason: {a.decision_reason}</p>
+                )}
               </div>
-              <Button asChild size="sm" variant="outline"><Link to="/schools">View</Link></Button>
-              <Button size="sm" variant="ghost" onClick={() => dismiss(a.id)}>Dismiss</Button>
+
+              <Button asChild size="sm" variant="outline">
+                <Link to="/schools">View</Link>
+              </Button>
+
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => dismiss(a.id)}
+              >
+                Dismiss
+              </Button>
             </div>
           ))}
+
           {unpaid ? (
             <div className="mx-auto max-w-xl rounded-xl border bg-card p-8 text-center">
-              <h1 className="text-xl font-bold">{school?.name}: school management subscription suspended</h1>
-              <p className="mt-2 text-sm text-muted-foreground">School pages are closed until the subscription is reactivated. Your records are kept. See your invoices and balance under Billing.</p>
-              <Button asChild className="mt-4"><Link to="/billing">Open Billing</Link></Button>
+              <h1 className="text-xl font-bold">
+                {school?.name}: school management subscription suspended
+              </h1>
+              <p className="mt-2 text-sm text-muted-foreground">
+                School pages are closed until the subscription is reactivated.
+                Your records are kept. See your invoices and balance under Billing.
+              </p>
+              <Button asChild className="mt-4">
+                <Link to="/billing">Open Billing</Link>
+              </Button>
             </div>
           ) : blocked ? (
             <div className="mx-auto max-w-xl rounded-xl border bg-card p-8 text-center">
-              <h1 className="text-xl font-bold">{school?.name} is not active yet</h1>
+              <h1 className="text-xl font-bold">
+                {school?.name} is not active yet
+              </h1>
               <p className="mt-2 text-sm text-muted-foreground">
-                {own?.status === "rejected" ? "This school's application was rejected, so its school-management pages are not available."
-                  : own?.status === "cancelled" ? "This school's application was cancelled, so its school-management pages are not available."
-                  : own?.status === "correction_requested" ? "A correction was requested on this school's application. School-management pages open once it is approved."
-                  : "This school's application is awaiting review. School-management pages open once it is approved."}
+                {own?.status === "rejected"
+                  ? "This school's application was rejected, so its school-management pages are not available."
+                  : own?.status === "cancelled"
+                    ? "This school's application was cancelled, so its school-management pages are not available."
+                    : own?.status === "correction_requested"
+                      ? "A correction was requested on this school's application. School-management pages open once it is approved."
+                      : "This school's application is awaiting review. School-management pages open once it is approved."}
               </p>
-              <Button asChild className="mt-4"><Link to="/schools">View application</Link></Button>
+              <Button asChild className="mt-4">
+                <Link to="/schools">View application</Link>
+              </Button>
             </div>
-          ) : <Outlet />}
+          ) : (
+            <Outlet />
+          )}
         </main>
       </div>
     </div>
