@@ -49,6 +49,7 @@ function CurriculumPlanner() {
           <TabsTrigger value="designs">Curriculum Designs</TabsTrigger>
           <TabsTrigger value="scheme">Generate Scheme of Work</TabsTrigger>
           <TabsTrigger value="lesson">Generate Lesson Plan</TabsTrigger>
+          <TabsTrigger value="slides">AI Slide Generator</TabsTrigger>
           <TabsTrigger value="records">Records of Work</TabsTrigger>
           <TabsTrigger value="documents">My Documents</TabsTrigger>
           <TabsTrigger value="settings">Settings</TabsTrigger>
