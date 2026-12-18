@@ -266,7 +266,15 @@ export function AiSlides() {
               {slide.activity && (
                 <div className="mb-4 rounded-lg bg-secondary p-4">
                   <h3 className="mb-1 font-semibold">Learner activity</h3>
-                  <p>{slide.activity}</p>
+                  {editingSlide === index ? (
+  <Textarea
+    value={slide.activity}
+    onChange={(e) => updateSlide(index, "activity", e.target.value)}
+    rows={3}
+  />
+) : (
+  <p>{slide.activity}</p>
+)}
                 </div>
               )}
               {slide.teacher_notes && (
