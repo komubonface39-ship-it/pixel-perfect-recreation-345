@@ -235,7 +235,15 @@ export function AiSlides() {
               <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 Slide {index + 1} of {slides.length}
               </p>
-              <h2 className="mb-4 text-2xl font-bold">{slide.title}</h2>
+              {editingSlide === index ? (
+  <Input
+    value={slide.title}
+    onChange={(e) => updateSlide(index, "title", e.target.value)}
+    className="mb-4 text-2xl font-bold"
+  />
+) : (
+  <h2 className="mb-4 text-2xl font-bold">{slide.title}</h2>
+)}
               <ul className="mb-5 list-disc space-y-2 pl-6 text-lg">
                 {slide.content.map((item, i) => <li key={i}>{item}</li>)}
               </ul>
