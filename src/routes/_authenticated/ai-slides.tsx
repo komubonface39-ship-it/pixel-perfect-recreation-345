@@ -274,6 +274,21 @@ export function AiSlides() {
       >
         Delete slide
       </Button>
+      <Button
+  variant="outline"
+  disabled={index === 0}
+  onClick={() => moveSlide(index, "up")}
+>
+  Move Up
+</Button>
+
+<Button
+  variant="outline"
+  disabled={index === slides.length - 1}
+  onClick={() => moveSlide(index, "down")}
+>
+  Move Down
+</Button>
     </div>
               <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 Slide {index + 1} of {slides.length}
