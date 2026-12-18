@@ -232,6 +232,20 @@ export function AiSlides() {
 
           {slides.map((slide, index) => (
             <article key={index} className="break-inside-avoid rounded-xl border bg-card p-6 shadow-sm">
+              <div className="mb-3 flex justify-end gap-2 print:hidden">
+  {editingSlide === index ? (
+    <Button onClick={() => setEditingSlide(null)}>
+      Save changes
+    </Button>
+  ) : (
+    <Button
+      variant="outline"
+      onClick={() => setEditingSlide(index)}
+    >
+      Edit slide
+    </Button>
+  )}
+</div>
               <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 Slide {index + 1} of {slides.length}
               </p>
