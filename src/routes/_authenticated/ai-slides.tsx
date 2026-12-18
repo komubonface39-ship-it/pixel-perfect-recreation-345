@@ -279,7 +279,17 @@ export function AiSlides() {
               )}
               {slide.teacher_notes && (
                 <div className="border-t pt-3 text-sm text-muted-foreground">
-                  <strong>Teacher notes:</strong> {slide.teacher_notes}
+                  {editingSlide === index ? (
+  <Textarea
+    value={slide.teacher_notes}
+    onChange={(e) => updateSlide(index, "teacher_notes", e.target.value)}
+    rows={3}
+  />
+) : (
+  <p>
+    <strong>Teacher notes:</strong> {slide.teacher_notes}
+  </p>
+)}
                 </div>
               )}
             </article>
