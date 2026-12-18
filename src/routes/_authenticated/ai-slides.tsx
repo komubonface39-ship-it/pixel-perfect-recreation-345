@@ -70,6 +70,22 @@ export function AiSlides() {
     )
   );
   }
+  function moveSlide(index: number, direction: "up" | "down") {
+  setSlides((current) => {
+    const newSlides = [...current];
+    const newIndex = direction === "up" ? index - 1 : index + 1;
+
+    if (newIndex < 0 || newIndex >= newSlides.length) return current;
+
+    [newSlides[index], newSlides[newIndex]] = [
+      newSlides[newIndex],
+      newSlides[index],
+    ];
+
+    return newSlides;
+  });
+  setEditingSlide(null);
+  }
   async function createSlides(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!school?.id) {
