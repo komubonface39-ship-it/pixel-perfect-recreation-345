@@ -10,6 +10,7 @@ import { SchemeGeneratorTab, LessonGeneratorTab } from "@/components/curriculum-
 import { DocumentsTab, DocumentEditor } from "@/components/curriculum-planner/documents";
 import { PlannerSettings } from "@/components/curriculum-planner/settings";
 import { PlannerRecords } from "@/components/curriculum-planner/records";
+import { AiSlides } from "./ai-slides";
 
 const TABS = ["dashboard", "library", "designs", "scheme", "lesson", "records", "documents", "settings"] as const;
 type Tab = (typeof TABS)[number];
