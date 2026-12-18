@@ -24,7 +24,7 @@ type Slide = {
   activity: string;
 };
 
-function AiSlides() {
+export function AiSlides() {
   const { school } = useSchool();
   const generate = useServerFn(generateAiSlides);
   const [subject, setSubject] = useState("");
