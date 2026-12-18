@@ -82,7 +82,7 @@ function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
   const groups = useMemo(() => {
     const available = navItems.filter((item) =>
       (!("adminOnly" in item) || isSystemAdmin)
-      && (!("staffOnly" in item) || hasStaffAttendanceRole)
+      && (!("staffOnly" in item) || hasStaffAttendanceRole || isSystemAdmin)
       && (!("staffManagerOnly" in item) || isStaffManager)
       && (!("staffManagerOrAdminOnly" in item) || isStaffManager || isSystemAdmin),
     );
