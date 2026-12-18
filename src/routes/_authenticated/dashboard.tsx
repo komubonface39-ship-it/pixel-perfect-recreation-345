@@ -6,7 +6,7 @@ import {
   GraduationCap, Users, School, CalendarCheck, FileText,
   UserPlus, ClipboardList, CalendarDays, ArrowUpRight,
   BookOpen, Wallet, Sparkles, Presentation, ChartNoAxesCombined,
-  LibraryBig, Trophy, Bell, Clock, ArrowRight, Activity,
+  LibraryBig, Trophy, Bell, ArrowRight, Activity,
 } from "lucide-react";
 import {
   ResponsiveContainer, AreaChart, Area, CartesianGrid,
@@ -17,14 +17,12 @@ import { useSchool, ROLE_LABELS } from "@/lib/school-context";
 import { PageHeader, EmptyState } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { canViewBilling } from "@/lib/billing";
-import { MySchoolBilling } from "@/components/billing/my-school-billing";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
     meta: [
       { title: brandTitle("Dashboard") },
-      { name: "description", content: "Worshipper Edu school management dashboard." },
+      { name: "description", content: "Worshipper Edu school dashboard." },
     ],
   }),
   component: Dashboard,
@@ -71,12 +69,10 @@ function Dashboard() {
         const key = dateKey(day);
         const records = attendanceRows.filter((r) => r.date === key);
         const attended = records.filter((r) => ["present", "late"].includes(r.status.toLowerCase())).length;
-        const absent = records.filter((r) => r.status.toLowerCase() === "absent").length;
+
         return {
           day: day.toLocaleDateString("en", { weekday: "short" }),
           rate: records.length ? Math.round((attended / records.length) * 100) : null,
-          present: attended,
-          absent,
         };
       });
 
@@ -90,10 +86,13 @@ function Dashboard() {
       };
 
       const subjectMap = new Map<string, { total: number; count: number }>();
+
       for (const mark of (marks.data ?? []) as unknown as MarkRow[]) {
         const assessment = mark.assessments;
-        if (!assessment || mark.score === null || !Number.isFinite(mark.score) ||
-          !Number.isFinite(assessment.max_score) || assessment.max_score <= 0) continue;
+        if (!assessment || mark.score === null ||
+          !Number.isFinite(mark.score) ||
+          !Number.isFinite(assessment.max_score) ||
+          assessment.max_score <= 0) continue;
 
         const subject = assessment.subjects?.name || "Other learning areas";
         const percentage = (mark.score / assessment.max_score) * 100;
@@ -113,13 +112,17 @@ function Dashboard() {
         .slice(0, 6);
 
       const todayRecords = attendanceRows.filter((r) => r.date === todayKey);
-      const todayAttended = todayRecords.filter((r) => ["present", "late"].includes(r.status.toLowerCase())).length;
+      const todayAttended = todayRecords.filter((r) =>
+        ["present", "late"].includes(r.status.toLowerCase()),
+      ).length;
 
       return {
         learners: learners.count ?? 0,
         teachers: teachers.count ?? 0,
         classes: classes.count ?? 0,
-        attendanceRate: todayRecords.length ? Math.round((todayAttended / todayRecords.length) * 100) : null,
+        attendanceRate: todayRecords.length
+          ? Math.round((todayAttended / todayRecords.length) * 100)
+          : null,
         attendanceChart,
         performanceChart,
         activity: activity.data ?? [],
@@ -128,7 +131,9 @@ function Dashboard() {
     },
   });
 
-  if (loading) return <p className="p-6 text-sm text-muted-foreground">Loading dashboard...</p>;
+  if (loading) {
+    return <p className="p-6 text-sm text-muted-foreground">Loading dashboard...</p>;
+  }
 
   if (!school) {
     return (
@@ -136,7 +141,9 @@ function Dashboard() {
         <PageHeader title={`Welcome to ${BRAND.product}`} subtitle="You're not linked to a school yet." />
         <EmptyState>
           Register your school to get started.
-          <div className="mt-4"><Button asChild><Link to="/schools">Register a school</Link></Button></div>
+          <div className="mt-4">
+            <Button asChild><Link to="/schools">Register a school</Link></Button>
+          </div>
         </EmptyState>
       </>
     );
@@ -145,37 +152,39 @@ function Dashboard() {
   const cards = [
     { label: "Total learners", value: data?.learners, icon: GraduationCap, color: "bg-blue-100 text-blue-700", link: "/learners" as const },
     { label: "Teachers", value: data?.teachers, icon: Users, color: "bg-amber-100 text-amber-700", link: "/teachers" as const },
-    { label: "Classes & streams", value: data?.classes, icon: School, color: "bg-emerald-100 text-emerald-700", link: "/classes" as const },
-    { label: "Today's attendance", value: data?.attendanceRate == null ? "—" : `${data.attendanceRate}%`, icon: CalendarCheck, color: "bg-violet-100 text-violet-700", link: "/attendance" as const },
+    { label: "Classes", value: data?.classes, icon: School, color: "bg-emerald-100 text-emerald-700", link: "/classes" as const },
+    { label: "Attendance", value: data?.attendanceRate == null ? "—" : `${data.attendanceRate}%`, icon: CalendarCheck, color: "bg-violet-100 text-violet-700", link: "/attendance" as const },
     { label: "Fees & billing", value: "View balance", icon: Wallet, color: "bg-rose-100 text-rose-700", link: "/billing" as const },
   ];
 
   const modules = [
-    { title: "Learners", description: "Manage learner records", icon: GraduationCap, link: "/learners" },
-    { title: "Teaching staff", description: "Manage teachers", icon: Users, link: "/teachers" },
-    { title: "Curriculum AI Planner", description: "Curriculum designs and planning", icon: Sparkles, link: "/curriculum-planner" },
+    { title: "AI Curriculum Planner", description: "Curriculum designs and planning", icon: Sparkles, link: "/curriculum-planner" },
     { title: "AI Slide Generator", description: "Create learning presentations", icon: Presentation, link: "/ai-slides" },
-    { title: "Assessments", description: "Set assessments and record marks", icon: ClipboardList, link: "/assessments" },
+    { title: "Online Assessments", description: "Set assessments and record marks", icon: ClipboardList, link: "/assessments" },
     { title: "Reports & Analytics", description: "View school performance", icon: ChartNoAxesCombined, link: "/analytics" },
-    { title: "Library", description: "Manage learning resources", icon: LibraryBig, link: "/library" },
-    { title: "Sports & Competitions", description: "Manage school activities", icon: Trophy, link: "/sports" },
+    { title: "Finance & Fees", description: "Manage school billing", icon: Wallet, link: "/billing" },
+    { title: "Parent Portal", description: "Family and learner access", icon: Users, link: "/parent-portal" },
+    { title: "School Library", description: "Manage learning resources", icon: LibraryBig, link: "/library" },
+    { title: "Sports & Activities", description: "Manage school activities", icon: Trophy, link: "/sports" },
   ];
 
   const quickActions = [
     { label: "Register learner", icon: UserPlus, link: "/learners" },
-    { label: "Add teacher", icon: Users, link: "/teachers" },
     { label: "Record attendance", icon: CalendarCheck, link: "/attendance" },
     { label: "Create assessment", icon: ClipboardList, link: "/assessments" },
-    { label: "Generate slides", icon: Presentation, link: "/ai-slides" },
-    { label: "View reports", icon: FileText, link: "/reports" },
+    { label: "Generate lesson slides", icon: Presentation, link: "/ai-slides" },
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       <PageHeader
         title="Dashboard"
         subtitle={`${school.name} · ${roles.map((role) => ROLE_LABELS[role]).join(", ") || (isSystemAdmin ? "System Administrator" : "")}`}
-        action={<Badge variant={school.status === "active" ? "default" : "secondary"} className="capitalize">{school.status}</Badge>}
+        action={
+          <Badge variant={school.status === "active" ? "default" : "secondary"} className="capitalize">
+            {school.status}
+          </Badge>
+        }
       />
 
       {school.status === "pending" && (
@@ -190,71 +199,75 @@ function Dashboard() {
         </div>
       )}
 
-      {/* Welcome banner */}
-      <section className="relative isolate overflow-hidden rounded-2xl bg-gradient-to-r from-[#102b50] via-[#173f70] to-[#24618a] p-6 text-white shadow-lg sm:p-8">
-        <div className="absolute -right-12 -top-16 h-64 w-64 rounded-full border-[30px] border-white/5" />
-        <div className="absolute -bottom-28 right-28 h-64 w-64 rounded-full bg-amber-400/10 blur-3xl" />
+      {/* Compact welcome banner */}
+      <section className="relative isolate overflow-hidden rounded-2xl bg-gradient-to-r from-[#102b50] via-[#173f70] to-[#24618a] p-5 text-white shadow-lg sm:p-8">
+        <div className="absolute -right-12 -top-16 h-48 w-48 rounded-full border-[24px] border-white/5 sm:h-64 sm:w-64" />
         <div className="relative max-w-2xl">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-300">Worshipper Edu · School workspace</p>
-          <h2 className="mt-3 text-2xl font-bold leading-tight sm:text-3xl">Welcome back!</h2>
-          <p className="mt-2 text-sm text-blue-100 sm:text-base">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-amber-300 sm:text-xs">
+            Worshipper Edu · School workspace
+          </p>
+          <h2 className="mt-2 text-2xl font-bold leading-tight sm:mt-3 sm:text-3xl">
+            Welcome back!
+          </h2>
+          <p className="mt-2 max-w-xl text-sm leading-relaxed text-blue-100 sm:text-base">
             Manage your school, support teaching and learning, and follow your school's progress from one place.
           </p>
-          <div className="mt-5 flex flex-wrap gap-3">
-            <Button asChild className="bg-amber-400 text-slate-950 hover:bg-amber-300">
+          <div className="mt-4 flex flex-wrap gap-2 sm:mt-5">
+            <Button asChild size="sm" className="bg-amber-400 text-slate-950 hover:bg-amber-300">
               <Link to="/learners">Manage learners <ArrowRight className="ml-2 h-4 w-4" /></Link>
             </Button>
-            <Button asChild variant="outline" className="border-white/40 bg-white/10 text-white hover:bg-white/20">
+            <Button asChild size="sm" variant="outline" className="border-white/40 bg-white/10 text-white hover:bg-white/20">
               <Link to="/analytics">View reports</Link>
             </Button>
           </div>
-        </div>
-        <div className="relative mt-5 flex items-center gap-2 text-xs text-blue-100 sm:absolute sm:bottom-6 sm:right-7 sm:mt-0">
-          <School className="h-5 w-5 text-amber-300" />
-          <span>{school.name}</span>
+          <div className="mt-4 flex items-center gap-2 text-xs text-blue-100 sm:mt-5">
+            <School className="h-4 w-4 text-amber-300" />
+            <span>{school.name}</span>
+          </div>
         </div>
       </section>
 
-      {canViewBilling(roles, isSystemAdmin) && <MySchoolBilling school={school} />}
-
       {/* Summary cards */}
       <section>
-        <div className="mb-4 flex items-center justify-between">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-widest text-primary">School overview</p>
-            <h2 className="mt-1 text-xl font-bold">Your school at a glance</h2>
-          </div>
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="text-lg font-bold">School overview</h2>
           <span className="text-xs text-muted-foreground">Live records</span>
         </div>
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 xl:grid-cols-5">
           {cards.map((card) => (
-            <Link key={card.label} to={card.link} className="group rounded-xl border bg-card p-4 shadow-sm transition hover:-translate-y-1 hover:shadow-md">
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-sm font-medium text-muted-foreground">{card.label}</p>
-                <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${card.color}`}>
-                  <card.icon className="h-5 w-5" />
+            <Link
+              key={card.label}
+              to={card.link}
+              className="group min-w-0 rounded-xl border bg-card p-3 shadow-sm transition hover:-translate-y-1 hover:shadow-md sm:p-4"
+            >
+              <div className="flex items-center justify-between gap-1">
+                <p className="text-xs font-medium text-muted-foreground sm:text-sm">{card.label}</p>
+                <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${card.color}`}>
+                  <card.icon className="h-4 w-4" />
                 </span>
               </div>
-              <p className="mt-4 text-2xl font-bold">{isLoading ? "..." : card.value ?? "—"}</p>
-              <p className="mt-2 flex items-center gap-1 text-xs text-primary">Open module <ArrowUpRight className="h-3 w-3" /></p>
+              <p className="mt-3 break-words text-xl font-bold sm:text-2xl">
+                {isLoading ? "..." : card.value ?? "—"}
+              </p>
+              <p className="mt-1 text-[10px] text-primary sm:text-xs">Open module <ArrowUpRight className="inline h-3 w-3" /></p>
             </Link>
           ))}
         </div>
       </section>
 
       {/* Charts and quick actions */}
-      <section className="grid gap-5 xl:grid-cols-[1.5fr_1fr]">
-        <div className="space-y-5">
-          <div className="rounded-xl border bg-card p-5 shadow-sm">
-            <div className="mb-5 flex items-center justify-between">
+      <section className="grid gap-4 xl:grid-cols-[1.5fr_1fr]">
+        <div className="grid min-w-0 gap-4 lg:grid-cols-2 xl:grid-cols-1">
+          <div className="min-w-0 rounded-xl border bg-card p-3 shadow-sm sm:p-5">
+            <div className="mb-4 flex items-center justify-between">
               <div>
                 <h2 className="font-semibold">Attendance overview</h2>
-                <p className="mt-1 text-xs text-muted-foreground">Daily attendance rate · Last seven days</p>
+                <p className="mt-1 text-xs text-muted-foreground">Daily attendance · Last seven days</p>
               </div>
               <CalendarCheck className="h-5 w-5 text-primary" />
             </div>
             {data?.attendanceChart.some((item) => item.rate !== null) ? (
-              <div className="h-60 w-full">
+              <div className="h-52 w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart data={data.attendanceChart}>
                     <defs>
@@ -264,22 +277,22 @@ function Dashboard() {
                       </linearGradient>
                     </defs>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} opacity={0.2} />
-                    <XAxis dataKey="day" tick={{ fontSize: 12 }} />
-                    <YAxis domain={[0, 100]} tick={{ fontSize: 11 }} tickFormatter={(v) => `${v}%`} />
+                    <XAxis dataKey="day" tick={{ fontSize: 11 }} />
+                    <YAxis domain={[0, 100]} tick={{ fontSize: 10 }} tickFormatter={(v) => `${v}%`} />
                     <Tooltip formatter={(value) => value == null ? "No records" : `${value}%`} />
                     <Area type="monotone" dataKey="rate" name="Attendance" stroke="#2563eb" strokeWidth={3} fill="url(#attendanceFill)" connectNulls={false} />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
             ) : (
-              <div className="flex h-60 items-center justify-center rounded-lg bg-muted/30 text-center text-sm text-muted-foreground">
+              <div className="flex h-52 items-center justify-center rounded-lg bg-muted/30 text-center text-sm text-muted-foreground">
                 Attendance records will appear here when available.
               </div>
             )}
           </div>
 
-          <div className="rounded-xl border bg-card p-5 shadow-sm">
-            <div className="mb-5 flex items-center justify-between">
+          <div className="min-w-0 rounded-xl border bg-card p-3 shadow-sm sm:p-5">
+            <div className="mb-4 flex items-center justify-between">
               <div>
                 <h2 className="font-semibold">Academic performance</h2>
                 <p className="mt-1 text-xs text-muted-foreground">Average assessment scores by learning area</p>
@@ -287,27 +300,26 @@ function Dashboard() {
               <BookOpen className="h-5 w-5 text-primary" />
             </div>
             {data?.performanceChart.length ? (
-              <div className="h-60 w-full">
+              <div className="h-52 w-full">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={data.performanceChart} layout="vertical" margin={{ left: 8, right: 18 }}>
+                  <BarChart data={data.performanceChart} layout="vertical" margin={{ left: 4, right: 12 }}>
                     <CartesianGrid strokeDasharray="3 3" horizontal={false} opacity={0.2} />
-                    <XAxis type="number" domain={[0, 100]} tick={{ fontSize: 11 }} tickFormatter={(v) => `${v}%`} />
-                    <YAxis type="category" dataKey="subject" width={95} tick={{ fontSize: 11 }} />
+                    <XAxis type="number" domain={[0, 100]} tick={{ fontSize: 10 }} tickFormatter={(v) => `${v}%`} />
+                    <YAxis type="category" dataKey="subject" width={82} tick={{ fontSize: 10 }} />
                     <Tooltip formatter={(value) => `${value}%`} labelFormatter={(_, payload) => payload?.[0]?.payload?.fullSubject ?? ""} />
-                    <Bar dataKey="average" name="Average score" fill="#c49a42" radius={[0, 6, 6, 0]} barSize={18} />
+                    <Bar dataKey="average" name="Average score" fill="#c49a42" radius={[0, 6, 6, 0]} barSize={16} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
             ) : (
-              <div className="flex h-60 items-center justify-center rounded-lg bg-muted/30 text-center text-sm text-muted-foreground">
+              <div className="flex h-52 items-center justify-center rounded-lg bg-muted/30 text-center text-sm text-muted-foreground">
                 Academic performance will appear after assessment marks are recorded.
               </div>
             )}
           </div>
         </div>
 
-        {/* Quick actions */}
-        <aside className="rounded-xl border bg-card p-5 shadow-sm">
+        <aside className="rounded-xl border bg-card p-4 shadow-sm sm:p-5">
           <div className="mb-4 flex items-center gap-2">
             <Activity className="h-5 w-5 text-primary" />
             <div>
@@ -315,7 +327,7 @@ function Dashboard() {
               <p className="text-xs text-muted-foreground">Frequently used tools</p>
             </div>
           </div>
-          <div className="space-y-2">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-1">
             {quickActions.map((item) => (
               <Link key={item.label} to={item.link} className="flex items-center gap-3 rounded-lg border p-3 text-sm transition hover:border-primary hover:bg-muted/50">
                 <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
@@ -326,12 +338,12 @@ function Dashboard() {
               </Link>
             ))}
           </div>
-          <div className="mt-5 rounded-xl bg-amber-50 p-4 text-amber-950">
-            <div className="flex items-center gap-2 font-semibold text-sm">
+          <div className="mt-4 rounded-xl bg-amber-50 p-3 text-amber-950">
+            <div className="flex items-center gap-2 text-sm font-semibold">
               <Bell className="h-4 w-4" /> Stay informed
             </div>
-            <p className="mt-1 text-xs text-amber-900">Check school notifications and important updates.</p>
-            <Button asChild size="sm" variant="outline" className="mt-3 border-amber-300 bg-white text-amber-950 hover:bg-amber-100">
+            <p className="mt-1 text-xs">Check school notifications and important updates.</p>
+            <Button asChild size="sm" variant="outline" className="mt-2 border-amber-300 bg-white text-amber-950 hover:bg-amber-100">
               <Link to="/notifications">View notifications</Link>
             </Button>
           </div>
@@ -339,11 +351,11 @@ function Dashboard() {
       </section>
 
       {/* Recent activity and events */}
-      <section className="grid gap-5 xl:grid-cols-[1.5fr_1fr]">
-        <div className="min-w-0 rounded-xl border bg-card p-5 shadow-sm">
-          <div className="mb-5 flex items-center justify-between">
+      <section className="grid gap-4 xl:grid-cols-[1.5fr_1fr]">
+        <div className="min-w-0 rounded-xl border bg-card p-3 shadow-sm sm:p-5">
+          <div className="mb-4 flex items-center justify-between">
             <div>
-              <h2 className="font-semibold">Recent school activity</h2>
+              <h2 className="font-semibold">Recent activities</h2>
               <p className="mt-1 text-xs text-muted-foreground">Latest recorded changes</p>
             </div>
             <ClipboardList className="h-5 w-5 text-primary" />
@@ -374,8 +386,8 @@ function Dashboard() {
           )}
         </div>
 
-        <div className="rounded-xl border bg-card p-5 shadow-sm">
-          <div className="mb-5 flex items-center justify-between">
+        <div className="rounded-xl border bg-card p-3 shadow-sm sm:p-5">
+          <div className="mb-4 flex items-center justify-between">
             <div>
               <h2 className="font-semibold">Upcoming events</h2>
               <p className="mt-1 text-xs text-muted-foreground">School sports and competitions</p>
@@ -407,23 +419,20 @@ function Dashboard() {
 
       {/* Modules at a glance */}
       <section>
-        <div className="mb-4 flex items-center justify-between">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-widest text-primary">Worshipper Edu</p>
-            <h2 className="mt-1 text-xl font-bold">Modules at a glance</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Access your school's main management and learning tools.</p>
-          </div>
+        <div className="mb-3">
+          <h2 className="text-lg font-bold">Modules at a glance</h2>
+          <p className="mt-1 text-xs text-muted-foreground">Your main school management and learning tools.</p>
         </div>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4">
           {modules.map((module) => (
-            <Link key={module.title} to={module.link} className="group rounded-xl border bg-card p-4 shadow-sm transition hover:-translate-y-1 hover:border-primary/40 hover:shadow-md">
-              <div className="flex items-center justify-between">
-                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
+            <Link key={module.title} to={module.link} className="group min-w-0 rounded-xl border bg-card p-3 shadow-sm transition hover:-translate-y-1 hover:border-primary/40 hover:shadow-md sm:p-4">
+              <div className="flex items-center justify-between gap-1">
+                <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
                   <module.icon className="h-5 w-5" />
                 </span>
-                <ArrowUpRight className="h-4 w-4 text-muted-foreground transition group-hover:text-primary" />
+                <ArrowUpRight className="h-4 w-4 text-muted-foreground" />
               </div>
-              <h3 className="mt-4 font-semibold">{module.title}</h3>
+              <h3 className="mt-3 text-sm font-semibold">{module.title}</h3>
               <p className="mt-1 text-xs text-muted-foreground">{module.description}</p>
             </Link>
           ))}
