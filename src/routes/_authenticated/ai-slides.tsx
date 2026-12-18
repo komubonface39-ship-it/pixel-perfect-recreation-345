@@ -38,6 +38,25 @@ export function AiSlides() {
   const [slideCount, setSlideCount] = useState("10");
   const [slides, setSlides] = useState<Slide[]>([]);
   const [busy, setBusy] = useState(false);
+    const { data: curriculumDocs = [] } = useClDocuments();
+
+  const [selectedDesignId, setSelectedDesignId] = useState("");
+
+  const curriculumEntries = useQuery({
+    queryKey: ["ai-slides-curriculum", selectedDesignId],
+    enabled: !!selectedDesignId,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("cl_curriculum_entries")
+        .select("*")
+        .eq("document_id", selectedDesignId)
+        .eq("status", "approved")
+        .order("position");
+
+      if (error) throw error;
+      return data;
+    },
+  });
   async function createSlides(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!school?.id) {
