@@ -231,44 +231,34 @@ export function AiSlides() {
           </div>
 
           {slides.map((slide, index) => (
-            <div className="mb-3 flex justify-end gap-2 print:hidden">
-  {editingSlide === index ? (
-    <Button onClick={() => setEditingSlide(null)}>
-      Save changes
-    </Button>
-  ) : (
-    <Button
-      variant="outline"
-      onClick={() => setEditingSlide(index)}
-    >
-      Edit slide
-    </Button>
-  )}
-
-  <Button
-    variant="destructive"
-    onClick={() => {
-      setSlides((current) => current.filter((_, i) => i !== index));
-      setEditingSlide(null);
-    }}
+  <article
+    key={index}
+    className="break-inside-avoid rounded-xl border bg-card p-6 shadow-sm"
   >
-    Delete slide
-  </Button>
-</div>
-              <div className="mb-3 flex justify-end gap-2 print:hidden">
-  {editingSlide === index ? (
-    <Button onClick={() => setEditingSlide(null)}>
-      Save changes
-    </Button>
-  ) : (
-    <Button
-      variant="outline"
-      onClick={() => setEditingSlide(index)}
-    >
-      Edit slide
-    </Button>
-  )}
-</div>
+    <div className="mb-3 flex justify-end gap-2 print:hidden">
+      {editingSlide === index ? (
+        <Button onClick={() => setEditingSlide(null)}>
+          Save changes
+        </Button>
+      ) : (
+        <Button
+          variant="outline"
+          onClick={() => setEditingSlide(index)}
+        >
+          Edit slide
+        </Button>
+      )}
+
+      <Button
+        variant="destructive"
+        onClick={() => {
+          setSlides((current) => current.filter((_, i) => i !== index));
+          setEditingSlide(null);
+        }}
+      >
+        Delete slide
+      </Button>
+    </div>
               <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 Slide {index + 1} of {slides.length}
               </p>
