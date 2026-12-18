@@ -2,7 +2,7 @@
   "meta": {
     "name": "Pixel Perfect Recreation",
     "package": "@ws-46213cdb04aa9bc00ba7/292d5a55-c137-47bd-b5c9-02fe56458b70",
-    "version": "1.52.0",
+    "version": "1.53.0",
     "framework": "react",
     "css_framework": "tailwind",
     "starter_template": "custom_design_system",
@@ -373,7 +373,7 @@
       "src/routes/_authenticated/progress.tsx": "400e75fcea0c5bc924f270a7e5b0472f",
       "src/routes/_authenticated/records-of-work.tsx": "e1f6864e3b1996e5e6380f84ac6252d2",
       "src/routes/_authenticated/reports.tsx": "a85780f54083e0a8cb0367b3141c0a39",
-      "src/routes/_authenticated/route.tsx": "077bd97ab9d5bd9999c615f88f267eaf",
+      "src/routes/_authenticated/route.tsx": "a587a65bce03f5b2da61bd5510cebd59",
       "src/routes/_authenticated/schools.tsx": "a0c491f89bc08d15901be528f2452ace",
       "src/routes/_authenticated/settings.tsx": "9215e9fee743a13c279e8f640f8d821c",
       "src/routes/_authenticated/sports.tsx": "8b21d2e2eb283d5f82159db2941b5608",
