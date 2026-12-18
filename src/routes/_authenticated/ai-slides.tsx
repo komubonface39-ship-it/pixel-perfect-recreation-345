@@ -301,11 +301,19 @@ export function AiSlides() {
       {slides.length > 0 && (
         <section className="space-y-4">
           <div className="flex items-center justify-between print:hidden">
-            <h2 className="text-xl font-semibold">Generated presentation</h2>
-            <Button variant="outline" onClick={() => window.print()}>
-              <Printer className="mr-2 h-4 w-4" />Print slides
-            </Button>
-          </div>
+  <h2 className="text-xl font-semibold">Generated presentation</h2>
+
+  <div className="flex gap-2">
+    <Button variant="outline" onClick={downloadPowerPoint}>
+      Download PowerPoint
+    </Button>
+
+    <Button variant="outline" onClick={() => window.print()}>
+      <Printer className="mr-2 h-4 w-4" />
+      Print slides
+    </Button>
+  </div>
+</div>
 
           {slides.map((slide, index) => (
   <article
