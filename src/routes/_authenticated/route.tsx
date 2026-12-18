@@ -1,28 +1,79 @@
 
 import { BRAND } from "@/lib/brand";
 import { BrandIdentity } from "@/components/brand-identity";
-import { createFileRoute, redirect, Outlet, Link, useNavigate, useRouterState } from "@tanstack/react-router";
+import {
+  createFileRoute,
+  redirect,
+  Outlet,
+  Link,
+  useNavigate,
+  useRouterState,
+} from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import {
-  Activity, Backpack, BarChart3, Bell, BookOpen, Bus,
-  CalendarCheck, CalendarClock, ChartNoAxesCombined,
-  ChevronDown, ClipboardList, ContactRound, CreditCard,
-  Drama, FileText, GraduationCap, Grid3x3, HeartHandshake,
-  KeyRound, Layers, LibraryBig, LogOut, Medal, Menu,
-  School, Settings, ShieldCheck, Sparkles, Trophy,
-  UserCog, Users, UsersRound, LayoutDashboard, Compass
+  Activity,
+  Backpack,
+  BarChart3,
+  Bell,
+  BookOpen,
+  Bus,
+  CalendarCheck,
+  CalendarClock,
+  ChartNoAxesCombined,
+  ChevronDown,
+  ClipboardList,
+  ContactRound,
+  CreditCard,
+  Drama,
+  FileText,
+  GraduationCap,
+  Grid3x3,
+  HeartHandshake,
+  KeyRound,
+  Layers,
+  LibraryBig,
+  LogOut,
+  Medal,
+  Menu,
+  School,
+  Settings,
+  ShieldCheck,
+  Sparkles,
+  Trophy,
+  UserCog,
+  Users,
+  UsersRound,
+  LayoutDashboard,
+  Compass,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { ROLE_LABELS, SchoolProvider, useSchool } from "@/lib/school-context";
 import { APPROVED_STAFF_ATTENDANCE_ROLES } from "@/lib/staff-attendance";
 import { billingBlocked } from "@/lib/billing";
-import { decisionMessage, moduleBlocked, unseenDecisions } from "@/lib/school-application";
-import { APPLICATIONS_KEY, useSchoolApplications } from "@/components/school-applications/use-applications";
+import {
+  decisionMessage,
+  moduleBlocked,
+  unseenDecisions,
+} from "@/lib/school-application";
+import {
+  APPLICATIONS_KEY,
+  useSchoolApplications,
+} from "@/components/school-applications/use-applications";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Sheet,
+  SheetContent,
+  SheetTrigger,
+} from "@/components/ui/sheet";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
@@ -103,11 +154,12 @@ function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
     : 0;
 
   const groups = useMemo(() => {
-    const available = navItems.filter((item) =>
-      (!("adminOnly" in item) || isSystemAdmin) &&
-      (!("staffOnly" in item) || hasStaffAttendanceRole || isSystemAdmin) &&
-      (!("staffManagerOnly" in item) || isStaffManager || isSystemAdmin) &&
-      (!("staffManagerOrAdminOnly" in item) || isStaffManager || isSystemAdmin)
+    const available = navItems.filter(
+      (item) =>
+        (!("adminOnly" in item) || isSystemAdmin) &&
+        (!("staffOnly" in item) || hasStaffAttendanceRole || isSystemAdmin) &&
+        (!("staffManagerOnly" in item) || isStaffManager || isSystemAdmin) &&
+        (!("staffManagerOrAdminOnly" in item) || isStaffManager || isSystemAdmin)
     );
 
     const itemsFor = (id: string) =>
@@ -132,12 +184,14 @@ function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
         items: itemsFor("overview"),
       },
       ...(isSystemAdmin
-        ? [{
-            id: "platform",
-            label: "Platform administration",
-            icon: ShieldCheck,
-            items: platformItems,
-          }]
+        ? [
+            {
+              id: "platform",
+              label: "Platform administration",
+              icon: ShieldCheck,
+              items: platformItems,
+            },
+          ]
         : []),
       {
         id: "school",
@@ -286,7 +340,16 @@ function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
 
 function Shell() {
   const [open, setOpen] = useState(false);
-  const { school, schools, setSchoolId, roles, email, isSystemAdmin, userId } = useSchool();
+  const {
+    school,
+    schools,
+    setSchoolId,
+    roles,
+    email,
+    isSystemAdmin,
+    userId,
+  } = useSchool();
+
   const navigate = useNavigate();
   const qc = useQueryClient();
 
@@ -345,19 +408,20 @@ function Shell() {
       </aside>
 
       <div className="flex min-h-screen min-w-0 flex-1 flex-col">
-        {/* Top navigation */}
+        {/* Compact responsive top navigation */}
         <header className="sticky top-0 z-30 border-b bg-card/95 shadow-sm backdrop-blur print:hidden">
-          <div className="mx-auto flex w-full max-w-[100rem] flex-wrap items-center gap-x-4 gap-y-3 px-3 py-3 sm:px-5 lg:px-8">
-            <div className="flex min-w-0 flex-1 items-center gap-3">
+          <div className="mx-auto flex w-full max-w-[100rem] flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2 sm:px-5 sm:py-3 lg:px-8">
+            {/* Page title and mobile navigation */}
+            <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
               <Sheet open={open} onOpenChange={setOpen}>
                 <SheetTrigger asChild>
                   <Button
                     variant="outline"
                     size="icon"
-                    className="shrink-0 md:hidden"
+                    className="h-9 w-9 shrink-0 md:hidden"
                     aria-label="Open navigation menu"
                   >
-                    <Menu />
+                    <Menu className="h-5 w-5" />
                   </Button>
                 </SheetTrigger>
 
@@ -371,16 +435,18 @@ function Shell() {
 
               <BrandIdentity compact className="shrink-0 md:hidden" />
 
-              <div className="min-w-0">
+              <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-bold text-foreground sm:text-base">
                   {pageTitle}
                 </p>
-                <p className="truncate text-xs text-muted-foreground">
+                <p className="truncate text-[11px] text-muted-foreground sm:text-xs">
                   {school?.name ?? BRAND.product}
                   {school?.school_code ? ` · ${school.school_code}` : ""}
                   {isSystemAdmin
                     ? ` · System Administrator${roleLabel ? ` · ${roleLabel}` : ""}`
-                    : roleLabel ? ` · ${roleLabel}` : ""}
+                    : roleLabel
+                      ? ` · ${roleLabel}`
+                      : ""}
                 </p>
               </div>
             </div>
@@ -392,7 +458,7 @@ function Shell() {
                   value={school?.id ?? ""}
                   onValueChange={setSchoolId}
                 >
-                  <SelectTrigger className="min-w-0 flex-1 border-input bg-background md:w-56 md:flex-none">
+                  <SelectTrigger className="h-9 min-w-0 flex-1 border-input bg-background text-xs md:w-56 md:flex-none">
                     <SelectValue placeholder="Choose school" />
                   </SelectTrigger>
                   <SelectContent>
@@ -418,7 +484,7 @@ function Shell() {
                 asChild
                 variant="outline"
                 size="icon"
-                className="shrink-0"
+                className="h-9 w-9 shrink-0"
                 aria-label="Open notifications"
               >
                 <Link to="/notifications">
@@ -440,7 +506,7 @@ function Shell() {
               <Button
                 variant="ghost"
                 size="sm"
-                className="shrink-0 gap-2 px-2 sm:px-3"
+                className="h-9 shrink-0 gap-2 px-2 sm:px-3"
                 onClick={signOut}
                 aria-label="Sign out"
               >
