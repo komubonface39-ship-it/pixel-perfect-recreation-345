@@ -2,7 +2,7 @@
   "meta": {
     "name": "Pixel Perfect Recreation",
     "package": "@ws-46213cdb04aa9bc00ba7/292d5a55-c137-47bd-b5c9-02fe56458b70",
-    "version": "1.55.0",
+    "version": "1.56.0",
     "framework": "react",
     "css_framework": "tailwind",
     "starter_template": "custom_design_system",
@@ -179,7 +179,7 @@
       "src/components/curriculum-planner/shared-data.ts": "8f97927dd5dc5acc95e4e1cc10c53caa",
       "src/components/curriculum-planner/shared.tsx": "ab693d3baf8e8b40c8def6cd10982982",
       "src/components/evidence-photos.tsx": "7cffafabf053bbf90955ead32328ba34",
-      "src/components/hero-carousel.tsx": "3a8aaf4df7ab44cc1be972f950247687",
+      "src/components/hero-carousel.tsx": "49a1d428ec51a1bfdb99569267bef4fe",
       "src/components/learner-books.tsx": "112b4f1fa81b66fd9338df9e6b98103a",
       "src/components/learner-documents.tsx": "b6732742a4e40ec862024925bfdcffe7",
       "src/components/learners/bulk-register.tsx": "b84c3a30391d1327f74a2f79e760bdee",
