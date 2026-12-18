@@ -137,6 +137,8 @@ export const generateAiSlides = createServerFn({ method: "POST" })
           `Topic: ${data.topic}.`,
           `Learning objectives: ${data.objectives || "Choose suitable learning objectives."}.`,
           `Lesson duration: ${data.duration} minutes.`,
+          `Approved CBC curriculum reference: ${curriculumContext || "No curriculum entry selected. Use the supplied topic and objectives."}.`,
+"Follow the approved curriculum outcomes, learning experiences, competencies and assessment methods when creating the slides.",
           `Create exactly ${data.slideCount} slides.`,
           "Use clear, simple learner-friendly language.",
           "Include an introduction, explanation, examples, learner activities and a recap.",
