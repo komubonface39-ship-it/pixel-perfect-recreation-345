@@ -1,91 +1,289 @@
-// Server-only AI helper for the curriculum planner. Streams a structured JSON response.
 
-export type AiResult<T> = { ok: true; value: T } | { ok: false; error: string };
+// Server-only AI helper for the curriculum planner.
+// Uses OpenAI Responses API and streams structured JSON responses.
+
+export type AiResult<T> =
+  | { ok: true; value: T }
+  | { ok: false; error: string };
 
 export async function aiJson<T>(opts: {
   instructions: string;
-  content: ({ type: "input_text"; text: string } | { type: "input_file"; filename: string; file_data: string })[];
+  content: (
+    | { type: "input_text"; text: string }
+    | { type: "input_file"; filename: string; file_data: string }
+  )[];
   schemaName: string;
   schema: Record<string, unknown>;
   effort?: "low" | "medium";
 }): Promise<AiResult<T>> {
-  const key = process.env["LOVABLE_API_KEY"];
-  if (!key) return { ok: false, error: "AI is not configured for this app." };
+  const key = process.env["OPENAI_API_KEY"];
+
+  if (!key) {
+    return {
+      ok: false,
+      error: "OpenAI is not configured for this app.",
+    };
+  }
+
   let res: Response;
+
   try {
-    res = await fetch("https://ai.gateway.lovable.dev/v1/responses", {
+    res = await fetch("https://api.openai.com/v1/responses", {
       method: "POST",
-      headers: { "Content-Type": "application/json", "Lovable-API-Key": key, Authorization: `Bearer ${key}`, "X-Lovable-AIG-SDK": "fetch" },
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${key}`,
+      },
       body: JSON.stringify({
-        model: "openai/gpt-6-astra", stream: true, store: false,
+        model: "gpt-6.3-astra",
+        stream: true,
+        store: false,
         instructions: opts.instructions,
-        reasoning: { effort: opts.effort ?? "low" },
-        input: [{ role: "user", content: opts.content }],
-        text: { format: { type: "json_schema", name: opts.schemaName, strict: true, schema: opts.schema } },
+        reasoning: {
+          effort: opts.effort ?? "low",
+        },
+        input: [
+          {
+            role: "user",
+            content: opts.content,
+          },
+        ],
+        text: {
+          format: {
+            type: "json_schema",
+            name: opts.schemaName,
+            strict: true,
+            schema: opts.schema,
+          },
+        },
       }),
     });
-  } catch (e) {
-    console.error("cl-ai network", e);
-    return { ok: false, error: "Could not reach the AI service. Please try again." };
+  } catch (error) {
+    console.error("OpenAI network error:", error);
+
+    return {
+      ok: false,
+      error: "Could not reach OpenAI. Please try again.",
+    };
   }
+
   if (!res.ok || !res.body) {
-    console.error("cl-ai", res.status, await res.text().catch(() => ""));
-    const error = res.status === 402 ? "AI credits are used up — top up in workspace settings." : res.status === 429 ? "The AI is busy right now. Wait a moment and try again." : `The AI request failed (${res.status}). Please try again.`;
-    return { ok: false, error };
+    const errorText = await res.text().catch(() => "");
+    console.error("OpenAI API error:", res.status, errorText);
+
+    if (res.status === 401) {
+      return {
+        ok: false,
+        error: "OpenAI authentication failed. Please check the API key.",
+      };
+    }
+
+    if (res.status === 429) {
+      return {
+        ok: false,
+        error: "OpenAI usage limit reached. Please check your API billing and limits.",
+      };
+    }
+
+    return {
+      ok: false,
+      error: `OpenAI request failed (${res.status}). Please try again.`,
+    };
   }
+
   const reader = res.body.getReader();
-  const dec = new TextDecoder();
-  let buf = "", text = "", failed = "";
+  const decoder = new TextDecoder();
+
+  let buffer = "";
+  let outputText = "";
+  let failed = "";
+
   for (;;) {
     const { done, value } = await reader.read();
+
     if (done) break;
-    buf += dec.decode(value, { stream: true });
-    const lines = buf.split("\n");
-    buf = lines.pop() ?? "";
+
+    buffer += decoder.decode(value, { stream: true });
+
+    const lines = buffer.split("\n");
+    buffer = lines.pop() ?? "";
+
     for (const line of lines) {
       if (!line.startsWith("data:")) continue;
+
+      const data = line.slice(5).trim();
+
+      if (!data || data === "[DONE]") continue;
+
       try {
-        const ev = JSON.parse(line.slice(5)) as { type?: string; delta?: string };
-        if (ev.type === "response.output_text.delta" && ev.delta) text += ev.delta;
-        if (ev.type === "response.failed" || ev.type === "error") failed = "The AI could not finish this request. Please try again.";
-      } catch { /* keep-alive */ }
+        const event = JSON.parse(data) as {
+          type?: string;
+          delta?: string;
+          message?: string;
+        };
+
+        if (
+          event.type === "response.output_text.delta" &&
+          event.delta
+        ) {
+          outputText += event.delta;
+        }
+
+        if (
+          event.type === "response.failed" ||
+          event.type === "error"
+        ) {
+          failed =
+            event.message ??
+            "OpenAI could not finish this request. Please try again.";
+        }
+      } catch {
+        // Ignore non-JSON stream messages.
+      }
     }
   }
-  if (failed) return { ok: false, error: failed };
+
+  if (failed) {
+    return {
+      ok: false,
+      error: failed,
+    };
+  }
+
   try {
-    return { ok: true, value: JSON.parse(text) as T };
+    return {
+      ok: true,
+      value: JSON.parse(outputText) as T,
+    };
   } catch {
-    return { ok: false, error: "The AI returned an incomplete answer. Please try again." };
+    return {
+      ok: false,
+      error: "OpenAI returned an incomplete or invalid JSON response.",
+    };
   }
 }
 
+// Shared schema definitions
+
 const str = { type: "string" } as const;
+
 export const ENTRY_SCHEMA = {
-  type: "object", additionalProperties: false,
-  required: ["strand", "sub_strand", "specific_outcomes", "key_inquiry_questions", "learning_experiences", "core_competencies", "values_text", "pcis", "resources", "assessment_methods", "suggested_lessons", "confidence"],
+  type: "object",
+  additionalProperties: false,
+  required: [
+    "strand",
+    "sub_strand",
+    "specific_outcomes",
+    "key_inquiry_questions",
+    "learning_experiences",
+    "core_competencies",
+    "values_text",
+    "pcis",
+    "resources",
+    "assessment_methods",
+    "suggested_lessons",
+    "confidence",
+  ],
   properties: {
-    strand: str, sub_strand: str, specific_outcomes: str, key_inquiry_questions: str, learning_experiences: str,
-    core_competencies: str, values_text: str, pcis: str, resources: str, assessment_methods: str,
-    suggested_lessons: { type: ["integer", "null"] }, confidence: { type: "number" },
+    strand: str,
+    sub_strand: str,
+    specific_outcomes: str,
+    key_inquiry_questions: str,
+    learning_experiences: str,
+    core_competencies: str,
+    values_text: str,
+    pcis: str,
+    resources: str,
+    assessment_methods: str,
+    suggested_lessons: { type: ["integer", "null"] },
+    confidence: { type: "number" },
   },
 } as const;
 
 export const SLOT_SCHEMA = {
-  type: "object", additionalProperties: false, required: ["rows"],
-  properties: { rows: { type: "array", items: {
-    type: "object", additionalProperties: false,
-    required: ["slot", "specific_outcomes", "learning_experiences", "key_inquiry_questions", "resources", "assessment_methods", "remarks"],
-    properties: { slot: { type: "integer" }, specific_outcomes: str, learning_experiences: str, key_inquiry_questions: str, resources: str, assessment_methods: str, remarks: str },
-  } } },
+  type: "object",
+  additionalProperties: false,
+  required: ["rows"],
+  properties: {
+    rows: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: [
+          "slot",
+          "specific_outcomes",
+          "learning_experiences",
+          "key_inquiry_questions",
+          "resources",
+          "assessment_methods",
+          "remarks",
+        ],
+        properties: {
+          slot: { type: "integer" },
+          specific_outcomes: str,
+          learning_experiences: str,
+          key_inquiry_questions: str,
+          resources: str,
+          assessment_methods: str,
+          remarks: str,
+        },
+      },
+    },
+  },
 } as const;
 
-const stage = { type: "object", additionalProperties: false, required: ["stage", "teacher_activities", "learner_activities", "assessment"], properties: { stage: str, teacher_activities: str, learner_activities: str, assessment: str } } as const;
-export const LESSON_SCHEMA = {
-  type: "object", additionalProperties: false,
-  required: ["specific_outcomes", "key_inquiry_questions", "core_competencies", "values", "pcis", "resources", "procedure", "differentiated_learning", "remedial_activities", "enrichment_activities", "homework", "teacher_reflection", "lesson_evaluation"],
+const stage = {
+  type: "object",
+  additionalProperties: false,
+  required: [
+    "stage",
+    "teacher_activities",
+    "learner_activities",
+    "assessment",
+  ],
   properties: {
-    specific_outcomes: str, key_inquiry_questions: str, core_competencies: str, values: str, pcis: str, resources: str,
-    procedure: { type: "array", items: stage },
-    differentiated_learning: str, remedial_activities: str, enrichment_activities: str, homework: str, teacher_reflection: str, lesson_evaluation: str,
+    stage: str,
+    teacher_activities: str,
+    learner_activities: str,
+    assessment: str,
+  },
+} as const;
+
+export const LESSON_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: [
+    "specific_outcomes",
+    "key_inquiry_questions",
+    "core_competencies",
+    "values",
+    "pcis",
+    "resources",
+    "procedure",
+    "differentiated_learning",
+    "remedial_activities",
+    "enrichment_activities",
+    "homework",
+    "teacher_reflection",
+    "lesson_evaluation",
+  ],
+  properties: {
+    specific_outcomes: str,
+    key_inquiry_questions: str,
+    core_competencies: str,
+    values: str,
+    pcis: str,
+    resources: str,
+    procedure: {
+      type: "array",
+      items: stage,
+    },
+    differentiated_learning: str,
+    remedial_activities: str,
+    enrichment_activities: str,
+    homework: str,
+    teacher_reflection: str,
+    lesson_evaluation: str,
   },
 } as const;
