@@ -39,8 +39,6 @@ export function AiSlides() {
   const [slides, setSlides] = useState<Slide[]>([]);
   const [busy, setBusy] = useState(false);
   async function createSlides(e: React.FormEvent<HTMLFormElement>) {
-
-  async function createSlides(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!school?.id) {
       toast.error("Please select a school first.");
