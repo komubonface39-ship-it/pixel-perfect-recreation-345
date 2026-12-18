@@ -5,12 +5,25 @@ import {
   GraduationCap,
   Users,
   School,
-  Layers,
+  CalendarCheck,
+  FileText,
   UserPlus,
   ClipboardList,
-  FileText,
+  CalendarDays,
   ArrowUpRight,
+  BookOpen,
 } from "lucide-react";
+import {
+  ResponsiveContainer,
+  AreaChart,
+  Area,
+  CartesianGrid,
+  XAxis,
+  YAxis,
+  Tooltip,
+  BarChart,
+  Bar,
+} from "recharts";
 import { supabase } from "@/integrations/supabase/client";
 import { useSchool, ROLE_LABELS } from "@/lib/school-context";
 import { PageHeader, EmptyState } from "@/components/page-header";
@@ -18,7 +31,6 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { canViewBilling } from "@/lib/billing";
 import { MySchoolBilling } from "@/components/billing/my-school-billing";
-import workshop from "@/assets/hero/workshop.jpg";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
@@ -26,17 +38,8 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
       { title: brandTitle("Dashboard") },
       {
         name: "description",
-        content:
-          "View school enrolment, staffing, recent activity and reports awaiting approval.",
+        content: "School management dashboard and performance overview.",
       },
-      { property: "og:title", content: brandTitle("Dashboard") },
-      {
-        property: "og:description",
-        content:
-          "View school enrolment, staffing, recent activity and reports awaiting approval.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: Dashboard,
@@ -46,71 +49,220 @@ function Dashboard() {
   const { school, roles, isSystemAdmin, schools, loading } = useSchool();
   const sid = school?.id;
 
-  const { data: stats, isLoading: statsLoading } = useQuery({
-    queryKey: ["stats", sid],
+  const { data, isLoading, error } = useQuery({
+    queryKey: ["professional-dashboard", sid],
     enabled: !!sid,
     queryFn: async () => {
       if (!sid) throw new Error("Choose a school first.");
 
-      const c = (t: "learners" | "teachers" | "classes") =>
-        supabase.from(t).select("id", { count: "exact", head: true }).eq("school_id", sid);
+      const today = new Date();
+      const dateKey = (date: Date) => {
+        const y = date.getFullYear();
+        const m = String(date.getMonth() + 1).padStart(2, "0");
+        const d = String(date.getDate()).padStart(2, "0");
+        return `${y}-${m}-${d}`;
+      };
 
-      const [l, t, k, r, ll, an] = await Promise.all([
-        c("learners"),
-        c("teachers"),
-        c("classes"),
-        supabase
-          .from("report_cards")
-          .select("id", { count: "exact", head: true })
-          .eq("school_id", sid)
-          .eq("status", "submitted"),
-        supabase
-          .from("learner_links")
-          .select("id", { count: "exact", head: true })
-          .eq("school_id", sid)
-          .eq("status", "pending"),
-        supabase
-          .from("announcements")
-          .select("id", { count: "exact", head: true })
-          .eq("school_id", sid)
-          .in("status", ["draft", "scheduled"]),
-      ]);
+      const todayKey = dateKey(today);
+      const start = new Date(today);
+      start.setDate(start.getDate() - 6);
+      const startKey = dateKey(start);
 
-      for (const result of [l, t, k, r, ll, an]) {
+      const [learners, teachers, classes, attendance, marks, activity, events] =
+        await Promise.all([
+          supabase
+            .from("learners")
+            .select("id", { count: "exact", head: true })
+            .eq("school_id", sid),
+
+          supabase
+            .from("teachers")
+            .select("id", { count: "exact", head: true })
+            .eq("school_id", sid),
+
+          supabase
+            .from("classes")
+            .select("id", { count: "exact", head: true })
+            .eq("school_id", sid),
+
+          supabase
+            .from("attendance")
+            .select("date,status,session")
+            .eq("school_id", sid)
+            .eq("session", "morning")
+            .gte("date", startKey)
+            .lte("date", todayKey),
+
+          supabase
+            .from("assessment_marks")
+            .select(
+              "score,assessments(title,max_score,subjects(name))",
+            )
+            .eq("school_id", sid)
+            .not("score", "is", null)
+            .limit(1000),
+
+          supabase
+            .from("audit_log")
+            .select("id,action,entity,created_at")
+            .eq("school_id", sid)
+            .order("created_at", { ascending: false })
+            .limit(7),
+
+          supabase
+            .from("competition_events")
+            .select("id,name,start_date,end_date,venue,level")
+            .eq("school_id", sid)
+            .gte("start_date", todayKey)
+            .order("start_date", { ascending: true })
+            .limit(5),
+        ]);
+
+      for (const result of [
+        learners,
+        teachers,
+        classes,
+        attendance,
+        marks,
+        activity,
+        events,
+      ]) {
         if (result.error) throw result.error;
       }
 
-      return {
-        learners: l.count ?? 0,
-        teachers: t.count ?? 0,
-        classes: k.count ?? 0,
-        reports: r.count ?? 0,
-        learnerLinks: ll.count ?? 0,
-        drafts: an.count ?? 0,
+      type AttendanceRow = {
+        date: string;
+        status: string;
       };
-    },
-  });
 
-  const { data: activity } = useQuery({
-    queryKey: ["activity", sid],
-    enabled: !!sid,
-    queryFn: async () => {
-      const { data } = await supabase
-        .from("audit_log")
-        .select("*")
-        .eq("school_id", sid!)
-        .order("created_at", { ascending: false })
-        .limit(8);
+      type MarkRow = {
+        score: number | null;
+        assessments:
+          | {
+              title: string;
+              max_score: number;
+              subjects: { name: string } | null;
+            }
+          | null;
+      };
 
-      return data ?? [];
+      const attendanceRows =
+        (attendance.data ?? []) as AttendanceRow[];
+
+      const markRows =
+        (marks.data ?? []) as unknown as MarkRow[];
+
+      const attendanceChart = Array.from({ length: 7 }, (_, index) => {
+        const day = new Date(start);
+        day.setDate(start.getDate() + index);
+        const key = dateKey(day);
+
+        const records = attendanceRows.filter(
+          (record) => record.date === key,
+        );
+
+        const attended = records.filter((record) =>
+          ["present", "late"].includes(record.status.toLowerCase()),
+        ).length;
+
+        const absent = records.filter((record) =>
+          record.status.toLowerCase() === "absent",
+        ).length;
+
+        const rate =
+          records.length > 0
+            ? Math.round((attended / records.length) * 100)
+            : null;
+
+        return {
+          day: day.toLocaleDateString("en", { weekday: "short" }),
+          rate,
+          present: attended,
+          absent,
+        };
+      });
+
+      const subjectMap = new Map<
+        string,
+        { total: number; count: number }
+      >();
+
+      for (const mark of markRows) {
+        const assessment = mark.assessments;
+
+        if (
+          !assessment ||
+          mark.score === null ||
+          !Number.isFinite(mark.score) ||
+          !Number.isFinite(assessment.max_score) ||
+          assessment.max_score <= 0
+        ) {
+          continue;
+        }
+
+        const subject =
+          assessment.subjects?.name || "Other learning areas";
+
+        const percentage =
+          (mark.score / assessment.max_score) * 100;
+
+        const existing = subjectMap.get(subject) ?? {
+          total: 0,
+          count: 0,
+        };
+
+        existing.total += percentage;
+        existing.count += 1;
+        subjectMap.set(subject, existing);
+      }
+
+      const performanceChart = Array.from(
+        subjectMap.entries(),
+      )
+        .map(([subject, values]) => ({
+          subject:
+            subject.length > 13
+              ? `${subject.slice(0, 12)}…`
+              : subject,
+          fullSubject: subject,
+          average: Math.round(values.total / values.count),
+        }))
+        .sort((a, b) => b.average - a.average)
+        .slice(0, 6);
+
+      const todayRecords = attendanceRows.filter(
+        (record) => record.date === todayKey,
+      );
+
+      const todayAttended = todayRecords.filter((record) =>
+        ["present", "late"].includes(record.status.toLowerCase()),
+      ).length;
+
+      const attendanceRate =
+        todayRecords.length > 0
+          ? Math.round(
+              (todayAttended / todayRecords.length) * 100,
+            )
+          : null;
+
+      return {
+        learners: learners.count ?? 0,
+        teachers: teachers.count ?? 0,
+        classes: classes.count ?? 0,
+        attendanceRate,
+        attendanceChart,
+        performanceChart,
+        activity: activity.data ?? [],
+        events: events.data ?? [],
+      };
     },
   });
 
   if (loading) {
     return (
-      <div className="flex min-h-[40vh] items-center justify-center">
-        <p className="text-sm text-muted-foreground">Loading your workspace...</p>
-      </div>
+      <p className="p-6 text-sm text-muted-foreground">
+        Loading dashboard...
+      </p>
     );
   }
 
@@ -122,8 +274,7 @@ function Dashboard() {
           subtitle="You're not linked to a school yet."
         />
         <EmptyState>
-          Register your school to get started, or ask your school administrator
-          to give you access.
+          Register your school to get started.
           <div className="mt-4">
             <Button asChild>
               <Link to="/schools">Register a school</Link>
@@ -136,86 +287,45 @@ function Dashboard() {
 
   const cards = [
     {
-      label: "Learners",
-      value: stats?.learners,
+      label: "Total learners",
+      value: data?.learners,
       icon: GraduationCap,
-      description: "Registered learners",
+      color: "bg-blue-500/10 text-blue-600",
+      link: "/learners" as const,
     },
     {
       label: "Teachers",
-      value: stats?.teachers,
+      value: data?.teachers,
       icon: Users,
-      description: "School teaching staff",
+      color: "bg-amber-500/10 text-amber-600",
+      link: "/teachers" as const,
     },
     {
       label: "Classes & streams",
-      value: stats?.classes,
-      icon: Layers,
-      description: "Organised learning groups",
+      value: data?.classes,
+      icon: School,
+      color: "bg-emerald-500/10 text-emerald-600",
+      link: "/classes" as const,
     },
     {
-      label: "Reports awaiting approval",
-      value: stats?.reports,
-      icon: FileText,
-      description: "Submitted report cards",
-    },
-    {
-      label: "Learner link requests",
-      value: stats?.learnerLinks,
-      icon: GraduationCap,
-      description: "Requests awaiting review",
-    },
-    {
-      label: "Announcements awaiting approval",
-      value: stats?.drafts,
-      icon: FileText,
-      description: "Draft and scheduled notices",
-    },
-    ...(isSystemAdmin
-      ? [
-          {
-            label: "Registered schools",
-            value: schools.length,
-            icon: School,
-            description: "Schools on the platform",
-          },
-        ]
-      : []),
-  ];
-
-  const quickActions = [
-    {
-      label: "Register learner",
-      description: "Add a learner to your school",
-      icon: UserPlus,
-      to: "/learners" as const,
-    },
-    {
-      label: "Add teacher",
-      description: "Manage teaching staff",
-      icon: Users,
-      to: "/teachers" as const,
-    },
-    {
-      label: "Attendance",
-      description: "Open attendance records",
-      icon: Layers,
-      to: "/attendance" as const,
-    },
-    {
-      label: "Report cards",
-      description: "View learner reports",
-      icon: FileText,
-      to: "/reports" as const,
+      label: "Today's attendance",
+      value:
+        data?.attendanceRate === null ||
+        data?.attendanceRate === undefined
+          ? "—"
+          : `${data.attendanceRate}%`,
+      icon: CalendarCheck,
+      color: "bg-violet-500/10 text-violet-600",
+      link: "/attendance" as const,
     },
   ];
 
   return (
-    <div className="space-y-7">
+    <div className="space-y-6">
       <PageHeader
-        title={school.name}
-        subtitle={`Code ${school.school_code} · ${roles
-          .map((r) => ROLE_LABELS[r])
+        title="Dashboard"
+        subtitle={`${school.name} · ${roles
+          .map((role) => ROLE_LABELS[role])
           .join(", ") ||
           (isSystemAdmin ? "System Administrator" : "")}`}
         action={
@@ -228,261 +338,360 @@ function Dashboard() {
         }
       />
 
-      {/* Welcome section */}
-      <section
-        className="relative isolate overflow-hidden rounded-2xl bg-primary text-primary-foreground shadow-lg"
-        aria-label="Welcome to your school workspace"
-      >
-        <div className="absolute inset-0 -z-10">
-          <img
-            src={workshop}
-            alt=""
-            className="h-full w-full object-cover opacity-20"
-            width={1600}
-            height={912}
-            decoding="async"
-            onError={(event) => {
-              event.currentTarget.hidden = true;
-            }}
-          />
-          <div className="absolute inset-0 bg-gradient-to-r from-primary via-primary/95 to-primary/65" />
-        </div>
-
-        <div className="grid items-center gap-6 p-6 sm:p-8 lg:grid-cols-[1fr_auto] lg:p-10">
-          <div className="max-w-2xl">
-            <Badge
-              variant="secondary"
-              className="mb-4 border-white/20 bg-white/10 text-white"
-            >
-              School management workspace
-            </Badge>
-
-            <h2 className="font-display text-2xl font-bold tracking-tight sm:text-3xl lg:text-4xl">
-              Your school, connected.
-            </h2>
-
-            <p className="mt-3 max-w-xl text-sm leading-6 text-primary-foreground/80 sm:text-base">
-              Manage your school operations, support teaching and learning,
-              and keep important records organised in one place.
-            </p>
-
-            <div className="mt-6 flex flex-wrap gap-3">
-              <Button
-                asChild
-                variant="secondary"
-                className="font-semibold"
-              >
-                <Link to="/learners">
-                  Manage learners
-                  <ArrowUpRight className="ml-2 h-4 w-4" />
-                </Link>
-              </Button>
-
-              <Button
-                asChild
-                variant="outline"
-                className="border-white/30 bg-white/10 text-white hover:bg-white/20 hover:text-white"
-              >
-                <Link to="/attendance">View attendance</Link>
-              </Button>
-            </div>
-          </div>
-
-          <div className="hidden h-28 w-28 items-center justify-center rounded-2xl border border-white/20 bg-white/10 lg:flex">
-            <School className="h-14 w-14 text-white" />
-          </div>
-        </div>
-      </section>
-
-      {/* Pending school notice */}
       {school.status === "pending" && (
-        <div className="flex items-start gap-3 rounded-xl border border-warning bg-warning/10 p-4 text-sm">
-          <School
-            className="mt-0.5 h-5 w-5 shrink-0 text-warning"
-            aria-hidden="true"
-          />
-          <div>
-            <p className="font-semibold">School approval pending</p>
-            <p className="mt-1 text-muted-foreground">
-              This school is awaiting approval by a system administrator.
-              You can add records once it is approved.
-            </p>
-          </div>
+        <div className="rounded-xl border border-warning bg-warning/10 p-4 text-sm">
+          This school is awaiting approval by a system administrator.
         </div>
       )}
 
-      {/* Billing */}
       {canViewBilling(roles, isSystemAdmin) && (
         <MySchoolBilling school={school} />
       )}
 
-      {/* Statistics */}
-      <section aria-label="School overview">
-        <div className="mb-5 flex flex-wrap items-end justify-between gap-2">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
-              Overview
-            </p>
-            <h2 className="mt-1 text-xl font-bold tracking-tight">
-              School at a glance
-            </h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              A summary of your school's records and activities.
-            </p>
-          </div>
+      {error && (
+        <div
+          role="alert"
+          className="rounded-xl border border-destructive/40 bg-destructive/5 p-4 text-sm"
+        >
+          Dashboard information could not be fully loaded: {error.message}
+        </div>
+      )}
 
-          <Badge variant="outline" className="rounded-full">
-            Live school records
-          </Badge>
+      {/* Statistics */}
+      <section>
+        <div className="mb-4 flex items-center justify-between">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-widest text-primary">
+              School overview
+            </p>
+            <h2 className="mt-1 text-xl font-bold">
+              Your school at a glance
+            </h2>
+          </div>
+          <span className="text-xs text-muted-foreground">
+            Live records
+          </span>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {cards.map((card, index) => (
-            <article
+          {cards.map((card) => (
+            <Link
               key={card.label}
-              className="group relative overflow-hidden rounded-2xl border border-border/70 bg-card p-5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-lg sm:p-6"
+              to={card.link}
+              className="group rounded-xl border bg-card p-5 shadow-sm transition-all hover:-translate-y-1 hover:shadow-md"
             >
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <p className="text-sm font-semibold text-muted-foreground">
-                    {card.label}
-                  </p>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {card.description}
-                  </p>
-                </div>
-
-                <div
-                  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${
-                    index % 2 === 0
-                      ? "bg-primary/10 text-primary"
-                      : "bg-accent/20 text-accent-foreground"
-                  }`}
-                >
-                  <card.icon className="h-5 w-5" aria-hidden="true" />
-                </div>
-              </div>
-
-              <div className="mt-6">
-                <p className="font-display text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-                  {statsLoading && card.value === undefined
-                    ? "..."
-                    : card.value ?? "–"}
+              <div className="flex items-start justify-between">
+                <p className="text-sm font-medium text-muted-foreground">
+                  {card.label}
                 </p>
+                <span
+                  className={`flex h-10 w-10 items-center justify-center rounded-xl ${card.color}`}
+                >
+                  <card.icon className="h-5 w-5" />
+                </span>
               </div>
 
-              <div
-                className={`absolute inset-x-0 bottom-0 h-1 ${
-                  index % 2 === 0 ? "bg-primary" : "bg-accent"
-                }`}
-              />
-            </article>
+              <p className="mt-5 text-3xl font-bold tracking-tight">
+                {isLoading ? "..." : card.value ?? "—"}
+              </p>
+
+              <p className="mt-2 flex items-center gap-1 text-xs text-muted-foreground">
+                View details
+                <ArrowUpRight className="h-3 w-3 transition-transform group-hover:translate-x-1" />
+              </p>
+            </Link>
           ))}
         </div>
       </section>
 
-      {/* Quick actions and recent activity */}
-      <div className="grid gap-5 xl:grid-cols-2">
-        <section className="rounded-2xl border bg-card p-5 shadow-sm sm:p-6">
-          <div className="flex items-start justify-between gap-3">
+      {/* Charts */}
+      <section className="grid gap-5 xl:grid-cols-2">
+        <div className="rounded-xl border bg-card p-5 shadow-sm">
+          <div className="mb-5 flex items-center justify-between">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
-                Shortcuts
-              </p>
-              <h2 className="mt-1 text-xl font-bold tracking-tight">
-                Quick actions
-              </h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Get started with common school tasks.
-              </p>
-            </div>
-
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
-              <UserPlus className="h-5 w-5" aria-hidden="true" />
-            </div>
-          </div>
-
-          <div className="mt-5 grid gap-3 sm:grid-cols-2">
-            {quickActions.map((action) => (
-              <Button
-                key={action.label}
-                asChild
-                variant="outline"
-                className="h-auto min-h-[76px] justify-start whitespace-normal rounded-xl px-4 py-3 text-left transition-colors hover:border-primary/40 hover:bg-primary/5"
-              >
-                <Link to={action.to}>
-                  <action.icon className="mr-3 h-5 w-5 shrink-0 text-primary" />
-                  <span className="flex min-w-0 flex-col items-start">
-                    <span className="font-semibold">{action.label}</span>
-                    <span className="mt-1 text-xs font-normal text-muted-foreground">
-                      {action.description}
-                    </span>
-                  </span>
-                </Link>
-              </Button>
-            ))}
-          </div>
-        </section>
-
-        <section className="rounded-2xl border bg-card p-5 shadow-sm sm:p-6">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
-                Audit trail
-              </p>
-              <h2 className="mt-1 text-xl font-bold tracking-tight">
-                Recent activity
-              </h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Latest recorded changes for this school.
-              </p>
-            </div>
-
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-accent/20 text-accent-foreground">
-              <ClipboardList className="h-5 w-5" aria-hidden="true" />
-            </div>
-          </div>
-
-          {activity && activity.length > 0 ? (
-            <ul className="mt-5 divide-y">
-              {activity.map((a) => (
-                <li
-                  key={a.id}
-                  className="flex flex-col gap-2 py-4 text-sm sm:flex-row sm:items-center sm:justify-between"
-                >
-                  <div className="flex min-w-0 items-center gap-3">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted">
-                      <ClipboardList
-                        className="h-4 w-4 text-muted-foreground"
-                        aria-hidden="true"
-                      />
-                    </div>
-
-                    <span className="min-w-0 break-words font-medium capitalize">
-                      {a.action} · {a.entity}
-                    </span>
-                  </div>
-
-                  <time
-                    className="shrink-0 pl-12 text-xs text-muted-foreground sm:pl-0"
-                    dateTime={a.created_at}
-                  >
-                    {new Date(a.created_at).toLocaleString()}
-                  </time>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <div className="mt-5 rounded-xl border border-dashed p-6 text-center">
-              <ClipboardList className="mx-auto h-8 w-8 text-muted-foreground/60" />
-              <p className="mt-3 text-sm font-medium">No recent activity</p>
+              <h2 className="font-semibold">Attendance overview</h2>
               <p className="mt-1 text-xs text-muted-foreground">
-                School activity will appear here when changes are recorded.
+                Daily attendance rate · Last seven days
+              </p>
+            </div>
+            <CalendarCheck className="h-5 w-5 text-primary" />
+          </div>
+
+          {data?.attendanceChart.some((item) => item.rate !== null) ? (
+            <div className="h-64 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={data.attendanceChart}>
+                  <defs>
+                    <linearGradient
+                      id="attendanceFill"
+                      x1="0"
+                      y1="0"
+                      x2="0"
+                      y2="1"
+                    >
+                      <stop
+                        offset="5%"
+                        stopColor="#2563eb"
+                        stopOpacity={0.25}
+                      />
+                      <stop
+                        offset="95%"
+                        stopColor="#2563eb"
+                        stopOpacity={0}
+                      />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid
+                    strokeDasharray="3 3"
+                    vertical={false}
+                    opacity={0.2}
+                  />
+                  <XAxis dataKey="day" tick={{ fontSize: 12 }} />
+                  <YAxis
+                    domain={[0, 100]}
+                    tick={{ fontSize: 11 }}
+                    tickFormatter={(value) => `${value}%`}
+                  />
+                  <Tooltip
+                    formatter={(value) =>
+                      value === null ? "No records" : `${value}%`
+                    }
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="rate"
+                    name="Attendance"
+                    stroke="#2563eb"
+                    strokeWidth={3}
+                    fill="url(#attendanceFill)"
+                    connectNulls={false}
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          ) : (
+            <div className="flex h-64 items-center justify-center rounded-lg bg-muted/30 text-center text-sm text-muted-foreground">
+              Attendance records will appear here when available.
+            </div>
+          )}
+        </div>
+
+        <div className="rounded-xl border bg-card p-5 shadow-sm">
+          <div className="mb-5 flex items-center justify-between">
+            <div>
+              <h2 className="font-semibold">CBC performance</h2>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Average recorded assessment scores by learning area
+              </p>
+            </div>
+            <BookOpen className="h-5 w-5 text-primary" />
+          </div>
+
+          {data?.performanceChart.length ? (
+            <div className="h-64 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart
+                  data={data.performanceChart}
+                  layout="vertical"
+                  margin={{ left: 8, right: 18 }}
+                >
+                  <CartesianGrid
+                    strokeDasharray="3 3"
+                    horizontal={false}
+                    opacity={0.2}
+                  />
+                  <XAxis
+                    type="number"
+                    domain={[0, 100]}
+                    tick={{ fontSize: 11 }}
+                    tickFormatter={(value) => `${value}%`}
+                  />
+                  <YAxis
+                    type="category"
+                    dataKey="subject"
+                    width={95}
+                    tick={{ fontSize: 11 }}
+                  />
+                  <Tooltip
+                    formatter={(value) => `${value}%`}
+                    labelFormatter={(_, payload) =>
+                      payload?.[0]?.payload?.fullSubject ?? ""
+                    }
+                  />
+                  <Bar
+                    dataKey="average"
+                    name="Average score"
+                    fill="#c49a42"
+                    radius={[0, 6, 6, 0]}
+                    barSize={18}
+                  />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          ) : (
+            <div className="flex h-64 items-center justify-center rounded-lg bg-muted/30 text-center text-sm text-muted-foreground">
+              Academic performance will appear after assessment marks are recorded.
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* Recent activity and events */}
+      <section className="grid gap-5 xl:grid-cols-[1.5fr_1fr]">
+        <div className="min-w-0 rounded-xl border bg-card p-5 shadow-sm">
+          <div className="mb-5 flex items-center justify-between">
+            <div>
+              <h2 className="font-semibold">Recent school activity</h2>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Latest recorded changes
+              </p>
+            </div>
+            <ClipboardList className="h-5 w-5 text-primary" />
+          </div>
+
+          {data?.activity.length ? (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b text-left text-xs text-muted-foreground">
+                    <th className="py-3 pr-4">Activity</th>
+                    <th className="py-3 pr-4">Record</th>
+                    <th className="py-3">Date</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.activity.map((item) => (
+                    <tr
+                      key={item.id}
+                      className="border-b last:border-0"
+                    >
+                      <td className="py-3 pr-4 font-medium capitalize">
+                        {item.action}
+                      </td>
+                      <td className="py-3 pr-4 capitalize text-muted-foreground">
+                        {item.entity}
+                      </td>
+                      <td className="whitespace-nowrap py-3 text-xs text-muted-foreground">
+                        {new Date(item.created_at).toLocaleDateString()}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+              No recent activity recorded.
+            </p>
+          )}
+        </div>
+
+        <div className="rounded-xl border bg-card p-5 shadow-sm">
+          <div className="mb-5 flex items-center justify-between">
+            <div>
+              <h2 className="font-semibold">Upcoming events</h2>
+              <p className="mt-1 text-xs text-muted-foreground">
+                School sports and competitions
+              </p>
+            </div>
+            <CalendarDays className="h-5 w-5 text-primary" />
+          </div>
+
+          {data?.events.length ? (
+            <div className="space-y-3">
+              {data.events.map((event) => (
+                <div
+                  key={event.id}
+                  className="rounded-lg border p-3"
+                >
+                  <p className="font-medium text-sm">{event.name}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {event.start_date
+                      ? new Date(
+                          `${event.start_date}T00:00:00`,
+                        ).toLocaleDateString()
+                      : "Date to be confirmed"}
+                    {event.venue ? ` · ${event.venue}` : ""}
+                  </p>
+                  {event.level && (
+                    <Badge variant="secondary" className="mt-2">
+                      {event.level}
+                    </Badge>
+                  )}
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="rounded-lg border border-dashed p-6 text-center">
+              <CalendarDays className="mx-auto h-8 w-8 text-muted-foreground/60" />
+              <p className="mt-3 text-sm font-medium">
+                No upcoming events
+              </p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Future school competitions will appear here.
               </p>
             </div>
           )}
+        </div>
+      </section>
+
+      {/* Quick actions */}
+      <section className="rounded-xl border bg-card p-5 shadow-sm">
+        <div className="mb-4">
+          <h2 className="font-semibold">Quick actions</h2>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Frequently used school management tools
+          </p>
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <Button asChild variant="outline" className="justify-start">
+            <Link to="/learners">
+              <UserPlus className="mr-2 h-4 w-4" />
+              Register learner
+            </Link>
+          </Button>
+
+          <Button asChild variant="outline" className="justify-start">
+            <Link to="/teachers">
+              <Users className="mr-2 h-4 w-4" />
+              Add teacher
+            </Link>
+          </Button>
+
+          <Button asChild variant="outline" className="justify-start">
+            <Link to="/attendance">
+              <CalendarCheck className="mr-2 h-4 w-4" />
+              Record attendance
+            </Link>
+          </Button>
+
+          <Button asChild variant="outline" className="justify-start">
+            <Link to="/reports">
+              <FileText className="mr-2 h-4 w-4" />
+              Report cards
+            </Link>
+          </Button>
+        </div>
+      </section>
+
+      {isSystemAdmin && (
+        <section className="rounded-xl border bg-card p-5 shadow-sm">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="font-semibold">Platform overview</h2>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Schools registered on Worshipper Edu
+              </p>
+            </div>
+            <School className="h-5 w-5 text-primary" />
+          </div>
+          <p className="mt-4 text-3xl font-bold">{schools.length}</p>
+          <p className="text-xs text-muted-foreground">
+            Registered schools
+          </p>
         </section>
-      </div>
+      )}
     </div>
   );
 }
