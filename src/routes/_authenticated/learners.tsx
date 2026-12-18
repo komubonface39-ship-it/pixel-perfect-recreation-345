@@ -7,8 +7,8 @@ import { nextGrade } from "@/lib/grades";
 import { useEffect, useState } from "react";
 import {
   ChevronLeft, ChevronRight, Search, Users, UserRound,
-  GraduationCap, School, UserPlus, List, Eye, Pencil,
-  Trash2, ClipboardList, CalendarDays, Mars, Venus,
+  GraduationCap, School, UserPlus, List, Eye, ClipboardList,
+  CalendarDays, Mars, Venus, ArrowUpCircle,
 } from "lucide-react";
 import {
   fetchLearnerPage,
@@ -124,19 +124,26 @@ function Learners() {
     queryFn: async () => {
       if (!sid) throw new Error("Choose a school first.");
 
-      const [totalResult, boysResult, girlsResult, classesResult, admissionsResult] =
-        await Promise.all([
-          supabase.from("learners").select("id", { count: "exact", head: true }).eq("school_id", sid),
-          supabase.from("learners").select("id", { count: "exact", head: true }).eq("school_id", sid).ilike("gender", "male"),
-          supabase.from("learners").select("id", { count: "exact", head: true }).eq("school_id", sid).ilike("gender", "female"),
-          supabase.from("learners").select("grade,stream").eq("school_id", sid),
-          supabase.from("learners").select("id", { count: "exact", head: true })
-            .eq("school_id", sid)
-            .gte("created_at", `${new Date().getFullYear()}-01-01T00:00:00.000Z`),
-        ]);
+      const [
+        totalResult,
+        boysResult,
+        girlsResult,
+        classesResult,
+        admissionsResult,
+      ] = await Promise.all([
+        supabase.from("learners").select("id", { count: "exact", head: true }).eq("school_id", sid),
+        supabase.from("learners").select("id", { count: "exact", head: true }).eq("school_id", sid).ilike("gender", "male"),
+        supabase.from("learners").select("id", { count: "exact", head: true }).eq("school_id", sid).ilike("gender", "female"),
+        supabase.from("learners").select("grade,stream").eq("school_id", sid),
+        supabase.from("learners").select("id", { count: "exact", head: true })
+          .eq("school_id", sid)
+          .gte("created_at", `${new Date().getFullYear()}-01-01T00:00:00.000Z`),
+      ]);
 
-      const failure = [totalResult, boysResult, girlsResult, classesResult, admissionsResult]
-        .find((result) => result.error);
+      const failure = [
+        totalResult, boysResult, girlsResult, classesResult, admissionsResult,
+      ].find((result) => result.error);
+
       if (failure?.error) throw failure.error;
 
       const classKeys = new Set(
@@ -193,9 +200,10 @@ function Learners() {
     qc.invalidateQueries({ queryKey: ["learner-summary", sid] });
   }
 
-  async function promote() {
-    if (!sid || !canManage || grade === "all" || searchPending || promoting) return;
-    if (status !== "all" && status !== "active") return;
+  // Promote every active learner in the selected grade.
+  // Search, current page, stream and status filters do not restrict this operation.
+  async function promoteWholeClass() {
+    if (!sid || !canManage || grade === "all" || promoting || isFetching) return;
 
     const next = nextGrade(grade);
     setPromoting(true);
@@ -204,36 +212,58 @@ function Learners() {
       const ids = await fetchPromotionIds(supabase, {
         schoolId: sid,
         grade,
-        search,
+        search: "",
         status: "all",
       });
 
       if (!ids.length) {
-        toast.info("No active learners match these filters.");
+        toast.info("There are no active learners in this grade to promote.");
         return;
       }
 
+      const destination = next ?? "Graduated";
       const confirmed = confirm(
-        `${next ? `Promote ${ids.length} learner(s) to ${next}` : `Mark ${ids.length} learner(s) as graduated`}? This includes all matching pages.`,
+        `You are about to ${next ? "promote" : "graduate"} all ${ids.length} active learner(s) in ${grade}${next ? ` to ${destination}` : ""}.\n\nThis includes every stream and every page.\n\nDo you want to continue?`,
       );
 
       if (!confirmed) return;
 
+      let updated = 0;
+
       for (let i = 0; i < ids.length; i += LEARNERS_PAGE_SIZE) {
-        const { error } = await supabase
+        const batch = ids.slice(i, i + LEARNERS_PAGE_SIZE);
+
+        const { data: changed, error } = await supabase
           .from("learners")
           .update(next ? { grade: next } : { status: "graduated" })
           .eq("school_id", sid)
           .eq("grade", grade)
           .eq("status", "active")
-          .in("id", ids.slice(i, i + LEARNERS_PAGE_SIZE));
+          .in("id", batch)
+          .select("id");
 
         if (error) throw error;
+
+        updated += changed?.length ?? 0;
       }
 
-      toast.success("Learner progression completed");
-    } catch {
-      toast.error("Promotion could not be completed. Check the register before retrying.");
+      if (updated !== ids.length) {
+        toast.warning(
+          `${updated} of ${ids.length} learners were updated. Please check the class register.`,
+        );
+      } else {
+        toast.success(
+          next
+            ? `Successfully promoted ${updated} learners to ${next}.`
+            : `Successfully graduated ${updated} learners.`,
+        );
+      }
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? `Promotion stopped: ${error.message}`
+          : "Promotion could not be completed. Please check the learner register.",
+      );
     } finally {
       setPromoting(false);
       qc.invalidateQueries({ queryKey: ["learners", sid] });
@@ -264,6 +294,7 @@ function Learners() {
                   qc.invalidateQueries({ queryKey: ["learner-summary", sid] });
                 }}
               />
+
               <Dialog open={open} onOpenChange={setOpen}>
                 <DialogTrigger asChild>
                   <Button className="h-12 bg-blue-600 px-5 font-semibold hover:bg-blue-700">
@@ -271,10 +302,12 @@ function Learners() {
                     Register Learner
                   </Button>
                 </DialogTrigger>
+
                 <DialogContent className="max-h-[90vh] overflow-y-auto">
                   <DialogHeader>
                     <DialogTitle>Register New Learner</DialogTitle>
                   </DialogHeader>
+
                   <form onSubmit={save} className="grid grid-cols-2 gap-3">
                     <div className="col-span-2 space-y-1.5">
                       <Label>Assessment number (permanent)</Label>
@@ -353,16 +386,11 @@ function Learners() {
       />
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
-        <StatCard title="Total Learners" value={stats?.total ?? 0} icon={Users} loading={statsPending}
-          tone="bg-blue-100/80 text-blue-600" />
-        <StatCard title="Boys" value={stats?.boys ?? 0} icon={UserRound} loading={statsPending}
-          tone="bg-emerald-100/80 text-emerald-600" />
-        <StatCard title="Girls" value={stats?.girls ?? 0} icon={Venus} loading={statsPending}
-          tone="bg-pink-100/80 text-pink-600" />
-        <StatCard title="Classes" value={stats?.classes ?? 0} icon={School} loading={statsPending}
-          tone="bg-amber-100/80 text-amber-600" />
-        <StatCard title="New Admissions" value={stats?.admissions ?? 0} icon={GraduationCap} loading={statsPending}
-          tone="bg-violet-100/80 text-violet-600" />
+        <StatCard title="Total Learners" value={stats?.total ?? 0} icon={Users} loading={statsPending} tone="bg-blue-100/80 text-blue-600" />
+        <StatCard title="Boys" value={stats?.boys ?? 0} icon={UserRound} loading={statsPending} tone="bg-emerald-100/80 text-emerald-600" />
+        <StatCard title="Girls" value={stats?.girls ?? 0} icon={Venus} loading={statsPending} tone="bg-pink-100/80 text-pink-600" />
+        <StatCard title="Classes" value={stats?.classes ?? 0} icon={School} loading={statsPending} tone="bg-amber-100/80 text-amber-600" />
+        <StatCard title="New Admissions" value={stats?.admissions ?? 0} icon={GraduationCap} loading={statsPending} tone="bg-violet-100/80 text-violet-600" />
       </div>
 
       <div className="overflow-hidden rounded-xl border bg-card shadow-sm">
@@ -383,6 +411,7 @@ function Learners() {
               <List className="h-6 w-6 text-blue-600" />
               Learner List
             </h2>
+
             <div className="flex flex-col gap-2 sm:flex-row">
               <div className="relative min-w-0 sm:w-64">
                 <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -394,6 +423,7 @@ function Learners() {
                   className="pl-9"
                 />
               </div>
+
               <Select value={grade} onValueChange={(value) => { setGrade(value); setPage(0); }}>
                 <SelectTrigger aria-label="Filter by class" className="sm:w-36">
                   <SelectValue placeholder="All Classes" />
@@ -403,6 +433,7 @@ function Learners() {
                   {GRADES.map((g) => <SelectItem key={g} value={g}>{g}</SelectItem>)}
                 </SelectContent>
               </Select>
+
               <Select value={status} onValueChange={(value) => { setStatus(value); setPage(0); }}>
                 <SelectTrigger aria-label="Filter by status" className="sm:w-36">
                   <SelectValue placeholder="All Status" />
@@ -417,14 +448,27 @@ function Learners() {
             </div>
           </div>
 
-          {canManage && grade !== "all" && total > 0 && (
-            <div>
+          {canManage && grade !== "all" && (
+            <div className="flex flex-wrap items-center gap-3 rounded-lg border border-blue-100 bg-blue-50 p-3">
+              <div className="flex flex-1 items-center gap-2 text-sm text-blue-900">
+                <ArrowUpCircle className="h-5 w-5 shrink-0 text-blue-600" />
+                <span>
+                  Whole-class promotion for <strong>{grade}</strong>.
+                  Search and page filters will not exclude learners.
+                </span>
+              </div>
+
               <Button
-                variant="outline"
-                disabled={promoting || isFetching || searchPending || (status !== "all" && status !== "active")}
-                onClick={promote}
+                disabled={promoting || isFetching || searchPending}
+                onClick={promoteWholeClass}
+                className="bg-blue-600 hover:bg-blue-700"
               >
-                {promoting ? "Processing…" : nextGrade(grade) ? `Promote to ${nextGrade(grade)}` : "Mark as graduated"}
+                <ArrowUpCircle className="mr-2 h-4 w-4" />
+                {promoting
+                  ? "Promoting whole class..."
+                  : nextGrade(grade)
+                    ? `Promote Whole Class to ${nextGrade(grade)}`
+                    : "Mark Whole Class as Graduated"}
               </Button>
             </div>
           )}
@@ -452,6 +496,7 @@ function Learners() {
                     <TableHead className="text-right font-bold text-slate-900">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
+
                 <TableBody>
                   {learners.map((learner) => {
                     const initials = `${learner.first_name?.[0] ?? ""}${learner.last_name?.[0] ?? ""}`.toUpperCase();
@@ -515,6 +560,7 @@ function Learners() {
               <p role="status" className="text-sm text-muted-foreground">
                 Showing {page * LEARNERS_PAGE_SIZE + 1}–{Math.min((page + 1) * LEARNERS_PAGE_SIZE, total)} of {total.toLocaleString()} learners
               </p>
+
               <div className="flex items-center justify-end gap-2">
                 <Button
                   variant="outline"
