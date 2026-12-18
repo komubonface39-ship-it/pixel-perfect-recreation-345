@@ -58,6 +58,45 @@ export const generateAiSlides = createServerFn({ method: "POST" })
     if (schoolError || !school || school.status !== "active") {
       return { ok: false as const, error: "The selected school is unavailable or inactive." };
     }
+        let curriculumContext = "";
+
+    if (data.selectedEntryId) {
+      const { data: entry, error: entryError } = await context.supabase
+        .from("cl_curriculum_entries")
+        .select("*")
+        .eq("id", data.selectedEntryId)
+        .eq("status", "approved")
+        .maybeSingle();
+
+      if (entryError || !entry) {
+        return { ok: false as const, error: "Approved curriculum entry not found." };
+      }
+
+      const { data: design, error: designError } = await context.supabase
+        .from("cl_documents")
+        .select("id, doc_type, title, grade, learning_area")
+        .eq("id", entry.document_id)
+        .maybeSingle();
+
+      if (designError || !design || design.doc_type !== "curriculum_design") {
+        return { ok: false as const, error: "Curriculum design not found." };
+      }
+
+      curriculumContext = JSON.stringify({
+        design: design.title,
+        grade: design.grade,
+        learning_area: design.learning_area,
+        strand: entry.strand,
+        sub_strand: entry.sub_strand,
+        specific_outcomes: entry.specific_outcomes,
+        key_inquiry_questions: entry.key_inquiry_questions,
+        learning_experiences: entry.learning_experiences,
+        core_competencies: entry.core_competencies,
+        values: entry.values_text,
+        assessment_methods: entry.assessment_methods,
+        resources: entry.resources,
+      });
+    }
 
     const charge = await chargeAi(
       data.schoolId,
