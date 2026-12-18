@@ -152,7 +152,33 @@ export function AiSlides() {
             <Label>Lesson topic</Label>
             <Input required value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="Enter the topic for your presentation" />
           </div>
-
+          
+          <div className="space-y-2 sm:col-span-2">
+            <Label>Select strand / sub-strand</Label>
+            <Select
+              value={selectedEntryId}
+              onValueChange={(id) => {
+                setSelectedEntryId(id);
+                const entry = curriculumEntries.data?.find((item) => item.id === id);
+                if (entry) {
+                  setTopic(`${entry.strand} - ${entry.sub_strand}`);
+                  setObjectives(entry.specific_outcomes ?? "");
+                }
+              }}
+              disabled={!selectedDesignId || curriculumEntries.isLoading}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Choose a strand or sub-strand" />
+              </SelectTrigger>
+              <SelectContent>
+                {curriculumEntries.data?.map((entry) => (
+                  <SelectItem key={entry.id} value={entry.id}>
+                    {entry.strand} — {entry.sub_strand}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
           <div className="space-y-2 sm:col-span-2">
             <Label>Learning objectives</Label>
             <Textarea value={objectives} onChange={(e) => setObjectives(e.target.value)} placeholder="What should learners know or be able to do by the end of the lesson?" rows={3} />
