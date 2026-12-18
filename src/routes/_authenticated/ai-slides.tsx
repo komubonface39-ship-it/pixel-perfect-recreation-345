@@ -78,6 +78,7 @@ export function AiSlides() {
           objectives,
           duration: Number(duration),
           slideCount: Number(slideCount),
+          selectedEntryId: selectedEntryId || undefined,
         },
       });
 
