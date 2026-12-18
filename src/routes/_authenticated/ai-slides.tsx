@@ -59,6 +59,17 @@ export function AiSlides() {
       return data;
     },
   });
+  function updateSlide<K extends keyof Slide>(
+  index: number,
+  field: K,
+  value: Slide[K]
+) {
+  setSlides((current) =>
+    current.map((slide, i) =>
+      i === index ? { ...slide, [field]: value } : slide
+    )
+  );
+  }
   async function createSlides(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!school?.id) {
