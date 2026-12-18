@@ -8,29 +8,16 @@ export interface LearnerDirectoryScope {
   schoolId: string;
   grade: string;
   search: string;
+  status?: string;
 }
 
-// Search names and learner numbers safely.
 export function learnerSearchFilters(search: string): string[] {
-  return search
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean)
-    .map((word) => {
-      const literal = word.replace(/[\\%_]/g, "\\$&");
-      const pattern = `"%${literal
-        .replace(/\\/g, "\\\\")
-        .replace(/"/g, '\\"')}%"`;
-
-      return [
-        "first_name",
-        "last_name",
-        "admission_number",
-        "assessment_number",
-      ]
-        .map((column) => `${column}.ilike.${pattern}`)
-        .join(",");
-    });
+  return search.trim().split(/\s+/).filter(Boolean).map((word) => {
+    const literal = word.replace(/[\\%_]/g, "\\$&");
+    const pattern = `"%${literal.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}%"`;
+    return ["first_name", "last_name", "admission_number", "assessment_number"]
+      .map((column) => `${column}.ilike.${pattern}`).join(",");
+  });
 }
 
 function directoryQuery(
@@ -38,23 +25,17 @@ function directoryQuery(
   scope: LearnerDirectoryScope,
   idsOnly = false,
 ) {
-  if (!scope.schoolId) {
-    throw new Error("Choose a school first.");
-  }
+  if (!scope.schoolId) throw new Error("Choose a school first.");
 
-  let query = client
-    .from("learners")
-    .select(
-      idsOnly
-        ? "id"
-        : "id,first_name,last_name,assessment_number,admission_number,grade,stream,guardian_name,guardian_phone,status,gender",
-      { count: "exact" },
-    )
-    .eq("school_id", scope.schoolId);
+  let query = client.from("learners").select(
+    idsOnly
+      ? "id"
+      : "id,first_name,last_name,assessment_number,admission_number,grade,stream,guardian_name,guardian_phone,status,gender",
+    { count: "exact" },
+  ).eq("school_id", scope.schoolId);
 
-  if (scope.grade !== "all") {
-    query = query.eq("grade", scope.grade);
-  }
+  if (scope.grade !== "all") query = query.eq("grade", scope.grade);
+  if (scope.status && scope.status !== "all") query = query.eq("status", scope.status);
 
   for (const filter of learnerSearchFilters(scope.search)) {
     query = query.or(filter);
@@ -69,23 +50,13 @@ export async function fetchLearnerPage(
   page: number,
   signal?: AbortSignal,
 ) {
-  const start =
-    Math.max(0, Math.floor(page)) * LEARNERS_PAGE_SIZE;
+  const start = Math.max(0, Math.floor(page)) * LEARNERS_PAGE_SIZE;
+  let query = directoryQuery(client, scope).range(start, start + LEARNERS_PAGE_SIZE - 1);
 
-  let query = directoryQuery(client, scope).range(
-    start,
-    start + LEARNERS_PAGE_SIZE - 1,
-  );
-
-  if (signal) {
-    query = query.abortSignal(signal);
-  }
+  if (signal) query = query.abortSignal(signal);
 
   const { data, count, error } = await query;
-
-  if (error) {
-    throw error;
-  }
+  if (error) throw error;
 
   return {
     learners: (data ?? []) as unknown as LearnerDirectoryRow[],
@@ -114,32 +85,16 @@ export async function fetchPromotionIds(
 ) {
   const ids = new Set<string>();
 
-  // Collect all matching IDs before changing any learner grades.
-  for (
-    let start = 0;
-    ;
-    start += LEARNERS_PAGE_SIZE
-  ) {
-    const { data, error } = await directoryQuery(
-      client,
-      scope,
-      true,
-    )
+  for (let start = 0; ; start += LEARNERS_PAGE_SIZE) {
+    const { data, error } = await directoryQuery(client, scope, true)
       .eq("status", "active")
       .range(start, start + LEARNERS_PAGE_SIZE - 1);
 
-    if (error) {
-      throw error;
-    }
+    if (error) throw error;
 
     const rows = (data ?? []) as unknown as { id: string }[];
+    for (const row of rows) ids.add(row.id);
 
-    for (const row of rows) {
-      ids.add(row.id);
-    }
-
-    if (rows.length < LEARNERS_PAGE_SIZE) {
-      return [...ids];
-    }
+    if (rows.length < LEARNERS_PAGE_SIZE) return [...ids];
   }
 }
