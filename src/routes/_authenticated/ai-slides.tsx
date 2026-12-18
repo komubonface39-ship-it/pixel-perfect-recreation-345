@@ -38,6 +38,7 @@ export function AiSlides() {
   const [slideCount, setSlideCount] = useState("10");
   const [slides, setSlides] = useState<Slide[]>([]);
   const [busy, setBusy] = useState(false);
+  async function createSlides(e: React.FormEvent<HTMLFormElement>) {
 
   async function createSlides(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
