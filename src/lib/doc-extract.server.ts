@@ -1,7 +1,8 @@
-import { GatewayError, streamResponse } from "@lovable.dev/ai-gateway";
+
 import { z } from "zod";
 
 const str = { type: "string" } as const;
+
 const SPECS = {
   marks: {
     name: "marks_list",
@@ -18,7 +19,11 @@ const SPECS = {
             type: "object",
             additionalProperties: false,
             required: ["assessment_number", "name", "mark"],
-            properties: { assessment_number: str, name: str, mark: str },
+            properties: {
+              assessment_number: str,
+              name: str,
+              mark: str,
+            },
           },
         },
       },
@@ -35,6 +40,7 @@ const SPECS = {
         .max(600),
     }),
   },
+
   calendar: {
     name: "school_calendar",
     instructions:
@@ -50,7 +56,13 @@ const SPECS = {
           items: {
             type: "object",
             additionalProperties: false,
-            required: ["term", "opens", "closes", "half_term_start", "half_term_end"],
+            required: [
+              "term",
+              "opens",
+              "closes",
+              "half_term_start",
+              "half_term_end",
+            ],
             properties: {
               term: { type: "integer" },
               opens: str,
@@ -92,9 +104,16 @@ const SPECS = {
               end_date: str,
               suggested_teaching_effect: {
                 type: "string",
-                enum: ["full_closure", "reduced_capacity", "no_block", "unspecified"],
+                enum: [
+                  "full_closure",
+                  "reduced_capacity",
+                  "no_block",
+                  "unspecified",
+                ],
               },
-              available_lessons_per_day: { type: ["integer", "null"] },
+              available_lessons_per_day: {
+                type: ["integer", "null"],
+              },
             },
           },
         },
@@ -104,10 +123,20 @@ const SPECS = {
             type: "object",
             additionalProperties: false,
             required: ["name", "code", "grades"],
-            properties: { name: str, code: str, grades: { type: "array", items: str } },
+            properties: {
+              name: str,
+              code: str,
+              grades: {
+                type: "array",
+                items: str,
+              },
+            },
           },
         },
-        notes: { type: "array", items: str },
+        notes: {
+          type: "array",
+          items: str,
+        },
       },
     },
     parse: z.object({
@@ -144,7 +173,12 @@ const SPECS = {
               "no_block",
               "unspecified",
             ]),
-            available_lessons_per_day: z.number().int().min(0).max(20).nullable(),
+            available_lessons_per_day: z
+              .number()
+              .int()
+              .min(0)
+              .max(20)
+              .nullable(),
           }),
         )
         .max(200),
@@ -161,63 +195,258 @@ const SPECS = {
     }),
   },
 } as const;
-export type ExtractKind = keyof typeof SPECS;
-export type Extracted<K extends ExtractKind> = z.infer<(typeof SPECS)[K]["parse"]>;
 
-/** Reads one document (file or already-extracted text). Unreadable values come back empty; nothing is guessed or saved. */
+export type ExtractKind = keyof typeof SPECS;
+
+export type Extracted<K extends ExtractKind> = z.infer<
+  (typeof SPECS)[K]["parse"]
+>;
+
+/**
+ * Reads one document (file or already-extracted text).
+ * Unreadable values come back empty; nothing is guessed or saved.
+ */
 export async function extractDocument<K extends ExtractKind>(
   kind: K,
-  source: { file?: { base64: string; mime: string; name: string }; text?: string },
-): Promise<{ ok: true; data: Extracted<K> } | { ok: false; error: string }> {
+  source: {
+    file?: {
+      base64: string;
+      mime: string;
+      name: string;
+    };
+    text?: string;
+  },
+): Promise<
+  { ok: true; data: Extracted<K> } |
+  { ok: false; error: string }
+> {
   const spec = SPECS[kind];
+  const apiKey = process.env.OPENAI_API_KEY;
+
+  if (!apiKey) {
+    console.error("Document extraction: OPENAI_API_KEY is missing.");
+    return {
+      ok: false,
+      error: "AI document reading is not configured. Please contact your administrator.",
+    };
+  }
+
+  if (!source.file && !source.text?.trim()) {
+    return {
+      ok: false,
+      error: "Please select a document or provide text to read.",
+    };
+  }
+
   const part = source.file
     ? source.file.mime === "application/pdf"
       ? {
-          type: "input_file" as const,
+          type: "input_file",
           filename: source.file.name,
           file_data: `data:application/pdf;base64,${source.file.base64}`,
         }
       : {
-          type: "input_image" as const,
-          detail: "high" as const,
+          type: "input_image",
+          detail: "high",
           image_url: `data:${source.file.mime};base64,${source.file.base64}`,
         }
     : {
-        type: "input_text" as const,
+        type: "input_text",
         text: `DOCUMENT TEXT START\n${source.text ?? ""}\nDOCUMENT TEXT END`,
       };
+
   try {
-    const stream = await streamResponse({
-      model: "openai/gpt-6-astra",
-      reasoning: { effort: "low" },
-      instructions: spec.instructions,
-      input: [
-        {
-          role: "user",
-          content: [{ type: "input_text", text: "Extract the data from this document." }, part],
+    const response = await fetch(
+      "https://api.openai.com/v1/responses",
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          "Content-Type": "application/json",
         },
-      ],
-      text: { format: { type: "json_schema", name: spec.name, strict: true, schema: spec.schema } },
-    });
-    let text = "";
-    let completed = false;
-    for await (const e of stream) {
-      if (e.type === "response.output_text.delta") text += e.delta;
-      if (e.type === "response.completed") completed = true;
-    }
-    if (!completed) return { ok: false, error: "Reading was interrupted. Try this file again." };
-    const parsed = spec.parse.safeParse(JSON.parse(text));
-    if (!parsed.success)
-      return { ok: false, error: "The document could not be read reliably. Try a clearer copy." };
-    return { ok: true, data: parsed.data as Extracted<K> };
-  } catch (e) {
-    if (e instanceof GatewayError)
-      console.error("Document extraction AI error", {
-        code: e.code,
-        outcome: e.outcome,
-        ids: e.ids,
+        body: JSON.stringify({
+          model: "gpt-6.3-astra",
+          stream: true,
+          store: false,
+          reasoning: {
+            effort: "low",
+          },
+          instructions: spec.instructions,
+          input: [
+            {
+              role: "user",
+              content: [
+                {
+                  type: "input_text",
+                  text: "Extract the data from this document.",
+                },
+                part,
+              ],
+            },
+          ],
+          text: {
+            format: {
+              type: "json_schema",
+              name: spec.name,
+              strict: true,
+              schema: spec.schema,
+            },
+          },
+        }),
+      },
+    );
+
+    if (!response.ok) {
+      const errorBody = await response.text();
+
+      console.error("OpenAI document extraction request failed:", {
+        status: response.status,
+        error: errorBody.slice(0, 2000),
       });
-    else console.error("Document extraction failed", e);
+
+      return {
+        ok: false,
+        error:
+          "The document could not be read right now. Please try again, or enter the details by hand.",
+      };
+    }
+
+    if (!response.body) {
+      return {
+        ok: false,
+        error: "The document reading service returned no response. Please try again.",
+      };
+    }
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+
+    let buffer = "";
+    let outputText = "";
+    let completed = false;
+    let streamFailed = false;
+
+    const processEvent = (rawEvent: string) => {
+      const lines = rawEvent.split("\n");
+      let eventData = "";
+
+      for (const line of lines) {
+        if (line.startsWith("data:")) {
+          eventData += line.slice(5).trim();
+        }
+      }
+
+      if (!eventData || eventData === "[DONE]") return;
+
+      let event: {
+        type?: string;
+        delta?: string;
+        response?: {
+          error?: {
+            message?: string;
+          };
+        };
+        error?: {
+          message?: string;
+        };
+      };
+
+      try {
+        event = JSON.parse(eventData);
+      } catch {
+        return;
+      }
+
+      if (event.type === "response.output_text.delta") {
+        outputText += event.delta ?? "";
+      }
+
+      if (event.type === "response.completed") {
+        completed = true;
+      }
+
+      if (
+        event.type === "response.failed" ||
+        event.type === "error" ||
+        event.type === "response.incomplete"
+      ) {
+        streamFailed = true;
+        console.error("OpenAI document extraction stream error:", {
+          type: event.type,
+          error:
+            event.response?.error?.message ??
+            event.error?.message ??
+            "The response did not complete.",
+        });
+      }
+    };
+
+    try {
+      while (true) {
+        const { value, done } = await reader.read();
+
+        if (done) break;
+
+        buffer += decoder.decode(value, { stream: true });
+
+        const events = buffer.split("\n\n");
+        buffer = events.pop() ?? "";
+
+        for (const event of events) {
+          processEvent(event);
+        }
+      }
+
+      buffer += decoder.decode();
+
+      if (buffer.trim()) {
+        processEvent(buffer);
+      }
+    } finally {
+      reader.releaseLock();
+    }
+
+    if (!completed || streamFailed) {
+      return {
+        ok: false,
+        error: "Reading was interrupted. Try this file again.",
+      };
+    }
+
+    let jsonData: unknown;
+
+    try {
+      jsonData = JSON.parse(outputText);
+    } catch {
+      console.error("Document extraction returned invalid JSON.");
+
+      return {
+        ok: false,
+        error: "The document could not be read reliably. Try a clearer copy.",
+      };
+    }
+
+    const parsed = spec.parse.safeParse(jsonData);
+
+    if (!parsed.success) {
+      console.error(
+        "Document extraction validation failed:",
+        parsed.error.flatten(),
+      );
+
+      return {
+        ok: false,
+        error: "The document could not be read reliably. Try a clearer copy.",
+      };
+    }
+
+    return {
+      ok: true,
+      data: parsed.data as Extracted<K>,
+    };
+  } catch (error) {
+    console.error("Document extraction failed:", error);
+
     return {
       ok: false,
       error:
