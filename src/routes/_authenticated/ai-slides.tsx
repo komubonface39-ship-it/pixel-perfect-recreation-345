@@ -37,12 +37,13 @@ export function AiSlides() {
   const [duration, setDuration] = useState("40");
   const [slideCount, setSlideCount] = useState("10");
   const [slides, setSlides] = useState<Slide[]>([]);
+  const [editingSlide, setEditingSlide] = useState<number | null>(null);
+  
   const [busy, setBusy] = useState(false);
     const { data: curriculumDocs = [] } = useClDocuments();
 
   const [selectedDesignId, setSelectedDesignId] = useState("");
   const [selectedEntryId, setSelectedEntryId] = useState("");
-
   const curriculumEntries = useQuery({
     queryKey: ["ai-slides-curriculum", selectedDesignId],
     enabled: !!selectedDesignId,
