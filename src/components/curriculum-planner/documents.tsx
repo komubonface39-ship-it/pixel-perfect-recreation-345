@@ -57,11 +57,30 @@ const KIND_LABEL: Record<string, string> = {
   scheme: "Scheme of work",
   lesson_plan: "Lesson plan",
   records_of_work: "Records of Work",
+  presentation: "Presentation",
+};
+
+type PresentationSlide = {
+  title: string;
+  content: string[];
+  teacher_notes: string;
+  activity: string;
+};
+
+type PresentationContent = {
+  subject: string;
+  grade: string;
+  topic: string;
+  objectives: string;
+  duration: number;
+  slide_count: number;
+  slides: PresentationSlide[];
+  selected_entry_id?: string | null;
 };
 
 export function DocumentsTab({ onOpen }: { onOpen: (id: string) => void }) {
   const qc = useQueryClient();
-  const { data: docs = [], isLoading } = useGeneratedDocs();
+  const { data: docs = [], isLoading, isError } = useGeneratedDocs();
   const [q, setQ] = useState("");
   const [kind, setKind] = useState("all");
   const [removing, setRemoving] = useState<{ id: string; title: string } | null>(null);
@@ -80,13 +99,16 @@ export function DocumentsTab({ onOpen }: { onOpen: (id: string) => void }) {
   );
 
   async function duplicate(id: string) {
-    const { data: d } = await supabase
+    const { data: d, error: fetchError } = await supabase
       .from("cl_generated_docs")
       .select("*")
       .eq("id", id)
       .single();
 
-    if (!d) return void toast.error("Could not copy the document.");
+    if (fetchError || !d) {
+      toast.error("Could not copy the document.");
+      return;
+    }
 
     const {
       id: _i,
@@ -104,7 +126,10 @@ export function DocumentsTab({ onOpen }: { onOpen: (id: string) => void }) {
       .select("id")
       .single();
 
-    if (error || !n) return void toast.error("Could not copy the document.");
+    if (error || !n) {
+      toast.error("Could not copy the document.");
+      return;
+    }
 
     toast.success("Copy created as a draft.");
     qc.invalidateQueries({ queryKey: ["cl-generated"] });
@@ -119,7 +144,10 @@ export function DocumentsTab({ onOpen }: { onOpen: (id: string) => void }) {
       .delete()
       .eq("id", removing.id);
 
-    if (error) return void toast.error("Could not delete the document.");
+    if (error) {
+      toast.error("Could not delete the document.");
+      return;
+    }
 
     toast.success("Document deleted.");
     setRemoving(null);
@@ -144,14 +172,21 @@ export function DocumentsTab({ onOpen }: { onOpen: (id: string) => void }) {
             { value: "scheme", label: "Schemes of work" },
             { value: "lesson_plan", label: "Lesson plans" },
             { value: "records_of_work", label: "Records of Work" },
+            { value: "presentation", label: "Presentations" },
           ]}
         />
       </div>
 
-      {isLoading ? (
+      {isError ? (
+        <EmptyState>
+          Documents could not be loaded. Please refresh and try again.
+        </EmptyState>
+      ) : isLoading ? (
         <p className="text-sm text-muted-foreground">Loading…</p>
       ) : !shown.length ? (
-        <EmptyState>No documents yet. Generate a scheme of work to get started.</EmptyState>
+        <EmptyState>
+          No documents found. Generate a scheme, lesson plan or presentation to get started.
+        </EmptyState>
       ) : (
         <ul className="space-y-2">
           {shown.map((d) => (
@@ -166,7 +201,7 @@ export function DocumentsTab({ onOpen }: { onOpen: (id: string) => void }) {
               >
                 <p className="truncate font-medium">{d.title}</p>
                 <p className="text-xs text-muted-foreground">
-                  {KIND_LABEL[d.kind]} · v{d.version} · updated{" "}
+                  {KIND_LABEL[d.kind] ?? d.kind} · v{d.version} · updated{" "}
                   {new Date(d.updated_at).toLocaleString()}
                 </p>
               </button>
@@ -325,7 +360,8 @@ export function DocumentEditor({
     if (!doc) return;
 
     if (!doc.title.trim()) {
-      return void toast.error("Enter a title.");
+      toast.error("Enter a title.");
+      return;
     }
 
     if (
@@ -336,7 +372,8 @@ export function DocumentEditor({
         doc.academic_year > 2100 ||
         ![1, 2, 3].includes(Number(doc.term)))
     ) {
-      return void toast.error("Enter a valid academic year and select Term 1, 2 or 3.");
+      toast.error("Enter a valid academic year and select Term 1, 2 or 3.");
+      return;
     }
 
     const { data, error } = await supabase
@@ -357,13 +394,15 @@ export function DocumentEditor({
       .select("id");
 
     if (error) {
-      return void toast.error("Could not save. Please try again.");
+      toast.error("Could not save. Please try again.");
+      return;
     }
 
     if (!data?.length) {
-      return void toast.error(
+      toast.error(
         "This document was changed elsewhere. Reload it before saving so nothing is overwritten.",
       );
+      return;
     }
 
     toast.success(
@@ -384,7 +423,6 @@ export function DocumentEditor({
     qc.invalidateQueries({ queryKey: ["cl-versions", id] });
   }
 
-  /** Lesson plans made from this scheme follow its new weeks and dates; plans already taught are left alone. */
   async function followLessonPlans(before: SchemeContent, after: SchemeContent) {
     const { data: plans } = await supabase
       .from("cl_generated_docs")
@@ -438,6 +476,11 @@ export function DocumentEditor({
 
   const teacher = settings?.teacher_name ?? "";
 
+  const presentation =
+    doc.kind === "presentation"
+      ? (doc.content as unknown as PresentationContent)
+      : null;
+
   if (preview) {
     return (
       <div className="space-y-3">
@@ -464,22 +507,61 @@ export function DocumentEditor({
         </div>
 
         <div className="cl-preview-scroll overflow-x-auto rounded-xl border">
-          <PrintView doc={doc} teacher={teacher} />
+          {presentation ? (
+            <div className="space-y-5 bg-muted/30 p-4">
+              {(presentation.slides ?? []).map((slide, index) => (
+                <article
+                  key={index}
+                  className="mx-auto aspect-[16/9] max-w-5xl rounded-2xl border-4 border-blue-900 bg-[#FFF9ED] p-5 shadow-lg"
+                >
+                  <p className="text-xs font-bold text-blue-800">
+                    WORSHIPPER EDU · SLIDE {index + 1} OF {presentation.slides.length}
+                  </p>
+
+                  <h2 className="my-4 text-2xl font-black text-purple-900">
+                    {slide.title}
+                  </h2>
+
+                  <ul className="list-disc space-y-2 pl-6">
+                    {(slide.content ?? []).map((point, pointIndex) => (
+                      <li key={pointIndex}>{point}</li>
+                    ))}
+                  </ul>
+
+                  <div className="mt-5 rounded-xl bg-green-100 p-3">
+                    <strong>Learner activity</strong>
+                    <p>{slide.activity}</p>
+                  </div>
+
+                  {slide.teacher_notes && (
+                    <p className="mt-4 border-t pt-3 text-sm text-muted-foreground">
+                      <strong>Teacher notes:</strong> {slide.teacher_notes}
+                    </p>
+                  )}
+                </article>
+              ))}
+            </div>
+          ) : (
+            <PrintView doc={doc} teacher={teacher} />
+          )}
         </div>
       </div>
     );
   }
 
-  const scheme = doc.kind === "scheme"
-    ? (doc.content as unknown as SchemeContent)
-    : null;
+  const scheme =
+    doc.kind === "scheme"
+      ? (doc.content as unknown as SchemeContent)
+      : null;
 
-  const plan = doc.kind === "lesson_plan"
-    ? (doc.content as unknown as LessonPlanContent)
-    : null;
+  const plan =
+    doc.kind === "lesson_plan"
+      ? (doc.content as unknown as LessonPlanContent)
+      : null;
 
-  const setContent = (c: SchemeContent | LessonPlanContent) =>
-    setDoc({ ...doc, content: c as never });
+  const setContent = (
+    c: SchemeContent | LessonPlanContent | PresentationContent,
+  ) => setDoc({ ...doc, content: c as never });
 
   const setRow = (i: number, k: keyof SchemeRow, v: string | number) =>
     scheme &&
@@ -494,7 +576,8 @@ export function DocumentEditor({
     if (!scheme || !doc) return;
 
     if (dirty) {
-      return void toast.error("Save your changes before suggesting remarks.");
+      toast.error("Save your changes before suggesting remarks.");
+      return;
     }
 
     setSuggesting(true);
@@ -523,6 +606,20 @@ export function DocumentEditor({
     } finally {
       setSuggesting(false);
     }
+  }
+
+  function updatePresentationSlide(
+    index: number,
+    changes: Partial<PresentationSlide>,
+  ) {
+    if (!presentation) return;
+
+    setContent({
+      ...presentation,
+      slides: presentation.slides.map((slide, i) =>
+        i === index ? { ...slide, ...changes } : slide,
+      ),
+    });
   }
 
   return (
@@ -647,6 +744,145 @@ export function DocumentEditor({
         <p className="text-xs text-muted-foreground">
           You have unsaved changes.
         </p>
+      )}
+
+      {presentation && (
+        <section className="space-y-4 rounded-xl border bg-card p-3">
+          <h2 className="font-semibold">Presentation details</h2>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <FieldBlock label="Subject" htmlFor="presentation-subject">
+              <Input
+                id="presentation-subject"
+                value={presentation.subject ?? ""}
+                onChange={(e) =>
+                  setContent({ ...presentation, subject: e.target.value })
+                }
+              />
+            </FieldBlock>
+
+            <FieldBlock label="Grade" htmlFor="presentation-grade">
+              <Input
+                id="presentation-grade"
+                value={presentation.grade ?? ""}
+                onChange={(e) =>
+                  setContent({ ...presentation, grade: e.target.value })
+                }
+              />
+            </FieldBlock>
+
+            <FieldBlock label="Topic" htmlFor="presentation-topic">
+              <Input
+                id="presentation-topic"
+                value={presentation.topic ?? ""}
+                onChange={(e) =>
+                  setContent({ ...presentation, topic: e.target.value })
+                }
+              />
+            </FieldBlock>
+
+            <FieldBlock label="Duration (minutes)" htmlFor="presentation-duration">
+              <Input
+                id="presentation-duration"
+                type="number"
+                min={1}
+                value={String(presentation.duration ?? 40)}
+                onChange={(e) =>
+                  setContent({
+                    ...presentation,
+                    duration: Number(e.target.value),
+                  })
+                }
+              />
+            </FieldBlock>
+          </div>
+
+          <FieldBlock label="Learning objectives" htmlFor="presentation-objectives">
+            <Textarea
+              id="presentation-objectives"
+              rows={3}
+              value={presentation.objectives ?? ""}
+              onChange={(e) =>
+                setContent({ ...presentation, objectives: e.target.value })
+              }
+            />
+          </FieldBlock>
+
+          {(presentation.slides ?? []).map((slide, index) => (
+            <details
+              key={index}
+              open={index === 0}
+              className="rounded-lg border p-3"
+            >
+              <summary className="cursor-pointer font-semibold">
+                Slide {index + 1}: {slide.title || "Untitled slide"}
+              </summary>
+
+              <div className="mt-3 space-y-3">
+                <FieldBlock
+                  label="Slide title"
+                  htmlFor={`presentation-slide-${index}-title`}
+                >
+                  <Input
+                    id={`presentation-slide-${index}-title`}
+                    value={slide.title ?? ""}
+                    onChange={(e) =>
+                      updatePresentationSlide(index, { title: e.target.value })
+                    }
+                  />
+                </FieldBlock>
+
+                <FieldBlock
+                  label="Slide content (one point per line)"
+                  htmlFor={`presentation-slide-${index}-content`}
+                >
+                  <Textarea
+                    id={`presentation-slide-${index}-content`}
+                    rows={5}
+                    value={(slide.content ?? []).join("\n")}
+                    onChange={(e) =>
+                      updatePresentationSlide(index, {
+                        content: e.target.value.split("\n"),
+                      })
+                    }
+                  />
+                </FieldBlock>
+
+                <FieldBlock
+                  label="Learner activity"
+                  htmlFor={`presentation-slide-${index}-activity`}
+                >
+                  <Textarea
+                    id={`presentation-slide-${index}-activity`}
+                    rows={2}
+                    value={slide.activity ?? ""}
+                    onChange={(e) =>
+                      updatePresentationSlide(index, {
+                        activity: e.target.value,
+                      })
+                    }
+                  />
+                </FieldBlock>
+
+                <FieldBlock
+                  label="Teacher notes"
+                  htmlFor={`presentation-slide-${index}-notes`}
+                >
+                  <Textarea
+                    id={`presentation-slide-${index}-notes`}
+                    rows={3}
+                    value={slide.teacher_notes ?? ""}
+                    onChange={(e) =>
+                      updatePresentationSlide(index, {
+                        teacher_notes: e.target.value,
+                      })
+                    }
+                  />
+                </FieldBlock>
+              </div>
+            </details>
+          ))}
+        </section>
       )}
 
       {scheme && <SchemeSummaryLine scheme={scheme} />}
