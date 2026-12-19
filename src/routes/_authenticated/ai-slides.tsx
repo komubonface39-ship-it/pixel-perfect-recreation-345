@@ -21,9 +21,16 @@ import {
   Wrench,
   Star,
   Save,
+  ImagePlus,
+  RefreshCw,
+  Upload,
+  Eye,
 } from "lucide-react";
 import { useSchool } from "@/lib/school-context";
-import { generateAiSlides } from "@/lib/ai-slides.functions";
+import {
+  generateAiSlides,
+  generateSlideVisual,
+} from "@/lib/ai-slides.functions";
 import { PageHeader, EmptyState } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -42,16 +49,43 @@ export const Route = createFileRoute("/_authenticated/ai-slides")({
   component: AiSlides,
 });
 
+type VisualType =
+  | "labelled_diagram"
+  | "real_life_object"
+  | "step_by_step"
+  | "chart"
+  | "comparison"
+  | "illustration"
+  | "none";
+
 type Slide = {
   title: string;
   content: string[];
   teacher_notes: string;
   activity: string;
+  visual_type: VisualType;
+  visual_prompt: string;
+  visual_caption: string;
+  visual_labels: string[];
+  guiding_question: string;
+  visual_image?: string;
+  visual_loading?: boolean;
+};
+
+const visualTypeLabels: Record<VisualType, string> = {
+  labelled_diagram: "Labelled diagram",
+  real_life_object: "Real-life object",
+  step_by_step: "Step-by-step illustration",
+  chart: "Chart or infographic",
+  comparison: "Comparison visual",
+  illustration: "Educational illustration",
+  none: "No visual required",
 };
 
 export function AiSlides() {
   const { school, isSystemAdmin } = useSchool();
   const generate = useServerFn(generateAiSlides);
+  const generateVisual = useServerFn(generateSlideVisual);
 
   const [subject, setSubject] = useState("");
   const [grade, setGrade] = useState("");
@@ -59,6 +93,7 @@ export function AiSlides() {
   const [objectives, setObjectives] = useState("");
   const [duration, setDuration] = useState("40");
   const [slideCount, setSlideCount] = useState("10");
+
   const [slides, setSlides] = useState<Slide[]>([]);
   const [editingSlide, setEditingSlide] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
@@ -84,10 +119,6 @@ export function AiSlides() {
     },
   });
 
-  const selectedDesign = curriculumDocs.find(
-    (doc) => doc.id === selectedDesignId,
-  );
-
   const selectedEntry = curriculumEntries.data?.find(
     (entry) => entry.id === selectedEntryId,
   );
@@ -107,12 +138,12 @@ export function AiSlides() {
   function moveSlide(index: number, direction: "up" | "down") {
     setSlides((current) => {
       const updated = [...current];
-      const newIndex = direction === "up" ? index - 1 : index + 1;
+      const next = direction === "up" ? index - 1 : index + 1;
 
-      if (newIndex < 0 || newIndex >= updated.length) return current;
+      if (next < 0 || next >= updated.length) return current;
 
-      [updated[index], updated[newIndex]] = [
-        updated[newIndex],
+      [updated[index], updated[next]] = [
+        updated[next],
         updated[index],
       ];
 
@@ -120,6 +151,99 @@ export function AiSlides() {
     });
 
     setEditingSlide(null);
+  }
+
+  async function createVisual(index: number) {
+    if (!school?.id) return;
+
+    const slide = slides[index];
+
+    if (!slide || slide.visual_type === "none") {
+      toast.error("This slide does not require a visual.");
+      return;
+    }
+
+    if (!slide.visual_prompt.trim()) {
+      toast.error("Please enter a visual description first.");
+      return;
+    }
+
+    updateSlide(index, "visual_loading", true);
+
+    try {
+      const result = await generateVisual({
+        data: {
+          schoolId: school.id,
+          prompt: [
+            `Visual type: ${visualTypeLabels[slide.visual_type]}.`,
+            `Learning area: ${subject}.`,
+            `Grade: ${grade}.`,
+            `Lesson topic: ${topic}.`,
+            `Slide title: ${slide.title}.`,
+            `Explanation: ${slide.content.join(". ")}.`,
+            `Visual description: ${slide.visual_prompt}.`,
+            `Labels to include where appropriate: ${slide.visual_labels.join(", ")}.`,
+            "Make the visual accurate, educational and suitable for the learners' age.",
+            "Use large, clear objects and a simple uncluttered layout.",
+            "Avoid unrelated decorative objects.",
+          ].join(" "),
+        },
+      });
+
+      updateSlide(index, "visual_image", result.imageDataUrl);
+      toast.success("Visual aid generated.");
+    } catch (error) {
+      console.error(error);
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Could not generate the visual aid.",
+      );
+    } finally {
+      updateSlide(index, "visual_loading", false);
+    }
+  }
+
+  async function generateAllVisuals(updatedSlides: Slide[]) {
+    const visualSlides = updatedSlides
+      .map((slide, index) => ({ slide, index }))
+      .filter(
+        ({ slide }) =>
+          slide.visual_type !== "none" && !!slide.visual_prompt.trim(),
+      );
+
+    for (const item of visualSlides) {
+      await createVisual(item.index);
+    }
+  }
+
+  function replaceVisual(index: number) {
+    const picker = document.createElement("input");
+    picker.type = "file";
+    picker.accept = "image/*";
+
+    picker.onchange = () => {
+      const file = picker.files?.[0];
+      if (!file) return;
+
+      if (file.size > 8 * 1024 * 1024) {
+        toast.error("Please choose an image smaller than 8 MB.");
+        return;
+      }
+
+      const reader = new FileReader();
+
+      reader.onload = () => {
+        if (typeof reader.result === "string") {
+          updateSlide(index, "visual_image", reader.result);
+          toast.success("Visual replaced.");
+        }
+      };
+
+      reader.readAsDataURL(file);
+    };
+
+    picker.click();
   }
 
   async function downloadPowerPoint() {
@@ -138,14 +262,6 @@ export function AiSlides() {
       pptx.company = "Worshipper Technologies";
       pptx.lang = "en-KE";
 
-      const navy = "073B83";
-      const blue = "0879D1";
-      const yellow = "FFD928";
-      const purple = "7825A8";
-      const green = "43A047";
-      const dark = "172554";
-      const white = "FFFFFF";
-
       slides.forEach((slide, index) => {
         const page = pptx.addSlide();
         page.background = { color: "F4F8FF" };
@@ -154,318 +270,169 @@ export function AiSlides() {
           x: 0.25,
           y: 0.15,
           w: 12.8,
-          h: 0.75,
+          h: 0.7,
           rectRadius: 0.12,
-          fill: { color: navy },
-          line: { color: blue, width: 2 },
+          fill: { color: "073B83" },
+          line: { color: "0879D1", width: 2 },
         });
 
-        page.addText(`${subject} – ${grade}`, {
+        page.addText(`${subject} — ${grade}`, {
           x: 0.5,
-          y: 0.31,
-          w: 9.8,
-          h: 0.38,
-          fontFace: "Aptos Display",
-          fontSize: 23,
+          y: 0.32,
+          w: 9.5,
+          h: 0.3,
+          fontSize: 21,
           bold: true,
-          color: white,
+          color: "FFFFFF",
           margin: 0,
         });
 
-        page.addShape(pptx.ShapeType.roundRect, {
-          x: 10.9,
-          y: 0.24,
-          w: 1.85,
-          h: 0.55,
-          fill: { color: yellow },
-          line: { color: yellow },
-        });
-
-        page.addText(`LESSON ${index + 1}`, {
-          x: 11.02,
-          y: 0.4,
-          w: 1.62,
-          h: 0.2,
-          fontSize: 13,
+        page.addText(`SLIDE ${index + 1}`, {
+          x: 10.7,
+          y: 0.34,
+          w: 2,
+          h: 0.25,
+          fontSize: 14,
           bold: true,
-          color: dark,
-          align: "center",
+          color: "FFD928",
+          align: "right",
           margin: 0,
-        });
-
-        page.addShape(pptx.ShapeType.roundRect, {
-          x: 3.2,
-          y: 1.08,
-          w: 6.9,
-          h: 0.85,
-          fill: { color: "F2E8FF" },
-          line: { color: purple, width: 2.5 },
         });
 
         page.addText(slide.title, {
-          x: 3.4,
-          y: 1.28,
-          w: 6.5,
-          h: 0.4,
-          fontFace: "Aptos Display",
-          fontSize: 27,
-          bold: true,
-          color: purple,
-          align: "center",
-          margin: 0,
-          fit: "shrink",
-        });
-
-        page.addShape(pptx.ShapeType.roundRect, {
-          x: 0.25,
-          y: 1.15,
-          w: 2.75,
-          h: 5.0,
-          fill: { color: white },
-          line: { color: blue, width: 2 },
-        });
-
-        page.addShape(pptx.ShapeType.roundRect, {
-          x: 0.34,
-          y: 1.23,
-          w: 2.57,
+          x: 0.55,
+          y: 1.05,
+          w: 12.2,
           h: 0.65,
-          fill: { color: blue },
-          line: { color: blue },
-        });
-
-        page.addText("CURRICULUM DESIGN", {
-          x: 0.45,
-          y: 1.43,
-          w: 2.35,
-          h: 0.22,
-          fontSize: 14,
+          fontSize: 26,
           bold: true,
-          color: white,
-          align: "center",
-          margin: 0,
-        });
-
-        const curriculumText = [
-          `Learning area: ${subject}`,
-          `Grade: ${grade}`,
-          `Topic: ${topic}`,
-          `Strand: ${selectedEntry?.strand ?? "As selected"}`,
-          `Sub-strand: ${selectedEntry?.sub_strand ?? "As selected"}`,
-        ].join("\n\n");
-
-        page.addText(curriculumText, {
-          x: 0.48,
-          y: 2.05,
-          w: 2.28,
-          h: 3.75,
-          fontSize: 12,
-          bold: true,
-          color: dark,
-          breakLine: false,
-          valign: "top",
-          margin: 0.08,
-          fit: "shrink",
-        });
-
-        page.addShape(pptx.ShapeType.roundRect, {
-          x: 3.25,
-          y: 2.12,
-          w: 3.05,
-          h: 1.85,
-          fill: { color: "FFF1D5" },
-          line: { color: "E6A52A", width: 2 },
-        });
-
-        page.addText("★ LEARNING OUTCOME", {
-          x: 3.42,
-          y: 2.27,
-          w: 2.7,
-          h: 0.3,
-          fontSize: 15,
-          bold: true,
-          color: navy,
-          margin: 0,
-        });
-
-        page.addText(
-          objectives ||
-            "Learners should understand the lesson topic and demonstrate the expected skills.",
-          {
-            x: 3.45,
-            y: 2.7,
-            w: 2.65,
-            h: 1.05,
-            fontSize: 13,
-            color: dark,
-            valign: "top",
-            margin: 0.05,
-            fit: "shrink",
-          },
-        );
-
-        page.addShape(pptx.ShapeType.roundRect, {
-          x: 6.5,
-          y: 2.12,
-          w: 3.0,
-          h: 3.5,
-          fill: { color: "E5F5FF" },
-          line: { color: purple, width: 2 },
-        });
-
-        page.addText("★", {
-          x: 7.45,
-          y: 2.55,
-          w: 1.1,
-          h: 0.85,
-          fontSize: 58,
-          color: yellow,
-          align: "center",
-          margin: 0,
-        });
-
-        page.addText(topic || slide.title, {
-          x: 6.75,
-          y: 3.55,
-          w: 2.5,
-          h: 0.55,
-          fontSize: 19,
-          bold: true,
-          color: navy,
+          color: "7825A8",
           align: "center",
           margin: 0.05,
           fit: "shrink",
         });
 
-        page.addText("Explore • Discover • Learn", {
-          x: 6.75,
-          y: 4.35,
-          w: 2.5,
-          h: 0.3,
-          fontSize: 12,
-          bold: true,
-          color: purple,
-          align: "center",
-          margin: 0,
-        });
-
         page.addShape(pptx.ShapeType.roundRect, {
-          x: 9.7,
-          y: 2.12,
-          w: 3.35,
-          h: 3.5,
-          fill: { color: "E9F9E8" },
-          line: { color: green, width: 2 },
+          x: 0.45,
+          y: 1.9,
+          w: 5.9,
+          h: 4.7,
+          fill: { color: "FFFFFF" },
+          line: { color: "0879D1", width: 2 },
         });
 
-        page.addText("✦ KEY LESSON POINTS", {
-          x: 9.9,
-          y: 2.3,
-          w: 2.95,
-          h: 0.32,
-          fontSize: 15,
+        page.addText("KEY LESSON POINTS", {
+          x: 0.7,
+          y: 2.1,
+          w: 5.4,
+          h: 0.35,
+          fontSize: 16,
           bold: true,
-          color: "17652C",
+          color: "073B83",
           margin: 0,
         });
 
-        const bulletText = slide.content
+        const content = slide.content
           .map((item) => `• ${item}`)
           .join("\n\n");
 
-        page.addText(bulletText || "Explore the lesson topic.", {
-          x: 9.92,
-          y: 2.78,
-          w: 2.88,
-          h: 2.55,
-          fontSize: 14,
-          color: dark,
+        page.addText(content || "Explore the lesson topic.", {
+          x: 0.75,
+          y: 2.6,
+          w: 5.25,
+          h: 3.65,
+          fontSize: 17,
+          color: "172554",
           valign: "top",
-          margin: 0.04,
+          margin: 0.08,
           breakLine: false,
           fit: "shrink",
         });
 
         page.addShape(pptx.ShapeType.roundRect, {
-          x: 3.25,
-          y: 4.15,
-          w: 3.05,
-          h: 1.47,
-          fill: { color: "F4E5FF" },
-          line: { color: purple, width: 2 },
+          x: 6.65,
+          y: 1.9,
+          w: 6.2,
+          h: 4.7,
+          fill: { color: "FFFFFF" },
+          line: { color: "43A047", width: 2 },
         });
 
-        page.addText("❔ KEY INQUIRY / ACTIVITY", {
-          x: 3.42,
-          y: 4.3,
-          w: 2.7,
-          h: 0.28,
-          fontSize: 13,
-          bold: true,
-          color: purple,
-          margin: 0,
-        });
+        if (slide.visual_image) {
+          page.addImage({
+            data: slide.visual_image,
+            x: 6.9,
+            y: 2.15,
+            w: 5.7,
+            h: 3.45,
+          });
 
-        page.addText(
-          slide.activity || "Discuss the topic with a partner.",
-          {
-            x: 3.43,
-            y: 4.72,
-            w: 2.68,
-            h: 0.7,
-            fontSize: 12,
-            color: dark,
-            valign: "top",
-            margin: 0.03,
-            fit: "shrink",
-          },
-        );
-
-        page.addShape(pptx.ShapeType.roundRect, {
-          x: 0.25,
-          y: 6.3,
-          w: 12.8,
-          h: 0.75,
-          fill: { color: "FFF4B8" },
-          line: { color: yellow, width: 2 },
-        });
-
-        page.addText(
-          `TEACHER NOTES: ${
-            slide.teacher_notes ||
-            "Guide learners through the lesson and check their understanding."
-          }`,
-          {
-            x: 0.55,
-            y: 6.5,
-            w: 12.2,
-            h: 0.32,
+          page.addText(slide.visual_caption || slide.title, {
+            x: 6.9,
+            y: 5.7,
+            w: 5.7,
+            h: 0.5,
             fontSize: 12,
             bold: true,
-            color: dark,
+            color: "073B83",
+            align: "center",
+            margin: 0.03,
+            fit: "shrink",
+          });
+        } else {
+          page.addText("Visual aid not available", {
+            x: 7,
+            y: 3.6,
+            w: 5.5,
+            h: 0.5,
+            fontSize: 18,
+            color: "64748B",
+            align: "center",
+            margin: 0,
+          });
+        }
+
+        if (slide.guiding_question) {
+          page.addShape(pptx.ShapeType.roundRect, {
+            x: 0.45,
+            y: 6.75,
+            w: 12.4,
+            h: 0.48,
+            fill: { color: "FFF4B8" },
+            line: { color: "E6A52A", width: 1 },
+          });
+
+          page.addText(`THINK: ${slide.guiding_question}`, {
+            x: 0.7,
+            y: 6.88,
+            w: 11.9,
+            h: 0.2,
+            fontSize: 12,
+            bold: true,
+            color: "172554",
             margin: 0,
             fit: "shrink",
-          },
-        );
+          });
+        }
 
         page.addText("WORSHIPPER EDU", {
           x: 10.8,
-          y: 7.15,
+          y: 7.25,
           w: 2,
-          h: 0.16,
+          h: 0.15,
           fontSize: 8,
           bold: true,
-          color: navy,
+          color: "073B83",
           align: "right",
           margin: 0,
         });
       });
 
       await pptx.writeFile({
-        fileName: "Worshipper-Edu-Comic-Presentation.pptx",
+        fileName: "Worshipper-Edu-Presentation.pptx",
       });
 
-      toast.success("Comic-style PowerPoint downloaded successfully.");
+      toast.success("PowerPoint downloaded successfully.");
     } catch (error) {
       console.error(error);
       toast.error("Could not download the PowerPoint.");
@@ -480,15 +447,8 @@ export function AiSlides() {
       return;
     }
 
-    if (
-      !slides.length ||
-      !subject.trim() ||
-      !grade.trim() ||
-      !topic.trim()
-    ) {
-      toast.error(
-        "Generate a presentation and complete its subject, grade and topic first.",
-      );
+    if (!slides.length || !subject.trim() || !grade.trim() || !topic.trim()) {
+      toast.error("Complete the presentation details first.");
       return;
     }
 
@@ -524,7 +484,7 @@ export function AiSlides() {
       );
     } catch (error) {
       console.error(error);
-      toast.error("Could not save the presentation. Please try again.");
+      toast.error("Could not save the presentation.");
     } finally {
       setSaving(false);
     }
@@ -560,13 +520,18 @@ export function AiSlides() {
         return;
       }
 
-      setSlides(result.slides);
-      toast.success("Your comic-style presentation has been generated.");
+      const generatedSlides = result.slides as Slide[];
+
+      setSlides(generatedSlides);
+      toast.success("Lesson slides generated. Preparing visual aids...");
+
+      await generateAllVisuals(generatedSlides);
     } catch (error) {
+      console.error(error);
       toast.error(
         error instanceof Error
           ? error.message
-          : "Could not generate slides.",
+          : "Could not generate the slides.",
       );
     } finally {
       setBusy(false);
@@ -582,7 +547,7 @@ export function AiSlides() {
       <div className="print:hidden">
         <PageHeader
           title="AI Slide Generator"
-          subtitle="Create colourful, comic-style classroom presentations directly from your curriculum designs."
+          subtitle="Create curriculum-based classroom presentations with relevant educational visual aids."
         />
       </div>
 
@@ -616,7 +581,6 @@ export function AiSlides() {
               <SelectTrigger>
                 <SelectValue placeholder="Choose a curriculum design" />
               </SelectTrigger>
-
               <SelectContent>
                 {curriculumDocs
                   .filter((d) => d.doc_type === "curriculum_design")
@@ -680,7 +644,6 @@ export function AiSlides() {
               <SelectTrigger>
                 <SelectValue placeholder="Choose a strand or sub-strand" />
               </SelectTrigger>
-
               <SelectContent>
                 {curriculumEntries.data?.map((entry) => (
                   <SelectItem key={entry.id} value={entry.id}>
@@ -696,7 +659,7 @@ export function AiSlides() {
             <Textarea
               value={objectives}
               onChange={(e) => setObjectives(e.target.value)}
-              placeholder="What should learners know or be able to do by the end of the lesson?"
+              placeholder="What should learners know or do by the end of the lesson?"
               rows={3}
             />
           </div>
@@ -719,7 +682,6 @@ export function AiSlides() {
               <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
-
               <SelectContent>
                 {["5", "8", "10", "12", "15", "20", "25", "30"].map(
                   (n) => (
@@ -739,7 +701,7 @@ export function AiSlides() {
           ) : (
             <Sparkles className="mr-2 h-4 w-4" />
           )}
-          {busy ? "Generating slides..." : "Generate comic presentation"}
+          {busy ? "Generating presentation and visuals..." : "Generate presentation"}
         </Button>
       </form>
 
@@ -747,7 +709,7 @@ export function AiSlides() {
         <section className="space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
             <div>
-              <h2 className="text-xl font-bold">Your comic presentation</h2>
+              <h2 className="text-xl font-bold">Your classroom presentation</h2>
               <p className="text-sm text-muted-foreground">
                 {subject} · {grade} · {slides.length} slides
               </p>
@@ -761,7 +723,7 @@ export function AiSlides() {
                   ) : (
                     <Save className="mr-2 h-4 w-4" />
                   )}
-                  {saving ? "Saving…" : "Save to My Documents"}
+                  {saving ? "Saving..." : "Save to My Documents"}
                 </Button>
               )}
 
@@ -796,7 +758,7 @@ export function AiSlides() {
                 </div>
 
                 <span className="rounded-full border-2 border-yellow-500 bg-yellow-300 px-4 py-2 text-sm font-black text-blue-950 shadow">
-                  LESSON {index + 1}
+                  SLIDE {index + 1}
                 </span>
               </div>
 
@@ -868,22 +830,212 @@ export function AiSlides() {
                   )}
                 </div>
 
-                <div className="grid gap-4 lg:grid-cols-[0.95fr_1.1fr_1fr]">
-                  <div className="rounded-2xl border-[3px] border-orange-400 bg-orange-50 p-4 shadow-sm">
-                    <div className="mb-3 flex items-center gap-2 text-orange-800">
-                      <Target className="h-6 w-6" />
-                      <h3 className="font-black">Learning Outcome</h3>
+                <div className="grid gap-4 lg:grid-cols-2">
+                  <div className="rounded-2xl border-[3px] border-blue-500 bg-white p-4 shadow-sm">
+                    <div className="mb-3 flex items-center gap-2 text-blue-900">
+                      <Lightbulb className="h-6 w-6" />
+                      <h3 className="font-black">Lesson explanation</h3>
                     </div>
 
+                    {editingSlide === index ? (
+                      <div className="space-y-2">
+                        {slide.content.map((item, i) => (
+                          <Textarea
+                            key={i}
+                            value={item}
+                            onChange={(e) => {
+                              const updated = [...slide.content];
+                              updated[i] = e.target.value;
+                              updateSlide(index, "content", updated);
+                            }}
+                            rows={2}
+                          />
+                        ))}
+                      </div>
+                    ) : (
+                      <ul className="list-disc space-y-2 pl-5 text-sm leading-relaxed text-slate-800">
+                        {slide.content.map((item, i) => (
+                          <li key={i}>{item}</li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+
+                  <div className="rounded-2xl border-[3px] border-green-500 bg-green-50 p-4 shadow-sm">
+                    <div className="mb-3 flex items-center gap-2 text-green-900">
+                      <ImagePlus className="h-6 w-6" />
+                      <h3 className="font-black">Educational visual aid</h3>
+                    </div>
+
+                    <div className="mb-3 rounded-lg bg-white p-2">
+                      <Label>Visual type</Label>
+                      {editingSlide === index ? (
+                        <Select
+                          value={slide.visual_type}
+                          onValueChange={(value) =>
+                            updateSlide(index, "visual_type", value as VisualType)
+                          }
+                        >
+                          <SelectTrigger className="mt-2">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {Object.entries(visualTypeLabels).map(
+                              ([value, label]) => (
+                                <SelectItem key={value} value={value}>
+                                  {label}
+                                </SelectItem>
+                              ),
+                            )}
+                          </SelectContent>
+                        </Select>
+                      ) : (
+                        <p className="mt-1 text-sm font-semibold">
+                          {visualTypeLabels[slide.visual_type]}
+                        </p>
+                      )}
+                    </div>
+
+                    {slide.visual_image ? (
+                      <div className="space-y-2">
+                        <img
+                          src={slide.visual_image}
+                          alt={slide.visual_caption || slide.title}
+                          className="mx-auto max-h-[360px] w-full rounded-xl border bg-white object-contain"
+                        />
+                        <p className="text-center text-sm font-semibold text-slate-700">
+                          {slide.visual_caption}
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="flex min-h-48 flex-col items-center justify-center rounded-xl border-2 border-dashed border-green-300 bg-white p-4 text-center">
+                        {slide.visual_loading ? (
+                          <>
+                            <Loader2 className="mb-2 h-8 w-8 animate-spin text-green-700" />
+                            <p className="font-semibold">Creating visual aid...</p>
+                            <p className="text-xs text-muted-foreground">
+                              Please wait while the image is generated.
+                            </p>
+                          </>
+                        ) : (
+                          <>
+                            <ImagePlus className="mb-2 h-10 w-10 text-green-700" />
+                            <p className="font-semibold text-green-900">
+                              Visual aid not generated yet
+                            </p>
+                          </>
+                        )}
+                      </div>
+                    )}
+
+                    {editingSlide === index && (
+                      <div className="mt-3 space-y-2">
+                        <Label>Visual description</Label>
+                        <Textarea
+                          value={slide.visual_prompt}
+                          onChange={(e) =>
+                            updateSlide(index, "visual_prompt", e.target.value)
+                          }
+                          rows={3}
+                        />
+
+                        <Label>Visual caption</Label>
+                        <Input
+                          value={slide.visual_caption}
+                          onChange={(e) =>
+                            updateSlide(index, "visual_caption", e.target.value)
+                          }
+                        />
+
+                        <Label>Labels for the visual</Label>
+                        <Input
+                          value={slide.visual_labels.join(", ")}
+                          onChange={(e) =>
+                            updateSlide(
+                              index,
+                              "visual_labels",
+                              e.target.value
+                                .split(",")
+                                .map((item) => item.trim())
+                                .filter(Boolean),
+                            )
+                          }
+                          placeholder="Example: handle, blade, screw"
+                        />
+                      </div>
+                    )}
+
+                    <div className="mt-3 flex flex-wrap gap-2 print:hidden">
+                      {slide.visual_type !== "none" && (
+                        <Button
+                          size="sm"
+                          onClick={() => createVisual(index)}
+                          disabled={!!slide.visual_loading}
+                        >
+                          {slide.visual_loading ? (
+                            <Loader2 className="mr-1 h-4 w-4 animate-spin" />
+                          ) : slide.visual_image ? (
+                            <RefreshCw className="mr-1 h-4 w-4" />
+                          ) : (
+                            <ImagePlus className="mr-1 h-4 w-4" />
+                          )}
+                          {slide.visual_image ? "Regenerate" : "Generate visual"}
+                        </Button>
+                      )}
+
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => replaceVisual(index)}
+                      >
+                        <Upload className="mr-1 h-4 w-4" />
+                        Replace image
+                      </Button>
+                    </div>
+
+                    {slide.visual_labels.length > 0 && (
+                      <div className="mt-3 rounded-lg bg-white p-3">
+                        <p className="mb-1 text-xs font-bold uppercase text-green-900">
+                          Important labels
+                        </p>
+                        <div className="flex flex-wrap gap-2">
+                          {slide.visual_labels.map((label, i) => (
+                            <span
+                              key={i}
+                              className="rounded-full bg-green-100 px-2 py-1 text-xs font-semibold text-green-900"
+                            >
+                              {label}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {slide.guiding_question && (
+                      <div className="mt-3 rounded-lg border border-yellow-300 bg-yellow-50 p-3">
+                        <p className="text-xs font-bold uppercase text-yellow-900">
+                          Think and discuss
+                        </p>
+                        <p className="mt-1 text-sm font-semibold text-slate-800">
+                          {slide.guiding_question}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="rounded-2xl border-[3px] border-orange-400 bg-orange-50 p-4 shadow-sm">
+                    <div className="mb-3 flex items-center gap-2 text-orange-900">
+                      <Target className="h-6 w-6" />
+                      <h3 className="font-black">Learning outcome</h3>
+                    </div>
                     <p className="mb-2 text-sm font-semibold text-slate-800">
                       By the end of the lesson, learners should be able to:
                     </p>
-
                     {editingSlide === index ? (
                       <Textarea
                         value={objectives}
                         onChange={(e) => setObjectives(e.target.value)}
-                        rows={5}
+                        rows={4}
                         className="bg-white"
                       />
                     ) : (
@@ -894,80 +1046,24 @@ export function AiSlides() {
                     )}
                   </div>
 
-                  <div className="rounded-2xl border-[3px] border-blue-500 bg-gradient-to-b from-sky-100 to-white p-4 shadow-sm">
-                    <div className="mb-4 flex items-center justify-center gap-2 text-blue-900">
-                      <Lightbulb className="h-6 w-6" />
-                      <h3 className="font-black">Explore the lesson</h3>
-                    </div>
-
-                    <div className="mb-4 flex min-h-28 items-center justify-center rounded-2xl border-2 border-dashed border-blue-300 bg-white p-4">
-                      <div className="text-center">
-                        <div className="mb-2 flex justify-center gap-3 text-4xl">
-                          <span>⭐</span>
-                          <span>📚</span>
-                          <span>💡</span>
-                        </div>
-                        <p className="font-black text-blue-900">
-                          {topic || slide.title}
-                        </p>
-                        <p className="mt-1 text-xs font-semibold text-blue-700">
-                          Discover • Discuss • Practise
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="rounded-xl border-2 border-purple-300 bg-purple-50 p-3">
-                      <div className="mb-2 flex items-center gap-2 text-purple-900">
-                        <Lightbulb className="h-5 w-5" />
-                        <h4 className="font-black">Key lesson points</h4>
-                      </div>
-
-                      {editingSlide === index ? (
-                        <div className="space-y-2">
-                          {slide.content.map((item, i) => (
-                            <Textarea
-                              key={i}
-                              value={item}
-                              onChange={(e) => {
-                                const updated = [...slide.content];
-                                updated[i] = e.target.value;
-                                updateSlide(index, "content", updated);
-                              }}
-                              rows={2}
-                              className="bg-white"
-                            />
-                          ))}
-                        </div>
-                      ) : (
-                        <ul className="list-disc space-y-2 pl-5 text-sm font-medium text-slate-800">
-                          {slide.content.map((item, i) => (
-                            <li key={i}>{item}</li>
-                          ))}
-                        </ul>
-                      )}
-                    </div>
-                  </div>
-
                   <div className="space-y-4">
                     <div className="rounded-2xl border-[3px] border-green-500 bg-green-50 p-4 shadow-sm">
-                      <div className="mb-3 flex items-center gap-2 text-green-800">
+                      <div className="mb-3 flex items-center gap-2 text-green-900">
                         <Wrench className="h-6 w-6" />
-                        <h3 className="font-black">Learner Activity</h3>
+                        <h3 className="font-black">Learner activity</h3>
                       </div>
-
                       {editingSlide === index ? (
                         <Textarea
                           value={slide.activity}
                           onChange={(e) =>
                             updateSlide(index, "activity", e.target.value)
                           }
-                          rows={5}
+                          rows={4}
                           className="bg-white"
                         />
                       ) : (
                         <p className="whitespace-pre-wrap text-sm leading-relaxed text-slate-800">
-                          {slide.activity ||
-                            "Discuss the lesson topic with a partner."}
+                          {slide.activity}
                         </p>
                       )}
                     </div>
@@ -975,9 +1071,8 @@ export function AiSlides() {
                     <div className="rounded-2xl border-[3px] border-purple-400 bg-purple-50 p-4 shadow-sm">
                       <div className="mb-2 flex items-center gap-2 text-purple-900">
                         <Star className="h-5 w-5" />
-                        <h3 className="font-black">Teacher Notes</h3>
+                        <h3 className="font-black">Teacher notes</h3>
                       </div>
-
                       {editingSlide === index ? (
                         <Textarea
                           value={slide.teacher_notes}
@@ -989,20 +1084,18 @@ export function AiSlides() {
                         />
                       ) : (
                         <p className="whitespace-pre-wrap text-sm text-slate-800">
-                          {slide.teacher_notes ||
-                            "Guide learners and check their understanding."}
+                          {slide.teacher_notes}
                         </p>
                       )}
                     </div>
                   </div>
                 </div>
 
-                <div className="rounded-2xl border-[3px] border-yellow-500 bg-yellow-50 p-4">
+                <div className="rounded-2xl border-2 border-yellow-400 bg-yellow-50 p-4">
                   <div className="mb-2 flex items-center gap-2 text-yellow-900">
                     <BookOpen className="h-5 w-5" />
-                    <h3 className="font-black">Curriculum Design Reference</h3>
+                    <h3 className="font-black">Curriculum design reference</h3>
                   </div>
-
                   <div className="grid gap-2 text-sm sm:grid-cols-2">
                     <p>
                       <strong>Strand:</strong>{" "}
