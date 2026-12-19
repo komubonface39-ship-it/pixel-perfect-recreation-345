@@ -178,7 +178,131 @@ export const generateAiSlides = createServerFn({ method: "POST" })
         resources: entry.resources,
       });
     }
+    let supportingPages: SupportingPage[] = [];
 
+    if (data.supportingDocumentIds.length > 0) {
+      if (!data.selectedEntryId) {
+        return {
+          ok: false as const,
+          error: "Select an approved curriculum entry before adding supporting materials.",
+        };
+      }
+
+      const { data: selectedEntry } = await context.supabase
+        .from("cl_curriculum_entries")
+        .select("document_id")
+        .eq("id", data.selectedEntryId)
+        .eq("status", "approved")
+        .maybeSingle();
+
+      if (!selectedEntry) {
+        return {
+          ok: false as const,
+          error: "The selected curriculum entry could not be found.",
+        };
+      }
+
+      const { data: selectedDesign } = await context.supabase
+        .from("cl_documents")
+        .select("grade, learning_area")
+        .eq("id", selectedEntry.document_id)
+        .maybeSingle();
+
+      if (!selectedDesign) {
+        return {
+          ok: false as const,
+          error: "The curriculum design could not be found.",
+        };
+      }
+
+      const ids = [...new Set(data.supportingDocumentIds)];
+
+      const { data: materials, error: materialsError } =
+        await context.supabase
+          .from("cl_documents")
+          .select("*")
+          .in("id", ids);
+
+      if (
+        materialsError ||
+        !materials ||
+        materials.length !== ids.length ||
+        materials.some(
+          (material) => !isSupportingDocument(material, selectedDesign),
+        )
+      ) {
+        return {
+          ok: false as const,
+          error: "Choose supporting materials for the same grade and learning area.",
+        };
+      }
+
+      if (
+        materials.reduce((total, material) => total + material.file_size, 0) >
+        15 * 1024 * 1024
+      ) {
+        return {
+          ok: false as const,
+          error: "Selected supporting PDFs exceed 15 MB combined.",
+        };
+      }
+
+      try {
+        for (const material of materials) {
+          const file = await context.supabase.storage
+            .from("curriculum-library")
+            .download(material.file_path);
+
+          if (file.error || !file.data) {
+            return {
+              ok: false as const,
+              error: `Could not read ${material.title}.`,
+            };
+          }
+
+          const pages = await readSupportingPdf(
+            new Uint8Array(await file.data.arrayBuffer()),
+          );
+
+          if (!pages.some((page) => page.trim().length >= 24)) {
+            return {
+              ok: false as const,
+              error: `${material.title} has no readable text. Upload a searchable PDF.`,
+            };
+          }
+
+          pages.forEach((page, index) => {
+            if (page.trim()) {
+              supportingPages.push({
+                documentId: material.id,
+                title: material.title,
+                page: index + 1,
+                text: page,
+              });
+            }
+          });
+        }
+      } catch {
+        return {
+          ok: false as const,
+          error: "A supporting PDF could not be read.",
+        };
+      }
+    }
+
+    const supportingContext = supportingPages
+      .map(
+        (page) =>
+          `DOCUMENT ID: ${page.documentId}\nTITLE: ${page.title}\nPDF PAGE: ${page.page}\n${page.text}`,
+      )
+      .join("\n\n");
+
+    if (supportingContext.length > 400000) {
+      return {
+        ok: false as const,
+        error: "Supporting materials contain too much text. Select smaller PDFs.",
+      };
+    }
     const charge = await chargeAi(
       data.schoolId,
       "lesson_plans",
