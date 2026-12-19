@@ -344,9 +344,12 @@ export function AiSlides() {
           margin: 0,
         });
 
-        const content = slide.content
-          .map((item) => `• ${item}`)
-          .join("\n\n");
+        const content = [
+  ...slide.content.map((item) => `• ${item}`),
+  ...(slide.references?.length
+    ? ["SOURCE REFERENCES:", ...slide.references.map((ref) => `• ${ref}`)]
+    : []),
+].join("\n\n");
 
         page.addText(content || "Explore the lesson topic.", {
           x: 0.75,
