@@ -417,6 +417,9 @@ expected_response: string;
 "Provide a short expected response to guide the teacher.",
 "Do not repeat the same engagement activity on every slide.",
 "Keep teacher guidance separate from learner-facing instructions.",
+          "Use uploaded supporting materials to enrich explanations, examples and activities.",
+"For every supporting source used, provide its exact document_id, PDF page and a verbatim quotation of at least 24 characters.",
+"Never invent document IDs, page numbers or quotations. Return an empty citations array when no source is used.",
           "Do not invent curriculum outcomes or claim an activity is in the curriculum when it is not.",
         ].join(" "),
         content: [
