@@ -1354,7 +1354,49 @@ function SummaryTab({
           competencies, strengths and aspirations should all be
           considered during guidance discussions.
         </p>
+        <h3 className="mt-6 font-semibold">
+          How Academic Performance Contributes to Career Pathways
+        </h3>
 
+        <div className="mt-2 space-y-4 rounded-lg border p-4 text-sm">
+          <div>
+            <h4 className="font-semibold">Primary School</h4>
+
+            <p className="mt-1 text-xs text-muted-foreground">
+              Grades 1–3
+            </p>
+            <ul className="mt-1 list-disc space-y-1 pl-5">
+              <li><strong>STEM:</strong> Mathematics and Environmental Activities.</li>
+              <li><strong>Social Sciences:</strong> English, Kiswahili and Religious Education.</li>
+              <li><strong>Arts and Sports Science:</strong> Creative Activities.</li>
+            </ul>
+
+            <p className="mt-2 text-xs text-muted-foreground">
+              Grades 4–6
+            </p>
+            <ul className="mt-1 list-disc space-y-1 pl-5">
+              <li><strong>STEM:</strong> Mathematics, Science and Technology, and Agriculture and Nutrition.</li>
+              <li><strong>Social Sciences:</strong> Social Studies, English, Kiswahili and Religious Education.</li>
+              <li><strong>Arts and Sports Science:</strong> Creative Arts and Physical and Health Education.</li>
+            </ul>
+          </div>
+
+          <div>
+            <h4 className="font-semibold">Junior School (Grades 7–9)</h4>
+            <ul className="mt-1 list-disc space-y-1 pl-5">
+              <li><strong>STEM:</strong> Mathematics, Integrated Science and Agriculture.</li>
+              <li><strong>Social Sciences:</strong> Social Studies, English, Kiswahili and Religious Education.</li>
+              <li><strong>Arts and Sports Science:</strong> Creative Arts and Sports.</li>
+            </ul>
+          </div>
+
+          <p className="text-xs text-muted-foreground">
+            The learner’s grade determines the relevant learning areas.
+            Academic performance is combined with learner interests using
+            the school’s configured weights. This is a guidance aid,
+            not an official placement formula.
+          </p>
+        </div>
         <h3 className="mt-6 font-semibold">
           Interests & reflections
         </h3>
