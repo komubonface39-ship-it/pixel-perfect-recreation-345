@@ -29,6 +29,10 @@ const slideSchema = {
     "visual_caption",
     "visual_labels",
     "guiding_question",
+    "engagement_type",
+"engagement_instruction",
+"engagement_question",
+"expected_response",
   ],
   properties: {
     title: { type: "string" },
@@ -58,6 +62,21 @@ const slideSchema = {
     },
     guiding_question: { type: "string" },
   },
+  engagement_type: {
+  type: "string",
+  enum: [
+    "brainstorm",
+    "think_pair_share",
+    "prediction",
+    "spot_the_mistake",
+    "practical_task",
+    "quick_quiz",
+    "recap",
+  ],
+},
+engagement_instruction: { type: "string" },
+engagement_question: { type: "string" },
+expected_response: { type: "string" },
 };
 
 export const generateAiSlides = createServerFn({ method: "POST" })
@@ -186,6 +205,17 @@ export const generateAiSlides = createServerFn({ method: "POST" })
           visual_caption: string;
           visual_labels: string[];
           guiding_question: string;
+          engagement_type:
+  | "brainstorm"
+  | "think_pair_share"
+  | "prediction"
+  | "spot_the_mistake"
+  | "practical_task"
+  | "quick_quiz"
+  | "recap";
+engagement_instruction: string;
+engagement_question: string;
+expected_response: string;
         }[];
       }>({
         schemaName: "classroom_visual_slides",
