@@ -683,6 +683,8 @@ export const CLOSE_MARGIN = 3;
 
 export type WeightedPathwayRow = {
   pathway: Pathway;
+  academicPercent: number | null;
+  academicContribution: number | null;
   interestPercent: number | null;
   interestContribution: number | null;
   finalScore: number | null;
@@ -714,38 +716,71 @@ export function overallAcademicPercent(
 /**
  * Uses configurable school weights for an internal guidance discussion.
  * This is not a government pathway placement formula.
+ *
+ * Each pathway receives its own academic percentage and contribution.
+ * A pathway without mapped academic marks is left unscored rather than
+ * assigning it a zero or borrowing another pathway's average.
  */
 export function weightedGuidance(
-  academicPercent: number | null,
+  academicInput: number | null | Partial<Record<Pathway, number | null>>,
   interest: Partial<Record<Pathway, number | null>>,
   academicWeight = 40,
   interestWeight = 60,
 ): WeightedGuidance {
-  const ac =
+  const pathwayAcademic: Partial<Record<Pathway, number | null>> =
+    typeof academicInput === "number" || academicInput === null
+      ? Object.fromEntries(
+          PATHWAYS.map((p) => [p, academicInput]),
+        ) as Partial<Record<Pathway, number | null>>
+      : academicInput;
+
+  const availableAcademic = PATHWAYS
+    .map((p) => pathwayAcademic[p])
+    .filter((v): v is number => v != null && Number.isFinite(v));
+
+  const academicPercent = availableAcademic.length
+    ? r1(
+        availableAcademic.reduce((a, b) => a + b, 0) /
+          availableAcademic.length,
+      )
+    : null;
+
+  const academicContribution =
     academicPercent == null
       ? null
       : r1(academicPercent * (academicWeight / 100));
 
   const rows: WeightedPathwayRow[] = PATHWAYS.map((pathway) => {
+    const ap = pathwayAcademic[pathway] ?? null;
     const ip = interest[pathway] ?? null;
 
+    const ac =
+      ap == null ? null : r1(ap * (academicWeight / 100));
+
     const ic =
-      ip == null
-        ? null
-        : r1(ip * (interestWeight / 100));
+      ip == null ? null : r1(ip * (interestWeight / 100));
 
     return {
       pathway,
+      academicPercent: ap,
+      academicContribution: ac,
       interestPercent: ip,
       interestContribution: ic,
-      finalScore: ac != null && ic != null ? r1(ac + ic) : null,
+      finalScore:
+        ac != null && ic != null ? r1(ac + ic) : null,
     };
   });
 
   const missing: string[] = [];
 
-  if (academicPercent == null) {
-    missing.push("recorded academic marks for this term");
+  const noAcademic = rows
+    .filter((r) => r.academicPercent == null)
+    .map((r) => r.pathway);
+
+  if (noAcademic.length) {
+    missing.push(
+      `recorded academic marks for ${noAcademic.join(", ")}`,
+    );
   }
 
   const noInterest = rows
@@ -761,7 +796,7 @@ export function weightedGuidance(
   if (missing.length) {
     return {
       academicPercent,
-      academicContribution: ac,
+      academicContribution,
       rows,
       recommended: null,
       tied: [],
@@ -793,11 +828,12 @@ export function weightedGuidance(
       "No single pathway is recommended — a career discussion " +
       "with the learner, parents and teachers is advised.";
   } else {
+    const winner = sorted[0]!;
+
     explanation =
-      `${tied[0]} has the highest guidance score (${top}%), ` +
-      `combining academic information (${academicPercent}% × ${academicWeight}%) ` +
-      `with learner interest in ${tied[0]} ` +
-      `(${sorted[0]!.interestPercent}% × ${interestWeight}%).`;
+      `${winner.pathway} has the highest guidance score (${top}%), ` +
+      `combining its academic information (${winner.academicPercent}% × ${academicWeight}%) ` +
+      `with learner interest (${winner.interestPercent}% × ${interestWeight}%).`;
 
     if (close) {
       explanation +=
@@ -810,7 +846,7 @@ export function weightedGuidance(
 
   return {
     academicPercent,
-    academicContribution: ac,
+    academicContribution,
     rows,
     recommended: tied.length === 1 ? tied[0]! : null,
     tied: tied.length > 1 ? tied : [],
