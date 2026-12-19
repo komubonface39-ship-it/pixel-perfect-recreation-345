@@ -1,3 +1,16 @@
+import {
+  Sparkles,
+  Compass,
+  Trophy,
+  Heart,
+  Lightbulb,
+  Palette,
+  FlaskConical,
+  Users,
+  CheckCircle2,
+  ArrowRight,
+  Star,
+} from "lucide-react";
 import { classLabel } from "@/lib/class-match";
 import { brandTitle } from "@/lib/brand";
 import { createFileRoute } from "@tanstack/react-router";
