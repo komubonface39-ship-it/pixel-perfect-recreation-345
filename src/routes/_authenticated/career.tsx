@@ -17,7 +17,6 @@ import {
   DEFAULT_QUESTIONS,
   DEFAULT_CAREERS,
   weightedGuidance,
-  overallAcademicPercent,
   validateWeights,
   isGradeEligible,
   questionsFor,
@@ -1122,19 +1121,17 @@ function SummaryTab({
     data.responses,
   );
 
-  const weighted = weightedGuidance(
-    overallAcademicPercent(
-      summaries.map((x) => x.percentage),
-    ),
-    Object.fromEntries(
-      scores.map((x) => [
-        x.pathway,
-        x.interestPercent,
-      ]),
-    ),
-    academicWeight,
-    interestWeight,
-  );
+ const weighted = weightedGuidance(
+  byPathway,
+  Object.fromEntries(
+    scores.map((x) => [
+      x.pathway,
+      x.interestPercent,
+    ]),
+  ),
+  academicWeight,
+  interestWeight,
+); 
 
   const recommended = weighted.recommended;
 
