@@ -671,6 +671,54 @@ export function AiSlides() {
           </div>
 
           <div className="space-y-2 sm:col-span-2">
+            <div className="space-y-3 sm:col-span-2 rounded-xl border p-4">
+  <Label>Supporting learning materials (maximum 3)</Label>
+  <p className="text-sm text-muted-foreground">
+    Select uploaded textbooks, lesson notes or PDFs to support your slides.
+  </p>
+
+  {curriculumDocs.filter(
+    (doc) =>
+      doc.doc_type !== "curriculum_design" &&
+      doc.grade === grade &&
+      doc.learning_area === subject
+  ).length === 0 ? (
+    <p className="text-sm text-muted-foreground">
+      No matching supporting documents uploaded for this grade and learning area.
+    </p>
+  ) : (
+    curriculumDocs
+      .filter(
+        (doc) =>
+          doc.doc_type !== "curriculum_design" &&
+          doc.grade === grade &&
+          doc.learning_area === subject
+      )
+      .map((doc) => (
+        <label key={doc.id} className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={selectedSupportingIds.includes(doc.id)}
+            disabled={
+              !selectedSupportingIds.includes(doc.id) &&
+              selectedSupportingIds.length >= 3
+            }
+            onChange={(e) => {
+              setSelectedSupportingIds((current) =>
+                e.target.checked
+                  ? [...current, doc.id]
+                  : current.filter((id) => id !== doc.id)
+              );
+            }}
+          />
+          {doc.title}
+        </label>
+      ))
+  )}
+  <p className="text-xs text-muted-foreground">
+    Selected: {selectedSupportingIds.length}/3
+  </p>
+</div>
             <Label>Learning objectives</Label>
             <Textarea
               value={objectives}
@@ -679,7 +727,6 @@ export function AiSlides() {
               rows={3}
             />
           </div>
-
           <div className="space-y-2">
             <Label>Lesson duration (minutes)</Label>
             <Input
