@@ -114,6 +114,7 @@ export function AiSlides() {
   const { data: curriculumDocs = [] } = useClDocuments();
   const [selectedDesignId, setSelectedDesignId] = useState("");
   const [selectedEntryId, setSelectedEntryId] = useState("");
+  const [selectedSupportingIds, setSelectedSupportingIds] = useState<string[]>([]);
 
   const curriculumEntries = useQuery({
     queryKey: ["ai-slides-curriculum", selectedDesignId],
