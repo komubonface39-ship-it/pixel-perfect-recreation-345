@@ -36,6 +36,7 @@ const slideSchema = {
     "engagement_instruction",
     "engagement_question",
     "expected_response",
+    "citations",
   ],
   properties: {
     title: { type: "string" },
@@ -79,6 +80,19 @@ const slideSchema = {
     engagement_instruction: { type: "string" },
     engagement_question: { type: "string" },
     expected_response: { type: "string" },
+    citations: {
+  type: "array",
+  items: {
+    type: "object",
+    additionalProperties: false,
+    required: ["document_id", "pdf_page", "quote"],
+    properties: {
+      document_id: { type: "string" },
+      pdf_page: { type: "integer" },
+      quote: { type: "string" },
+    },
+  },
+},
   },
 };
 
