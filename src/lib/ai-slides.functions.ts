@@ -16,6 +16,7 @@ const inputSchema = z.object({
   selectedEntryId: z.string().uuid().optional(),
 });
 
+
 const slideSchema = {
   type: "object",
   additionalProperties: false,
@@ -30,9 +31,9 @@ const slideSchema = {
     "visual_labels",
     "guiding_question",
     "engagement_type",
-"engagement_instruction",
-"engagement_question",
-"expected_response",
+    "engagement_instruction",
+    "engagement_question",
+    "expected_response",
   ],
   properties: {
     title: { type: "string" },
@@ -61,23 +62,24 @@ const slideSchema = {
       items: { type: "string" },
     },
     guiding_question: { type: "string" },
+    engagement_type: {
+      type: "string",
+      enum: [
+        "brainstorm",
+        "think_pair_share",
+        "prediction",
+        "spot_the_mistake",
+        "practical_task",
+        "quick_quiz",
+        "recap",
+      ],
+    },
+    engagement_instruction: { type: "string" },
+    engagement_question: { type: "string" },
+    expected_response: { type: "string" },
   },
-  engagement_type: {
-  type: "string",
-  enum: [
-    "brainstorm",
-    "think_pair_share",
-    "prediction",
-    "spot_the_mistake",
-    "practical_task",
-    "quick_quiz",
-    "recap",
-  ],
-},
-engagement_instruction: { type: "string" },
-engagement_question: { type: "string" },
-expected_response: { type: "string" },
 };
+
 
 export const generateAiSlides = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
