@@ -19,12 +19,44 @@ const inputSchema = z.object({
 const slideSchema = {
   type: "object",
   additionalProperties: false,
-  required: ["title", "content", "teacher_notes", "activity"],
+  required: [
+    "title",
+    "content",
+    "teacher_notes",
+    "activity",
+    "visual_type",
+    "visual_prompt",
+    "visual_caption",
+    "visual_labels",
+    "guiding_question",
+  ],
   properties: {
     title: { type: "string" },
-    content: { type: "array", items: { type: "string" } },
+    content: {
+      type: "array",
+      items: { type: "string" },
+    },
     teacher_notes: { type: "string" },
     activity: { type: "string" },
+    visual_type: {
+      type: "string",
+      enum: [
+        "labelled_diagram",
+        "real_life_object",
+        "step_by_step",
+        "chart",
+        "comparison",
+        "illustration",
+        "none",
+      ],
+    },
+    visual_prompt: { type: "string" },
+    visual_caption: { type: "string" },
+    visual_labels: {
+      type: "array",
+      items: { type: "string" },
+    },
+    guiding_question: { type: "string" },
   },
 };
 
@@ -38,15 +70,27 @@ export const generateAiSlides = createServerFn({ method: "POST" })
       .eq("user_id", context.userId)
       .eq("school_id", data.schoolId);
 
-      const { data: isSystemAdmin } = await context.supabase.rpc(
+    const { data: isSystemAdmin } = await context.supabase.rpc(
       "is_system_admin",
-      { _uid: context.userId }
+      { _uid: context.userId },
     );
 
-    if (!isSystemAdmin && (roleError || !roles?.some((r) =>
-      ["school_admin", "headteacher", "deputy_headteacher", "teacher", "class_teacher"].includes(r.role)
-    ))) {
-      return { ok: false as const, error: "You are not authorised to create slides for this school." };
+    const allowedRoles = [
+      "school_admin",
+      "headteacher",
+      "deputy_headteacher",
+      "teacher",
+      "class_teacher",
+    ];
+
+    if (
+      !isSystemAdmin &&
+      (roleError || !roles?.some((r) => allowedRoles.includes(r.role)))
+    ) {
+      return {
+        ok: false as const,
+        error: "You are not authorised to create slides for this school.",
+      };
     }
 
     const { data: school, error: schoolError } = await context.supabase
@@ -56,9 +100,13 @@ export const generateAiSlides = createServerFn({ method: "POST" })
       .maybeSingle();
 
     if (schoolError || !school || school.status !== "active") {
-      return { ok: false as const, error: "The selected school is unavailable or inactive." };
+      return {
+        ok: false as const,
+        error: "The selected school is unavailable or inactive.",
+      };
     }
-        let curriculumContext = "";
+
+    let curriculumContext = "";
 
     if (data.selectedEntryId) {
       const { data: entry, error: entryError } = await context.supabase
@@ -69,7 +117,10 @@ export const generateAiSlides = createServerFn({ method: "POST" })
         .maybeSingle();
 
       if (entryError || !entry) {
-        return { ok: false as const, error: "Approved curriculum entry not found." };
+        return {
+          ok: false as const,
+          error: "Approved curriculum entry not found.",
+        };
       }
 
       const { data: design, error: designError } = await context.supabase
@@ -78,8 +129,15 @@ export const generateAiSlides = createServerFn({ method: "POST" })
         .eq("id", entry.document_id)
         .maybeSingle();
 
-      if (designError || !design || design.doc_type !== "curriculum_design") {
-        return { ok: false as const, error: "Curriculum design not found." };
+      if (
+        designError ||
+        !design ||
+        design.doc_type !== "curriculum_design"
+      ) {
+        return {
+          ok: false as const,
+          error: "Curriculum design not found.",
+        };
       }
 
       curriculumContext = JSON.stringify({
@@ -102,7 +160,7 @@ export const generateAiSlides = createServerFn({ method: "POST" })
       data.schoolId,
       "lesson_plans",
       context.userId,
-      `AI slide generator: ${data.subject} - ${data.topic}`
+      `AI slide generator: ${data.subject} - ${data.topic}`,
     );
 
     if (!charge.ok) {
@@ -110,13 +168,27 @@ export const generateAiSlides = createServerFn({ method: "POST" })
     }
 
     try {
-      const result = await aiJson<{ slides: {
-        title: string;
-        content: string[];
-        teacher_notes: string;
-        activity: string;
-      }[] }>({
-        schemaName: "classroom_slides",
+      const result = await aiJson<{
+        slides: {
+          title: string;
+          content: string[];
+          teacher_notes: string;
+          activity: string;
+          visual_type:
+            | "labelled_diagram"
+            | "real_life_object"
+            | "step_by_step"
+            | "chart"
+            | "comparison"
+            | "illustration"
+            | "none";
+          visual_prompt: string;
+          visual_caption: string;
+          visual_labels: string[];
+          guiding_question: string;
+        }[];
+      }>({
+        schemaName: "classroom_visual_slides",
         schema: {
           type: "object",
           additionalProperties: false,
@@ -131,25 +203,40 @@ export const generateAiSlides = createServerFn({ method: "POST" })
           },
         },
         instructions: [
-          "You are an expert Kenyan CBC classroom lesson and presentation designer.",
-          "Create accurate, age-appropriate educational presentation slides.",
-          `Subject: ${data.subject}. Grade: ${data.grade}.`,
-          `Topic: ${data.topic}.`,
-          `Learning objectives: ${data.objectives || "Choose suitable learning objectives."}.`,
+          "You are an expert Kenyan CBC classroom teacher and educational visual-learning designer.",
+          `Create exactly ${data.slideCount} slides for ${data.subject}, ${data.grade}.`,
+          `Lesson topic: ${data.topic}.`,
+          `Learning objectives: ${data.objectives || "Select suitable objectives from the approved curriculum."}.`,
           `Lesson duration: ${data.duration} minutes.`,
-          `Approved CBC curriculum reference: ${curriculumContext || "No curriculum entry selected. Use the supplied topic and objectives."}.`,
-"Follow the approved curriculum outcomes, learning experiences, competencies and assessment methods when creating the slides.",
-          `Create exactly ${data.slideCount} slides.`,
-          "Use clear, simple learner-friendly language.",
-          "Include an introduction, explanation, examples, learner activities and a recap.",
-          "Keep slide content brief and useful for presentation.",
-          "Teacher notes should guide classroom delivery.",
-          "Every slide must include a relevant learner activity or an empty string if not suitable.",
+          `Approved curriculum reference: ${curriculumContext || "No approved entry was selected. Use the supplied topic and objectives."}.`,
+          "Follow the curriculum outcomes, learning experiences, competencies and assessment methods.",
+          "Use short, clear language suitable for the learners' grade.",
+          "Do not overload slides with paragraphs.",
+          "Every slide must teach one clear idea.",
+          "Choose a visual type that genuinely explains the content.",
+          "Use labelled diagrams for parts of plants, objects, tools, equipment and systems.",
+          "Use real-life object visuals when learners need to recognise tools, materials or familiar objects.",
+          "Use step-by-step illustrations for processes and practical tasks.",
+          "Use charts or comparison visuals when learners need to compare, classify or organise information.",
+          "Use an illustration when a concept is best explained through a meaningful educational scene.",
+          "Do not request random decorations, generic stars, books or unrelated classroom pictures.",
+          "The visual_prompt must describe the exact educational subject, objects, layout and important details that an image generator should create.",
+          "For labelled diagrams, specify the exact parts that must be visible and labelled.",
+          "For real-life objects, specify the correct object and its recognisable features.",
+          "For step-by-step visuals, describe the steps in their correct order.",
+          "Visuals must be accurate, age-appropriate and relevant to the slide explanation.",
+          "Keep visual_labels short and easy for learners to read.",
+          "Include a simple guiding question that encourages learners to observe, identify, explain or compare.",
+          "Teacher notes must be separate from learner-facing slide content.",
+          "Include introduction, explanation, examples, learner participation and a recap across the presentation.",
+          "Do not invent curriculum outcomes or claim an activity is in the curriculum when it is not.",
         ].join(" "),
-        content: [{
-          type: "input_text",
-          text: `Generate the presentation on: ${data.topic}.`,
-        }],
+        content: [
+          {
+            type: "input_text",
+            text: `Prepare a classroom presentation about ${data.topic}. Each slide needs a relevant visual-aid specification.`,
+          },
+        ],
       });
 
       if (!result.ok) {
@@ -157,15 +244,28 @@ export const generateAiSlides = createServerFn({ method: "POST" })
         return { ok: false as const, error: result.error };
       }
 
-      if (!result.value.slides || result.value.slides.length !== data.slideCount) {
+      if (
+        !result.value.slides ||
+        result.value.slides.length !== data.slideCount
+      ) {
         await refundAi(charge.usageId);
-        return { ok: false as const, error: "The AI did not return the requested number of slides. Please try again." };
+        return {
+          ok: false as const,
+          error: "The AI did not return the requested number of slides. Please try again.",
+        };
       }
 
-      return { ok: true as const, slides: result.value.slides };
+      return {
+        ok: true as const,
+        slides: result.value.slides,
+      };
     } catch (error) {
       await refundAi(charge.usageId);
       console.error("AI slide generation failed", error);
-      return { ok: false as const, error: "Slide generation failed. Please try again." };
+
+      return {
+        ok: false as const,
+        error: "Slide generation failed. Please try again.",
+      };
     }
   });
