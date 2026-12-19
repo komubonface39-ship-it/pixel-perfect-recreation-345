@@ -259,6 +259,13 @@ expected_response: string;
           "Include a simple guiding question that encourages learners to observe, identify, explain or compare.",
           "Teacher notes must be separate from learner-facing slide content.",
           "Include introduction, explanation, examples, learner participation and a recap across the presentation.",
+          "Include a meaningful learner engagement activity on every slide.",
+"Use a variety of activities: brainstorming, think-pair-share, prediction, spotting mistakes, practical tasks, quick quizzes and recap.",
+"Make engagement instructions clear, age-appropriate and easy for learners to follow.",
+"Ensure engagement questions relate directly to the slide content and curriculum outcomes.",
+"Provide a short expected response to guide the teacher.",
+"Do not repeat the same engagement activity on every slide.",
+"Keep teacher guidance separate from learner-facing instructions.",
           "Do not invent curriculum outcomes or claim an activity is in the curriculum when it is not.",
         ].join(" "),
         content: [
