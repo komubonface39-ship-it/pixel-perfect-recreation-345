@@ -74,7 +74,7 @@ export function DocumentsTab({ onOpen }: { onOpen: (id: string) => void }) {
           (!q.trim() ||
             `${d.title} ${d.grade} ${d.learning_area}`
               .toLowerCase()
-              .includes(q.trim().toLowerCase()),
+              .includes(q.trim().toLowerCase())),
       ),
     [docs, q, kind],
   );
