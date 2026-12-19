@@ -269,3 +269,94 @@ export const generateAiSlides = createServerFn({ method: "POST" })
       };
     }
   });
+
+const visualInputSchema = z.object({
+  schoolId: z.string().uuid(),
+  prompt: z.string().min(10).max(3000),
+});
+
+export const generateSlideVisual = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data) => visualInputSchema.parse(data))
+  .handler(async ({ data, context }) => {
+    const { data: isSystemAdmin } = await context.supabase.rpc(
+      "is_system_admin",
+      { _uid: context.userId },
+    );
+
+    const { data: roles, error: roleError } = await context.supabase
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", context.userId)
+      .eq("school_id", data.schoolId);
+
+    const allowedRoles = [
+      "school_admin",
+      "headteacher",
+      "deputy_headteacher",
+      "teacher",
+      "class_teacher",
+    ];
+
+    if (
+      !isSystemAdmin &&
+      (roleError || !roles?.some((r) => allowedRoles.includes(r.role)))
+    ) {
+      throw new Error("You are not authorised to generate lesson visuals.");
+    }
+
+    const apiKey = process.env.OPENAI_API_KEY;
+
+    if (!apiKey) {
+      throw new Error("Image generation is not configured. Contact the system administrator.");
+    }
+
+    const response = await fetch("https://api.openai.com/v1/images/generations", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        model: "gpt-image-1",
+        size: "1536x1024",
+        quality: "medium",
+        n: 1,
+        prompt: [
+          "Create a clear, accurate educational visual aid for a Kenyan CBC classroom.",
+          "Use a colourful, friendly, professional school illustration style.",
+          "Make the main educational subject large and easy for learners to observe.",
+          "Show only objects and details relevant to the lesson.",
+          "Avoid decorative backgrounds and unrelated objects.",
+          "Use a clean layout with good spacing.",
+          "Do not add a title, watermark or random text.",
+          data.prompt,
+        ].join(" "),
+      }),
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text().catch(() => "");
+      console.error("Image generation error:", response.status, errorText);
+      throw new Error(
+        response.status === 429
+          ? "Image generation limit reached. Please try again later."
+          : "The educational image could not be generated. Please try again.",
+      );
+    }
+
+    const result = await response.json() as {
+      data?: Array<{ b64_json?: string }>;
+    };
+
+    const imageData = result.data?.[0]?.b64_json;
+
+    if (!imageData) {
+      throw new Error("The image service returned no image.");
+    }
+
+    return {
+      imageDataUrl: `data:image/png;base64,${imageData}`,
+    };
+  });
+
