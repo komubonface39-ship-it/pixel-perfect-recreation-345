@@ -20,6 +20,7 @@ import {
   Lightbulb,
   Wrench,
   Star,
+  Save,
 } from "lucide-react";
 import { useSchool } from "@/lib/school-context";
 import { generateAiSlides } from "@/lib/ai-slides.functions";
@@ -49,7 +50,7 @@ type Slide = {
 };
 
 export function AiSlides() {
-  const { school } = useSchool();
+  const { school, isSystemAdmin } = useSchool();
   const generate = useServerFn(generateAiSlides);
 
   const [subject, setSubject] = useState("");
@@ -61,6 +62,7 @@ export function AiSlides() {
   const [slides, setSlides] = useState<Slide[]>([]);
   const [editingSlide, setEditingSlide] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   const { data: curriculumDocs = [] } = useClDocuments();
   const [selectedDesignId, setSelectedDesignId] = useState("");
@@ -148,7 +150,6 @@ export function AiSlides() {
         const page = pptx.addSlide();
         page.background = { color: "F4F8FF" };
 
-        // Main comic-style header
         page.addShape(pptx.ShapeType.roundRect, {
           x: 0.25,
           y: 0.15,
@@ -192,7 +193,6 @@ export function AiSlides() {
           margin: 0,
         });
 
-        // Comic-style title
         page.addShape(pptx.ShapeType.roundRect, {
           x: 3.2,
           y: 1.08,
@@ -216,7 +216,6 @@ export function AiSlides() {
           fit: "shrink",
         });
 
-        // Left curriculum panel
         page.addShape(pptx.ShapeType.roundRect, {
           x: 0.25,
           y: 1.15,
@@ -269,7 +268,6 @@ export function AiSlides() {
           fit: "shrink",
         });
 
-        // Learning outcome panel
         page.addShape(pptx.ShapeType.roundRect, {
           x: 3.25,
           y: 2.12,
@@ -290,19 +288,22 @@ export function AiSlides() {
           margin: 0,
         });
 
-        page.addText(objectives || "Learners should understand the lesson topic and demonstrate the expected skills.", {
-          x: 3.45,
-          y: 2.7,
-          w: 2.65,
-          h: 1.05,
-          fontSize: 13,
-          color: dark,
-          valign: "top",
-          margin: 0.05,
-          fit: "shrink",
-        });
+        page.addText(
+          objectives ||
+            "Learners should understand the lesson topic and demonstrate the expected skills.",
+          {
+            x: 3.45,
+            y: 2.7,
+            w: 2.65,
+            h: 1.05,
+            fontSize: 13,
+            color: dark,
+            valign: "top",
+            margin: 0.05,
+            fit: "shrink",
+          },
+        );
 
-        // Main comic illustration panel
         page.addShape(pptx.ShapeType.roundRect, {
           x: 6.5,
           y: 2.12,
@@ -348,7 +349,6 @@ export function AiSlides() {
           margin: 0,
         });
 
-        // Right lesson content panel
         page.addShape(pptx.ShapeType.roundRect, {
           x: 9.7,
           y: 2.12,
@@ -386,7 +386,6 @@ export function AiSlides() {
           fit: "shrink",
         });
 
-        // Bottom activity and teacher notes panel
         page.addShape(pptx.ShapeType.roundRect, {
           x: 3.25,
           y: 4.15,
@@ -407,17 +406,20 @@ export function AiSlides() {
           margin: 0,
         });
 
-        page.addText(slide.activity || "Discuss the topic with a partner.", {
-          x: 3.43,
-          y: 4.72,
-          w: 2.68,
-          h: 0.7,
-          fontSize: 12,
-          color: dark,
-          valign: "top",
-          margin: 0.03,
-          fit: "shrink",
-        });
+        page.addText(
+          slide.activity || "Discuss the topic with a partner.",
+          {
+            x: 3.43,
+            y: 4.72,
+            w: 2.68,
+            h: 0.7,
+            fontSize: 12,
+            color: dark,
+            valign: "top",
+            margin: 0.03,
+            fit: "shrink",
+          },
+        );
 
         page.addShape(pptx.ShapeType.roundRect, {
           x: 0.25,
@@ -429,7 +431,10 @@ export function AiSlides() {
         });
 
         page.addText(
-          `TEACHER NOTES: ${slide.teacher_notes || "Guide learners through the lesson and check their understanding."}`,
+          `TEACHER NOTES: ${
+            slide.teacher_notes ||
+            "Guide learners through the lesson and check their understanding."
+          }`,
           {
             x: 0.55,
             y: 6.5,
@@ -464,6 +469,64 @@ export function AiSlides() {
     } catch (error) {
       console.error(error);
       toast.error("Could not download the PowerPoint.");
+    }
+  }
+
+  async function saveToMyDocuments() {
+    if (!isSystemAdmin) {
+      toast.error(
+        "Only the System Administrator can save presentations to My Documents.",
+      );
+      return;
+    }
+
+    if (
+      !slides.length ||
+      !subject.trim() ||
+      !grade.trim() ||
+      !topic.trim()
+    ) {
+      toast.error(
+        "Generate a presentation and complete its subject, grade and topic first.",
+      );
+      return;
+    }
+
+    setSaving(true);
+
+    try {
+      const { error } = await supabase
+        .from("cl_generated_docs")
+        .insert({
+          kind: "presentation",
+          title: `${subject.trim()} — ${grade.trim()} — ${topic.trim()}`,
+          school_id: school?.id ?? null,
+          design_id: selectedDesignId || null,
+          grade: grade.trim(),
+          learning_area: subject.trim(),
+          content: {
+            subject,
+            grade,
+            topic,
+            objectives,
+            duration: Number(duration),
+            slide_count: slides.length,
+            slides,
+            selected_entry_id: selectedEntryId || null,
+          } as never,
+          status: "draft",
+        });
+
+      if (error) throw error;
+
+      toast.success(
+        "Presentation saved to AI Curriculum Planner → My Documents.",
+      );
+    } catch (error) {
+      console.error(error);
+      toast.error("Could not save the presentation. Please try again.");
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -523,7 +586,6 @@ export function AiSlides() {
         />
       </div>
 
-      {/* Presentation settings */}
       <form
         onSubmit={createSlides}
         className="space-y-4 rounded-2xl border-2 border-blue-200 bg-card p-4 shadow-sm print:hidden"
@@ -544,6 +606,7 @@ export function AiSlides() {
                 setSlides([]);
 
                 const doc = curriculumDocs.find((d) => d.id === id);
+
                 if (doc) {
                   setSubject(doc.learning_area);
                   setGrade(doc.grade);
@@ -553,6 +616,7 @@ export function AiSlides() {
               <SelectTrigger>
                 <SelectValue placeholder="Choose a curriculum design" />
               </SelectTrigger>
+
               <SelectContent>
                 {curriculumDocs
                   .filter((d) => d.doc_type === "curriculum_design")
@@ -601,6 +665,7 @@ export function AiSlides() {
               value={selectedEntryId}
               onValueChange={(id) => {
                 setSelectedEntryId(id);
+
                 const entry = curriculumEntries.data?.find(
                   (item) => item.id === id,
                 );
@@ -615,6 +680,7 @@ export function AiSlides() {
               <SelectTrigger>
                 <SelectValue placeholder="Choose a strand or sub-strand" />
               </SelectTrigger>
+
               <SelectContent>
                 {curriculumEntries.data?.map((entry) => (
                   <SelectItem key={entry.id} value={entry.id}>
@@ -653,6 +719,7 @@ export function AiSlides() {
               <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
+
               <SelectContent>
                 {["5", "8", "10", "12", "15", "20", "25", "30"].map(
                   (n) => (
@@ -676,7 +743,6 @@ export function AiSlides() {
         </Button>
       </form>
 
-      {/* Generated comic presentation */}
       {slides.length > 0 && (
         <section className="space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
@@ -688,6 +754,17 @@ export function AiSlides() {
             </div>
 
             <div className="flex flex-wrap gap-2">
+              {isSystemAdmin && (
+                <Button onClick={saveToMyDocuments} disabled={saving}>
+                  {saving ? (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  ) : (
+                    <Save className="mr-2 h-4 w-4" />
+                  )}
+                  {saving ? "Saving…" : "Save to My Documents"}
+                </Button>
+              )}
+
               <Button variant="outline" onClick={downloadPowerPoint}>
                 <Download className="mr-2 h-4 w-4" />
                 Download PowerPoint
@@ -705,7 +782,6 @@ export function AiSlides() {
               key={index}
               className="comic-slide break-inside-avoid overflow-hidden rounded-2xl border-[3px] border-blue-700 bg-[#f5f9ff] shadow-lg"
             >
-              {/* Comic header */}
               <div className="flex flex-wrap items-center justify-between gap-2 bg-gradient-to-r from-[#073b83] via-[#0879d1] to-[#164eaa] px-5 py-4 text-white">
                 <div className="flex items-center gap-3">
                   <BookOpen className="h-7 w-7" />
@@ -724,7 +800,6 @@ export function AiSlides() {
                 </span>
               </div>
 
-              {/* Slide toolbar */}
               <div className="flex flex-wrap items-center justify-end gap-2 border-b bg-white p-3 print:hidden">
                 {editingSlide === index ? (
                   <Button size="sm" onClick={() => setEditingSlide(null)}>
@@ -777,7 +852,6 @@ export function AiSlides() {
               </div>
 
               <div className="space-y-4 p-4 sm:p-6">
-                {/* Main title */}
                 <div className="mx-auto max-w-3xl rounded-2xl border-[3px] border-purple-700 bg-gradient-to-r from-purple-100 via-white to-purple-100 px-4 py-4 text-center shadow-sm">
                   {editingSlide === index ? (
                     <Input
@@ -795,7 +869,6 @@ export function AiSlides() {
                 </div>
 
                 <div className="grid gap-4 lg:grid-cols-[0.95fr_1.1fr_1fr]">
-                  {/* Learning outcome panel */}
                   <div className="rounded-2xl border-[3px] border-orange-400 bg-orange-50 p-4 shadow-sm">
                     <div className="mb-3 flex items-center gap-2 text-orange-800">
                       <Target className="h-6 w-6" />
@@ -821,7 +894,6 @@ export function AiSlides() {
                     )}
                   </div>
 
-                  {/* Main illustration and lesson content */}
                   <div className="rounded-2xl border-[3px] border-blue-500 bg-gradient-to-b from-sky-100 to-white p-4 shadow-sm">
                     <div className="mb-4 flex items-center justify-center gap-2 text-blue-900">
                       <Lightbulb className="h-6 w-6" />
@@ -876,7 +948,6 @@ export function AiSlides() {
                     </div>
                   </div>
 
-                  {/* Learning activity panel */}
                   <div className="space-y-4">
                     <div className="rounded-2xl border-[3px] border-green-500 bg-green-50 p-4 shadow-sm">
                       <div className="mb-3 flex items-center gap-2 text-green-800">
@@ -926,7 +997,6 @@ export function AiSlides() {
                   </div>
                 </div>
 
-                {/* Curriculum reference strip */}
                 <div className="rounded-2xl border-[3px] border-yellow-500 bg-yellow-50 p-4">
                   <div className="mb-2 flex items-center gap-2 text-yellow-900">
                     <BookOpen className="h-5 w-5" />
