@@ -848,7 +848,19 @@ export function AiSlides() {
                       <Lightbulb className="h-6 w-6" />
                       <h3 className="font-black">Lesson explanation</h3>
                     </div>
-
+                    
+{slide.references && slide.references.length > 0 && (
+  <div className="mt-3 rounded-lg border border-blue-200 bg-blue-50 p-3">
+    <h4 className="mb-2 font-bold text-blue-900">
+      Source references
+    </h4>
+    {slide.references.map((reference, i) => (
+      <p key={i} className="text-sm text-blue-800">
+        • {reference}
+      </p>
+    ))}
+  </div>
+)}
                     {editingSlide === index ? (
                       <div className="space-y-2">
                         {slide.content.map((item, i) => (
