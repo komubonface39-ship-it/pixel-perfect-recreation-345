@@ -1,3 +1,4 @@
+
 import { MeritInsights } from "@/routes/-merit-insights";
 import { examKey, examResults, type ExamAssessment, type ExamMark } from "@/lib/merit-analysis";
 import { usePerformanceSettings } from "@/hooks/use-performance-settings";
@@ -15,7 +16,7 @@ import { abbrFor, bandFor, bandForAvpl, buildMerit, headRemarkFor } from "@/lib/
 import { streamMatches } from "@/lib/class-match";
 import { schoolLogoPathAllowed } from "@/lib/final-report";
 import { subjectComment, overallComment } from "@/lib/report-comments";
-import { weightedGuidance, PATHWAYS, pathwayRawScores, scorePathways, suggestedPathways, latestCareerResult, questionsFor, type CareerQuestion } from "@/lib/career-guidance";
+import { weightedGuidance, PATHWAYS, pathwayRawScores, scorePathways, suggestedPathways, latestCareerResult, questionsFor, academicByPathway, type CareerQuestion } from "@/lib/career-guidance";
 import { CombinedReportCards } from "@/components/combined-report-cards";
 import { WeightedGuidanceTable } from "@/components/weighted-guidance-table";
 import coatOfArms from "@/assets/coat-of-arms.png";
@@ -288,7 +289,21 @@ function Reports() {
         {!careerView ? (
           <p className="border border-foreground px-2 py-2 text-xs">Career assessment not yet completed.</p>
         ) : (
-          <WeightedGuidanceTable g={weightedGuidance(myMerit && Object.keys(myMerit.scores).length ? Math.round((myMerit.total / Object.keys(myMerit.scores).length) * 10) / 10 : null, Object.fromEntries(PATHWAYS.map((p, i) => [p, careerView.cells[i]?.pct ?? null])))} meta={`Career assessment: ${careerView.termLabel}${careerView.when ? ` · completed ${new Date(careerView.when).toLocaleDateString()}` : ""}`} />
+          <WeightedGuidanceTable
+            g={weightedGuidance(
+              academicByPathway(
+                summary,
+                new Map((base?.subjects ?? []).map((s) => [s.id, s.name])),
+              ),
+              Object.fromEntries(
+                PATHWAYS.map((p, i) => [
+                  p,
+                  careerView.cells[i]?.pct ?? null,
+                ]),
+              ),
+            )}
+            meta={`Career assessment: ${careerView.termLabel}${careerView.when ? ` · completed ${new Date(careerView.when).toLocaleDateString()}` : ""}`}
+          />
         )}
       </div>
       <div className="grid gap-3">
