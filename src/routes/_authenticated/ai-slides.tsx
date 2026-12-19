@@ -79,6 +79,7 @@ type Slide = {
 engagement_instruction: string;
 engagement_question: string;
 expected_response: string;
+  references?: string[];
   visual_image?: string;
   visual_loading?: boolean;
 };
