@@ -1033,6 +1033,37 @@ export function AiSlides() {
                       </div>
                     )}
                   </div>
+                                    <div className="rounded-2xl border-[3px] border-pink-500 bg-pink-50 p-4 shadow-sm">
+                    <h3 className="mb-3 text-lg font-black text-pink-900">
+                      🎯 Learner Engagement Challenge
+                    </h3>
+
+                    <p className="mb-2 text-sm font-bold text-pink-800">
+                      Activity: {slide.engagement_type.replaceAll("_", " ")}
+                    </p>
+
+                    <p className="mb-3 text-base font-semibold text-slate-800">
+                      {slide.engagement_instruction}
+                    </p>
+
+                    <div className="rounded-xl border border-pink-200 bg-white p-3">
+                      <p className="text-xs font-black uppercase text-pink-800">
+                        Your challenge
+                      </p>
+                      <p className="mt-1 text-base font-bold text-slate-900">
+                        {slide.engagement_question}
+                      </p>
+                    </div>
+
+                    <details className="mt-3 rounded-lg bg-white p-3">
+                      <summary className="cursor-pointer font-bold text-green-800">
+                        Teacher: View expected response
+                      </summary>
+                      <p className="mt-2 text-sm text-slate-700">
+                        {slide.expected_response}
+                      </p>
+                    </details>
+                  </div>
 
                   <div className="rounded-2xl border-[3px] border-orange-400 bg-orange-50 p-4 shadow-sm">
                     <div className="mb-3 flex items-center gap-2 text-orange-900">
