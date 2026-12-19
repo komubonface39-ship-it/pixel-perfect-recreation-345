@@ -14,6 +14,7 @@ const inputSchema = z.object({
   duration: z.number().int().min(10).max(240).default(40),
   slideCount: z.number().int().min(3).max(30).default(10),
   selectedEntryId: z.string().uuid().optional(),
+  supportingDocumentIds: z.array(z.string().uuid()).max(3).default([]),
 });
 
 
