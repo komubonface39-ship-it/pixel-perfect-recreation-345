@@ -358,6 +358,11 @@ export const generateAiSlides = createServerFn({ method: "POST" })
 engagement_instruction: string;
 engagement_question: string;
 expected_response: string;
+          citations: {
+  document_id: string;
+  pdf_page: number;
+  quote: string;
+}[];
         }[];
       }>({
         schemaName: "classroom_visual_slides",
