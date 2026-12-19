@@ -2,7 +2,7 @@
   "meta": {
     "name": "Pixel Perfect Recreation",
     "package": "@ws-46213cdb04aa9bc00ba7/292d5a55-c137-47bd-b5c9-02fe56458b70",
-    "version": "1.61.0",
+    "version": "1.62.0",
     "framework": "react",
     "css_framework": "tailwind",
     "starter_template": "custom_design_system",
@@ -349,7 +349,7 @@
       "src/routes/README.md": "b3a2f259b66fd1a11f54b6d5ac83bf57",
       "src/routes/__root.tsx": "b2784c2ac6f26a7930e7e6489546a9f5",
       "src/routes/_authenticated/academics.tsx": "f3d3ef569e69a1d00053c456bcb5d0ef",
-      "src/routes/_authenticated/ai-slides.tsx": "4cc88eaaf880e68c4e12e8a0cbbce6f6",
+      "src/routes/_authenticated/ai-slides.tsx": "e3687836323421a2b86555da22a3c0d9",
       "src/routes/_authenticated/analytics.tsx": "77e94a020a980437a02e948480e26c38",
       "src/routes/_authenticated/assessments.tsx": "e3b5ed0c23ab877b77259a9bcc590ce6",
       "src/routes/_authenticated/attendance-report.tsx": "0d55edb1e48ba32a4d0167deb27de35a",
