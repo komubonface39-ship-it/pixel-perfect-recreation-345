@@ -68,6 +68,17 @@ type Slide = {
   visual_caption: string;
   visual_labels: string[];
   guiding_question: string;
+  engagement_type:
+  | "brainstorm"
+  | "think_pair_share"
+  | "prediction"
+  | "spot_the_mistake"
+  | "practical_task"
+  | "quick_quiz"
+  | "recap";
+engagement_instruction: string;
+engagement_question: string;
+expected_response: string;
   visual_image?: string;
   visual_loading?: boolean;
 };
