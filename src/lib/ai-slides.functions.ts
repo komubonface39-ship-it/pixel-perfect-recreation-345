@@ -456,7 +456,10 @@ Use the uploaded materials to enrich the slides. Cite every supporting source us
 
       return {
         ok: true as const,
-        slides: result.value.slides,
+        slides: result.value.slides.map((slide) => ({
+  ...slide,
+  references: verifiedCitations(slide.citations, supportingPages),
+})),
       };
     } catch (error) {
       await refundAi(charge.usageId);
