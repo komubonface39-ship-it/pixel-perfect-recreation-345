@@ -84,13 +84,13 @@ export function questionsFor(
 
 /**
  * Indicative subject-to-pathway mapping.
- * This supports school career discussions and is not a placement rule.
+ * Pre-Technical and Business Studies are deliberately excluded.
  */
 export function subjectPathway(subjectName: string): Pathway | null {
   const n = subjectName.toLowerCase();
 
   if (
-    /math|science|pre-?technical|computer|agricultur|home science|physics|chemistry|biology/.test(
+    /math|science|computer|agricultur|home science|physics|chemistry|biology/.test(
       n,
     )
   ) {
@@ -98,7 +98,7 @@ export function subjectPathway(subjectName: string): Pathway | null {
   }
 
   if (
-    /social|history|geograph|religio|cre\b|ire\b|business|citizen|language|english|kiswahili|french|german|arabic|literature/.test(
+    /social|history|geograph|religio|cre\b|ire\b|citizen|language|english|kiswahili|french|german|arabic|literature/.test(
       n,
     )
   ) {
@@ -343,7 +343,6 @@ export function latestCareerResult<T extends CareerResultLike>(
 }
 
 // Default CBC-oriented learner reflection questions.
-// Schools can load and edit these questions.
 export const DEFAULT_QUESTIONS: Omit<CareerQuestion, "id">[] = [
   {
     grade: "All",
@@ -373,7 +372,7 @@ export const DEFAULT_QUESTIONS: Omit<CareerQuestion, "id">[] = [
     pathway: "STEM",
     category: "subject",
     question:
-      "I am interested in mathematics, science, computing, agriculture, engineering or related learning areas.",
+      "I am interested in mathematics, science, computing, agriculture or related learning areas.",
     options: LIKERT_OPTIONS,
     active: true,
     sort_order: 3,
@@ -406,7 +405,7 @@ export const DEFAULT_QUESTIONS: Omit<CareerQuestion, "id">[] = [
     pathway: "Social Sciences",
     category: "subject",
     question:
-      "I am interested in languages, humanities, business, religious education or social studies.",
+      "I am interested in languages, humanities, religious education or social studies.",
     options: LIKERT_OPTIONS,
     active: true,
     sort_order: 6,
@@ -619,7 +618,7 @@ export const DEFAULT_CAREERS: {
     title: "Engineer",
     pathway: "STEM",
     description: "Design and build machines, structures, roads and systems.",
-    subjects: ["Mathematics", "Physics", "Pre-Technical Studies"],
+    subjects: ["Mathematics", "Physics", "Computer Studies"],
   },
   {
     title: "Software Developer",
@@ -650,12 +649,6 @@ export const DEFAULT_CAREERS: {
     pathway: "Social Sciences",
     description: "Research and report news for TV, radio, print and online media.",
     subjects: ["English", "Kiswahili"],
-  },
-  {
-    title: "Accountant / Economist",
-    pathway: "Social Sciences",
-    description: "Manage money, budgets and business records.",
-    subjects: ["Mathematics", "Business Studies"],
   },
   {
     title: "Professional Athlete / Coach",
