@@ -4,10 +4,9 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
   GraduationCap, Users, School, CalendarCheck, ClipboardList,
-  UserPlus, ArrowUpRight, BookOpen, Wallet, Sparkles,
-  Presentation, ChartNoAxesCombined, LibraryBig, Trophy,
-  Bell, CalendarDays, Activity, Layers, FileText,
-  Coins, ShieldCheck, LayoutGrid,
+  UserPlus, ArrowUpRight, Wallet, Presentation,
+  ChartNoAxesCombined, Trophy, Bell, CalendarDays,
+  Activity, Layers, FileText, Coins, ShieldCheck, LayoutGrid,
 } from "lucide-react";
 import {
   ResponsiveContainer, BarChart, Bar, XAxis, YAxis,
@@ -23,7 +22,7 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
     meta: [
       { title: brandTitle("Dashboard") },
-      { name: "description", content: "Worshipper Edu school dashboard." },
+      { name: "description", content: "Worshipper Edu dashboard." },
     ],
   }),
   component: Dashboard,
@@ -32,7 +31,14 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
 const COLORS = ["#16a34a", "#1685e8", "#eab308", "#ef4444"];
 
 function Dashboard() {
-  const { school, roles, isSystemAdmin, schools, loading } = useSchool();
+  const {
+    school,
+    roles,
+    isSystemAdmin,
+    schools,
+    loading,
+  } = useSchool();
+
   const sid = school?.id;
 
   const { data, isLoading, error } = useQuery({
@@ -50,22 +56,62 @@ function Dashboard() {
       start.setDate(start.getDate() - 6);
       const startKey = dateKey(start);
 
-      const [learners, teachers, classes, attendance, marks, activity, events] =
-        await Promise.all([
-          supabase.from("learners").select("id", { count: "exact", head: true }).eq("school_id", sid),
-          supabase.from("teachers").select("id", { count: "exact", head: true }).eq("school_id", sid),
-          supabase.from("classes").select("id", { count: "exact", head: true }).eq("school_id", sid),
-          supabase.from("attendance").select("date,status,session").eq("school_id", sid).eq("session", "morning").gte("date", startKey).lte("date", todayKey),
-          supabase.from("assessment_marks").select("score,assessments(title,max_score,subjects(name))").eq("school_id", sid).not("score", "is", null).limit(1000),
-          supabase.from("audit_log").select("id,action,entity,created_at").eq("school_id", sid).order("created_at", { ascending: false }).limit(7),
-          supabase.from("competition_events").select("id,name,start_date,end_date,venue,level").eq("school_id", sid).gte("start_date", todayKey).order("start_date", { ascending: true }).limit(5),
-        ]);
+      const [
+        learners,
+        teachers,
+        classes,
+        attendance,
+        marks,
+        activity,
+        events,
+      ] = await Promise.all([
+        supabase.from("learners")
+          .select("id", { count: "exact", head: true })
+          .eq("school_id", sid),
 
-      for (const result of [learners, teachers, classes, attendance, marks, activity, events]) {
+        supabase.from("teachers")
+          .select("id", { count: "exact", head: true })
+          .eq("school_id", sid),
+
+        supabase.from("classes")
+          .select("id", { count: "exact", head: true })
+          .eq("school_id", sid),
+
+        supabase.from("attendance")
+          .select("date,status,session")
+          .eq("school_id", sid)
+          .eq("session", "morning")
+          .gte("date", startKey)
+          .lte("date", todayKey),
+
+        supabase.from("assessment_marks")
+          .select("score,assessments(title,max_score,subjects(name))")
+          .eq("school_id", sid)
+          .not("score", "is", null)
+          .limit(1000),
+
+        supabase.from("audit_log")
+          .select("id,action,entity,created_at")
+          .eq("school_id", sid)
+          .order("created_at", { ascending: false })
+          .limit(7),
+
+        supabase.from("competition_events")
+          .select("id,name,start_date,end_date,venue,level")
+          .eq("school_id", sid)
+          .gte("start_date", todayKey)
+          .order("start_date", { ascending: true })
+          .limit(5),
+      ]);
+
+      for (const result of [
+        learners, teachers, classes, attendance, marks, activity, events,
+      ]) {
         if (result.error) throw result.error;
       }
 
       const attendanceRows = attendance.data ?? [];
+
       const attendanceChart = Array.from({ length: 7 }, (_, index) => {
         const day = new Date(start);
         day.setDate(start.getDate() + index);
@@ -77,7 +123,9 @@ function Dashboard() {
 
         return {
           day: day.toLocaleDateString("en", { weekday: "short" }),
-          rate: records.length ? Math.round((attended / records.length) * 100) : null,
+          rate: records.length
+            ? Math.round((attended / records.length) * 100)
+            : null,
         };
       });
 
@@ -90,7 +138,11 @@ function Dashboard() {
         } | null;
       };
 
-      const subjectMap = new Map<string, { total: number; count: number }>();
+      const subjectMap = new Map<
+        string,
+        { total: number; count: number }
+      >();
+
       const scoreBands = [
         { name: "Exceeding (85–100%)", value: 0 },
         { name: "Meeting (70–84%)", value: 0 },
@@ -103,6 +155,7 @@ function Dashboard() {
 
       for (const mark of (marks.data ?? []) as unknown as MarkRow[]) {
         const assessment = mark.assessments;
+
         if (
           !assessment ||
           mark.score === null ||
@@ -111,33 +164,55 @@ function Dashboard() {
           assessment.max_score <= 0
         ) continue;
 
-        const percentage = Math.max(0, Math.min(100, (mark.score / assessment.max_score) * 100));
+        const percentage = Math.max(
+          0,
+          Math.min(100, (mark.score / assessment.max_score) * 100),
+        );
+
         scoreTotal += percentage;
         scoreCount += 1;
 
-        const subject = assessment.subjects?.name || "Other learning areas";
-        const current = subjectMap.get(subject) ?? { total: 0, count: 0 };
+        const subject =
+          assessment.subjects?.name || "Other learning areas";
+
+        const current = subjectMap.get(subject) ??
+          { total: 0, count: 0 };
+
         current.total += percentage;
         current.count += 1;
         subjectMap.set(subject, current);
 
-        const bandIndex = percentage >= 85 ? 0 : percentage >= 70 ? 1 : percentage >= 50 ? 2 : 3;
+        const bandIndex =
+          percentage >= 85 ? 0 :
+          percentage >= 70 ? 1 :
+          percentage >= 50 ? 2 : 3;
+
         const band = scoreBands[bandIndex];
         if (band) band.value += 1;
       }
 
       const performanceChart = Array.from(subjectMap.entries())
         .map(([subject, values]) => ({
-          subject: subject.length > 13 ? `${subject.slice(0, 12)}…` : subject,
+          subject: subject.length > 13
+            ? `${subject.slice(0, 12)}…`
+            : subject,
           fullSubject: subject,
           average: Math.round(values.total / values.count),
         }))
         .sort((a, b) => b.average - a.average)
         .slice(0, 6);
 
-      const validAttendance = attendanceChart.filter((item) => item.rate !== null);
+      const validAttendance = attendanceChart.filter(
+        (item) => item.rate !== null,
+      );
+
       const attendanceRate = validAttendance.length
-        ? Math.round(validAttendance.reduce((sum, item) => sum + (item.rate ?? 0), 0) / validAttendance.length)
+        ? Math.round(
+            validAttendance.reduce(
+              (sum, item) => sum + (item.rate ?? 0),
+              0,
+            ) / validAttendance.length,
+          )
         : null;
 
       return {
@@ -147,7 +222,9 @@ function Dashboard() {
         attendanceRate,
         attendanceChart,
         performanceChart,
-        averageScore: scoreCount ? Math.round(scoreTotal / scoreCount) : null,
+        averageScore: scoreCount
+          ? Math.round(scoreTotal / scoreCount)
+          : null,
         scoreBands,
         activity: activity.data ?? [],
         events: events.data ?? [],
@@ -156,17 +233,58 @@ function Dashboard() {
   });
 
   if (loading) {
-    return <p className="p-6 text-sm text-muted-foreground">Loading dashboard...</p>;
+    return (
+      <p className="p-6 text-sm text-muted-foreground">
+        Loading dashboard...
+      </p>
+    );
   }
+
+  // Identify the signed-in user's role.
+  const welcomeRole = isSystemAdmin
+    ? "System Administrator"
+    : roles.includes("learner")
+      ? "Learner"
+      : roles.includes("parent")
+        ? "Parent / Guardian"
+        : roles.includes("headteacher")
+          ? "Headteacher"
+          : roles.includes("deputy_headteacher")
+            ? "Deputy Headteacher"
+            : roles.includes("school_admin")
+              ? "Administrator"
+              : roles.includes("class_teacher")
+                ? "Class Teacher"
+                : roles.includes("career_teacher")
+                  ? "Career Guidance Teacher"
+                  : roles.includes("sports_coordinator")
+                    ? "Sports Coordinator"
+                    : roles.includes("librarian")
+                      ? "Librarian"
+                      : roles.includes("teacher")
+                        ? "Teacher"
+                        : roles.includes("competition_official")
+                          ? "Competition Official"
+                          : "User";
+
+  const roleLabel = roles
+    .map((role) => ROLE_LABELS[role])
+    .join(", ") ||
+    (isSystemAdmin ? "System Administrator" : "School Administrator");
 
   if (!school) {
     return (
       <>
-        <PageHeader title={`Welcome to ${BRAND.product}`} subtitle="You're not linked to a school yet." />
+        <PageHeader
+          title={`Welcome to ${BRAND.product}`}
+          subtitle="You're not linked to a school yet."
+        />
         <EmptyState>
           Register your school to get started.
           <div className="mt-4">
-            <Button asChild><Link to="/schools">Register a school</Link></Button>
+            <Button asChild>
+              <Link to="/schools">Register a school</Link>
+            </Button>
           </div>
         </EmptyState>
       </>
@@ -200,7 +318,9 @@ function Dashboard() {
     },
     {
       label: "Attendance Rate",
-      value: data?.attendanceRate == null ? "—" : `${data.attendanceRate}%`,
+      value: data?.attendanceRate == null
+        ? "—"
+        : `${data.attendanceRate}%`,
       icon: ShieldCheck,
       color: "bg-emerald-100 text-emerald-700",
       link: "/attendance" as const,
@@ -217,23 +337,70 @@ function Dashboard() {
   ];
 
   const quickActions = [
-    { label: "Register Learner", icon: UserPlus, link: "/learners", color: "bg-emerald-600 hover:bg-emerald-700" },
-    { label: "Record Attendance", icon: CalendarCheck, link: "/attendance", color: "bg-blue-600 hover:bg-blue-700" },
-    { label: "Create Assessment", icon: ClipboardList, link: "/assessments", color: "bg-violet-600 hover:bg-violet-700" },
-    { label: "Generate Lesson Slides", icon: Presentation, link: "/ai-slides", color: "bg-orange-500 hover:bg-orange-600" },
+    {
+      label: "Register Learner",
+      icon: UserPlus,
+      link: "/learners",
+      color: "bg-emerald-600 hover:bg-emerald-700",
+    },
+    {
+      label: "Record Attendance",
+      icon: CalendarCheck,
+      link: "/attendance",
+      color: "bg-blue-600 hover:bg-blue-700",
+    },
+    {
+      label: "Create Assessment",
+      icon: ClipboardList,
+      link: "/assessments",
+      color: "bg-violet-600 hover:bg-violet-700",
+    },
+    {
+      label: "Generate Lesson Slides",
+      icon: Presentation,
+      link: "/ai-slides",
+      color: "bg-orange-500 hover:bg-orange-600",
+    },
   ];
 
   const modules = [
-    { title: "AI Curriculum Planner", icon: Layers, link: "/curriculum-planner", color: "bg-sky-100 text-blue-700" },
-    { title: "AI Slide Generator", icon: Presentation, link: "/ai-slides", color: "bg-purple-100 text-purple-700" },
-    { title: "Online Assessments", icon: ClipboardList, link: "/assessments", color: "bg-emerald-100 text-emerald-700" },
-    { title: "Reports & Analytics", icon: ChartNoAxesCombined, link: "/analytics", color: "bg-amber-100 text-amber-700" },
-    { title: "Finance & Fees", icon: Wallet, link: "/billing", color: "bg-rose-100 text-rose-700" },
-    { title: "Parent Portal", icon: Users, link: "/parent-portal", color: "bg-sky-100 text-blue-700" },
+    {
+      title: "AI Curriculum Planner",
+      icon: Layers,
+      link: "/curriculum-planner",
+      color: "bg-sky-100 text-blue-700",
+    },
+    {
+      title: "AI Slide Generator",
+      icon: Presentation,
+      link: "/ai-slides",
+      color: "bg-purple-100 text-purple-700",
+    },
+    {
+      title: "Online Assessments",
+      icon: ClipboardList,
+      link: "/assessments",
+      color: "bg-emerald-100 text-emerald-700",
+    },
+    {
+      title: "Reports & Analytics",
+      icon: ChartNoAxesCombined,
+      link: "/analytics",
+      color: "bg-amber-100 text-amber-700",
+    },
+    {
+      title: "Finance & Fees",
+      icon: Wallet,
+      link: "/billing",
+      color: "bg-rose-100 text-rose-700",
+    },
+    {
+      title: "Parent Portal",
+      icon: Users,
+      link: "/parent-portal",
+      color: "bg-sky-100 text-blue-700",
+    },
   ];
-
-  const roleLabel = roles.map((role) => ROLE_LABELS[role]).join(", ") ||
-    (isSystemAdmin ? "System Administrator" : "School Administrator");
 
   return (
     <div className="space-y-5 sm:space-y-6">
@@ -241,7 +408,10 @@ function Dashboard() {
         title="Dashboard"
         subtitle={`${school.name} · ${roleLabel}`}
         action={
-          <Badge variant={school.status === "active" ? "default" : "secondary"} className="capitalize">
+          <Badge
+            variant={school.status === "active" ? "default" : "secondary"}
+            className="capitalize"
+          >
             {school.status}
           </Badge>
         }
@@ -254,14 +424,18 @@ function Dashboard() {
       )}
 
       {error && (
-        <div role="alert" className="rounded-xl border border-destructive/40 bg-destructive/5 p-4 text-sm">
+        <div
+          role="alert"
+          className="rounded-xl border border-destructive/40 bg-destructive/5 p-4 text-sm"
+        >
           Dashboard information could not be fully loaded: {error.message}
         </div>
       )}
 
-      {/* Welcome banner */}
+      {/* Role-aware welcome banner */}
       <section className="relative isolate min-h-[190px] overflow-hidden rounded-2xl border bg-[#eef5ff] shadow-sm sm:min-h-[178px]">
         <div className="absolute inset-0 bg-gradient-to-r from-[#f4f8ff] via-[#f4f8ff]/95 to-transparent" />
+
         <div className="absolute inset-y-0 right-0 w-full sm:w-[58%]">
           <img
             src="https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=1200&q=85"
@@ -270,27 +444,44 @@ function Dashboard() {
           />
           <div className="absolute inset-0 bg-gradient-to-r from-[#eef5ff] via-[#eef5ff]/70 to-transparent" />
         </div>
+
         <div className="relative z-10 flex min-h-[190px] items-center p-5 sm:min-h-[178px] sm:px-7 sm:py-6">
           <div className="max-w-xl">
             <p className="text-xs font-bold uppercase tracking-wider text-blue-700">
-              Worshipper Edu · School workspace
+              Worshipper Edu
             </p>
+
             <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-[#08264f] sm:text-3xl">
-              Welcome, Administrator <span aria-hidden="true">👋</span>
+              Welcome, {welcomeRole}!{" "}
+              <span aria-hidden="true">👋</span>
             </h2>
+
             <p className="mt-1 text-base font-semibold text-[#102b50] sm:text-lg">
               {school.name}
             </p>
+
             <p className="mt-2 text-xs font-medium text-slate-600 sm:text-sm">
-              Manage your learners, support teaching and learning, and follow your school's progress.
+              {roles.includes("learner")
+                ? "Keep learning, discovering your strengths and working towards your dreams."
+                : roles.includes("parent")
+                  ? "Follow your child's learning journey and stay connected with the school."
+                  : roles.includes("teacher") ||
+                      roles.includes("class_teacher")
+                    ? "Support learning, inspire learners and help every child grow."
+                    : "Manage your school, support teaching and learning, and follow your school's progress."}
             </p>
+
             <div className="mt-3 flex flex-wrap gap-2 text-xs font-semibold text-[#102b50]">
               <span className="rounded-full bg-white/85 px-3 py-1.5 shadow-sm">
                 <CalendarDays className="mr-1 inline h-3.5 w-3.5" />
-                {new Date().toLocaleDateString("en", { month: "long", year: "numeric" })}
+                {new Date().toLocaleDateString("en", {
+                  month: "long",
+                  year: "numeric",
+                })}
               </span>
+
               <span className="rounded-full bg-white/85 px-3 py-1.5 shadow-sm">
-                Academic workspace
+                {welcomeRole}
               </span>
             </div>
           </div>
@@ -308,12 +499,17 @@ function Dashboard() {
             <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${card.color}`}>
               <card.icon className="h-5 w-5" />
             </span>
+
             <div className="min-w-0">
-              <p className="text-[11px] font-semibold text-muted-foreground sm:text-xs">{card.label}</p>
+              <p className="text-[11px] font-semibold text-muted-foreground sm:text-xs">
+                {card.label}
+              </p>
               <p className="mt-1 break-words text-xl font-extrabold tracking-tight text-foreground sm:text-2xl">
                 {isLoading ? "..." : card.value ?? "—"}
               </p>
-              <p className="mt-1 text-[10px] text-muted-foreground">{card.trend}</p>
+              <p className="mt-1 text-[10px] text-muted-foreground">
+                {card.trend}
+              </p>
             </div>
           </Link>
         ))}
@@ -326,13 +522,19 @@ function Dashboard() {
             <CalendarCheck className="h-5 w-5 text-[#08264f]" />
             <div>
               <h2 className="font-bold text-[#08264f]">Attendance Overview</h2>
-              <p className="text-xs text-muted-foreground">Daily attendance · Last seven days</p>
+              <p className="text-xs text-muted-foreground">
+                Daily attendance · Last seven days
+              </p>
             </div>
           </div>
+
           {data?.attendanceChart.some((item) => item.rate !== null) ? (
             <div className="h-56 w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={data.attendanceChart} margin={{ top: 12, right: 5, left: -20, bottom: 0 }}>
+                <BarChart
+                  data={data.attendanceChart}
+                  margin={{ top: 12, right: 5, left: -20, bottom: 0 }}
+                >
                   <CartesianGrid strokeDasharray="3 3" vertical={false} opacity={0.2} />
                   <XAxis dataKey="day" tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
                   <YAxis domain={[0, 100]} tick={{ fontSize: 10 }} tickFormatter={(v) => `${v}%`} axisLine={false} tickLine={false} />
@@ -353,9 +555,12 @@ function Dashboard() {
             <ChartNoAxesCombined className="h-5 w-5 text-[#08264f]" />
             <div>
               <h2 className="font-bold text-[#08264f]">Academic Performance</h2>
-              <p className="text-xs text-muted-foreground">Recorded assessment results</p>
+              <p className="text-xs text-muted-foreground">
+                Recorded assessment results
+              </p>
             </div>
           </div>
+
           {data?.averageScore !== null && data?.averageScore !== undefined ? (
             <>
               <div className="relative h-48">
@@ -380,20 +585,39 @@ function Dashboard() {
                     <Tooltip formatter={(value) => `${value}%`} />
                   </PieChart>
                 </ResponsiveContainer>
+
                 <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-                  <span className="text-3xl font-extrabold text-[#08264f]">{data.averageScore}%</span>
-                  <span className="text-xs text-muted-foreground">Average Score</span>
+                  <span className="text-3xl font-extrabold text-[#08264f]">
+                    {data.averageScore}%
+                  </span>
+                  <span className="text-xs text-muted-foreground">
+                    Average Score
+                  </span>
                 </div>
               </div>
+
               <div className="space-y-2">
                 {data.scoreBands.map((band, index) => {
-                  const total = data.scoreBands.reduce((sum, item) => sum + item.value, 0);
-                  const percentage = total ? Math.round((band.value / total) * 100) : 0;
+                  const total = data.scoreBands.reduce(
+                    (sum, item) => sum + item.value,
+                    0,
+                  );
+                  const percentage = total
+                    ? Math.round((band.value / total) * 100)
+                    : 0;
+
                   return (
                     <div key={band.name} className="flex items-center gap-2 text-xs">
-                      <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: COLORS[index] }} />
-                      <span className="min-w-0 flex-1 text-muted-foreground">{band.name}</span>
-                      <span className="font-bold tabular-nums">{percentage}%</span>
+                      <span
+                        className="h-2.5 w-2.5 shrink-0 rounded-full"
+                        style={{ backgroundColor: COLORS[index] }}
+                      />
+                      <span className="min-w-0 flex-1 text-muted-foreground">
+                        {band.name}
+                      </span>
+                      <span className="font-bold tabular-nums">
+                        {percentage}%
+                      </span>
                     </div>
                   );
                 })}
@@ -411,9 +635,12 @@ function Dashboard() {
             <Activity className="h-5 w-5 text-blue-700" />
             <div>
               <h2 className="font-bold text-[#08264f]">Quick Actions</h2>
-              <p className="text-xs text-muted-foreground">Frequently used tools</p>
+              <p className="text-xs text-muted-foreground">
+                Frequently used tools
+              </p>
             </div>
           </div>
+
           <div className="grid grid-cols-1 gap-2">
             {quickActions.map((item) => (
               <Link
@@ -427,11 +654,15 @@ function Dashboard() {
               </Link>
             ))}
           </div>
+
           <div className="mt-4 rounded-lg border border-sky-100 bg-white p-3">
             <div className="flex items-center gap-2 text-sm font-bold text-[#08264f]">
-              <Bell className="h-4 w-4" /> Stay informed
+              <Bell className="h-4 w-4" />
+              Stay informed
             </div>
-            <p className="mt-1 text-xs text-muted-foreground">Check important school updates.</p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Check important school updates.
+            </p>
             <Button asChild size="sm" variant="outline" className="mt-2 w-full">
               <Link to="/notifications">View notifications</Link>
             </Button>
@@ -447,13 +678,16 @@ function Dashboard() {
               <ClipboardList className="h-5 w-5 text-[#08264f]" />
               <div>
                 <h2 className="font-bold text-[#08264f]">Recent Activities</h2>
-                <p className="text-xs text-muted-foreground">Latest recorded changes</p>
+                <p className="text-xs text-muted-foreground">
+                  Latest recorded changes
+                </p>
               </div>
             </div>
             <Link to="/analytics" className="text-xs font-semibold text-blue-700 hover:underline">
               View all
             </Link>
           </div>
+
           {data?.activity.length ? (
             <div className="divide-y">
               {data.activity.slice(0, 5).map((item, index) => (
@@ -469,10 +703,16 @@ function Dashboard() {
                      index % 4 === 2 ? <Users className="h-4 w-4" /> :
                      <FileText className="h-4 w-4" />}
                   </span>
+
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium capitalize">{item.action}</p>
-                    <p className="truncate text-xs text-muted-foreground capitalize">{item.entity}</p>
+                    <p className="truncate text-sm font-medium capitalize">
+                      {item.action}
+                    </p>
+                    <p className="truncate text-xs text-muted-foreground capitalize">
+                      {item.entity}
+                    </p>
                   </div>
+
                   <span className="shrink-0 text-[10px] text-muted-foreground">
                     {new Date(item.created_at).toLocaleDateString()}
                   </span>
@@ -491,9 +731,12 @@ function Dashboard() {
             <LayoutGrid className="h-5 w-5 text-[#08264f]" />
             <div>
               <h2 className="font-bold text-[#08264f]">Modules at a Glance</h2>
-              <p className="text-xs text-muted-foreground">Your main school management and learning tools</p>
+              <p className="text-xs text-muted-foreground">
+                Your main school management and learning tools
+              </p>
             </div>
           </div>
+
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {modules.map((module) => (
               <Link
@@ -504,7 +747,9 @@ function Dashboard() {
                 <span className={`flex h-11 w-11 items-center justify-center rounded-xl ${module.color}`}>
                   <module.icon className="h-6 w-6" />
                 </span>
-                <h3 className="mt-2 text-xs font-bold text-[#102b50] sm:text-sm">{module.title}</h3>
+                <h3 className="mt-2 text-xs font-bold text-[#102b50] sm:text-sm">
+                  {module.title}
+                </h3>
               </Link>
             ))}
           </div>
@@ -517,9 +762,12 @@ function Dashboard() {
           <Trophy className="h-5 w-5 text-[#08264f]" />
           <div>
             <h2 className="font-bold text-[#08264f]">Upcoming School Events</h2>
-            <p className="text-xs text-muted-foreground">Sports and competitions</p>
+            <p className="text-xs text-muted-foreground">
+              Sports and competitions
+            </p>
           </div>
         </div>
+
         {data?.events.length ? (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {data.events.map((event) => (
@@ -531,7 +779,11 @@ function Dashboard() {
                     : "Date to be confirmed"}
                   {event.venue ? ` · ${event.venue}` : ""}
                 </p>
-                {event.level && <Badge variant="secondary" className="mt-2">{event.level}</Badge>}
+                {event.level && (
+                  <Badge variant="secondary" className="mt-2">
+                    {event.level}
+                  </Badge>
+                )}
               </div>
             ))}
           </div>
@@ -548,7 +800,9 @@ function Dashboard() {
             <School className="h-5 w-5 text-primary" />
             <div>
               <h2 className="font-semibold">Platform Overview</h2>
-              <p className="text-xs text-muted-foreground">Schools registered on Worshipper Edu</p>
+              <p className="text-xs text-muted-foreground">
+                Schools registered on Worshipper Edu
+              </p>
             </div>
           </div>
           <p className="mt-4 text-3xl font-bold">{schools.length}</p>
