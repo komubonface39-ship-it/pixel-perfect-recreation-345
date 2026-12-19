@@ -1,3 +1,4 @@
+
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -64,6 +65,7 @@ export function DocumentsTab({ onOpen }: { onOpen: (id: string) => void }) {
   const [q, setQ] = useState("");
   const [kind, setKind] = useState("all");
   const [removing, setRemoving] = useState<{ id: string; title: string } | null>(null);
+
   const shown = useMemo(
     () =>
       docs.filter(
@@ -72,14 +74,20 @@ export function DocumentsTab({ onOpen }: { onOpen: (id: string) => void }) {
           (!q.trim() ||
             `${d.title} ${d.grade} ${d.learning_area}`
               .toLowerCase()
-              .includes(q.trim().toLowerCase())),
+              .includes(q.trim().toLowerCase()),
       ),
     [docs, q, kind],
   );
 
   async function duplicate(id: string) {
-    const { data: d } = await supabase.from("cl_generated_docs").select("*").eq("id", id).single();
+    const { data: d } = await supabase
+      .from("cl_generated_docs")
+      .select("*")
+      .eq("id", id)
+      .single();
+
     if (!d) return void toast.error("Could not copy the document.");
+
     const {
       id: _i,
       created_at: _c,
@@ -89,20 +97,30 @@ export function DocumentsTab({ onOpen }: { onOpen: (id: string) => void }) {
       created_by: _b,
       ...rest
     } = d;
+
     const { data: n, error } = await supabase
       .from("cl_generated_docs")
       .insert({ ...rest, title: `${d.title} (copy)`, status: "draft" })
       .select("id")
       .single();
+
     if (error || !n) return void toast.error("Could not copy the document.");
+
     toast.success("Copy created as a draft.");
     qc.invalidateQueries({ queryKey: ["cl-generated"] });
     onOpen(n.id);
   }
+
   async function remove() {
     if (!removing) return;
-    const { error } = await supabase.from("cl_generated_docs").delete().eq("id", removing.id);
+
+    const { error } = await supabase
+      .from("cl_generated_docs")
+      .delete()
+      .eq("id", removing.id);
+
     if (error) return void toast.error("Could not delete the document.");
+
     toast.success("Document deleted.");
     setRemoving(null);
     qc.invalidateQueries({ queryKey: ["cl-generated"] });
@@ -117,6 +135,7 @@ export function DocumentsTab({ onOpen }: { onOpen: (id: string) => void }) {
           value={q}
           onChange={(e) => setQ(e.target.value)}
         />
+
         <SimpleSelect
           value={kind}
           onChange={setKind}
@@ -128,6 +147,7 @@ export function DocumentsTab({ onOpen }: { onOpen: (id: string) => void }) {
           ]}
         />
       </div>
+
       {isLoading ? (
         <p className="text-sm text-muted-foreground">Loading…</p>
       ) : !shown.length ? (
@@ -150,8 +170,12 @@ export function DocumentsTab({ onOpen }: { onOpen: (id: string) => void }) {
                   {new Date(d.updated_at).toLocaleString()}
                 </p>
               </button>
+
               <div className="flex shrink-0 items-center gap-1">
-                <Badge variant={statusTone(d.status)}>{STATUS_LABEL[d.status] ?? d.status}</Badge>
+                <Badge variant={statusTone(d.status)}>
+                  {STATUS_LABEL[d.status] ?? d.status}
+                </Badge>
+
                 <Button
                   size="icon"
                   variant="ghost"
@@ -160,6 +184,7 @@ export function DocumentsTab({ onOpen }: { onOpen: (id: string) => void }) {
                 >
                   <Copy className="h-4 w-4" />
                 </Button>
+
                 <Button
                   size="icon"
                   variant="ghost"
@@ -173,15 +198,17 @@ export function DocumentsTab({ onOpen }: { onOpen: (id: string) => void }) {
           ))}
         </ul>
       )}
+
       <AlertDialog open={!!removing} onOpenChange={(o) => !o && setRemoving(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Delete this document?</AlertDialogTitle>
             <AlertDialogDescription>
-              “{removing?.title}” and its saved history will be permanently removed. Lesson plans
-              made from a scheme are kept.
+              “{removing?.title}” and its saved history will be permanently removed.
+              Lesson plans made from a scheme are kept.
             </AlertDialogDescription>
           </AlertDialogHeader>
+
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction onClick={remove}>Delete</AlertDialogAction>
@@ -201,6 +228,7 @@ const ROW_FIELDS: [keyof SchemeRow, string][] = [
   ["resources", "Learning Resources"],
   ["assessment_methods", "Assessment Methods"],
 ];
+
 const PLAN_FIELDS: [keyof LessonPlanContent, string][] = [
   ["date", "Date"],
   ["duration", "Duration"],
@@ -214,6 +242,7 @@ const PLAN_FIELDS: [keyof LessonPlanContent, string][] = [
   ["resources", "Learning resources"],
   ["assessment_methods", "Assessment methods"],
 ];
+
 const PLAN_EXTRA: [keyof LessonPlanContent, string][] = [
   ["differentiated_learning", "Differentiated learning"],
   ["remedial_activities", "Remedial activities"],
@@ -234,6 +263,7 @@ export function DocumentEditor({
 }) {
   const qc = useQueryClient();
   const { data: settings } = useClSettings();
+
   const q = useQuery({
     queryKey: ["cl-doc", id],
     queryFn: async () => {
@@ -242,18 +272,23 @@ export function DocumentEditor({
         .select("*")
         .eq("id", id)
         .single();
+
       if (error) throw error;
       return data;
     },
   });
+
   const [doc, setDoc] = useState<ClGenerated | null>(null);
   const [preview, setPreview] = useState(false);
   const [history, setHistory] = useState(false);
   const [suggesting, setSuggesting] = useState(false);
+
   const suggestFn = useServerFn(suggestSchemeRemarks);
+
   useEffect(() => {
     if (q.data) setDoc(q.data);
   }, [q.data]);
+
   const versions = useQuery({
     queryKey: ["cl-versions", id],
     enabled: history,
@@ -268,37 +303,82 @@ export function DocumentEditor({
   });
 
   if (q.isError) return <EmptyState>This document could not be opened.</EmptyState>;
-  if (!doc || !q.data) return <p className="text-sm text-muted-foreground">Loading…</p>;
-  if (doc.kind === "records_of_work") return <PlannerRecords presetId={id} onBack={onBack} />;
+
+  if (!doc || !q.data) {
+    return <p className="text-sm text-muted-foreground">Loading…</p>;
+  }
+
+  if (doc.kind === "records_of_work") {
+    return <PlannerRecords presetId={id} onBack={onBack} />;
+  }
+
   const original = q.data;
+
   const dirty =
     JSON.stringify(doc.content) !== JSON.stringify(original.content) ||
-    doc.title !== original.title;
+    doc.title !== original.title ||
+    (doc.kind === "scheme" &&
+      (doc.academic_year !== original.academic_year ||
+        doc.term !== original.term));
 
   async function save(status?: "draft" | "approved") {
     if (!doc) return;
-    if (!doc.title.trim()) return void toast.error("Enter a title.");
+
+    if (!doc.title.trim()) {
+      return void toast.error("Enter a title.");
+    }
+
+    if (
+      doc.kind === "scheme" &&
+      (!Number.isInteger(doc.academic_year) ||
+        !doc.academic_year ||
+        doc.academic_year < 2000 ||
+        doc.academic_year > 2100 ||
+        ![1, 2, 3].includes(Number(doc.term)))
+    ) {
+      return void toast.error("Enter a valid academic year and select Term 1, 2 or 3.");
+    }
+
     const { data, error } = await supabase
       .from("cl_generated_docs")
-      .update({ title: doc.title.trim(), content: doc.content, status: status ?? doc.status })
+      .update({
+        title: doc.title.trim(),
+        content: doc.content,
+        status: status ?? doc.status,
+        ...(doc.kind === "scheme"
+          ? {
+              academic_year: doc.academic_year,
+              term: doc.term,
+            }
+          : {}),
+      })
       .eq("id", doc.id)
       .eq("version", original.version)
       .select("id");
-    if (error) return void toast.error("Could not save. Please try again.");
-    if (!data?.length)
+
+    if (error) {
+      return void toast.error("Could not save. Please try again.");
+    }
+
+    if (!data?.length) {
       return void toast.error(
         "This document was changed elsewhere. Reload it before saving so nothing is overwritten.",
       );
+    }
+
     toast.success(
       status === "approved"
         ? "Document approved."
         : "Saved. The previous version is kept in history.",
     );
-    if (doc.kind === "scheme")
+
+    if (doc.kind === "scheme") {
       await followLessonPlans(
         original.content as unknown as SchemeContent,
         doc.content as unknown as SchemeContent,
       );
+    }
+
     qc.invalidateQueries({ queryKey: ["cl-doc", id] });
     qc.invalidateQueries({ queryKey: ["cl-generated"] });
     qc.invalidateQueries({ queryKey: ["cl-versions", id] });
@@ -312,21 +392,27 @@ export function DocumentEditor({
       .eq("scheme_id", id)
       .eq("kind", "lesson_plan")
       .limit(1000);
+
     const today = new Date().toISOString().slice(0, 10);
     let moved = 0;
+
     for (const p of plans ?? []) {
       const c = p.content as unknown as LessonPlanContent;
+
       const to = movedLessonPlan(
         { week: p.week, lesson: p.lesson, date: c.date ?? "" },
         { ...before, rows: before.rows ?? [] },
         { ...after, rows: after.rows ?? [] },
         today,
       );
+
       if (!to) continue;
+
       const title = p.title.replace(
         `Week ${p.week} Lesson ${p.lesson}`,
         `Week ${to.week} Lesson ${to.lesson}`,
       );
+
       const { data } = await supabase
         .from("cl_generated_docs")
         .update({
@@ -338,8 +424,10 @@ export function DocumentEditor({
         .eq("id", p.id)
         .eq("version", p.version)
         .select("id");
+
       if (data?.length) moved++;
     }
+
     if (moved) {
       toast.info(
         `${moved} lesson plan${moved === 1 ? "" : "s"} not yet taught now follow${moved === 1 ? "s" : ""} the new schedule.`,
@@ -349,7 +437,8 @@ export function DocumentEditor({
   }
 
   const teacher = settings?.teacher_name ?? "";
-  if (preview)
+
+  if (preview) {
     return (
       <div className="space-y-3">
         <div className="flex flex-wrap gap-2 print:hidden">
@@ -357,50 +446,75 @@ export function DocumentEditor({
             <ArrowLeft className="mr-1 h-4 w-4" />
             Back to editing
           </Button>
+
           <Button onClick={() => window.print()}>
             <Printer className="mr-1 h-4 w-4" />
             Print
           </Button>
+
           <Button variant="outline" onClick={() => window.print()}>
             <FileDown className="mr-1 h-4 w-4" />
             Download PDF
           </Button>
+
           <p className="w-full text-xs text-muted-foreground">
             To download a PDF, choose “Save as PDF” as the printer. Paper size is A4
             {doc.kind === "scheme" ? " landscape" : ""}.
           </p>
         </div>
+
         <div className="cl-preview-scroll overflow-x-auto rounded-xl border">
           <PrintView doc={doc} teacher={teacher} />
         </div>
       </div>
     );
+  }
 
-  const scheme = doc.kind === "scheme" ? (doc.content as unknown as SchemeContent) : null;
-  const plan = doc.kind === "lesson_plan" ? (doc.content as unknown as LessonPlanContent) : null;
+  const scheme = doc.kind === "scheme"
+    ? (doc.content as unknown as SchemeContent)
+    : null;
+
+  const plan = doc.kind === "lesson_plan"
+    ? (doc.content as unknown as LessonPlanContent)
+    : null;
+
   const setContent = (c: SchemeContent | LessonPlanContent) =>
     setDoc({ ...doc, content: c as never });
+
   const setRow = (i: number, k: keyof SchemeRow, v: string | number) =>
     scheme &&
-    setContent({ ...scheme, rows: scheme.rows.map((r, j) => (j === i ? { ...r, [k]: v } : r)) });
+    setContent({
+      ...scheme,
+      rows: scheme.rows.map((r, j) =>
+        j === i ? { ...r, [k]: v } : r,
+      ),
+    });
 
   async function suggestRemarks() {
     if (!scheme || !doc) return;
-    if (dirty) return void toast.error("Save your changes before suggesting remarks.");
+
+    if (dirty) {
+      return void toast.error("Save your changes before suggesting remarks.");
+    }
+
     setSuggesting(true);
     let rows = scheme.rows;
+
     try {
       for (let from = 0; from < scheme.rows.length; from += 20) {
         const r = await suggestFn({
           data: { id: doc.id, version: original.version, from, count: 20 },
         });
+
         if (!r.ok) {
           toast.error(r.error);
           break;
         }
+
         rows = applySchemeRemarkSuggestions(rows, r.items);
         setContent({ ...scheme, rows });
       }
+
       toast.success(
         "Remark suggestions are ready. Your own remarks were not changed; save to keep suggestions.",
       );
@@ -418,11 +532,60 @@ export function DocumentEditor({
           <ArrowLeft className="mr-1 h-4 w-4" />
           My documents
         </Button>
+
         <Badge variant={statusTone(original.status)}>
           {STATUS_LABEL[original.status] ?? original.status}
         </Badge>
-        <span className="text-xs text-muted-foreground">Version {original.version}</span>
+
+        <span className="text-xs text-muted-foreground">
+          Version {original.version}
+        </span>
       </div>
+
+      {scheme && (
+        <section className="grid gap-3 rounded-xl border bg-card p-3 sm:grid-cols-2">
+          <FieldBlock label="Academic year" htmlFor="scheme-academic-year">
+            <Input
+              id="scheme-academic-year"
+              type="number"
+              min={2000}
+              max={2100}
+              step={1}
+              value={String(doc.academic_year ?? "")}
+              onChange={(e) =>
+                setDoc({
+                  ...doc,
+                  academic_year:
+                    e.target.value === "" ? null : Number(e.target.value),
+                })
+              }
+            />
+          </FieldBlock>
+
+          <FieldBlock label="Term" htmlFor="scheme-term">
+            <SimpleSelect
+              id="scheme-term"
+              value={String(doc.term ?? "")}
+              onChange={(value) =>
+                setDoc({ ...doc, term: Number(value) })
+              }
+              options={[
+                { value: "1", label: "Term 1" },
+                { value: "2", label: "Term 2" },
+                { value: "3", label: "Term 3" },
+              ]}
+              placeholder="Choose term"
+            />
+          </FieldBlock>
+
+          <p className="text-xs text-muted-foreground sm:col-span-2">
+            Changing the year or term updates this existing scheme. Save your
+            changes when ready. The calendar dates and breaks must also be
+            reviewed for the selected term.
+          </p>
+        </section>
+      )}
+
       <FieldBlock label="Title" htmlFor="doc-title">
         <Input
           id="doc-title"
@@ -430,11 +593,16 @@ export function DocumentEditor({
           onChange={(e) => setDoc({ ...doc, title: e.target.value })}
         />
       </FieldBlock>
+
       <div className="flex flex-wrap gap-2">
-        <Button onClick={() => save("draft")} disabled={!dirty && original.status === "draft"}>
+        <Button
+          onClick={() => save("draft")}
+          disabled={!dirty && original.status === "draft"}
+        >
           <Save className="mr-1 h-4 w-4" />
           Save draft
         </Button>
+
         <Button
           variant="outline"
           onClick={() => save("approved")}
@@ -442,45 +610,75 @@ export function DocumentEditor({
         >
           Approve
         </Button>
+
         <Button variant="outline" onClick={() => setPreview(true)}>
           <Eye className="mr-1 h-4 w-4" />
           Print preview
         </Button>
+
         <Button variant="outline" onClick={() => setHistory(true)}>
           <History className="mr-1 h-4 w-4" />
           History
         </Button>
+
         {scheme && (
-          <Button variant="outline" onClick={suggestRemarks} disabled={suggesting}>
+          <Button
+            variant="outline"
+            onClick={suggestRemarks}
+            disabled={suggesting}
+          >
             <Sparkles className="mr-1 h-4 w-4" />
             {suggesting ? "Suggesting remarks…" : "Suggest remarks"}
           </Button>
         )}
+
         {scheme && (
-          <Button variant="outline" onClick={() => onLessonFromScheme(doc.id)}>
+          <Button
+            variant="outline"
+            onClick={() => onLessonFromScheme(doc.id)}
+          >
             <Sparkles className="mr-1 h-4 w-4" />
             Generate lesson plan
           </Button>
         )}
       </div>
-      {dirty && <p className="text-xs text-muted-foreground">You have unsaved changes.</p>}
+
+      {dirty && (
+        <p className="text-xs text-muted-foreground">
+          You have unsaved changes.
+        </p>
+      )}
 
       {scheme && <SchemeSummaryLine scheme={scheme} />}
-      {scheme && <SchedulePanel doc={doc} scheme={scheme} onChange={setContent} />}
+
+      {scheme && (
+        <SchedulePanel doc={doc} scheme={scheme} onChange={setContent} />
+      )}
+
       {scheme &&
         (() => {
           const dates = scheduledDates(scheme);
+
           return scheme.rows.map((r, i) => (
-            <details key={i} className="rounded-xl border bg-card p-3" open={i < 2}>
+            <details
+              key={i}
+              className="rounded-xl border bg-card p-3"
+              open={i < 2}
+            >
               <summary className="cursor-pointer font-medium">
                 {r.schedule_status === "unscheduled"
                   ? "Unscheduled lesson"
                   : `Week ${r.week}, Lesson ${r.lesson}`}
                 {dates[i] ? ` · ${formatDay(dates[i])}` : ""} — {r.sub_strand}
               </summary>
+
               <div className="mt-3 grid gap-3 md:grid-cols-2">
                 {(["week", "lesson"] as const).map((k) => (
-                  <FieldBlock key={k} label={k === "week" ? "Week" : "L.SN"} htmlFor={`r${i}-${k}`}>
+                  <FieldBlock
+                    key={k}
+                    label={k === "week" ? "Week" : "L.SN"}
+                    htmlFor={`r${i}-${k}`}
+                  >
                     <Input
                       id={`r${i}-${k}`}
                       type="number"
@@ -489,13 +687,20 @@ export function DocumentEditor({
                       readOnly={!!scheme.calendar_signature}
                       onChange={(e) => {
                         const v = Number(e.target.value);
-                        if (Number.isInteger(v) && v > 0) setRow(i, k, v);
+                        if (Number.isInteger(v) && v > 0) {
+                          setRow(i, k, v);
+                        }
                       }}
                     />
                   </FieldBlock>
                 ))}
+
                 {ROW_FIELDS.map(([k, label]) => (
-                  <FieldBlock key={k} label={label} htmlFor={`r${i}-${k}`}>
+                  <FieldBlock
+                    key={k}
+                    label={label}
+                    htmlFor={`r${i}-${k}`}
+                  >
                     <Textarea
                       id={`r${i}-${k}`}
                       rows={
@@ -510,6 +715,7 @@ export function DocumentEditor({
                     />
                   </FieldBlock>
                 ))}
+
                 <RemarkField
                   id={`r${i}-remarks`}
                   row={r}
@@ -518,7 +724,13 @@ export function DocumentEditor({
                     setContent({
                       ...scheme,
                       rows: scheme.rows.map((x, j) =>
-                        j === i ? { ...x, remarks, remark_suggestion: suggestion } : x,
+                        j === i
+                          ? {
+                              ...x,
+                              remarks,
+                              remark_suggestion: suggestion,
+                            }
+                          : x,
                       ),
                     })
                   }
@@ -527,12 +739,14 @@ export function DocumentEditor({
             </details>
           ));
         })()}
+
       {scheme && (
         <Button
           variant="outline"
           size="sm"
           onClick={() => {
             const last = scheme.rows[scheme.rows.length - 1];
+
             const rows = [
               ...scheme.rows,
               {
@@ -548,8 +762,11 @@ export function DocumentEditor({
                 remarks: "",
               },
             ];
+
             setContent(
-              scheme.calendar_signature ? reschedule({ ...scheme, rows }) : { ...scheme, rows },
+              scheme.calendar_signature
+                ? reschedule({ ...scheme, rows })
+                : { ...scheme, rows },
             );
           }}
         >
@@ -562,22 +779,40 @@ export function DocumentEditor({
         <div className="space-y-4">
           <section className="grid gap-3 rounded-xl border bg-card p-3 md:grid-cols-2">
             {PLAN_FIELDS.map(([k, label]) => (
-              <FieldBlock key={k} label={label} htmlFor={`p-${k}`}>
+              <FieldBlock
+                key={k}
+                label={label}
+                htmlFor={`p-${k}`}
+              >
                 <Textarea
                   id={`p-${k}`}
                   rows={k === "date" || k === "duration" ? 1 : 3}
                   value={String(plan[k] ?? "")}
-                  onChange={(e) => setContent({ ...plan, [k]: e.target.value })}
+                  onChange={(e) =>
+                    setContent({ ...plan, [k]: e.target.value })
+                  }
                 />
               </FieldBlock>
             ))}
           </section>
+
           <section className="space-y-3 rounded-xl border bg-card p-3">
             <h3 className="font-semibold">Teaching procedure</h3>
+
             {plan.procedure.map((s, i) => (
-              <div key={i} className="grid gap-3 border-t pt-3 md:grid-cols-3">
+              <div
+                key={i}
+                className="grid gap-3 border-t pt-3 md:grid-cols-3"
+              >
                 <p className="font-medium md:col-span-3">{s.stage}</p>
-                {(["teacher_activities", "learner_activities", "assessment"] as const).map((k) => (
+
+                {(
+                  [
+                    "teacher_activities",
+                    "learner_activities",
+                    "assessment",
+                  ] as const
+                ).map((k) => (
                   <FieldBlock
                     key={k}
                     label={
@@ -597,7 +832,9 @@ export function DocumentEditor({
                         setContent({
                           ...plan,
                           procedure: plan.procedure.map((x, j) =>
-                            j === i ? { ...x, [k]: e.target.value } : x,
+                            j === i
+                              ? { ...x, [k]: e.target.value }
+                              : x,
                           ),
                         })
                       }
@@ -607,14 +844,21 @@ export function DocumentEditor({
               </div>
             ))}
           </section>
+
           <section className="grid gap-3 rounded-xl border bg-card p-3 md:grid-cols-2">
             {PLAN_EXTRA.map(([k, label]) => (
-              <FieldBlock key={k} label={label} htmlFor={`px-${k}`}>
+              <FieldBlock
+                key={k}
+                label={label}
+                htmlFor={`px-${k}`}
+              >
                 <Textarea
                   id={`px-${k}`}
                   rows={3}
                   value={String(plan[k] ?? "")}
-                  onChange={(e) => setContent({ ...plan, [k]: e.target.value })}
+                  onChange={(e) =>
+                    setContent({ ...plan, [k]: e.target.value })
+                  }
                 />
               </FieldBlock>
             ))}
@@ -627,8 +871,11 @@ export function DocumentEditor({
           <DialogHeader>
             <DialogTitle>Saved versions</DialogTitle>
           </DialogHeader>
+
           {!versions.data?.length ? (
-            <p className="text-sm text-muted-foreground">No earlier versions yet.</p>
+            <p className="text-sm text-muted-foreground">
+              No earlier versions yet.
+            </p>
           ) : (
             <ul className="max-h-[60vh] space-y-2 overflow-y-auto">
               {versions.data.map((v) => (
@@ -640,11 +887,16 @@ export function DocumentEditor({
                     v{v.version} · {STATUS_LABEL[v.status] ?? v.status} ·{" "}
                     {new Date(v.saved_at).toLocaleString()}
                   </span>
+
                   <Button
                     size="sm"
                     variant="outline"
                     onClick={() => {
-                      setDoc({ ...doc, title: v.title, content: v.content });
+                      setDoc({
+                        ...doc,
+                        title: v.title,
+                        content: v.content,
+                      });
                       setHistory(false);
                       toast.info("Earlier version loaded. Save to keep it.");
                     }}
@@ -672,6 +924,7 @@ function RemarkField({
   onChange: (remarks: string, suggestion: string) => void;
 }) {
   const s = row.remark_suggestion?.trim();
+
   return (
     <div className="space-y-2 md:col-span-2">
       <FieldBlock label="Remarks" htmlFor={id}>
@@ -680,18 +933,28 @@ function RemarkField({
           rows={2}
           placeholder="Write your own remark, or leave blank"
           value={row.remarks ?? ""}
-          onChange={(e) => onChange(e.target.value, row.remark_suggestion ?? "")}
+          onChange={(e) =>
+            onChange(e.target.value, row.remark_suggestion ?? "")
+          }
         />
       </FieldBlock>
+
       {s && s !== row.remarks.trim() && (
         <div className="rounded-lg border border-dashed bg-muted/40 p-2 text-sm">
           <p>
             <span className="font-medium">AI suggestion:</span> {s}
           </p>
+
           <div className="mt-2 flex flex-wrap gap-2">
-            <Button type="button" size="sm" variant="outline" onClick={() => onChange(s, s)}>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => onChange(s, s)}
+            >
               Use suggestion
             </Button>
+
             <Button
               type="button"
               size="sm"
@@ -703,6 +966,7 @@ function RemarkField({
             >
               Edit suggestion
             </Button>
+
             <Button
               type="button"
               size="sm"
@@ -714,12 +978,15 @@ function RemarkField({
           </div>
         </div>
       )}
+
       {row.remarks.trim() && (
         <Button
           type="button"
           size="sm"
           variant="ghost"
-          onClick={() => onChange("", row.remark_suggestion ?? "")}
+          onClick={() =>
+            onChange("", row.remark_suggestion ?? "")
+          }
         >
           Leave blank
         </Button>
