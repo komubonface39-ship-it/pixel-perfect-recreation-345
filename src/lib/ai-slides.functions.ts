@@ -318,7 +318,7 @@ export const generateSlideVisual = createServerFn({ method: "POST" })
         Authorization: `Bearer ${apiKey}`,
       },
       body: JSON.stringify({
-        model: "gpt-image-1",
+        model: "gpt-image-2",
         size: "1536x1024",
         quality: "medium",
         n: 1,
