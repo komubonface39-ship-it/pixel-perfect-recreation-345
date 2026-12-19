@@ -528,6 +528,7 @@ export function AiSlides() {
           duration: Number(duration),
           slideCount: Number(slideCount),
           selectedEntryId: selectedEntryId || undefined,
+          supportingDocumentIds: selectedSupportingIds,
         },
       });
 
