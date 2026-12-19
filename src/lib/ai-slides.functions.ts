@@ -4,7 +4,11 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { aiJson } from "./curriculum-planner.server";
 import { chargeAi, refundAi } from "./ai-billing.server";
-import { isSupportingDocument, type SupportingPage } from "./scheme-generation";
+import {
+  isSupportingDocument,
+  verifiedCitations,
+  type SupportingPage,
+} from "./scheme-generation";
 import { readSupportingPdf } from "./detailed-scheme.server";
 const inputSchema = z.object({
   schoolId: z.string().uuid(),
