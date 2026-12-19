@@ -121,10 +121,9 @@ function Dashboard() {
         current.count += 1;
         subjectMap.set(subject, current);
 
-        if (percentage >= 85) scoreBands[0].value += 1;
-        else if (percentage >= 70) scoreBands[1].value += 1;
-        else if (percentage >= 50) scoreBands[2].value += 1;
-        else scoreBands[3].value += 1;
+        const bandIndex = percentage >= 85 ? 0 : percentage >= 70 ? 1 : percentage >= 50 ? 2 : 3;
+        const band = scoreBands[bandIndex];
+        if (band) band.value += 1;
       }
 
       const performanceChart = Array.from(subjectMap.entries())
