@@ -418,7 +418,15 @@ expected_response: string;
         content: [
           {
             type: "input_text",
-            text: `Prepare a classroom presentation about ${data.topic}. Each slide needs a relevant visual-aid specification.`,
+            text: `Prepare a classroom presentation about ${data.topic}. Each slide needs a relevant visual-aid specification.
+
+APPROVED CURRICULUM:
+${curriculumContext}
+
+UPLOADED SUPPORTING MATERIALS:
+${supportingContext || "No supporting materials selected."}
+
+Use the uploaded materials to enrich the slides. Cite every supporting source used with its exact document_id, PDF page number and a verbatim quotation of at least 24 characters from that page. Do not invent references. Use an empty citations array when no supporting source is used.`,
           },
         ],
       });
