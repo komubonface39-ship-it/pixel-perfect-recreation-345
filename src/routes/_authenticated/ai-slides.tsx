@@ -585,6 +585,7 @@ export function AiSlides() {
               onValueChange={(id) => {
                 setSelectedDesignId(id);
                 setSelectedEntryId("");
+                setSelectedSupportingIds([]);
                 setSlides([]);
 
                 const doc = curriculumDocs.find((d) => d.id === id);
