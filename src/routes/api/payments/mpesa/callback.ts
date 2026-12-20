@@ -1,3 +1,4 @@
+
 import { createFileRoute } from "@tanstack/react-router";
 
 function json(data: unknown, status = 200) {
@@ -6,7 +7,6 @@ function json(data: unknown, status = 200) {
 
 function normalisePhone(value: unknown): string | null {
   if (typeof value !== "string" && typeof value !== "number") return null;
-
   const digits = String(value).replace(/\D/g, "");
 
   if (/^07\d{8}$/.test(digits)) return `254${digits.slice(1)}`;
@@ -20,13 +20,6 @@ function nairobiDate() {
   return new Date(Date.now() + 3 * 60 * 60 * 1000)
     .toISOString()
     .slice(0, 10);
-}
-
-function mpesaTimestamp() {
-  return new Date(Date.now() + 3 * 60 * 60 * 1000)
-    .toISOString()
-    .replace(/[-:TZ.]/g, "")
-    .slice(0, 14);
 }
 
 export const Route = createFileRoute("/api/payments/mpesa/callback")({
@@ -53,8 +46,8 @@ export const Route = createFileRoute("/api/payments/mpesa/callback")({
               .maybeSingle();
 
           if (lookupError) {
-            console.error("M-Pesa callback lookup failed:", lookupError);
-            return json({ error: "Could not find payment request." }, 500);
+            console.error("M-Pesa lookup failed:", lookupError);
+            return json({ ResultCode: 1, ResultDesc: "Lookup failed" }, 500);
           }
 
           if (!paymentRequest) {
@@ -62,16 +55,19 @@ export const Route = createFileRoute("/api/payments/mpesa/callback")({
             return json({ ResultCode: 0, ResultDesc: "Unknown checkout ignored" });
           }
 
-          // Safaricom may retry callbacks. Do not record an already completed payment again.
           if (paymentRequest.status === "successful") {
-            return json({ ResultCode: 0, ResultDesc: "Payment already processed" });
+            return json({ ResultCode: 0, ResultDesc: "Already processed" });
+          }
+
+          if (paymentRequest.status !== "pending") {
+            return json({ ResultCode: 0, ResultDesc: "Request is not pending" });
           }
 
           const resultCode = Number(callback.ResultCode);
           const resultDescription = String(callback.ResultDesc ?? "");
 
           if (resultCode !== 0) {
-            await supabaseAdmin
+            const { error } = await supabaseAdmin
               .from("mpesa_payment_requests")
               .update({
                 status: "failed",
@@ -82,12 +78,17 @@ export const Route = createFileRoute("/api/payments/mpesa/callback")({
               .eq("id", paymentRequest.id)
               .eq("status", "pending");
 
-            return json({ ResultCode: 0, ResultDesc: "Payment failure recorded" });
+            if (error) {
+              console.error("Could not record failed payment:", error);
+              return json({ ResultCode: 1, ResultDesc: "Update failed" }, 500);
+            }
+
+            return json({ ResultCode: 0, ResultDesc: "Failure recorded" });
           }
 
           const items = callback.CallbackMetadata?.Item ?? [];
-
           const metadata: Record<string, unknown> = {};
+
           for (const item of items) {
             if (item?.Name) metadata[item.Name] = item.Value;
           }
@@ -103,10 +104,8 @@ export const Route = createFileRoute("/api/payments/mpesa/callback")({
             amount !== Number(paymentRequest.amount) ||
             phone !== normalisePhone(paymentRequest.phone_number)
           ) {
-            console.error("M-Pesa callback details did not match the payment request.", {
-              checkoutRequestId: callback.CheckoutRequestID,
-            });
-            return json({ error: "Payment details could not be verified." }, 400);
+            console.error("M-Pesa callback details do not match the request.");
+            return json({ ResultCode: 1, ResultDesc: "Payment details mismatch" }, 400);
           }
 
           const consumerKey = process.env.MPESA_CONSUMER_KEY;
@@ -115,9 +114,15 @@ export const Route = createFileRoute("/api/payments/mpesa/callback")({
           const passkey = process.env.MPESA_PASSKEY;
           const environment = process.env.MPESA_ENVIRONMENT || "sandbox";
 
-          if (!consumerKey || !consumerSecret || !shortcode || !passkey) {
-            console.error("M-Pesa credentials are missing.");
-            return json({ error: "Payment verification is unavailable." }, 500);
+          if (
+            !consumerKey ||
+            !consumerSecret ||
+            !shortcode ||
+            !passkey ||
+            !paymentRequest.stk_timestamp
+          ) {
+            console.error("M-Pesa verification configuration is incomplete.");
+            return json({ ResultCode: 1, ResultDesc: "Verification unavailable" }, 500);
           }
 
           const baseUrl =
@@ -125,7 +130,6 @@ export const Route = createFileRoute("/api/payments/mpesa/callback")({
               ? "https://api.safaricom.co.ke"
               : "https://sandbox.safaricom.co.ke";
 
-          // Verify the successful STK transaction with Safaricom before recording it.
           const credentials = Buffer.from(
             `${consumerKey}:${consumerSecret}`
           ).toString("base64");
@@ -140,11 +144,11 @@ export const Route = createFileRoute("/api/payments/mpesa/callback")({
           const tokenData = await tokenResponse.json();
 
           if (!tokenResponse.ok || !tokenData.access_token) {
-            console.error("Could not obtain M-Pesa verification token.");
-            return json({ error: "Could not verify payment with Safaricom." }, 502);
+            console.error("M-Pesa authentication failed.");
+            return json({ ResultCode: 1, ResultDesc: "Verification failed" }, 502);
           }
 
-          const timestamp = mpesaTimestamp();
+          const timestamp = paymentRequest.stk_timestamp;
           const password = Buffer.from(
             `${shortcode}${passkey}${timestamp}`
           ).toString("base64");
@@ -172,75 +176,37 @@ export const Route = createFileRoute("/api/payments/mpesa/callback")({
             !queryResponse.ok ||
             String(queryData.ResultCode) !== "0"
           ) {
-            console.error("Safaricom STK verification was not successful:", queryData);
-            return json({ error: "Safaricom has not confirmed this payment yet." }, 502);
+            console.error("Safaricom has not verified the payment:", queryData);
+            return json({ ResultCode: 1, ResultDesc: "Payment not verified yet" }, 502);
           }
 
-          
-            const { data: recorded, error: recordError } = await (supabaseAdmin as any)
-  .rpc("record_mpesa_payment", {
-    _request_id: paymentRequest.id,
-    _receipt: receipt,
-    _amount: amount,
-    _paid_on: nairobiDate(),
-    _callback_payload: body,
-    _result_code: resultCode,
-    _result_description: resultDescription,
-  });
-
-if (recordError) {
-  console.error("Atomic M-Pesa payment recording failed:", recordError);
-  return json({ error: "Could not safely record the confirmed payment." }, 500);
-}
-
-if (!recorded?.success) {
-  return json({ error: "Payment recording was not confirmed." }, 500);
-}
-
-          if (existingReceipt) {
-            return json({ ResultCode: 0, ResultDesc: "Receipt already processed" });
-          }
-
-          // Record the confirmed payment in the correct billing system.
-          const { error: insertError } = await (supabaseAdmin as any)
-            .from(paymentTable)
-            .insert({
-              invoice_id: paymentRequest.invoice_id,
-              school_id: paymentRequest.school_id,
-              amount,
-              method: "M-Pesa",
-              reference: receipt,
-              paid_on: nairobiDate(),
-              status: "confirmed",
-              notes: "Automatically confirmed through Safaricom M-Pesa STK Push.",
+          const { data: recorded, error: recordError } =
+            await supabaseAdmin.rpc("record_mpesa_payment", {
+              _request_id: paymentRequest.id,
+              _receipt: receipt,
+              _amount: amount,
+              _paid_on: nairobiDate(),
+              _callback_payload: body,
+              _result_code: resultCode,
+              _result_description: resultDescription,
             });
 
-          if (insertError) {
-            console.error("Could not record confirmed M-Pesa payment:", insertError);
-            return json({ error: "Could not record the confirmed payment." }, 500);
+          if (recordError) {
+            console.error("Atomic payment recording failed:", recordError);
+            return json({ ResultCode: 1, ResultDesc: "Payment recording failed" }, 500);
           }
 
-          const { error: updateError } = await supabaseAdmin
-            .from("mpesa_payment_requests")
-            .update({
-              status: "successful",
-              result_code: resultCode,
-              result_description: resultDescription,
-              mpesa_receipt_number: receipt,
-              callback_payload: body,
-            })
-            .eq("id", paymentRequest.id)
-            .eq("status", "pending");
-
-          if (updateError) {
-            console.error("Could not update M-Pesa request:", updateError);
-            return json({ error: "Payment was recorded but request status needs review." }, 500);
+          if (!recorded?.success) {
+            return json({ ResultCode: 1, ResultDesc: "Payment not recorded" }, 500);
           }
 
-          return json({ ResultCode: 0, ResultDesc: "Payment successfully recorded" });
+          return json({
+            ResultCode: 0,
+            ResultDesc: "Payment successfully recorded",
+          });
         } catch (error) {
           console.error("M-Pesa callback error:", error);
-          return json({ error: "Callback processing failed." }, 500);
+          return json({ ResultCode: 1, ResultDesc: "Callback processing failed" }, 500);
         }
       },
     },
