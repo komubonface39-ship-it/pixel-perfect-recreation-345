@@ -169,7 +169,7 @@ export function AiSlides() {
   async function createVisual(index: number, slideOverride?: Slide) {
     if (!school?.id) return;
 
-    const slide = slides[index];
+    const slide = slideOverride ?? slides[index];
 
     if (!slide || slide.visual_type === "none") {
       toast.error("This slide does not require a visual.");
