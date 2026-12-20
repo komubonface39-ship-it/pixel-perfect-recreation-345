@@ -226,7 +226,7 @@ export function AiSlides() {
       );
 
     for (const item of visualSlides) {
-      await createVisual(item.index);
+      await createVisual(item.index, item.slide);
     }
   }
 
