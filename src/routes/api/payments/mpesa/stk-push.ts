@@ -249,9 +249,10 @@ export const Route = createFileRoute("/api/payments/mpesa/stk-push")({
           const { error: updateError } = await supabaseAdmin
             .from("mpesa_payment_requests")
             .update({
-              merchant_request_id: stkData.MerchantRequestID,
-              checkout_request_id: stkData.CheckoutRequestID,
-            })
+  merchant_request_id: stkData.MerchantRequestID,
+  checkout_request_id: stkData.CheckoutRequestID,
+  stk_timestamp: timestamp,
+})
             .eq("id", paymentRequest.id);
 
           if (updateError) {
