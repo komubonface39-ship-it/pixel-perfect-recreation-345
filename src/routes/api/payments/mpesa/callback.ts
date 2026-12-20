@@ -176,31 +176,26 @@ export const Route = createFileRoute("/api/payments/mpesa/callback")({
             return json({ error: "Safaricom has not confirmed this payment yet." }, 502);
           }
 
-          const paymentTable =
-            paymentRequest.billing_type === "school_management"
-              ? "school_payments"
-              : paymentRequest.billing_type === "ai_planner"
-                ? "ai_payments"
-                : null;
+          
+            const { data: recorded, error: recordError } = await (supabaseAdmin as any)
+  .rpc("record_mpesa_payment", {
+    _request_id: paymentRequest.id,
+    _receipt: receipt,
+    _amount: amount,
+    _paid_on: nairobiDate(),
+    _callback_payload: body,
+    _result_code: resultCode,
+    _result_description: resultDescription,
+  });
 
-          if (!paymentTable) {
-            console.error("Unknown billing type:", paymentRequest.billing_type);
-            return json({ error: "Unknown billing type." }, 400);
-          }
+if (recordError) {
+  console.error("Atomic M-Pesa payment recording failed:", recordError);
+  return json({ error: "Could not safely record the confirmed payment." }, 500);
+}
 
-          // Check whether this M-Pesa receipt has already been recorded.
-          const { data: existingReceipt, error: receiptError } =
-            await supabaseAdmin
-              .from("mpesa_payment_requests")
-              .select("id")
-              .eq("mpesa_receipt_number", receipt)
-              .neq("id", paymentRequest.id)
-              .maybeSingle();
-
-          if (receiptError) {
-            console.error("Receipt lookup failed:", receiptError);
-            return json({ error: "Could not verify payment receipt." }, 500);
-          }
+if (!recorded?.success) {
+  return json({ error: "Payment recording was not confirmed." }, 500);
+}
 
           if (existingReceipt) {
             return json({ ResultCode: 0, ResultDesc: "Receipt already processed" });
