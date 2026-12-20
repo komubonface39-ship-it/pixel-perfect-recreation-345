@@ -166,7 +166,7 @@ export function AiSlides() {
     setEditingSlide(null);
   }
 
-  async function createVisual(index: number) {
+  async function createVisual(index: number, slideOverride?: Slide) {
     if (!school?.id) return;
 
     const slide = slides[index];
