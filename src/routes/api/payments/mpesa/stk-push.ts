@@ -1,3 +1,4 @@
+
 import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
@@ -146,11 +147,16 @@ export const Route = createFileRoute("/api/payments/mpesa/stk-push")({
           const consumerSecret = process.env.MPESA_CONSUMER_SECRET;
           const shortcode = process.env.MPESA_SHORTCODE;
           const passkey = process.env.MPESA_PASSKEY;
+          const tillNumber = process.env.MPESA_TILL_NUMBER;
           const callbackUrl = process.env.MPESA_CALLBACK_URL;
           const environment = process.env.MPESA_ENVIRONMENT || "sandbox";
 
           if (!consumerKey || !consumerSecret || !shortcode || !passkey || !callbackUrl) {
             return json({ error: "M-Pesa configuration is incomplete. Please contact the administrator." }, 503);
+          }
+
+          if (environment === "production" && !tillNumber) {
+            return json({ error: "Production Till number is missing." }, 503);
           }
 
           if (!callbackUrl.startsWith("https://")) {
@@ -219,10 +225,14 @@ export const Route = createFileRoute("/api/payments/mpesa/stk-push")({
                 BusinessShortCode: shortcode,
                 Password: password,
                 Timestamp: timestamp,
-                TransactionType: "CustomerPayBillOnline",
+                TransactionType:
+                  environment === "production"
+                    ? "CustomerBuyGoodsOnline"
+                    : "CustomerPayBillOnline",
                 Amount: amount,
                 PartyA: phone,
-                PartyB: shortcode,
+                PartyB:
+                  environment === "production" ? tillNumber : shortcode,
                 PhoneNumber: phone,
                 CallBackURL: callbackUrl,
                 AccountReference: accountReference,
@@ -249,10 +259,10 @@ export const Route = createFileRoute("/api/payments/mpesa/stk-push")({
           const { error: updateError } = await supabaseAdmin
             .from("mpesa_payment_requests")
             .update({
-  merchant_request_id: stkData.MerchantRequestID,
-  checkout_request_id: stkData.CheckoutRequestID,
-  stk_timestamp: timestamp,
-})
+              merchant_request_id: stkData.MerchantRequestID,
+              checkout_request_id: stkData.CheckoutRequestID,
+              stk_timestamp: timestamp,
+            })
             .eq("id", paymentRequest.id);
 
           if (updateError) {
