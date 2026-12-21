@@ -34,6 +34,7 @@ function FinancePage() {
   const [learners, setLearners] = useState<FinanceRow[]>([]);
   const [accounts, setAccounts] = useState<FinanceRow[]>([]);
   const [charges, setCharges] = useState<FinanceRow[]>([]);
+  const [payments, setPayments] = useState<FinanceRow[]>([]);
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -82,6 +83,10 @@ function FinancePage() {
         db.from("finance_staff_access").select("*").eq("school_id", schoolId),
         db.from("learners").select("id, assessment_number, admission_number, first_name, last_name, grade, stream, status").eq("school_id", schoolId).order("first_name"),
         db.from("finance_learner_fee_accounts").select("*").eq("school_id", schoolId).order("created_at", { ascending: false }),
+        db.from("finance_payments")
+  .select("*")
+  .eq("school_id", schoolId)
+  .order("payment_date", { ascending: false }),
         db.from("finance_fee_charges").select("*").eq("school_id", schoolId),
       ]);
 
@@ -95,6 +100,7 @@ function FinancePage() {
       setLearners(results[4].data || []);
       setAccounts(results[5].data || []);
       setCharges(results[6].data || []);
+      setPayments(results[7].data || []);
 
       if (!selectedStructure && results[1].data?.length) {
         setSelectedStructure(results[1].data[0].id);
