@@ -123,6 +123,7 @@ const navItems = [
   { to: "/settings", label: "Settings", icon: Settings, group: "school" },
   { to: "/staff", label: "Staff Access", icon: UserCog, group: "school" },
   { to: "/billing", label: "Billing", icon: CreditCard, group: "school" },
+  { to: "/finance", label: "Finance Management", icon: CreditCard, group: "school" },
 ] as const;
 
 function isActivePath(pathname: string, to: string) {
