@@ -317,7 +317,76 @@ const [paymentNotes, setPaymentNotes] = useState("");
       setSaving(false);
     }
   }
+async function recordPayment(event: React.FormEvent<HTMLFormElement>) {
+  event.preventDefault();
 
+  if (!schoolId || !paymentAccount || !paymentAmount || !paymentMethod) {
+    setError("Complete all required payment fields.");
+    return;
+  }
+
+  const amount = Number(paymentAmount);
+
+  if (!Number.isFinite(amount) || amount <= 0) {
+    setError("Enter a valid payment amount.");
+    return;
+  }
+
+  const account = accounts.find((a) => a.id === paymentAccount);
+
+  if (!account) {
+    setError("Select a valid learner fee account.");
+    return;
+  }
+
+  const balance =
+    charges
+      .filter((c) => c.account_id === paymentAccount)
+      .reduce((sum, c) => sum + Number(c.amount || 0), 0) -
+    payments
+      .filter((p) => p.account_id === paymentAccount)
+      .reduce((sum, p) => sum + Number(p.amount || 0), 0);
+
+  if (amount > balance) {
+    setError(`Payment exceeds the outstanding balance of KES ${balance.toLocaleString("en-KE")}.`);
+    return;
+  }
+
+  setSaving(true);
+  setError("");
+  setSuccess("");
+
+  try {
+    const receiptNumber = `WEDU-${Date.now()}`;
+
+    const { error: paymentError } = await db
+      .from("finance_payments")
+      .insert({
+        school_id: schoolId,
+        account_id: paymentAccount,
+        receipt_number: receiptNumber,
+        amount,
+        payment_method: paymentMethod,
+        transaction_reference: paymentReference.trim() || null,
+        notes: paymentNotes.trim() || null,
+      });
+
+    if (paymentError) throw paymentError;
+
+    setSuccess(`Payment recorded successfully. Receipt number: ${receiptNumber}`);
+    setPaymentAccount("");
+    setPaymentAmount("");
+    setPaymentReference("");
+    setPaymentNotes("");
+    setShowPaymentForm(false);
+
+    await loadFinanceData();
+  } catch (err: any) {
+    setError(err?.message || "Could not record payment.");
+  } finally {
+    setSaving(false);
+  }
+}
   function DataTable({
     title,
     description,
