@@ -62,6 +62,12 @@ function FinancePage() {
   const [selectedLearner, setSelectedLearner] = useState("");
   const [accountStructure, setAccountStructure] = useState("");
   const [learnerSearch, setLearnerSearch] = useState("");
+  const [showPaymentForm, setShowPaymentForm] = useState(false);
+const [paymentAccount, setPaymentAccount] = useState("");
+const [paymentAmount, setPaymentAmount] = useState("");
+const [paymentMethod, setPaymentMethod] = useState("mpesa");
+const [paymentReference, setPaymentReference] = useState("");
+const [paymentNotes, setPaymentNotes] = useState("");
 
   const inputClass =
     "mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-3 text-sm text-slate-900 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100";
