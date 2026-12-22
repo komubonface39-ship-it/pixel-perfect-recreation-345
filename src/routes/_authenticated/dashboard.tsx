@@ -331,7 +331,7 @@ function Dashboard() {
       value: "View balance",
       icon: Coins,
       color: "bg-rose-100 text-rose-700",
-      link: "/billing" as const,
+    link: "/finance" as const,
       trend: "Open finance records",
     },
   ];
@@ -391,7 +391,7 @@ function Dashboard() {
     {
       title: "Finance & Fees",
       icon: Wallet,
-      link: "/billing",
+    link: "/finance",
       color: "bg-rose-100 text-rose-700",
     },
     {
