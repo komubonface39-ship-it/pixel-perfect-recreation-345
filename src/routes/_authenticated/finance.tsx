@@ -2,9 +2,19 @@
 import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import {
-  Wallet, GraduationCap, Users, RefreshCw,
-  AlertCircle, BookOpen, ShieldCheck, Plus, X,
-  UserRound, Search, Receipt, CreditCard,
+  Wallet,
+  GraduationCap,
+  Users,
+  RefreshCw,
+  AlertCircle,
+  BookOpen,
+  ShieldCheck,
+  Plus,
+  X,
+  UserRound,
+  Search,
+  Receipt,
+  CreditCard,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useSchool } from "@/lib/school-context";
@@ -17,7 +27,10 @@ type FinanceRow = Record<string, any>;
 
 const gradeOptions: Record<string, string[]> = {
   "Pre-Primary": ["PP1", "PP2"],
-  Primary: ["Grade 1", "Grade 2", "Grade 3", "Grade 4", "Grade 5", "Grade 6"],
+  Primary: [
+    "Grade 1", "Grade 2", "Grade 3",
+    "Grade 4", "Grade 5", "Grade 6",
+  ],
   "Junior School": ["Grade 7", "Grade 8", "Grade 9"],
   "Senior School": ["Grade 10", "Grade 11", "Grade 12"],
 };
@@ -226,7 +239,6 @@ function FinancePage() {
       setSuccess("Fee structure created successfully.");
       setName("");
       setShowStructureForm(false);
-
       await loadFinanceData();
     } catch (err: any) {
       setError(err?.message || "Could not create fee structure.");
@@ -310,7 +322,7 @@ function FinancePage() {
 
     if (learner.grade !== structure.grade) {
       setError(
-        `This learner is in ${learner.grade}, but the selected fee structure is for ${structure.grade}. Select a matching structure.`
+        `This learner is in ${learner.grade}, but the selected fee structure is for ${structure.grade}.`
       );
       return;
     }
@@ -320,11 +332,12 @@ function FinancePage() {
       return;
     }
 
-    const duplicate = accounts.find((account) =>
-      account.learner_id === selectedLearner &&
-      account.fee_structure_id === accountStructure &&
-      Number(account.academic_year) === Number(structure.academic_year) &&
-      Number(account.term || 0) === Number(structure.term || 0)
+    const duplicate = accounts.find(
+      (account) =>
+        account.learner_id === selectedLearner &&
+        account.fee_structure_id === accountStructure &&
+        Number(account.academic_year) === Number(structure.academic_year) &&
+        Number(account.term || 0) === Number(structure.term || 0)
     );
 
     if (duplicate) {
@@ -375,7 +388,7 @@ function FinancePage() {
 
         if (chargeError) {
           throw new Error(
-            `The account was created, but its fee charges could not be added: ${chargeError.message}`
+            `Account created, but charges could not be added: ${chargeError.message}`
           );
         }
       }
@@ -392,6 +405,92 @@ function FinancePage() {
     } catch (err: any) {
       console.error("Learner fee account creation error:", err);
       setError(err?.message || "Could not create learner fee account.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  // Adds missing compulsory charges to existing learner accounts.
+  async function syncCompulsoryCharges() {
+    if (!schoolId) {
+      setError("Please select a school first.");
+      return;
+    }
+
+    setSaving(true);
+    setError("");
+    setSuccess("");
+
+    try {
+      const { data: accountRows, error: accountError } = await db
+        .from("finance_learner_fee_accounts")
+        .select("id, fee_structure_id")
+        .eq("school_id", schoolId)
+        .eq("account_status", "active");
+
+      if (accountError) throw accountError;
+
+      const { data: compulsoryItems, error: itemError } = await db
+        .from("finance_fee_items")
+        .select("fee_structure_id, item_name, description, amount")
+        .eq("school_id", schoolId)
+        .eq("is_optional", false);
+
+      if (itemError) throw itemError;
+
+      const { data: existingCharges, error: chargeError } = await db
+        .from("finance_fee_charges")
+        .select("account_id, item_name, amount")
+        .eq("school_id", schoolId);
+
+      if (chargeError) throw chargeError;
+
+      const newCharges: FinanceRow[] = [];
+
+      for (const account of accountRows || []) {
+        const matchingItems = (compulsoryItems || []).filter(
+          (item: FinanceRow) =>
+            item.fee_structure_id === account.fee_structure_id
+        );
+
+        for (const item of matchingItems) {
+          const alreadyExists = (existingCharges || []).some(
+            (charge: FinanceRow) =>
+              charge.account_id === account.id &&
+              charge.item_name === item.item_name &&
+              Number(charge.amount) === Number(item.amount)
+          );
+
+          if (!alreadyExists) {
+            newCharges.push({
+              school_id: schoolId,
+              account_id: account.id,
+              item_name: item.item_name,
+              description: item.description || null,
+              amount: Number(item.amount),
+            });
+          }
+        }
+      }
+
+      if (newCharges.length > 0) {
+        const { error: insertError } = await db
+          .from("finance_fee_charges")
+          .insert(newCharges);
+
+        if (insertError) throw insertError;
+      }
+
+      setSuccess(
+        newCharges.length
+          ? `${newCharges.length} missing compulsory fee charges added successfully.`
+          : "All existing learner accounts already have their compulsory charges."
+      );
+
+      await loadFinanceData();
+    } catch (err: any) {
+      console.error("Fee synchronisation error:", err);
+      setError(err?.message || "Could not synchronise compulsory fees.");
     } finally {
       setSaving(false);
     }
@@ -647,6 +746,7 @@ function FinancePage() {
 
   return (
     <div className="min-h-screen space-y-6 bg-slate-50 p-4 md:p-6">
+
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <div className="mb-2 flex items-center gap-2 text-blue-700">
@@ -666,6 +766,7 @@ function FinancePage() {
         </div>
 
         <button
+          type="button"
           onClick={loadFinanceData}
           disabled={loading}
           className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-3 text-sm font-medium text-slate-700"
@@ -695,7 +796,9 @@ function FinancePage() {
       )}
 
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+
         <button
+          type="button"
           onClick={() => {
             setShowStructureForm(!showStructureForm);
             setShowItemForm(false);
@@ -711,6 +814,7 @@ function FinancePage() {
         </button>
 
         <button
+          type="button"
           onClick={() => {
             setShowItemForm(!showItemForm);
             setShowStructureForm(false);
@@ -727,6 +831,7 @@ function FinancePage() {
         </button>
 
         <button
+          type="button"
           onClick={() => {
             setShowAccountForm(!showAccountForm);
             setShowStructureForm(false);
@@ -743,6 +848,20 @@ function FinancePage() {
         </button>
 
         <button
+          type="button"
+          onClick={syncCompulsoryCharges}
+          disabled={saving || !accounts.length || !feeItems.length}
+          className="inline-flex items-center justify-center gap-2 rounded-lg border border-emerald-300 bg-white px-4 py-3 text-sm font-medium text-emerald-800 disabled:opacity-50"
+        >
+          <RefreshCw
+            size={16}
+            className={saving ? "animate-spin" : ""}
+          />
+          Sync Compulsory Fees
+        </button>
+
+        <button
+          type="button"
           onClick={() => {
             setShowPaymentForm(!showPaymentForm);
             setShowStructureForm(false);
@@ -757,6 +876,7 @@ function FinancePage() {
           {showPaymentForm ? <X size={17} /> : <CreditCard size={17} />}
           {showPaymentForm ? "Close Payment" : "Record Fee Payment"}
         </button>
+
       </div>
 
       {showStructureForm && (
@@ -765,10 +885,8 @@ function FinancePage() {
             Create Fee Structure
           </h2>
 
-          <form
-            onSubmit={createFeeStructure}
-            className="mt-5 space-y-4"
-          >
+          <form onSubmit={createFeeStructure} className="mt-5 space-y-4">
+
             <div>
               <label className="text-sm font-medium text-slate-700">
                 Fee Structure Name *
@@ -783,6 +901,7 @@ function FinancePage() {
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+
               <div>
                 <label className="text-sm font-medium text-slate-700">
                   Education Level
@@ -850,10 +969,7 @@ function FinancePage() {
                   Academic Year
                 </label>
                 <input
-                  required
                   type="number"
-                  min="2000"
-                  max="2100"
                   value={academicYear}
                   onChange={(e) => setAcademicYear(e.target.value)}
                   className={inputClass}
@@ -876,12 +992,13 @@ function FinancePage() {
                   </select>
                 </div>
               )}
+
             </div>
 
             <button
               type="submit"
               disabled={saving || !schoolId}
-              className="w-full rounded-lg bg-blue-700 px-5 py-3 text-sm font-semibold text-white disabled:opacity-50 sm:w-auto"
+              className="w-full rounded-lg bg-blue-700 px-5 py-3 text-sm font-semibold text-white disabled:opacity-50"
             >
               {saving ? "Saving..." : "Save Fee Structure"}
             </button>
@@ -895,14 +1012,11 @@ function FinancePage() {
             Add Fee Item
           </h2>
 
-          <p className="mt-1 text-sm text-slate-500">
-            Add an individual charge to an existing fee structure.
-          </p>
-
           <form onSubmit={createFeeItem} className="mt-5 space-y-4">
+
             <div>
               <label className="text-sm font-medium text-slate-700">
-                Select Fee Structure *
+                Fee Structure *
               </label>
               <select
                 required
@@ -910,10 +1024,10 @@ function FinancePage() {
                 onChange={(e) => setSelectedStructure(e.target.value)}
                 className={inputClass}
               >
-                <option value="">Choose a fee structure</option>
+                <option value="">Select fee structure</option>
                 {feeStructures.map((item) => (
                   <option key={item.id} value={item.id}>
-                    {item.name} — {item.grade} ({item.academic_year})
+                    {item.name} — {item.grade}
                   </option>
                 ))}
               </select>
@@ -927,7 +1041,7 @@ function FinancePage() {
                 required
                 value={itemName}
                 onChange={(e) => setItemName(e.target.value)}
-                placeholder="e.g. Tuition Fees"
+                placeholder="e.g. Tuition fee"
                 className={inputClass}
               />
             </div>
@@ -939,7 +1053,7 @@ function FinancePage() {
               <textarea
                 value={itemDescription}
                 onChange={(e) => setItemDescription(e.target.value)}
-                rows={3}
+                rows={2}
                 className={inputClass}
               />
             </div>
@@ -955,17 +1069,15 @@ function FinancePage() {
                 step="0.01"
                 value={itemAmount}
                 onChange={(e) => setItemAmount(e.target.value)}
-                placeholder="e.g. 15000"
                 className={inputClass}
               />
             </div>
 
-            <label className="flex items-center gap-3 rounded-lg bg-slate-50 p-3 text-sm text-slate-700">
+            <label className="flex items-center gap-2 text-sm text-slate-700">
               <input
                 type="checkbox"
                 checked={isOptional}
                 onChange={(e) => setIsOptional(e.target.checked)}
-                className="h-5 w-5"
               />
               This is an optional fee item
             </label>
@@ -973,10 +1085,11 @@ function FinancePage() {
             <button
               type="submit"
               disabled={saving || !schoolId}
-              className="w-full rounded-lg bg-amber-500 px-5 py-3 text-sm font-semibold text-white disabled:opacity-50 sm:w-auto"
+              className="w-full rounded-lg bg-amber-500 px-5 py-3 text-sm font-semibold text-white disabled:opacity-50"
             >
               {saving ? "Saving..." : "Save Fee Item"}
             </button>
+
           </form>
         </section>
       )}
@@ -991,10 +1104,8 @@ function FinancePage() {
             Select a learner and matching fee structure. Compulsory fee items will be added as charges.
           </p>
 
-          <form
-            onSubmit={createLearnerAccount}
-            className="mt-5 space-y-4"
-          >
+          <form onSubmit={createLearnerAccount} className="mt-5 space-y-4">
+
             <div>
               <label className="text-sm font-medium text-slate-700">
                 Find Learner
@@ -1032,32 +1143,7 @@ function FinancePage() {
                   </option>
                 ))}
               </select>
-
-              {learners.length === 0 && (
-                <p className="mt-2 text-sm text-amber-700">
-                  No learners were found for this school.
-                </p>
-              )}
             </div>
-
-            {selectedLearner && (() => {
-              const learner = learners.find(
-                (item) => item.id === selectedLearner
-              );
-
-              return learner ? (
-                <div className="rounded-lg bg-slate-50 p-4 text-sm text-slate-700">
-                  <p className="font-semibold">
-                    {learner.first_name} {learner.last_name}
-                  </p>
-                  <p>Grade: {learner.grade}</p>
-                  <p>
-                    Admission number: {learner.admission_number || "Not provided"}
-                  </p>
-                  <p>Assessment number: {learner.assessment_number}</p>
-                </div>
-              ) : null;
-            })()}
 
             <div>
               <label className="text-sm font-medium text-slate-700">
@@ -1134,6 +1220,7 @@ function FinancePage() {
             >
               {saving ? "Creating Account..." : "Create Learner Fee Account"}
             </button>
+
           </form>
         </section>
       )}
@@ -1149,6 +1236,7 @@ function FinancePage() {
           </p>
 
           <form onSubmit={recordPayment} className="mt-5 space-y-4">
+
             <div>
               <label className="text-sm font-medium text-slate-700">
                 Learner Fee Account *
@@ -1178,8 +1266,7 @@ function FinancePage() {
                     <option key={account.id} value={account.id}>
                       {learner
                         ? `${learner.first_name} ${learner.last_name}`
-                        : "Learner"}{" "}
-                      — {structure?.name || "Fee account"}
+                        : "Learner"} — {structure?.name || "Fee account"}
                     </option>
                   );
                 })}
@@ -1204,6 +1291,7 @@ function FinancePage() {
                       ? `${learner.first_name} ${learner.last_name}`
                       : "Learner account"}
                   </p>
+
                   <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
                     <div>
                       <p className="text-xs text-slate-500">Total Charges</p>
@@ -1211,12 +1299,14 @@ function FinancePage() {
                         {money(getAccountCharges(paymentAccount))}
                       </p>
                     </div>
+
                     <div>
                       <p className="text-xs text-slate-500">Total Paid</p>
                       <p className="font-semibold text-green-700">
                         {money(getAccountPayments(paymentAccount))}
                       </p>
                     </div>
+
                     <div>
                       <p className="text-xs text-slate-500">
                         Outstanding Balance
@@ -1306,6 +1396,7 @@ function FinancePage() {
             >
               {saving ? "Recording Payment..." : "Save Payment"}
             </button>
+
           </form>
         </section>
       )}
@@ -1328,10 +1419,12 @@ function FinancePage() {
                     {loading ? "—" : card.value}
                   </p>
                 </div>
+
                 <div className="rounded-xl bg-blue-50 p-3 text-blue-700">
                   <Icon size={24} />
                 </div>
               </div>
+
               <p className="mt-3 text-xs text-slate-500">
                 {card.description}
               </p>
@@ -1341,6 +1434,7 @@ function FinancePage() {
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+
         <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
           <p className="text-sm text-slate-500">Total Fee Charges</p>
           <p className="mt-2 text-2xl font-bold text-slate-900">
@@ -1361,6 +1455,7 @@ function FinancePage() {
             {loading ? "—" : money(totalOutstanding)}
           </p>
         </div>
+
       </div>
 
       <section className="rounded-xl border border-blue-100 bg-blue-50 p-5">
@@ -1433,6 +1528,7 @@ function FinancePage() {
                   Payment History
                 </h2>
               </div>
+
               <p className="mt-1 text-sm text-slate-500">
                 Payments received for learner fee accounts.
               </p>
@@ -1509,6 +1605,7 @@ function FinancePage() {
       <div className="pb-6 text-center text-xs text-slate-400">
         Worshipper Edu • Finance Management
       </div>
+
     </div>
   );
 }
