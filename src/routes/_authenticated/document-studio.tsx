@@ -6,11 +6,7 @@ import {
   rgb,
   degrees,
 } from "pdf-lib";
-import {
-  getDocument,
-  GlobalWorkerOptions,
-} from "pdfjs-dist";
-import {
+
   Award,
   FileText,
   FileUp,
@@ -47,10 +43,6 @@ import {
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 
-GlobalWorkerOptions.workerSrc = new URL(
-  "pdfjs-dist/build/pdf.worker.min.mjs",
-  import.meta.url,
-).toString();
 
 export const Route = createFileRoute("/_authenticated/document-studio")({
   component: DocumentStudio,
@@ -121,7 +113,7 @@ function PdfPreview({ bytes }: { bytes: Uint8Array | null }) {
     if (!bytes || !containerRef.current) return;
 
     let cancelled = false;
-    let loadingTask: ReturnType<typeof getDocument> | null = null;
+    let loadingTask: any = null;
 
     async function renderPdf() {
       const container = containerRef.current;
@@ -132,9 +124,16 @@ function PdfPreview({ bytes }: { bytes: Uint8Array | null }) {
       setError("");
 
       try {
-        loadingTask = getDocument({
-          data: new Uint8Array(bytes),
-        });
+        const pdfjs = await import("pdfjs-dist");
+
+pdfjs.GlobalWorkerOptions.workerSrc = new URL(
+  "pdfjs-dist/build/pdf.worker.min.mjs",
+  import.meta.url,
+).toString();
+
+loadingTask = pdfjs.getDocument({
+  data: new Uint8Array(bytes),
+});
 
         const pdf = await loadingTask.promise;
 
