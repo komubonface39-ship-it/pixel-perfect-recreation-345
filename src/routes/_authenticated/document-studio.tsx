@@ -60,6 +60,16 @@ type StudioFile = {
   };
 };
 
+type DetectedTextElement = {
+  id: string;
+  page: number;
+  text: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+};
+
 const studioTools = [
   {
     title: "Word Editor",
@@ -123,7 +133,6 @@ function PdfPreview({ bytes }: { bytes: Uint8Array | null }) {
       setError("");
 
       try {
-        // PDF.js is loaded only in the browser when a PDF is previewed.
         const pdfjs = await import("pdfjs-dist");
 
         if (cancelled) return;
@@ -273,6 +282,9 @@ function DocumentStudio() {
   const [fontSize, setFontSize] = useState("18");
   const [positionX, setPositionX] = useState("60");
   const [positionY, setPositionY] = useState("700");
+
+  const [detectedText, setDetectedText] = useState<DetectedTextElement[]>([]);
+  const [extractingElements, setExtractingElements] = useState(false);
 
   async function loadFiles() {
     setLoadingFiles(true);
@@ -438,6 +450,7 @@ function DocumentStudio() {
       setPdfName(file.name);
       setPageCount(document.getPageCount());
       setPageNumber(1);
+      setDetectedText([]);
 
       await refreshPdfPreview(document);
       toast.success("PDF opened in the editor.");
@@ -476,6 +489,7 @@ function DocumentStudio() {
       setPdfName(name);
       setPageCount(document.getPageCount());
       setPageNumber(1);
+      setDetectedText([]);
 
       await refreshPdfPreview(document);
       toast.success("Saved PDF opened in the editor.");
@@ -487,6 +501,75 @@ function DocumentStudio() {
       );
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function detectPdfText() {
+    if (!pdfDoc) {
+      toast.error("Open a PDF first.");
+      return;
+    }
+
+    try {
+      setExtractingElements(true);
+      setDetectedText([]);
+
+      const sourceBytes = await pdfDoc.save();
+      const pdfjs = await import("pdfjs-dist");
+
+      pdfjs.GlobalWorkerOptions.workerSrc = new URL(
+        "pdfjs-dist/build/pdf.worker.min.mjs",
+        import.meta.url,
+      ).toString();
+
+      const task = pdfjs.getDocument({
+        data: new Uint8Array(sourceBytes),
+      });
+
+      const parsedPdf = await task.promise;
+      const elements: DetectedTextElement[] = [];
+
+      for (
+        let pageIndex = 1;
+        pageIndex <= parsedPdf.numPages;
+        pageIndex++
+      ) {
+        const page = await parsedPdf.getPage(pageIndex);
+        const content = await page.getTextContent();
+
+        for (const [itemIndex, item] of content.items.entries()) {
+          if (!("str" in item) || !item.str.trim()) continue;
+
+          const textItem = item as any;
+          const transform = textItem.transform as number[];
+
+          elements.push({
+            id: `p${pageIndex}-t${itemIndex}`,
+            page: pageIndex,
+            text: textItem.str,
+            x: Math.round(transform[4] || 0),
+            y: Math.round(transform[5] || 0),
+            width: Math.round(textItem.width || 0),
+            height: Math.round(
+              textItem.height ||
+                Math.hypot(transform[2] || 0, transform[3] || 0),
+            ),
+          });
+        }
+      }
+
+      setDetectedText(elements);
+      toast.success(`Found ${elements.length} text element(s).`);
+
+      await task.destroy();
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? "Could not extract PDF text: " + error.message
+          : "Could not extract PDF text.",
+      );
+    } finally {
+      setExtractingElements(false);
     }
   }
 
@@ -765,7 +848,7 @@ function DocumentStudio() {
             PDF editing workspace
           </CardTitle>
           <CardDescription>
-            Open a PDF, add text and stamps, rotate pages and save an edited copy.
+            Open a PDF, detect text elements, add annotations, rotate pages and save an edited copy.
           </CardDescription>
         </CardHeader>
 
@@ -815,6 +898,52 @@ function DocumentStudio() {
                     Save edited copy
                   </Button>
                 </div>
+              </div>
+
+              <div className="rounded-lg border p-4 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-sm font-semibold">
+                      Detected document elements
+                    </h3>
+                    <p className="text-xs text-muted-foreground">
+                      Extract selectable text items from the PDF. Scanned pages may need OCR.
+                    </p>
+                  </div>
+
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={detectPdfText}
+                    disabled={extractingElements}
+                  >
+                    <ScanLine className="mr-2 h-4 w-4" />
+                    {extractingElements ? "Detecting..." : "Detect text"}
+                  </Button>
+                </div>
+
+                {detectedText.length > 0 ? (
+                  <div className="max-h-64 space-y-2 overflow-y-auto">
+                    {detectedText.map((element) => (
+                      <div
+                        key={element.id}
+                        className="rounded-md border p-2 text-sm"
+                      >
+                        <div className="mb-1 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+                          <span>Page {element.page} · Text element</span>
+                          <span>
+                            X: {element.x}, Y: {element.y}
+                          </span>
+                        </div>
+                        <p className="break-words">{element.text}</p>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-xs text-muted-foreground">
+                    No text elements detected yet. Select Detect text to analyse this PDF.
+                  </p>
+                )}
               </div>
 
               <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
