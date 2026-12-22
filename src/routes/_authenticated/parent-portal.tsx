@@ -418,7 +418,254 @@ function downloadFeeStructurePDF(
     toast.error("Unable to generate the fee structure PDF.");
   }
 }
+async function downloadLearnerReportPDF(
+  learner: LinkedLearner,
+  schoolName: string,
+  report: Report,
+  termName: string,
+) {
+  try {
+    toast.loading("Preparing report card...", {
+      id: "parent-report-pdf",
+    });
 
+    const { data, error } = await supabase.rpc(
+      "parent_report_download_data",
+      {
+        _learner: learner.id,
+        _term: report.term_id,
+      },
+    );
+
+    if (error) throw error;
+
+    if (!data?.report) {
+      throw new Error("No approved report data was found.");
+    }
+
+    const doc = new jsPDF();
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const left = 15;
+    const right = pageWidth - 15;
+    let y = 18;
+
+    const addPageIfNeeded = (space = 12) => {
+      if (y + space > 275) {
+        doc.addPage();
+        y = 20;
+      }
+    };
+
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(17);
+    doc.text(
+      schoolName || "SCHOOL REPORT CARD",
+      pageWidth / 2,
+      y,
+      { align: "center" },
+    );
+
+    y += 10;
+
+    doc.setFontSize(14);
+    doc.text("LEARNER'S ACADEMIC REPORT", pageWidth / 2, y, {
+      align: "center",
+    });
+
+    y += 12;
+
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(10);
+
+    const learnerDetails = [
+      `Learner: ${learner.first_name} ${learner.last_name}`,
+      `Assessment Number: ${learner.assessment_number}`,
+      `Grade: ${learner.grade}`,
+      `Stream: ${learner.stream || "N/A"}`,
+      `Reporting Period: ${termName}`,
+      `Date Approved: ${
+        report.approved_at
+          ? new Date(report.approved_at).toLocaleDateString()
+          : "N/A"
+      }`,
+    ];
+
+    learnerDetails.forEach((detail) => {
+      doc.text(detail, left, y);
+      y += 7;
+    });
+
+    y += 5;
+
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(11);
+    doc.text("ASSESSMENT RESULTS", left, y);
+    y += 9;
+
+    const assessments = Array.isArray(data.assessments)
+      ? data.assessments
+      : [];
+
+    if (assessments.length === 0) {
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(10);
+      doc.text("No assessment results were recorded.", left, y);
+      y += 8;
+    } else {
+      doc.setFontSize(9);
+
+      doc.text("Subject / Assessment", left, y);
+      doc.text("Score", right, y, { align: "right" });
+
+      y += 4;
+      doc.line(left, y, right, y);
+      y += 7;
+
+      let totalScore = 0;
+      let totalMaximum = 0;
+
+      assessments.forEach((item: any) => {
+        addPageIfNeeded(12);
+
+        const subject = item.subject_name || "Assessment";
+        const title = item.title ? ` - ${item.title}` : "";
+        const label = `${subject}${title}`;
+
+        const score = Number(item.score ?? 0);
+        const maximum = Number(item.max_score ?? 0);
+
+        totalScore += score;
+        totalMaximum += maximum;
+
+        const lines = doc.splitTextToSize(label, 130);
+
+        doc.setFont("helvetica", "normal");
+        doc.text(lines, left, y);
+
+        doc.text(
+          maximum > 0 ? `${score} / ${maximum}` : `${score}`,
+          right,
+          y,
+          { align: "right" },
+        );
+
+        y += Math.max(7, lines.length * 5);
+
+        if (item.comment) {
+          addPageIfNeeded(8);
+          doc.setFontSize(8);
+          doc.setTextColor(90);
+          doc.text(
+            doc.splitTextToSize(
+              `Comment: ${item.comment}`,
+              170,
+            ),
+            left + 3,
+            y,
+          );
+          doc.setTextColor(0);
+          doc.setFontSize(9);
+          y += 7;
+        }
+      });
+
+      addPageIfNeeded(20);
+
+      doc.line(left, y, right, y);
+      y += 8;
+
+      doc.setFont("helvetica", "bold");
+      doc.text("TOTAL SCORE", left, y);
+      doc.text(
+        totalMaximum > 0
+          ? `${totalScore} / ${totalMaximum}`
+          : `${totalScore}`,
+        right,
+        y,
+        { align: "right" },
+      );
+
+      y += 8;
+
+      if (totalMaximum > 0) {
+        const percentage = (totalScore / totalMaximum) * 100;
+
+        doc.text(
+          `Overall percentage: ${percentage.toFixed(1)}%`,
+          left,
+          y,
+        );
+
+        y += 10;
+      }
+    }
+
+    addPageIfNeeded(25);
+
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(10);
+    doc.text("CLASS TEACHER'S COMMENT", left, y);
+    y += 7;
+
+    doc.setFont("helvetica", "normal");
+    doc.text(
+      doc.splitTextToSize(
+        report.teacher_comment || "No comment provided.",
+        175,
+      ),
+      left,
+      y,
+    );
+
+    y += 15;
+
+    addPageIfNeeded(20);
+
+    doc.setFont("helvetica", "bold");
+    doc.text("HEADTEACHER'S COMMENT", left, y);
+    y += 7;
+
+    doc.setFont("helvetica", "normal");
+    doc.text(
+      doc.splitTextToSize(
+        report.head_comment || "No comment provided.",
+        175,
+      ),
+      left,
+      y,
+    );
+
+    y += 25;
+
+    addPageIfNeeded(20);
+
+    doc.setFont("helvetica", "normal");
+    doc.text("Class Teacher's Signature: __________________", left, y);
+    y += 12;
+    doc.text("Headteacher's Signature: ____________________", left, y);
+
+    const safeName =
+      `${learner.first_name}_${learner.last_name}`
+        .replace(/[^a-zA-Z0-9_-]/g, "_");
+
+    const safeTerm = termName.replace(/[^a-zA-Z0-9_-]/g, "_");
+
+    doc.save(`Report_Card_${safeName}_${safeTerm}.pdf`);
+
+    toast.success("Report card downloaded successfully.", {
+      id: "parent-report-pdf",
+    });
+  } catch (error) {
+    console.error("Report card PDF error:", error);
+
+    toast.error(
+      error instanceof Error
+        ? error.message
+        : "Unable to download the report card.",
+      { id: "parent-report-pdf" },
+    );
+  }
+}
 function ParentPortal() {
   const { userId } = useSchool();
   const qc = useQueryClient();
@@ -1150,15 +1397,28 @@ function LearnerView({
                 key={r.id}
                 className="rounded-lg border p-3"
               >
-                <p className="font-medium">
-                  {data.termNames[r.term_id] ?? "Term report"} ·
-                  approved{" "}
-                  {r.approved_at
-                    ? new Date(
-                        r.approved_at,
-                      ).toLocaleDateString()
-                    : ""}
-                </p>
+               <div className="flex flex-wrap items-center justify-between gap-3">
+  <p className="font-medium">
+    {data.termNames[r.term_id] ?? "Term report"} · approved{" "}
+    {r.approved_at
+      ? new Date(r.approved_at).toLocaleDateString()
+      : ""}
+  </p>
+
+  <Button
+    size="sm"
+    onClick={() =>
+      downloadLearnerReportPDF(
+        learner,
+        schoolName,
+        r,
+        data.termNames[r.term_id] ?? "Term report",
+      )
+    }
+  >
+    Download Report PDF
+  </Button>
+</div> 
 
                 {r.teacher_comment && (
                   <p className="mt-1">
