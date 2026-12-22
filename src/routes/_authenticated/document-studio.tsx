@@ -1,6 +1,11 @@
-
 import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
+import {
+  PDFDocument,
+  StandardFonts,
+  rgb,
+  degrees,
+} from "pdf-lib";
 import {
   Award,
   FileText,
@@ -16,6 +21,13 @@ import {
   Eye,
   Trash2,
   RefreshCw,
+  RotateCw,
+  Plus,
+  Save,
+  Type,
+  CalendarDays,
+  FilePlus,
+  FileMinus,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -38,17 +50,6 @@ export const Route = createFileRoute("/_authenticated/document-studio")({
 const BUCKET = "worshipper-document-studio";
 const MAX_SIZE = 25 * 1024 * 1024;
 
-const studioTools = [
-  { title: "Word Editor", description: "Open and work with Word documents.", icon: FileText },
-  { title: "PDF Editor", description: "Prepare PDF documents for editing.", icon: FileUp },
-  { title: "Document Scanner", description: "Scan paper documents using your device camera.", icon: ScanLine },
-  { title: "Certificate Designer", description: "Create professional school certificates.", icon: Award },
-  { title: "Signatures and Stamps", description: "Add signatures, official stamps and seals.", icon: Stamp },
-  { title: "Document Annotations", description: "Add dates, symbols, notes and markings.", icon: PenTool },
-  { title: "Saved Documents", description: "Access documents saved in this workspace.", icon: FolderOpen },
-  { title: "Export and Print", description: "Download and print completed documents.", icon: Printer },
-];
-
 type StudioFile = {
   name: string;
   id?: string;
@@ -59,6 +60,49 @@ type StudioFile = {
   };
 };
 
+const studioTools = [
+  {
+    title: "Word Editor",
+    description: "Open and work with Word documents.",
+    icon: FileText,
+  },
+  {
+    title: "PDF Editor",
+    description: "Edit and annotate PDF documents.",
+    icon: FileUp,
+  },
+  {
+    title: "Document Scanner",
+    description: "Scan paper documents using your device camera.",
+    icon: ScanLine,
+  },
+  {
+    title: "Certificate Designer",
+    description: "Create professional school certificates.",
+    icon: Award,
+  },
+  {
+    title: "Signatures and Stamps",
+    description: "Prepare official signatures and stamps.",
+    icon: Stamp,
+  },
+  {
+    title: "Document Annotations",
+    description: "Add dates, notes and markings.",
+    icon: PenTool,
+  },
+  {
+    title: "Saved Documents",
+    description: "Access documents saved in this workspace.",
+    icon: FolderOpen,
+  },
+  {
+    title: "Export and Print",
+    description: "Download and print completed documents.",
+    icon: Printer,
+  },
+];
+
 function DocumentStudio() {
   const { isSystemAdmin, loading } = useSchool();
 
@@ -66,6 +110,25 @@ function DocumentStudio() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [loadingFiles, setLoadingFiles] = useState(false);
+
+  // PDF editor state
+  const [pdfDoc, setPdfDoc] = useState<PDFDocument | null>(null);
+  const [pdfName, setPdfName] = useState("");
+  const [previewUrl, setPreviewUrl] = useState("");
+  const [pageNumber, setPageNumber] = useState(1);
+  const [pageCount, setPageCount] = useState(0);
+  const [textToAdd, setTextToAdd] = useState("");
+  const [fontSize, setFontSize] = useState("18");
+  const [positionX, setPositionX] = useState("60");
+  const [positionY, setPositionY] = useState("700");
+
+  useEffect(() => {
+    return () => {
+      if (previewUrl) {
+        URL.revokeObjectURL(previewUrl);
+      }
+    };
+  }, [previewUrl]);
 
   async function loadFiles() {
     setLoadingFiles(true);
@@ -84,7 +147,11 @@ function DocumentStudio() {
       return;
     }
 
-    setFiles((data ?? []).filter((item) => item.name && !item.name.startsWith(".")));
+    setFiles(
+      (data ?? []).filter(
+        (item) => item.name && !item.name.startsWith("."),
+      ),
+    );
   }
 
   useEffect(() => {
@@ -99,20 +166,18 @@ function DocumentStudio() {
       return;
     }
 
-    const allowed = [
-      "application/pdf",
-      "application/msword",
-      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-      "image/jpeg",
-      "image/png",
-      "image/webp",
+    const extension = selectedFile.name.split(".").pop()?.toLowerCase();
+    const allowedExtensions = [
+      "pdf",
+      "doc",
+      "docx",
+      "jpg",
+      "jpeg",
+      "png",
+      "webp",
     ];
 
-    const extension = selectedFile.name.split(".").pop()?.toLowerCase();
-    const allowedExtensions = ["pdf", "doc", "docx", "jpg", "jpeg", "png", "webp"];
-
-    if (!allowedExtensions.includes(extension ?? "") &&
-        !allowed.includes(selectedFile.type)) {
+    if (!allowedExtensions.includes(extension ?? "")) {
       toast.error("Upload a PDF, Word document or supported image.");
       return;
     }
@@ -150,7 +215,7 @@ function DocumentStudio() {
     setSelectedFile(null);
 
     const input = document.getElementById(
-      "studio-document-upload"
+      "studio-document-upload",
     ) as HTMLInputElement | null;
 
     if (input) input.value = "";
@@ -207,15 +272,310 @@ function DocumentStudio() {
     await loadFiles();
   }
 
+  function updatePreview(bytes: Uint8Array) {
+    const copiedBytes = new Uint8Array(bytes);
+    const blob = new Blob([copiedBytes.buffer as ArrayBuffer], {
+      type: "application/pdf",
+    });
+    const url = URL.createObjectURL(blob);
+
+    setPreviewUrl((oldUrl) => {
+      if (oldUrl) URL.revokeObjectURL(oldUrl);
+      return url;
+    });
+  }
+
+  async function loadPdfFromFile(file: File) {
+    if (!file.name.toLowerCase().endsWith(".pdf")) {
+      toast.error("The PDF editor accepts PDF files only.");
+      return;
+    }
+
+    if (file.size > MAX_SIZE) {
+      toast.error("The maximum file size is 25 MB.");
+      return;
+    }
+
+    try {
+      setBusy(true);
+
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const document = await PDFDocument.load(bytes);
+
+      setPdfDoc(document);
+      setPdfName(file.name);
+      setPageCount(document.getPageCount());
+      setPageNumber(1);
+
+      const savedBytes = await document.save();
+      updatePreview(savedBytes);
+
+      toast.success("PDF opened in the editor.");
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? "Could not open PDF: " + error.message
+          : "Could not open this PDF.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function openSavedPdf(name: string) {
+    if (!name.toLowerCase().endsWith(".pdf")) {
+      toast.error("Choose a PDF file to open in the PDF editor.");
+      return;
+    }
+
+    try {
+      setBusy(true);
+
+      const { data, error } = await supabase.storage
+        .from(BUCKET)
+        .download(`documents/${name}`);
+
+      if (error || !data) {
+        throw new Error(error?.message || "Download failed.");
+      }
+
+      const bytes = new Uint8Array(await data.arrayBuffer());
+      const document = await PDFDocument.load(bytes);
+
+      setPdfDoc(document);
+      setPdfName(name);
+      setPageCount(document.getPageCount());
+      setPageNumber(1);
+
+      const savedBytes = await document.save();
+      updatePreview(savedBytes);
+
+      toast.success("Saved PDF opened in the editor.");
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Could not open the saved PDF.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function refreshPdfPreview(document: PDFDocument) {
+    const bytes = await document.save();
+    setPageCount(document.getPageCount());
+    updatePreview(bytes);
+    setPdfDoc(document);
+  }
+
+  async function addText() {
+    if (!pdfDoc) {
+      toast.error("Open a PDF first.");
+      return;
+    }
+
+    if (!textToAdd.trim()) {
+      toast.error("Enter the text you want to add.");
+      return;
+    }
+
+    try {
+      const pageIndex = Math.max(
+        0,
+        Math.min(pageNumber - 1, pdfDoc.getPageCount() - 1),
+      );
+      const page = pdfDoc.getPage(pageIndex);
+      const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
+
+      page.drawText(textToAdd, {
+        x: Number(positionX) || 60,
+        y: Number(positionY) || 700,
+        size: Math.min(72, Math.max(6, Number(fontSize) || 18)),
+        font,
+        color: rgb(0, 0, 0),
+      });
+
+      await refreshPdfPreview(pdfDoc);
+      toast.success("Text added to the PDF.");
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Could not add text.",
+      );
+    }
+  }
+
+  async function addDate() {
+    setTextToAdd(new Date().toLocaleDateString());
+    toast.success("Date added to the text field. Select Add Text to place it.");
+  }
+
+  async function addStamp() {
+    if (!pdfDoc) {
+      toast.error("Open a PDF first.");
+      return;
+    }
+
+    try {
+      const pageIndex = Math.max(
+        0,
+        Math.min(pageNumber - 1, pdfDoc.getPageCount() - 1),
+      );
+      const page = pdfDoc.getPage(pageIndex);
+      const font = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+
+      page.drawRectangle({
+        x: Number(positionX) || 60,
+        y: Number(positionY) || 700,
+        width: 150,
+        height: 42,
+        borderColor: rgb(0.75, 0.05, 0.05),
+        borderWidth: 2,
+        color: rgb(1, 1, 1),
+        opacity: 0.1,
+      });
+
+      page.drawText("OFFICIAL STAMP", {
+        x: (Number(positionX) || 60) + 10,
+        y: (Number(positionY) || 700) + 14,
+        size: 12,
+        font,
+        color: rgb(0.75, 0.05, 0.05),
+      });
+
+      await refreshPdfPreview(pdfDoc);
+      toast.success("Stamp added.");
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Could not add stamp.",
+      );
+    }
+  }
+
+  async function rotatePage() {
+    if (!pdfDoc) return;
+
+    const index = pageNumber - 1;
+
+    if (index < 0 || index >= pdfDoc.getPageCount()) {
+      toast.error("Select a valid page.");
+      return;
+    }
+
+    const page = pdfDoc.getPage(index);
+    const currentRotation = page.getRotation().angle;
+    page.setRotation(degrees((currentRotation + 90) % 360));
+
+    await refreshPdfPreview(pdfDoc);
+    toast.success("Page rotated.");
+  }
+
+  async function addBlankPage() {
+    if (!pdfDoc) return;
+
+    pdfDoc.addPage();
+    setPageNumber(pdfDoc.getPageCount());
+
+    await refreshPdfPreview(pdfDoc);
+    toast.success("Blank page added.");
+  }
+
+  async function deleteCurrentPage() {
+    if (!pdfDoc) return;
+
+    if (pdfDoc.getPageCount() <= 1) {
+      toast.error("A PDF must contain at least one page.");
+      return;
+    }
+
+    if (!window.confirm(`Delete page ${pageNumber}?`)) return;
+
+    pdfDoc.removePage(pageNumber - 1);
+
+    const nextPage = Math.min(pageNumber, pdfDoc.getPageCount());
+    setPageNumber(nextPage);
+
+    await refreshPdfPreview(pdfDoc);
+    toast.success("Page deleted.");
+  }
+
+  async function saveEditedPdf() {
+    if (!pdfDoc) {
+      toast.error("Open a PDF first.");
+      return;
+    }
+
+    try {
+      setBusy(true);
+
+      const bytes = await pdfDoc.save();
+      const blob = new Blob(
+        [new Uint8Array(bytes).buffer as ArrayBuffer],
+        { type: "application/pdf" },
+      );
+
+      const baseName = pdfName.replace(/\.pdf$/i, "");
+      const newName = `${baseName}-edited-${Date.now()}.pdf`;
+      const path = `documents/${newName}`;
+
+      const { error } = await supabase.storage
+        .from(BUCKET)
+        .upload(path, blob, {
+          contentType: "application/pdf",
+          upsert: false,
+        });
+
+      if (error) throw new Error(error.message);
+
+      toast.success("Edited PDF saved as a new document.");
+      await loadFiles();
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? "Could not save PDF: " + error.message
+          : "Could not save the edited PDF.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function downloadEditedPdf() {
+    if (!pdfDoc) {
+      toast.error("Open a PDF first.");
+      return;
+    }
+
+    const bytes = await pdfDoc.save();
+    const blob = new Blob(
+      [new Uint8Array(bytes).buffer as ArrayBuffer],
+      { type: "application/pdf" },
+    );
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+
+    anchor.href = url;
+    anchor.download = `${pdfName.replace(/\.pdf$/i, "")}-edited.pdf`;
+    anchor.click();
+
+    URL.revokeObjectURL(url);
+    toast.success("Edited PDF downloaded.");
+  }
+
   if (loading) {
-    return <div className="p-6 text-sm text-muted-foreground">Checking administrator access...</div>;
+    return (
+      <div className="p-6 text-sm text-muted-foreground">
+        Checking administrator access...
+      </div>
+    );
   }
 
   if (!isSystemAdmin) {
     return (
       <EmptyState>
         <ShieldAlert className="mx-auto mb-2 h-6 w-6" />
-        Worshipper Document Studio is available to the System Administrator only.
+        Worshipper Document Studio is available to the System Administrator
+        only.
       </EmptyState>
     );
   }
@@ -224,7 +584,7 @@ function DocumentStudio() {
     <div className="mx-auto max-w-7xl space-y-6">
       <PageHeader
         title="Worshipper Document Studio"
-        subtitle="Upload, organise, preview and download your professional documents."
+        subtitle="Upload, edit, organise, preview and download professional documents."
       />
 
       <Card>
@@ -234,7 +594,8 @@ function DocumentStudio() {
             Upload a document
           </CardTitle>
           <CardDescription>
-            Supported formats: PDF, DOC, DOCX, JPG, PNG and WEBP. Maximum 25 MB.
+            Supported formats: PDF, DOC, DOCX, JPG, PNG and WEBP. Maximum 25
+            MB.
           </CardDescription>
         </CardHeader>
 
@@ -243,7 +604,9 @@ function DocumentStudio() {
             id="studio-document-upload"
             type="file"
             accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp"
-            onChange={(event) => setSelectedFile(event.target.files?.[0] ?? null)}
+            onChange={(event) =>
+              setSelectedFile(event.target.files?.[0] ?? null)
+            }
             className="block w-full rounded-lg border p-3 text-sm"
           />
 
@@ -257,6 +620,244 @@ function DocumentStudio() {
             <Upload className="mr-2 h-4 w-4" />
             {busy ? "Uploading..." : "Upload document"}
           </Button>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <FileUp className="h-5 w-5" />
+            PDF editing workspace
+          </CardTitle>
+          <CardDescription>
+            Open a PDF, add text and stamps, rotate pages and save an edited
+            copy.
+          </CardDescription>
+        </CardHeader>
+
+        <CardContent className="space-y-5">
+          <div className="rounded-lg border border-dashed p-4 space-y-3">
+            <p className="text-sm font-medium">Open a PDF from your device</p>
+            <input
+              type="file"
+              accept=".pdf,application/pdf"
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                if (file) void loadPdfFromFile(file);
+                event.target.value = "";
+              }}
+              className="block w-full text-sm"
+            />
+            <p className="text-xs text-muted-foreground">
+              You can also open a PDF from your saved documents below.
+            </p>
+          </div>
+
+          {pdfDoc && (
+            <>
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-muted p-3">
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold break-all">
+                    {pdfName}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {pageCount} page(s) in this document
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={downloadEditedPdf}
+                  >
+                    <Download className="mr-1 h-4 w-4" />
+                    Download
+                  </Button>
+                  <Button
+                    size="sm"
+                    onClick={saveEditedPdf}
+                    disabled={busy}
+                  >
+                    <Save className="mr-1 h-4 w-4" />
+                    Save edited copy
+                  </Button>
+                </div>
+              </div>
+
+              <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
+                <div className="space-y-4">
+                  <div className="rounded-lg border p-4 space-y-3">
+                    <h3 className="font-semibold text-sm flex items-center gap-2">
+                      <Type className="h-4 w-4" />
+                      Add text
+                    </h3>
+
+                    <textarea
+                      value={textToAdd}
+                      onChange={(event) => setTextToAdd(event.target.value)}
+                      placeholder="Enter text, name or annotation..."
+                      className="min-h-20 w-full rounded-md border bg-background p-2 text-sm"
+                    />
+
+                    <div className="grid grid-cols-2 gap-2">
+                      <label className="text-xs space-y-1">
+                        Font size
+                        <input
+                          type="number"
+                          min="6"
+                          max="72"
+                          value={fontSize}
+                          onChange={(event) =>
+                            setFontSize(event.target.value)
+                          }
+                          className="w-full rounded-md border bg-background p-2"
+                        />
+                      </label>
+
+                      <label className="text-xs space-y-1">
+                        Page
+                        <input
+                          type="number"
+                          min="1"
+                          max={pageCount}
+                          value={pageNumber}
+                          onChange={(event) =>
+                            setPageNumber(
+                              Math.min(
+                                pageCount,
+                                Math.max(1, Number(event.target.value) || 1),
+                              ),
+                            )
+                          }
+                          className="w-full rounded-md border bg-background p-2"
+                        />
+                      </label>
+
+                      <label className="text-xs space-y-1">
+                        X position
+                        <input
+                          type="number"
+                          value={positionX}
+                          onChange={(event) =>
+                            setPositionX(event.target.value)
+                          }
+                          className="w-full rounded-md border bg-background p-2"
+                        />
+                      </label>
+
+                      <label className="text-xs space-y-1">
+                        Y position
+                        <input
+                          type="number"
+                          value={positionY}
+                          onChange={(event) =>
+                            setPositionY(event.target.value)
+                          }
+                          className="w-full rounded-md border bg-background p-2"
+                        />
+                      </label>
+                    </div>
+
+                    <p className="text-xs text-muted-foreground">
+                      Positions use PDF points measured from the bottom-left
+                      corner of the page.
+                    </p>
+
+                    <Button
+                      className="w-full"
+                      onClick={addText}
+                      disabled={busy}
+                    >
+                      <Plus className="mr-2 h-4 w-4" />
+                      Add text to page
+                    </Button>
+
+                    <Button
+                      className="w-full"
+                      variant="outline"
+                      onClick={addDate}
+                    >
+                      <CalendarDays className="mr-2 h-4 w-4" />
+                      Insert today's date
+                    </Button>
+
+                    <Button
+                      className="w-full"
+                      variant="outline"
+                      onClick={addStamp}
+                      disabled={busy}
+                    >
+                      <Stamp className="mr-2 h-4 w-4" />
+                      Add official stamp
+                    </Button>
+                  </div>
+
+                  <div className="rounded-lg border p-4 space-y-3">
+                    <h3 className="font-semibold text-sm">Page tools</h3>
+
+                    <Button
+                      className="w-full"
+                      variant="outline"
+                      onClick={rotatePage}
+                      disabled={busy}
+                    >
+                      <RotateCw className="mr-2 h-4 w-4" />
+                      Rotate current page
+                    </Button>
+
+                    <Button
+                      className="w-full"
+                      variant="outline"
+                      onClick={addBlankPage}
+                      disabled={busy}
+                    >
+                      <FilePlus className="mr-2 h-4 w-4" />
+                      Add blank page
+                    </Button>
+
+                    <Button
+                      className="w-full"
+                      variant="destructive"
+                      onClick={deleteCurrentPage}
+                      disabled={busy}
+                    >
+                      <FileMinus className="mr-2 h-4 w-4" />
+                      Delete current page
+                    </Button>
+                  </div>
+                </div>
+
+                <div className="min-w-0 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="text-sm font-semibold">PDF preview</h3>
+                    <span className="text-xs text-muted-foreground">
+                      Page {pageNumber} of {pageCount}
+                    </span>
+                  </div>
+
+                  {previewUrl && (
+                    <iframe
+                      key={previewUrl}
+                      src={previewUrl}
+                      title="PDF editing preview"
+                      className="h-[650px] w-full rounded-lg border bg-white"
+                    />
+                  )}
+                </div>
+              </div>
+            </>
+          )}
+
+          {!pdfDoc && (
+            <div className="rounded-lg border border-dashed py-10 text-center">
+              <FileText className="mx-auto mb-3 h-10 w-10 text-muted-foreground" />
+              <p className="font-medium">No PDF opened</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Select a PDF file to begin editing.
+              </p>
+            </div>
+          )}
         </CardContent>
       </Card>
 
@@ -276,7 +877,11 @@ function DocumentStudio() {
               onClick={loadFiles}
               disabled={loadingFiles}
             >
-              <RefreshCw className={`mr-2 h-4 w-4 ${loadingFiles ? "animate-spin" : ""}`} />
+              <RefreshCw
+                className={`mr-2 h-4 w-4 ${
+                  loadingFiles ? "animate-spin" : ""
+                }`}
+              />
               Refresh
             </Button>
           </div>
@@ -284,7 +889,9 @@ function DocumentStudio() {
 
         <CardContent>
           {loadingFiles ? (
-            <p className="text-sm text-muted-foreground">Loading documents...</p>
+            <p className="text-sm text-muted-foreground">
+              Loading documents...
+            </p>
           ) : files.length === 0 ? (
             <p className="py-6 text-center text-sm text-muted-foreground">
               No documents uploaded yet.
@@ -299,26 +906,56 @@ function DocumentStudio() {
                   <div className="flex min-w-0 items-center gap-3">
                     <FileText className="h-6 w-6 shrink-0 text-primary" />
                     <div className="min-w-0">
-                      <p className="break-all text-sm font-medium">{file.name}</p>
+                      <p className="break-all text-sm font-medium">
+                        {file.name}
+                      </p>
                       <p className="text-xs text-muted-foreground">
                         {file.metadata?.size
-                          ? `${(file.metadata.size / 1024 / 1024).toFixed(2)} MB`
+                          ? `${(
+                              file.metadata.size /
+                              1024 /
+                              1024
+                            ).toFixed(2)} MB`
                           : "Saved document"}
                       </p>
                     </div>
                   </div>
 
-                  <div className="flex gap-2">
-                    <Button size="sm" variant="outline" onClick={() => openDocument(file.name)}>
+                  <div className="flex flex-wrap gap-2">
+                    {file.name.toLowerCase().endsWith(".pdf") && (
+                      <Button
+                        size="sm"
+                        variant="default"
+                        onClick={() => openSavedPdf(file.name)}
+                        disabled={busy}
+                      >
+                        <PenTool className="mr-1 h-4 w-4" />
+                        Edit PDF
+                      </Button>
+                    )}
+
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => openDocument(file.name)}
+                    >
                       <Eye className="mr-1 h-4 w-4" />
                       Open
                     </Button>
 
-                    <Button size="sm" variant="outline" onClick={() => downloadDocument(file.name)}>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => downloadDocument(file.name)}
+                    >
                       <Download className="h-4 w-4" />
                     </Button>
 
-                    <Button size="sm" variant="destructive" onClick={() => deleteDocument(file.name)}>
+                    <Button
+                      size="sm"
+                      variant="destructive"
+                      onClick={() => deleteDocument(file.name)}
+                    >
                       <Trash2 className="h-4 w-4" />
                     </Button>
                   </div>
