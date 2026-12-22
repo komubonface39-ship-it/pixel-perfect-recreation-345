@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import {
   PDFDocument,
@@ -6,6 +6,10 @@ import {
   rgb,
   degrees,
 } from "pdf-lib";
+import {
+  getDocument,
+  GlobalWorkerOptions,
+} from "pdfjs-dist";
 import {
   Award,
   FileText,
@@ -42,6 +46,11 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+
+GlobalWorkerOptions.workerSrc = new URL(
+  "pdfjs-dist/build/pdf.worker.min.mjs",
+  import.meta.url,
+).toString();
 
 export const Route = createFileRoute("/_authenticated/document-studio")({
   component: DocumentStudio,
@@ -103,6 +112,155 @@ const studioTools = [
   },
 ];
 
+function PdfPreview({ bytes }: { bytes: Uint8Array | null }) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [rendering, setRendering] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (!bytes || !containerRef.current) return;
+
+    let cancelled = false;
+    let loadingTask: ReturnType<typeof getDocument> | null = null;
+
+    async function renderPdf() {
+      const container = containerRef.current;
+      if (!container) return;
+
+      container.replaceChildren();
+      setRendering(true);
+      setError("");
+
+      try {
+        loadingTask = getDocument({
+          data: new Uint8Array(bytes),
+        });
+
+        const pdf = await loadingTask.promise;
+
+        if (cancelled) {
+          await loadingTask.destroy();
+          return;
+        }
+
+        for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
+          if (cancelled) break;
+
+          const page = await pdf.getPage(pageNumber);
+          if (cancelled) break;
+
+          const baseViewport = page.getViewport({ scale: 1 });
+          const availableWidth = Math.max(
+            250,
+            (container.clientWidth || 600) - 24,
+          );
+
+          const scale = Math.min(
+            availableWidth / baseViewport.width,
+            1.5,
+          );
+
+          const viewport = page.getViewport({ scale });
+          const pixelRatio = Math.min(
+            window.devicePixelRatio || 1,
+            2,
+          );
+
+          const wrapper = document.createElement("div");
+          wrapper.className =
+            "mb-5 overflow-hidden rounded-lg border bg-white p-2 shadow-sm";
+
+          const label = document.createElement("div");
+          label.className =
+            "mb-2 text-center text-xs text-gray-500";
+          label.textContent = `Page ${pageNumber} of ${pdf.numPages}`;
+
+          const canvas = document.createElement("canvas");
+          canvas.className = "mx-auto block max-w-full bg-white";
+          canvas.width = Math.floor(viewport.width * pixelRatio);
+          canvas.height = Math.floor(viewport.height * pixelRatio);
+          canvas.style.width = `${Math.floor(viewport.width)}px`;
+          canvas.style.height = `${Math.floor(viewport.height)}px`;
+
+          const context = canvas.getContext("2d");
+
+          if (!context) {
+            throw new Error("Could not create the PDF drawing area.");
+          }
+
+          context.setTransform(
+            pixelRatio,
+            0,
+            0,
+            pixelRatio,
+            0,
+            0,
+          );
+
+          wrapper.appendChild(label);
+          wrapper.appendChild(canvas);
+          container.appendChild(wrapper);
+
+          await page.render({
+            canvasContext: context,
+            viewport,
+          }).promise;
+        }
+      } catch (err) {
+        if (!cancelled) {
+          console.error("PDF preview error:", err);
+          setError(
+            err instanceof Error
+              ? err.message
+              : "The PDF pages could not be rendered.",
+          );
+        }
+      } finally {
+        if (!cancelled) setRendering(false);
+      }
+    }
+
+    void renderPdf();
+
+    return () => {
+      cancelled = true;
+      if (loadingTask) {
+        void loadingTask.destroy();
+      }
+    };
+  }, [bytes]);
+
+  if (!bytes) {
+    return (
+      <div className="flex min-h-48 items-center justify-center text-sm text-muted-foreground">
+        No PDF preview available.
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-3">
+      {rendering && (
+        <p className="py-3 text-center text-sm text-muted-foreground">
+          Rendering PDF pages...
+        </p>
+      )}
+
+      {error && (
+        <div className="rounded-lg border border-destructive p-4 text-sm text-destructive">
+          <p className="font-semibold">PDF preview error</p>
+          <p className="mt-1 break-words">{error}</p>
+        </div>
+      )}
+
+      <div
+        ref={containerRef}
+        className="w-full space-y-4"
+      />
+    </div>
+  );
+}
+
 function DocumentStudio() {
   const { isSystemAdmin, loading } = useSchool();
 
@@ -111,24 +269,15 @@ function DocumentStudio() {
   const [busy, setBusy] = useState(false);
   const [loadingFiles, setLoadingFiles] = useState(false);
 
-  // PDF editor state
   const [pdfDoc, setPdfDoc] = useState<PDFDocument | null>(null);
   const [pdfName, setPdfName] = useState("");
-  const [previewUrl, setPreviewUrl] = useState("");
+  const [previewBytes, setPreviewBytes] = useState<Uint8Array | null>(null);
   const [pageNumber, setPageNumber] = useState(1);
   const [pageCount, setPageCount] = useState(0);
   const [textToAdd, setTextToAdd] = useState("");
   const [fontSize, setFontSize] = useState("18");
   const [positionX, setPositionX] = useState("60");
   const [positionY, setPositionY] = useState("700");
-
-  useEffect(() => {
-    return () => {
-      if (previewUrl) {
-        URL.revokeObjectURL(previewUrl);
-      }
-    };
-  }, [previewUrl]);
 
   async function loadFiles() {
     setLoadingFiles(true);
@@ -272,17 +421,11 @@ function DocumentStudio() {
     await loadFiles();
   }
 
-  function updatePreview(bytes: Uint8Array) {
-    const copiedBytes = new Uint8Array(bytes);
-    const blob = new Blob([copiedBytes.buffer as ArrayBuffer], {
-      type: "application/pdf",
-    });
-    const url = URL.createObjectURL(blob);
-
-    setPreviewUrl((oldUrl) => {
-      if (oldUrl) URL.revokeObjectURL(oldUrl);
-      return url;
-    });
+  async function refreshPdfPreview(document: PDFDocument) {
+    const bytes = await document.save();
+    setPageCount(document.getPageCount());
+    setPreviewBytes(new Uint8Array(bytes));
+    setPdfDoc(document);
   }
 
   async function loadPdfFromFile(file: File) {
@@ -307,9 +450,7 @@ function DocumentStudio() {
       setPageCount(document.getPageCount());
       setPageNumber(1);
 
-      const savedBytes = await document.save();
-      updatePreview(savedBytes);
-
+      await refreshPdfPreview(document);
       toast.success("PDF opened in the editor.");
     } catch (error) {
       toast.error(
@@ -347,9 +488,7 @@ function DocumentStudio() {
       setPageCount(document.getPageCount());
       setPageNumber(1);
 
-      const savedBytes = await document.save();
-      updatePreview(savedBytes);
-
+      await refreshPdfPreview(document);
       toast.success("Saved PDF opened in the editor.");
     } catch (error) {
       toast.error(
@@ -360,13 +499,6 @@ function DocumentStudio() {
     } finally {
       setBusy(false);
     }
-  }
-
-  async function refreshPdfPreview(document: PDFDocument) {
-    const bytes = await document.save();
-    setPageCount(document.getPageCount());
-    updatePreview(bytes);
-    setPdfDoc(document);
   }
 
   async function addText() {
@@ -381,11 +513,12 @@ function DocumentStudio() {
     }
 
     try {
-      const pageIndex = Math.max(
+      const index = Math.max(
         0,
         Math.min(pageNumber - 1, pdfDoc.getPageCount() - 1),
       );
-      const page = pdfDoc.getPage(pageIndex);
+
+      const page = pdfDoc.getPage(index);
       const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
 
       page.drawText(textToAdd, {
@@ -405,9 +538,9 @@ function DocumentStudio() {
     }
   }
 
-  async function addDate() {
+  function addDate() {
     setTextToAdd(new Date().toLocaleDateString());
-    toast.success("Date added to the text field. Select Add Text to place it.");
+    toast.success("Date placed in the text field. Select Add Text to insert it.");
   }
 
   async function addStamp() {
@@ -417,16 +550,19 @@ function DocumentStudio() {
     }
 
     try {
-      const pageIndex = Math.max(
+      const index = Math.max(
         0,
         Math.min(pageNumber - 1, pdfDoc.getPageCount() - 1),
       );
-      const page = pdfDoc.getPage(pageIndex);
+
+      const page = pdfDoc.getPage(index);
       const font = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+      const x = Number(positionX) || 60;
+      const y = Number(positionY) || 700;
 
       page.drawRectangle({
-        x: Number(positionX) || 60,
-        y: Number(positionY) || 700,
+        x,
+        y,
         width: 150,
         height: 42,
         borderColor: rgb(0.75, 0.05, 0.05),
@@ -436,8 +572,8 @@ function DocumentStudio() {
       });
 
       page.drawText("OFFICIAL STAMP", {
-        x: (Number(positionX) || 60) + 10,
-        y: (Number(positionY) || 700) + 14,
+        x: x + 10,
+        y: y + 14,
         size: 12,
         font,
         color: rgb(0.75, 0.05, 0.05),
@@ -464,6 +600,7 @@ function DocumentStudio() {
 
     const page = pdfDoc.getPage(index);
     const currentRotation = page.getRotation().angle;
+
     page.setRotation(degrees((currentRotation + 90) % 360));
 
     await refreshPdfPreview(pdfDoc);
@@ -516,11 +653,10 @@ function DocumentStudio() {
 
       const baseName = pdfName.replace(/\.pdf$/i, "");
       const newName = `${baseName}-edited-${Date.now()}.pdf`;
-      const path = `documents/${newName}`;
 
       const { error } = await supabase.storage
         .from(BUCKET)
-        .upload(path, blob, {
+        .upload(`documents/${newName}`, blob, {
           contentType: "application/pdf",
           upsert: false,
         });
@@ -546,20 +682,29 @@ function DocumentStudio() {
       return;
     }
 
-    const bytes = await pdfDoc.save();
-    const blob = new Blob(
-      [new Uint8Array(bytes).buffer as ArrayBuffer],
-      { type: "application/pdf" },
-    );
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
+    try {
+      const bytes = await pdfDoc.save();
+      const blob = new Blob(
+        [new Uint8Array(bytes).buffer as ArrayBuffer],
+        { type: "application/pdf" },
+      );
 
-    anchor.href = url;
-    anchor.download = `${pdfName.replace(/\.pdf$/i, "")}-edited.pdf`;
-    anchor.click();
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
 
-    URL.revokeObjectURL(url);
-    toast.success("Edited PDF downloaded.");
+      anchor.href = url;
+      anchor.download = `${pdfName.replace(/\.pdf$/i, "")}-edited.pdf`;
+      anchor.click();
+
+      URL.revokeObjectURL(url);
+      toast.success("Edited PDF downloaded.");
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Could not download the edited PDF.",
+      );
+    }
   }
 
   if (loading) {
@@ -594,8 +739,7 @@ function DocumentStudio() {
             Upload a document
           </CardTitle>
           <CardDescription>
-            Supported formats: PDF, DOC, DOCX, JPG, PNG and WEBP. Maximum 25
-            MB.
+            Supported formats: PDF, DOC, DOCX, JPG, PNG and WEBP. Maximum 25 MB.
           </CardDescription>
         </CardHeader>
 
@@ -630,13 +774,12 @@ function DocumentStudio() {
             PDF editing workspace
           </CardTitle>
           <CardDescription>
-            Open a PDF, add text and stamps, rotate pages and save an edited
-            copy.
+            Open a PDF, add text and stamps, rotate pages and save an edited copy.
           </CardDescription>
         </CardHeader>
 
         <CardContent className="space-y-5">
-          <div className="rounded-lg border border-dashed p-4 space-y-3">
+          <div className="space-y-3 rounded-lg border border-dashed p-4">
             <p className="text-sm font-medium">Open a PDF from your device</p>
             <input
               type="file"
@@ -657,9 +800,7 @@ function DocumentStudio() {
             <>
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-muted p-3">
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold break-all">
-                    {pdfName}
-                  </p>
+                  <p className="break-all text-sm font-semibold">{pdfName}</p>
                   <p className="text-xs text-muted-foreground">
                     {pageCount} page(s) in this document
                   </p>
@@ -687,8 +828,8 @@ function DocumentStudio() {
 
               <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
                 <div className="space-y-4">
-                  <div className="rounded-lg border p-4 space-y-3">
-                    <h3 className="font-semibold text-sm flex items-center gap-2">
+                  <div className="space-y-3 rounded-lg border p-4">
+                    <h3 className="flex items-center gap-2 text-sm font-semibold">
                       <Type className="h-4 w-4" />
                       Add text
                     </h3>
@@ -701,21 +842,19 @@ function DocumentStudio() {
                     />
 
                     <div className="grid grid-cols-2 gap-2">
-                      <label className="text-xs space-y-1">
+                      <label className="space-y-1 text-xs">
                         Font size
                         <input
                           type="number"
                           min="6"
                           max="72"
                           value={fontSize}
-                          onChange={(event) =>
-                            setFontSize(event.target.value)
-                          }
+                          onChange={(event) => setFontSize(event.target.value)}
                           className="w-full rounded-md border bg-background p-2"
                         />
                       </label>
 
-                      <label className="text-xs space-y-1">
+                      <label className="space-y-1 text-xs">
                         Page
                         <input
                           type="number"
@@ -734,26 +873,22 @@ function DocumentStudio() {
                         />
                       </label>
 
-                      <label className="text-xs space-y-1">
+                      <label className="space-y-1 text-xs">
                         X position
                         <input
                           type="number"
                           value={positionX}
-                          onChange={(event) =>
-                            setPositionX(event.target.value)
-                          }
+                          onChange={(event) => setPositionX(event.target.value)}
                           className="w-full rounded-md border bg-background p-2"
                         />
                       </label>
 
-                      <label className="text-xs space-y-1">
+                      <label className="space-y-1 text-xs">
                         Y position
                         <input
                           type="number"
                           value={positionY}
-                          onChange={(event) =>
-                            setPositionY(event.target.value)
-                          }
+                          onChange={(event) => setPositionY(event.target.value)}
                           className="w-full rounded-md border bg-background p-2"
                         />
                       </label>
@@ -793,8 +928,8 @@ function DocumentStudio() {
                     </Button>
                   </div>
 
-                  <div className="rounded-lg border p-4 space-y-3">
-                    <h3 className="font-semibold text-sm">Page tools</h3>
+                  <div className="space-y-3 rounded-lg border p-4">
+                    <h3 className="text-sm font-semibold">Page tools</h3>
 
                     <Button
                       className="w-full"
@@ -836,14 +971,9 @@ function DocumentStudio() {
                     </span>
                   </div>
 
-                  {previewUrl && (
-                    <iframe
-                      key={previewUrl}
-                      src={previewUrl}
-                      title="PDF editing preview"
-                      className="h-[650px] w-full rounded-lg border bg-white"
-                    />
-                  )}
+                  <div className="max-h-[850px] overflow-y-auto rounded-lg border bg-muted/20 p-2">
+                    <PdfPreview bytes={previewBytes} />
+                  </div>
                 </div>
               </div>
             </>
@@ -925,7 +1055,6 @@ function DocumentStudio() {
                     {file.name.toLowerCase().endsWith(".pdf") && (
                       <Button
                         size="sm"
-                        variant="default"
                         onClick={() => openSavedPdf(file.name)}
                         disabled={busy}
                       >
