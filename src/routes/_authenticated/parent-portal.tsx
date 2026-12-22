@@ -3,10 +3,28 @@ import { brandTitle } from "@/lib/brand";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import jsPDF from "jspdf";
+import autoTable from "jspdf-autotable";
+import coatOfArms from "@/assets/coat-of-arms.png";
+
+import {
+  bandsForGrade,
+} from "@/lib/performance-settings";
+
+import {
+  summarizeSubjects,
+} from "@/lib/report-summary";
+
+import {
+  bandFor,
+  bandForAvpl,
+  headRemarkFor,
+} from "@/lib/kjsea";
+
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useSchool } from "@/lib/school-context";
+
 import {
   LINK_STATUS_LABELS,
   MESSAGE_STATUS_LABELS,
@@ -17,24 +35,28 @@ import {
   type LinkStatus,
   type Relationship,
 } from "@/lib/parent-portal";
+
 import { requestParentLink } from "@/lib/parent.functions";
 import { PageHeader, EmptyState } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
+
 import {
   Card,
   CardContent,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+
 import {
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger,
 } from "@/components/ui/tabs";
+
 import {
   Select,
   SelectContent,
@@ -42,1535 +64,520 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-
-export const Route = createFileRoute("/_authenticated/parent-portal")({
-  head: () => ({
-    meta: [
-      {
-        title: brandTitle("Parent & Guardian Portal"),
-      },
-      {
-        name: "description",
-        content:
-          "View your child's school records, attendance, fee structures, announcements and events.",
-      },
-      {
-        property: "og:title",
-        content: brandTitle("Parent & Guardian Portal"),
-      },
-      {
-        property: "og:description",
-        content:
-          "View your child's school records, attendance, fee structures, announcements and events.",
-      },
-      {
-        property: "og:type",
-        content: "website",
-      },
-      {
-        name: "twitter:card",
-        content: "summary_large_image",
-      },
-    ],
-  }),
-  component: ParentPortal,
-});
-
-type LinkedLearner = {
-  id: string;
-  school_id: string;
-  assessment_number: string;
-  first_name: string;
-  last_name: string;
-  gender: string;
-  grade: string;
-  stream: string | null;
-  status: string;
-  relationship: string;
-};
-
-type LinkRow = {
-  id: string;
-  learner_id: string;
-  status: LinkStatus;
-  relationship: Relationship;
-  created_at: string;
-};
-
-type Report = {
-  id: string;
-  term_id: string;
-  teacher_comment: string | null;
-  head_comment: string | null;
-  approved_at: string | null;
-};
-
-type Announcement = {
-  id: string;
-  school_id: string;
-  title: string;
-  body: string;
-  published_at: string | null;
-};
-
-type Message = {
-  id: string;
-  subject: string;
-  body: string;
-  status: string;
-  reply: string | null;
-  created_at: string;
-  learner_id: string | null;
-};
-
-type ContactUpdate = {
-  id: string;
-  learner_id: string;
-  phone: string | null;
-  email: string | null;
-  status: string;
-  created_at: string;
-};
-
-type CareerItem = {
-  kind: string;
-  category: string;
-  term_label: string;
-  body: string;
-  created_at: string;
-};
-
-type EventItem = {
-  kind: string;
-  title: string;
-  event_date: string | null;
-  end_date: string | null;
-  venue: string | null;
-  detail: string | null;
-};
-
-type ParentFeeItem = {
-  id?: string;
-  item_name: string;
-  description: string | null;
-  amount: number | string;
-  is_optional: boolean;
-};
-
-type ParentFeeStructure = {
-  id: string;
-  name: string;
-  education_level?: string | null;
-  grade: string;
-  billing_period?: string | null;
-  academic_year?: number | string | null;
-  term?: number | string | null;
-  items: ParentFeeItem[];
-};
-
-type ParentFeeRpcRow = {
-  fee_structure: Omit<ParentFeeStructure, "items">;
-  fee_items: ParentFeeItem[];
-};
-
-function formatKES(amount: number | string) {
-  return `KES ${Number(amount || 0).toLocaleString("en-KE", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`;
-}
-
-function downloadFeeStructurePDF(
+async function downloadLearnerReportPDF(
   learner: LinkedLearner,
   schoolName: string,
-  structure: ParentFeeStructure,
+  termId: string,
+  termLabel: string,
 ) {
   try {
-    const doc = new jsPDF();
+    toast.info("Preparing learner report...");
 
-    const compulsoryItems = structure.items.filter(
-      (item) => !item.is_optional,
+    // Retrieve only this learner's approved report and marks.
+    const { data, error } = await (supabase.rpc as any)(
+      "parent_report_download_data",
+      {
+        _learner: learner.id,
+        _term: termId,
+      },
     );
 
-    const optionalItems = structure.items.filter(
-      (item) => item.is_optional,
-    );
+    if (error) throw error;
 
-    const compulsoryTotal = compulsoryItems.reduce(
-      (total, item) => total + Number(item.amount || 0),
-      0,
-    );
-
-    const optionalTotal = optionalItems.reduce(
-      (total, item) => total + Number(item.amount || 0),
-      0,
-    );
-
-    const pageWidth = doc.internal.pageSize.getWidth();
-    const left = 15;
-    let y = 18;
-
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(17);
-    doc.text(schoolName || "School Fee Structure", pageWidth / 2, y, {
-      align: "center",
-    });
-
-    y += 10;
-
-    doc.setFontSize(14);
-    doc.text("OFFICIAL FEE STRUCTURE", pageWidth / 2, y, {
-      align: "center",
-    });
-
-    y += 12;
-
-    doc.setFontSize(10);
-    doc.setFont("helvetica", "normal");
-
-    doc.text(
-      `Learner: ${learner.first_name} ${learner.last_name}`,
-      left,
-      y,
-    );
-
-    y += 7;
-
-    doc.text(`Grade: ${learner.grade}`, left, y);
-
-    y += 7;
-
-    doc.text(
-      `Assessment Number: ${learner.assessment_number}`,
-      left,
-      y,
-    );
-
-    y += 7;
-
-    doc.text(`Fee Structure: ${structure.name}`, left, y);
-
-    y += 7;
-
-    if (structure.academic_year) {
-      doc.text(
-        `Academic Year: ${structure.academic_year}`,
-        left,
-        y,
-      );
-      y += 7;
-    }
-
-    if (structure.term) {
-      doc.text(`Term: ${structure.term}`, left, y);
-      y += 7;
-    }
-
-    if (structure.billing_period) {
-      doc.text(
-        `Billing Period: ${structure.billing_period}`,
-        left,
-        y,
-      );
-      y += 7;
-    }
-
-    y += 5;
-
-    const drawItems = (
-      heading: string,
-      items: ParentFeeItem[],
-      total: number,
-    ) => {
-      if (y > 245) {
-        doc.addPage();
-        y = 20;
-      }
-
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(11);
-      doc.text(heading, left, y);
-
-      y += 8;
-
-      doc.setFontSize(9);
-      doc.text("Fee Item", left, y);
-      doc.text("Amount (KES)", pageWidth - left, y, {
-        align: "right",
-      });
-
-      y += 3;
-
-      doc.line(left, y, pageWidth - left, y);
-
-      y += 7;
-
-      doc.setFont("helvetica", "normal");
-
-      items.forEach((item) => {
-        const description = item.description
-          ? `${item.item_name} - ${item.description}`
-          : item.item_name;
-
-        const lines = doc.splitTextToSize(description, 125);
-
-        if (y + lines.length * 5 > 270) {
-          doc.addPage();
-          y = 20;
-        }
-
-        doc.text(lines, left, y);
-
-        doc.text(
-          Number(item.amount || 0).toLocaleString("en-KE", {
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 2,
-          }),
-          pageWidth - left,
-          y,
-          { align: "right" },
-        );
-
-        y += Math.max(7, lines.length * 5);
-      });
-
-      doc.setFont("helvetica", "bold");
-
-      doc.text(
-        `Subtotal: ${formatKES(total)}`,
-        pageWidth - left,
-        y,
-        { align: "right" },
-      );
-
-      y += 12;
+    const reportData = data as {
+      report?: {
+        teacher_comment?: string | null;
+        head_comment?: string | null;
+        approved_at?: string | null;
+      } | null;
+      assessments?: {
+        id: string;
+        title: string;
+        kind: string;
+        max_score: number;
+        subject_id: string;
+        subject_name: string;
+        score: number | null;
+        comment: string | null;
+      }[];
     };
 
-    drawItems(
-      "COMPULSORY FEES",
-      compulsoryItems,
-      compulsoryTotal,
-    );
-
-    drawItems(
-      "OPTIONAL FEES",
-      optionalItems,
-      optionalTotal,
-    );
-
-    if (y > 260) {
-      doc.addPage();
-      y = 20;
+    if (!reportData?.report) {
+      toast.error("No approved report is available.");
+      return;
     }
 
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(12);
+    const assessments = reportData.assessments ?? [];
 
-    doc.line(left, y, pageWidth - left, y);
+    // Load the school's configured performance bands.
+    const { data: settingsData, error: settingsError } =
+      await supabase
+        .from("performance_level_settings")
+        .select("level,bands")
+        .eq("school_id", learner.school_id);
 
-    y += 10;
+    if (settingsError) throw settingsError;
 
-    doc.text(
-      `TOTAL COMPULSORY FEES: ${formatKES(compulsoryTotal)}`,
-      left,
-      y,
+    const settings = Object.fromEntries(
+      (settingsData ?? []).map((item) => [
+        item.level,
+        item.bands,
+      ]),
+    ) as Parameters<typeof bandsForGrade>[0];
+
+    const bands = bandsForGrade(settings, learner.grade);
+
+    // Summarise the learner's recorded marks by subject.
+    const marks = assessments.map((item) => ({
+      assessment_id: item.id,
+      score: item.score,
+    }));
+
+    const subjects = summarizeSubjects(
+      assessments,
+      marks,
+      bands,
+    );
+
+    const subjectNames = new Map<string, string>();
+
+    assessments.forEach((item) => {
+      subjectNames.set(item.subject_id, item.subject_name);
+    });
+
+    const subjectResults = new Map(
+      subjects.map((item) => [item.subjectId, item]),
+    );
+
+    const doc = new jsPDF({
+      orientation: "portrait",
+      unit: "mm",
+      format: "a4",
+    });
+
+    const pageWidth = 210;
+    const margin = 14;
+    let y = 14;
+
+    // School emblem.
+    try {
+      const logo = new Image();
+      logo.src = coatOfArms;
+      await logo.decode();
+
+      const canvas = document.createElement("canvas");
+      canvas.width = logo.naturalWidth;
+      canvas.height = logo.naturalHeight;
+
+      const context = canvas.getContext("2d");
+
+      if (context) {
+        context.drawImage(logo, 0, 0);
+
+        const ratio =
+          logo.naturalWidth / logo.naturalHeight;
+
+        const height = 16;
+        const width = height * ratio;
+
+        doc.addImage(
+          canvas.toDataURL("image/png"),
+          "PNG",
+          (pageWidth - width) / 2,
+          y,
+          width,
+          height,
+        );
+
+        y += height + 4;
+      }
+    } catch {
+      console.warn("School emblem could not be loaded.");
+    }
+
+    // Official report heading.
+    doc.setFont("times", "bold");
+    doc.setFontSize(9);
+
+    const headings = [
+      "MINISTRY OF EDUCATION",
+      "STATE DEPARTMENT OF MIDDLE LEARNING AND BASIC EDUCATION",
+      "SUMMARY ASSESSMENT REPORT",
+      schoolName.toUpperCase(),
+    ];
+
+    headings.forEach((heading) => {
+      doc.text(heading, pageWidth / 2, y, {
+        align: "center",
+      });
+      y += 4.5;
+    });
+
+    y += 4;
+
+    // Learner information.
+    const learnerName =
+      `${learner.first_name} ${learner.last_name}`;
+
+    const field = (
+      label: string,
+      value: string,
+      x: number,
+      width: number,
+    ) => {
+      doc.setFont("times", "bold");
+      doc.setFontSize(9);
+      doc.text(label, x, y);
+
+      const valueX =
+        x + doc.getTextWidth(label) + 2;
+
+      doc.setFont("times", "normal");
+
+      const lines = doc.splitTextToSize(
+        value || "—",
+        width - (valueX - x),
+      );
+
+      doc.text(lines, valueX, y);
+
+      doc.line(
+        valueX,
+        y + 1 + (lines.length - 1) * 4,
+        x + width,
+        y + 1 + (lines.length - 1) * 4,
+      );
+
+      return lines.length;
+    };
+
+    const nameLines = field(
+      "Learner Name:",
+      learnerName.toUpperCase(),
+      margin,
+      115,
+    );
+
+    y += Math.max(7, nameLines * 4 + 3);
+
+    field(
+      "Assessment No:",
+      learner.assessment_number || "—",
+      margin,
+      110,
+    );
+
+    y += 8;
+
+    field(
+      "Grade:",
+      learner.grade,
+      margin,
+      85,
+    );
+
+    field(
+      "Stream:",
+      learner.stream || "—",
+      margin + 90,
+      90,
+    );
+
+    y += 8;
+
+    field(
+      "Term:",
+      termLabel,
+      margin,
+      90,
+    );
+
+    field(
+      "Approved Date:",
+      reportData.report.approved_at
+        ? new Date(
+            reportData.report.approved_at,
+          ).toLocaleDateString("en-GB")
+        : "—",
+      margin + 95,
+      100,
     );
 
     y += 9;
 
-    doc.text(
-      `TOTAL OPTIONAL FEES: ${formatKES(optionalTotal)}`,
-      left,
-      y,
+    // Subject performance table.
+    const tableRows = [...subjectNames.entries()].map(
+      ([subjectId, subjectName]) => {
+        const result = subjectResults.get(subjectId);
+
+        if (!result) {
+          return [
+            subjectName,
+            "No marks",
+            "—",
+            "—",
+            "No recorded assessment",
+          ];
+        }
+
+        const percentage = result.percentage;
+        const performance = bandFor(
+          percentage,
+          bands,
+        );
+
+        return [
+          subjectName,
+          `${result.score} / ${result.max}`,
+          `${percentage.toFixed(1)}%`,
+          performance.code,
+          performance.label,
+        ];
+      },
     );
 
-    y += 10;
+    autoTable(doc, {
+      startY: y,
+      margin: {
+        left: margin,
+        right: margin,
+      },
+      theme: "grid",
+      head: [[
+        "Learning Area",
+        "Score",
+        "Percentage",
+        "Level",
+        "Performance Description",
+      ]],
+      body: tableRows.length
+        ? tableRows
+        : [[
+            "No records",
+            "—",
+            "—",
+            "—",
+            "No assessment marks available",
+          ]],
+      styles: {
+        font: "times",
+        fontSize: 8,
+        textColor: 20,
+        lineColor: 20,
+        lineWidth: 0.2,
+        cellPadding: 1.5,
+      },
+      headStyles: {
+        fillColor: [235, 235, 235],
+        textColor: 20,
+        fontStyle: "bold",
+      },
+    });
 
-    doc.setFontSize(13);
+    y =
+      (doc as any).lastAutoTable.finalY + 8;
 
-    doc.text(
-      `TOTAL INCLUDING OPTIONAL FEES: ${formatKES(
-        compulsoryTotal + optionalTotal,
-      )}`,
-      left,
-      y,
+    // Performance summary.
+    const totalScore = subjects.reduce(
+      (sum, item) => sum + item.percentage,
+      0,
     );
 
-    y += 15;
+    const average = subjects.length
+      ? totalScore / subjects.length
+      : null;
+
+    const scoreMap = Object.fromEntries(
+      subjects.map((item) => [
+        item.subjectId,
+        item.percentage,
+      ]),
+    );
+
+    const overallBand =
+      average === null
+        ? null
+        : bandForAvpl(average, bands);
+
+    autoTable(doc, {
+      startY: y,
+      margin: {
+        left: margin,
+        right: margin,
+      },
+      theme: "grid",
+      styles: {
+        font: "times",
+        fontSize: 9,
+        textColor: 20,
+        lineColor: 20,
+        cellPadding: 2,
+      },
+      body: [
+        [
+          "Learning Areas Assessed",
+          String(subjects.length),
+          "Average Performance",
+          average === null
+            ? "Not available"
+            : `${average.toFixed(2)}%`,
+        ],
+        [
+          "Overall Performance Level",
+          overallBand?.code ?? "—",
+          "Position",
+          "Not available",
+        ],
+      ],
+    });
+
+    y =
+      (doc as any).lastAutoTable.finalY + 8;
+
+    // Remarks.
+    const addRemark = (
+      heading: string,
+      comment: string,
+    ) => {
+      if (y > 250) {
+        doc.addPage();
+        y = 18;
+      }
+
+      doc.setFont("times", "bold");
+      doc.setFontSize(9);
+      doc.text(heading, margin, y);
+
+      y += 3;
+
+      doc.setFont("times", "normal");
+
+      const lines = doc.splitTextToSize(
+        comment || "—",
+        pageWidth - margin * 2 - 4,
+      );
+
+      const height = Math.max(
+        14,
+        lines.length * 4 + 6,
+      );
+
+      if (y + height > 275) {
+        doc.addPage();
+        y = 18;
+      }
+
+      doc.rect(
+        margin,
+        y,
+        pageWidth - margin * 2,
+        height,
+      );
+
+      doc.text(
+        lines,
+        margin + 2,
+        y + 5,
+      );
+
+      y += height + 7;
+    };
+
+    addRemark(
+      "CLASS TEACHER'S REMARKS",
+      reportData.report.teacher_comment || "—",
+    );
+
+    const automaticRemark = headRemarkFor(
+      scoreMap,
+      bands,
+    );
+
+    addRemark(
+      "HEADTEACHER'S REMARKS",
+      reportData.report.head_comment ||
+        automaticRemark.text,
+    );
+
+    // Signature section.
+    if (y > 245) {
+      doc.addPage();
+      y = 18;
+    }
+
+    doc.setFont("times", "bold");
+    doc.setFontSize(8);
+
+    const signatures = [
+      "Class Teacher's Signature:",
+      "Parent / Guardian Signature:",
+      "Headteacher's Signature:",
+    ];
+
+    signatures.forEach((label) => {
+      doc.text(label, margin, y);
+      doc.line(
+        margin + 43,
+        y + 1,
+        145,
+        y + 1,
+      );
+
+      doc.text("Date:", 151, y);
+      doc.line(
+        161,
+        y + 1,
+        pageWidth - margin,
+        y + 1,
+      );
+
+      y += 11;
+    });
+
+    doc.text("SCHOOL OFFICIAL STAMP:", margin, y);
+
+    doc.rect(
+      margin + 48,
+      y - 5,
+      45,
+      22,
+    );
 
     doc.setFont("helvetica", "normal");
-    doc.setFontSize(9);
+    doc.setFontSize(7);
 
     doc.text(
-      "This document shows the published fee structure. Contact the school for clarification.",
-      left,
-      y,
+      "Worshipper Edu · Official Learner Report",
+      pageWidth / 2,
+      290,
+      { align: "center" },
     );
 
-    const safeName = `${learner.first_name}_${learner.last_name}`
-      .replace(/[^a-zA-Z0-9_-]/g, "_");
+    const safeName = learnerName.replace(
+      /[^a-zA-Z0-9_-]/g,
+      "_",
+    );
 
-    doc.save(`Fee_Structure_${safeName}.pdf`);
+    const safeTerm = termLabel.replace(
+      /[^a-zA-Z0-9_-]/g,
+      "_",
+    );
 
-    toast.success("Fee structure PDF downloaded.");
+    doc.save(
+      `Learner_Report_${safeName}_${safeTerm}.pdf`,
+    );
+
+    toast.success("Learner report downloaded.");
   } catch (error) {
-    console.error("Fee structure PDF error:", error);
-    toast.error("Unable to generate the fee structure PDF.");
-  }
-}
-
-function ParentPortal() {
-  const { userId } = useSchool();
-  const qc = useQueryClient();
-  const [learnerId, setLearnerId] = useState("");
-
-  const { data: base } = useQuery({
-    queryKey: ["parent-portal", userId],
-    enabled: Boolean(userId),
-    queryFn: async () => {
-      const [
-        learners,
-        links,
-        announcements,
-        messages,
-        updates,
-        schools,
-      ] = await Promise.all([
-        supabase.rpc("parent_learners"),
-
-        supabase
-          .from("parent_learner_links")
-          .select(
-            "id, learner_id, status, relationship, created_at",
-          )
-          .eq("parent_user_id", userId),
-
-        supabase
-          .from("parent_announcements")
-          .select(
-            "id, school_id, title, body, published_at",
-          )
-          .order("published_at", { ascending: false }),
-
-        supabase
-          .from("parent_messages")
-          .select(
-            "id, subject, body, status, reply, created_at, learner_id",
-          )
-          .eq("parent_user_id", userId)
-          .order("created_at", { ascending: false }),
-
-        supabase
-          .from("parent_contact_updates")
-          .select(
-            "id, learner_id, phone, email, status, created_at",
-          )
-          .eq("parent_user_id", userId)
-          .order("created_at", { ascending: false }),
-
-        supabase.from("schools").select("id, name"),
-      ]);
-
-      if (learners.error) {
-        toast.error(learners.error.message);
-      }
-
-      return {
-        learners: (learners.data ?? []) as LinkedLearner[],
-        links: (links.data ?? []) as LinkRow[],
-        announcements: (announcements.data ?? []) as Announcement[],
-        messages: (messages.data ?? []) as Message[],
-        updates: (updates.data ?? []) as ContactUpdate[],
-        schoolNames: Object.fromEntries(
-          (schools.data ?? []).map((s) => [s.id, s.name]),
-        ),
-      };
-    },
-  });
-
-  const refresh = () =>
-    qc.invalidateQueries({
-      queryKey: ["parent-portal", userId],
-    });
-
-  const learners = base?.learners ?? [];
-
-  const learner =
-    learners.find((l) => l.id === learnerId) ??
-    learners[0] ??
-    null;
-
-  const pendingLinks = (base?.links ?? []).filter(
-    (k) => k.status === "pending",
-  );
-
-  return (
-    <>
-      <PageHeader
-        title="Parent & Guardian Portal"
-        subtitle="Your linked children's published school records — read only, private to your account."
-      />
-
-      <Tabs defaultValue="children">
-        <TabsList className="mb-4 flex-wrap">
-          <TabsTrigger value="children">My Children</TabsTrigger>
-          <TabsTrigger value="announcements">
-            Announcements
-          </TabsTrigger>
-          <TabsTrigger value="messages">
-            Messages to School
-          </TabsTrigger>
-          <TabsTrigger value="contact">
-            Contact Details
-          </TabsTrigger>
-          <TabsTrigger value="link">Link a Child</TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="children">
-          {learners.length === 0 ? (
-            <EmptyState>
-              No linked children yet. Use "Link a Child" to request
-              access, or ask the school to link your account.
-
-              {pendingLinks.length > 0 && (
-                <p className="mt-2">
-                  You have {pendingLinks.length} request(s) awaiting
-                  school approval.
-                </p>
-              )}
-            </EmptyState>
-          ) : (
-            <>
-              <div className="mb-4">
-                <Select
-                  value={learner?.id ?? ""}
-                  onValueChange={setLearnerId}
-                >
-                  <SelectTrigger className="w-full max-w-md">
-                    <SelectValue placeholder="Choose a child" />
-                  </SelectTrigger>
-
-                  <SelectContent>
-                    {learners.map((l) => (
-                      <SelectItem key={l.id} value={l.id}>
-                        {l.first_name} {l.last_name} · {l.grade}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              {learner && (
-                <LearnerView
-                  learner={learner}
-                  schoolName={
-                    base?.schoolNames[learner.school_id] ?? ""
-                  }
-                />
-              )}
-            </>
-          )}
-        </TabsContent>
-
-        <TabsContent value="announcements">
-          {!base?.announcements.length ? (
-            <EmptyState>
-              No announcements published yet.
-            </EmptyState>
-          ) : (
-            <div className="space-y-3">
-              {base.announcements.map((a) => (
-                <Card key={a.id}>
-                  <CardHeader className="pb-2">
-                    <CardTitle className="text-base">
-                      {a.title}
-                    </CardTitle>
-
-                    <p className="text-xs text-muted-foreground">
-                      {base.schoolNames[a.school_id] ?? "School"} ·{" "}
-                      {a.published_at
-                        ? new Date(
-                            a.published_at,
-                          ).toLocaleDateString()
-                        : ""}
-                    </p>
-                  </CardHeader>
-
-                  <CardContent className="whitespace-pre-wrap text-sm">
-                    {a.body}
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          )}
-        </TabsContent>
-
-        <TabsContent value="messages">
-          <MessageComposer
-            learners={learners}
-            onSent={refresh}
-          />
-
-          <div className="mt-4 space-y-3">
-            {(base?.messages ?? []).map((m) => (
-              <Card key={m.id}>
-                <CardHeader className="pb-2">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <CardTitle className="text-base">
-                      {m.subject}
-                    </CardTitle>
-
-                    <Badge
-                      variant={
-                        m.status === "replied"
-                          ? "default"
-                          : "secondary"
-                      }
-                    >
-                      {MESSAGE_STATUS_LABELS[
-                        m.status as keyof typeof MESSAGE_STATUS_LABELS
-                      ] ?? m.status}
-                    </Badge>
-                  </div>
-
-                  <p className="text-xs text-muted-foreground">
-                    {new Date(m.created_at).toLocaleString()}
-                  </p>
-                </CardHeader>
-
-                <CardContent className="space-y-2 text-sm">
-                  <p className="whitespace-pre-wrap">
-                    {m.body}
-                  </p>
-
-                  {m.reply && (
-                    <div className="rounded-lg bg-muted p-3">
-                      <p className="text-xs font-semibold text-muted-foreground">
-                        School reply
-                      </p>
-
-                      <p className="whitespace-pre-wrap">
-                        {m.reply}
-                      </p>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        </TabsContent>
-
-        <TabsContent value="contact">
-          <ContactUpdateForm
-            learners={learners}
-            onSent={refresh}
-          />
-
-          <div className="mt-4 space-y-2">
-            {(base?.updates ?? []).map((u) => {
-              const l = learners.find(
-                (x) => x.id === u.learner_id,
-              );
-
-              return (
-                <div
-                  key={u.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-card p-3 text-sm"
-                >
-                  <span>
-                    {l
-                      ? `${l.first_name} ${l.last_name}`
-                      : "Learner"}{" "}
-                    · {[u.phone, u.email]
-                      .filter(Boolean)
-                      .join(" / ")}
-                  </span>
-
-                  <Badge
-                    variant={
-                      u.status === "approved"
-                        ? "default"
-                        : u.status === "rejected"
-                          ? "destructive"
-                          : "secondary"
-                    }
-                  >
-                    {u.status}
-                  </Badge>
-                </div>
-              );
-            })}
-          </div>
-        </TabsContent>
-
-        <TabsContent value="link">
-          <LinkRequestForm onSent={refresh} />
-
-          {pendingLinks.length > 0 && (
-            <p className="mt-4 text-sm text-muted-foreground">
-              {pendingLinks.length} request(s) awaiting school
-              approval. The school verifies your identity before
-              access is granted.
-            </p>
-          )}
-        </TabsContent>
-      </Tabs>
-    </>
-  );
-}
-
-function LearnerView({
-  learner,
-  schoolName,
-}: {
-  learner: LinkedLearner;
-  schoolName: string;
-}) {
-  const { data } = useQuery({
-    queryKey: ["parent-learner", learner.id],
-
-    queryFn: async () => {
-      const [
-        reports,
-        attendance,
-        notifications,
-        career,
-        events,
-        terms,
-        feeResult,
-      ] = await Promise.all([
-        supabase.rpc("parent_report_cards", {
-          _learner: learner.id,
-        }),
-
-        supabase.rpc("parent_attendance_summary", {
-          _learner: learner.id,
-        }),
-
-        supabase.rpc("parent_absence_notifications", {
-          _learner: learner.id,
-        }),
-
-        supabase.rpc("parent_career_summary", {
-          _learner: learner.id,
-        }),
-
-        supabase.rpc("parent_upcoming_events", {
-          _learner: learner.id,
-        }),
-
-        supabase
-          .from("academic_terms")
-          .select("id, year, term"),
-
-        supabase.rpc("parent_fee_structure", {
-          _learner: learner.id,
-        }),
-      ]);
-
-      for (const r of [
-        reports,
-        attendance,
-        notifications,
-        career,
-        events,
-        feeResult,
-      ]) {
-        if (r.error) {
-          console.error("Parent portal query error:", r.error);
-        }
-      }
-
-      if (feeResult.error) {
-        toast.error(
-          `Unable to load fee structures: ${feeResult.error.message}`,
-        );
-      }
-
-      const feeRows = (feeResult.data ?? []) as unknown as ParentFeeRpcRow[];
-
-      const feeStructures: ParentFeeStructure[] =
-        feeRows.map((row) => ({
-          ...row.fee_structure,
-          items: row.fee_items ?? [],
-        }));
-
-      return {
-        reports: (reports.data ?? []) as Report[],
-
-        attendance: summarizeAttendance(
-          (attendance.data ?? []) as {
-            status: string;
-            days: number;
-          }[],
-        ),
-
-        notifications: (notifications.data ?? []) as {
-          id: string;
-          date: string;
-          channel: string;
-          sent_at: string | null;
-        }[],
-
-        career: (career.data ?? []) as CareerItem[],
-
-        events: (events.data ?? []) as EventItem[],
-
-        feeStructures,
-
-        termNames: Object.fromEntries(
-          (terms.data ?? []).map((t) => [
-            t.id,
-            `${t.year} Term ${t.term}`,
-          ]),
-        ),
-      };
-    },
-  });
-
-  const att = data?.attendance;
-
-  return (
-    <div className="space-y-4">
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle>
-            {learner.first_name} {learner.last_name}
-          </CardTitle>
-
-          <p className="text-sm text-muted-foreground">
-            {schoolName} ·{" "}
-            {classLabel(learner.grade, learner.stream, " ")} ·
-            Assessment No. {learner.assessment_number} ·{" "}
-            {RELATIONSHIP_LABELS[
-              learner.relationship as Relationship
-            ] ?? learner.relationship}
-          </p>
-        </CardHeader>
-      </Card>
-
-      {/* FEE STRUCTURE SECTION */}
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-base">
-            Fee Structure
-          </CardTitle>
-
-          <p className="text-sm text-muted-foreground">
-            View and download the published fee structure for{" "}
-            {learner.first_name}.
-          </p>
-        </CardHeader>
-
-        <CardContent className="space-y-4">
-          {!data?.feeStructures.length ? (
-            <p className="text-sm text-muted-foreground">
-              No active fee structure has been published for this
-              learner's grade yet. Please contact the school.
-            </p>
-          ) : (
-            data.feeStructures.map((structure) => {
-              const compulsoryItems = structure.items.filter(
-                (item) => !item.is_optional,
-              );
-
-              const optionalItems = structure.items.filter(
-                (item) => item.is_optional,
-              );
-
-              const compulsoryTotal = compulsoryItems.reduce(
-                (total, item) =>
-                  total + Number(item.amount || 0),
-                0,
-              );
-
-              const optionalTotal = optionalItems.reduce(
-                (total, item) =>
-                  total + Number(item.amount || 0),
-                0,
-              );
-
-              return (
-                <div
-                  key={structure.id}
-                  className="space-y-4 rounded-lg border p-3"
-                >
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                      <h3 className="font-semibold">
-                        {structure.name}
-                      </h3>
-
-                      <p className="text-sm text-muted-foreground">
-                        Grade: {structure.grade}
-                        {structure.academic_year
-                          ? ` · Year: ${structure.academic_year}`
-                          : ""}
-                        {structure.term
-                          ? ` · Term: ${structure.term}`
-                          : ""}
-                      </p>
-
-                      {structure.billing_period && (
-                        <p className="text-xs text-muted-foreground">
-                          Billing period:{" "}
-                          {structure.billing_period}
-                        </p>
-                      )}
-                    </div>
-
-                    <Button
-                      size="sm"
-                      onClick={() =>
-                        downloadFeeStructurePDF(
-                          learner,
-                          schoolName,
-                          structure,
-                        )
-                      }
-                    >
-                      Download PDF
-                    </Button>
-                  </div>
-
-                  <div>
-                    <h4 className="mb-2 text-sm font-semibold">
-                      Compulsory Fees
-                    </h4>
-
-                    {compulsoryItems.length === 0 ? (
-                      <p className="text-sm text-muted-foreground">
-                        No compulsory fees listed.
-                      </p>
-                    ) : (
-                      <div className="space-y-2">
-                        {compulsoryItems.map((item, index) => (
-                          <div
-                            key={item.id ?? index}
-                            className="flex justify-between gap-3 border-b pb-2 text-sm"
-                          >
-                            <div>
-                              <p>{item.item_name}</p>
-
-                              {item.description && (
-                                <p className="text-xs text-muted-foreground">
-                                  {item.description}
-                                </p>
-                              )}
-                            </div>
-
-                            <span className="whitespace-nowrap font-medium">
-                              {formatKES(item.amount)}
-                            </span>
-                          </div>
-                        ))}
-
-                        <div className="flex justify-between pt-1 text-sm font-semibold">
-                          <span>Compulsory Total</span>
-                          <span>
-                            {formatKES(compulsoryTotal)}
-                          </span>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-
-                  <div>
-                    <h4 className="mb-2 text-sm font-semibold">
-                      Optional Fees
-                    </h4>
-
-                    {optionalItems.length === 0 ? (
-                      <p className="text-sm text-muted-foreground">
-                        No optional fees listed.
-                      </p>
-                    ) : (
-                      <div className="space-y-2">
-                        {optionalItems.map((item, index) => (
-                          <div
-                            key={item.id ?? index}
-                            className="flex justify-between gap-3 border-b pb-2 text-sm"
-                          >
-                            <div>
-                              <p>{item.item_name}</p>
-
-                              {item.description && (
-                                <p className="text-xs text-muted-foreground">
-                                  {item.description}
-                                </p>
-                              )}
-                            </div>
-
-                            <span className="whitespace-nowrap font-medium">
-                              {formatKES(item.amount)}
-                            </span>
-                          </div>
-                        ))}
-
-                        <div className="flex justify-between pt-1 text-sm font-semibold">
-                          <span>Optional Total</span>
-                          <span>
-                            {formatKES(optionalTotal)}
-                          </span>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="rounded-lg bg-muted p-3">
-                    <div className="flex justify-between text-sm">
-                      <span>Compulsory Fees</span>
-                      <span className="font-medium">
-                        {formatKES(compulsoryTotal)}
-                      </span>
-                    </div>
-
-                    <div className="mt-1 flex justify-between text-sm">
-                      <span>Optional Fees</span>
-                      <span className="font-medium">
-                        {formatKES(optionalTotal)}
-                      </span>
-                    </div>
-
-                    <div className="mt-3 flex justify-between border-t pt-3 font-bold">
-                      <span>Total Including Optional Fees</span>
-                      <span>
-                        {formatKES(
-                          compulsoryTotal + optionalTotal,
-                        )}
-                      </span>
-                    </div>
-                  </div>
-
-                  <p className="text-xs text-muted-foreground">
-                    This is the published fee structure. Optional
-                    items are shown separately from compulsory
-                    charges. Contact the school if you need
-                    clarification.
-                  </p>
-                </div>
-              );
-            })
-          )}
-        </CardContent>
-      </Card>
-
-      <div className="grid gap-4 md:grid-cols-2">
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base">
-              Attendance Summary
-            </CardTitle>
-          </CardHeader>
-
-          <CardContent className="text-sm">
-            {!att || att.total === 0 ? (
-              <p className="text-muted-foreground">
-                No attendance recorded yet.
-              </p>
-            ) : (
-              <div className="space-y-1">
-                <p>
-                  Present: {att.present} · Late: {att.late} ·
-                  Absent: {att.absent} · Authorised:{" "}
-                  {att.authorized}
-                </p>
-
-                <p className="font-semibold">
-                  Attendance rate: {att.rate}%
-                  {att.rate !== null && att.rate < 80
-                    ? " — below 80%, please contact the school"
-                    : ""}
-                </p>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base">
-              Upcoming Events
-            </CardTitle>
-          </CardHeader>
-
-          <CardContent className="space-y-2 text-sm">
-            {!data?.events.length ? (
-              <p className="text-muted-foreground">
-                No upcoming events for this grade.
-              </p>
-            ) : (
-              data.events.map((e, i) => (
-                <div
-                  key={i}
-                  className="rounded-lg border p-2"
-                >
-                  <p className="font-medium">
-                    {e.title}{" "}
-                    <Badge
-                      variant="outline"
-                      className="ml-1"
-                    >
-                      {e.kind}
-                    </Badge>
-                  </p>
-
-                  <p className="text-xs text-muted-foreground">
-                    {e.event_date ?? "Date TBC"}
-                    {e.end_date &&
-                    e.end_date !== e.event_date
-                      ? ` → ${e.end_date}`
-                      : ""}
-                    {e.venue ? ` · ${e.venue}` : ""}
-                    {e.detail ? ` · ${e.detail}` : ""}
-                  </p>
-                </div>
-              ))
-            )}
-          </CardContent>
-        </Card>
-      </div>
-
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-base">
-            Published Report Cards
-          </CardTitle>
-        </CardHeader>
-
-        <CardContent className="space-y-3 text-sm">
-          {!data?.reports.length ? (
-            <p className="text-muted-foreground">
-              No published report cards yet. Draft reports are
-              only visible once the school approves them.
-            </p>
-          ) : (
-            data.reports.map((r) => (
-              <div
-                key={r.id}
-                className="rounded-lg border p-3"
-              >
-                <p className="font-medium">
-                  {data.termNames[r.term_id] ?? "Term report"} ·
-                  approved{" "}
-                  {r.approved_at
-                    ? new Date(
-                        r.approved_at,
-                      ).toLocaleDateString()
-                    : ""}
-                </p>
-
-                {r.teacher_comment && (
-                  <p className="mt-1">
-                    <span className="text-xs font-semibold text-muted-foreground">
-                      Class teacher:{" "}
-                    </span>
-                    {r.teacher_comment}
-                  </p>
-                )}
-
-                {r.head_comment && (
-                  <p className="mt-1">
-                    <span className="text-xs font-semibold text-muted-foreground">
-                      Headteacher:{" "}
-                    </span>
-                    {r.head_comment}
-                  </p>
-                )}
-              </div>
-            ))
-          )}
-        </CardContent>
-      </Card>
-
-      <div className="grid gap-4 md:grid-cols-2">
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base">
-              Career Guidance Summary
-            </CardTitle>
-          </CardHeader>
-
-          <CardContent className="space-y-2 text-sm">
-            {!data?.career.length ? (
-              <p className="text-muted-foreground">
-                No career guidance records yet.
-              </p>
-            ) : (
-              data.career.slice(0, 12).map((c, i) => (
-                <div
-                  key={i}
-                  className="rounded-lg border p-2"
-                >
-                  <p className="text-xs text-muted-foreground">
-                    {c.category} · {c.term_label}
-                  </p>
-
-                  <p>{c.body}</p>
-                </div>
-              ))
-            )}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base">
-              Absence Notifications Sent
-            </CardTitle>
-          </CardHeader>
-
-          <CardContent className="space-y-1 text-sm">
-            {!data?.notifications.length ? (
-              <p className="text-muted-foreground">
-                No absence notifications sent.
-              </p>
-            ) : (
-              data.notifications.map((n) => (
-                <p key={n.id}>
-                  {n.date} · {n.channel.toUpperCase()} · sent{" "}
-                  {n.sent_at
-                    ? new Date(n.sent_at).toLocaleString()
-                    : ""}
-                </p>
-              ))
-            )}
-          </CardContent>
-        </Card>
-      </div>
-    </div>
-  );
-}
-
-function MessageComposer({
-  learners,
-  onSent,
-}: {
-  learners: LinkedLearner[];
-  onSent: () => void;
-}) {
-  const { userId } = useSchool();
-
-  const [learnerId, setLearnerId] = useState("");
-  const [subject, setSubject] = useState("");
-  const [body, setBody] = useState("");
-  const [busy, setBusy] = useState(false);
-
-  async function send() {
-    if (!subject.trim() || !body.trim()) {
-      toast.error("Add a subject and message.");
-      return;
-    }
-
-    const learner = learners.find(
-      (l) => l.id === learnerId,
+    console.error(
+      "Learner report download error:",
+      error,
     );
 
-    if (learnerId && !learner) {
-      toast.error("Choose a linked child.");
-      return;
-    }
-
-    const schoolId =
-      learner?.school_id ?? learners[0]?.school_id;
-
-    if (!schoolId) {
-      toast.error(
-        "Link a child first so the school can be identified.",
-      );
-      return;
-    }
-
-    setBusy(true);
-
-    const { error } = await supabase
-      .from("parent_messages")
-      .insert({
-        school_id: schoolId,
-        learner_id: learner?.id ?? null,
-        parent_user_id: userId,
-        subject: subject.trim(),
-        body: body.trim(),
-      });
-
-    setBusy(false);
-
-    if (error) {
-      toast.error(error.message);
-    } else {
-      toast.success("Message sent to the school.");
-      setSubject("");
-      setBody("");
-      onSent();
-    }
-  }
-
-  return (
-    <Card>
-      <CardHeader className="pb-2">
-        <CardTitle className="text-base">
-          Send a message or request to the school
-        </CardTitle>
-      </CardHeader>
-
-      <CardContent className="space-y-3">
-        <Select
-          value={learnerId}
-          onValueChange={setLearnerId}
-        >
-          <SelectTrigger>
-            <SelectValue placeholder="About which child? (optional)" />
-          </SelectTrigger>
-
-          <SelectContent>
-            {learners.map((l) => (
-              <SelectItem key={l.id} value={l.id}>
-                {l.first_name} {l.last_name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-
-        <Input
-          placeholder="Subject"
-          value={subject}
-          onChange={(e) => setSubject(e.target.value)}
-        />
-
-        <Textarea
-          placeholder="Your message or request…"
-          value={body}
-          onChange={(e) => setBody(e.target.value)}
-          rows={3}
-        />
-
-        <Button onClick={send} disabled={busy}>
-          {busy ? "Sending…" : "Send message"}
-        </Button>
-      </CardContent>
-    </Card>
-  );
-}
-
-function ContactUpdateForm({
-  learners,
-  onSent,
-}: {
-  learners: LinkedLearner[];
-  onSent: () => void;
-}) {
-  const { userId } = useSchool();
-
-  const [learnerId, setLearnerId] = useState("");
-  const [phone, setPhone] = useState("");
-  const [email, setEmail] = useState("");
-  const [busy, setBusy] = useState(false);
-
-  async function submit() {
-    const learner = learners.find(
-      (l) => l.id === learnerId,
+    toast.error(
+      error instanceof Error
+        ? error.message
+        : "Unable to download learner report.",
     );
-
-    if (!learner) {
-      toast.error("Choose a linked child.");
-      return;
-    }
-
-    const errors = validateContactUpdate({
-      phone,
-      email,
-    });
-
-    if (errors.length) {
-      toast.error(errors[0]);
-      return;
-    }
-
-    setBusy(true);
-
-    const { error } = await supabase
-      .from("parent_contact_updates")
-      .insert({
-        school_id: learner.school_id,
-        learner_id: learner.id,
-        parent_user_id: userId,
-        phone: phone.trim() || null,
-        email: email.trim() || null,
-      });
-
-    setBusy(false);
-
-    if (error) {
-      toast.error(error.message);
-    } else {
-      toast.success(
-        "Submitted. The school reviews and applies approved changes.",
-      );
-
-      setPhone("");
-      setEmail("");
-      onSent();
-    }
   }
-
-  return (
-    <Card>
-      <CardHeader className="pb-2">
-        <CardTitle className="text-base">
-          Request a contact detail update
-        </CardTitle>
-      </CardHeader>
-
-      <CardContent className="space-y-3">
-        <p className="text-xs text-muted-foreground">
-          Changes take effect only after school management
-          reviews and approves them.
-        </p>
-
-        <Select
-          value={learnerId}
-          onValueChange={setLearnerId}
-        >
-          <SelectTrigger>
-            <SelectValue placeholder="Choose a child" />
-          </SelectTrigger>
-
-          <SelectContent>
-            {learners.map((l) => (
-              <SelectItem key={l.id} value={l.id}>
-                {l.first_name} {l.last_name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-
-        <Input
-          placeholder="New phone number"
-          value={phone}
-          onChange={(e) => setPhone(e.target.value)}
-        />
-
-        <Input
-          placeholder="New email address"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-        />
-
-        <Button onClick={submit} disabled={busy}>
-          {busy ? "Submitting…" : "Submit for review"}
-        </Button>
-      </CardContent>
-    </Card>
-  );
-}
-
-function LinkRequestForm({
-  onSent,
-}: {
-  onSent: () => void;
-}) {
-  const [schoolCode, setSchoolCode] = useState("");
-  const [assessmentNumber, setAssessmentNumber] =
-    useState("");
-
-  const [relationship, setRelationship] =
-    useState<Relationship>("parent");
-
-  const [busy, setBusy] = useState(false);
-
-  async function submit() {
-    if (
-      !schoolCode.trim() ||
-      !assessmentNumber.trim()
-    ) {
-      toast.error(
-        "Enter the school code and Assessment Number.",
-      );
-      return;
-    }
-
-    setBusy(true);
-
-    try {
-      await requestParentLink({
-        data: {
-          schoolCode,
-          assessmentNumber,
-          relationship,
-        },
-      });
-
-      toast.success(
-        "Request sent. The school will verify your identity and approve the link.",
-      );
-
-      setSchoolCode("");
-      setAssessmentNumber("");
-      onSent();
-    } catch (e) {
-      toast.error(
-        e instanceof Error
-          ? e.message
-          : "Request failed.",
-      );
-    }
-
-    setBusy(false);
-  }
-
-  return (
-    <Card className="max-w-lg">
-      <CardHeader className="pb-2">
-        <CardTitle className="text-base">
-          Request access to your child's records
-        </CardTitle>
-      </CardHeader>
-
-      <CardContent className="space-y-3">
-        <p className="text-xs text-muted-foreground">
-          Enter the school code and your child's permanent
-          Assessment Number. The school verifies your identity
-          before granting access — you may be asked to confirm
-          in person.
-        </p>
-
-        <Input
-          placeholder="School code (e.g. ELM-001)"
-          value={schoolCode}
-          onChange={(e) => setSchoolCode(e.target.value)}
-        />
-
-        <Input
-          placeholder="Learner's Assessment Number"
-          value={assessmentNumber}
-          onChange={(e) =>
-            setAssessmentNumber(e.target.value)
-          }
-        />
-
-        <Select
-          value={relationship}
-          onValueChange={(v) =>
-            setRelationship(v as Relationship)
-          }
-        >
-          <SelectTrigger>
-            <SelectValue />
-          </SelectTrigger>
-
-          <SelectContent>
-            {RELATIONSHIPS.map((r) => (
-              <SelectItem key={r} value={r}>
-                {RELATIONSHIP_LABELS[r]}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-
-        <Button onClick={submit} disabled={busy}>
-          {busy ? "Sending…" : "Request link"}
-        </Button>
-      </CardContent>
-    </Card>
-  );
 }
