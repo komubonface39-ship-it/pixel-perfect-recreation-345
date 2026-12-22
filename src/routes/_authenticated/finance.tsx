@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import {
@@ -15,7 +14,9 @@ import {
   Search,
   Receipt,
   CreditCard,
+  Download,
 } from "lucide-react";
+import coatOfArms from "@/assets/coat-of-arms.png";
 import { supabase } from "@/integrations/supabase/client";
 import { useSchool } from "@/lib/school-context";
 
@@ -582,6 +583,70 @@ function FinancePage() {
     }
   }
 
+  async function downloadFeeStructurePDF(structure: FinanceRow) {
+    try {
+      const { default: jsPDF } = await import("jspdf");
+      const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+      const items = feeItems.filter((item) => item.fee_structure_id === structure.id);
+      const compulsory = items.filter((item) => !item.is_optional);
+      const optional = items.filter((item) => item.is_optional);
+      const compulsoryTotal = compulsory.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+      const optionalTotal = optional.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+      try {
+        const image = new Image(); image.src = coatOfArms; await image.decode();
+        const canvas = document.createElement("canvas");
+        canvas.width = image.naturalWidth; canvas.height = image.naturalHeight;
+        const context = canvas.getContext("2d");
+        if (context) { context.drawImage(image, 0, 0); doc.addImage(canvas.toDataURL("image/png"), "PNG", 15, 10, 22, 22); }
+      } catch (logoError) { console.warn("Could not load Ministry logo for PDF:", logoError); }
+      doc.setFont("helvetica", "bold"); doc.setFontSize(12);
+      doc.text("REPUBLIC OF KENYA", 105, 16, { align: "center" });
+      doc.setFontSize(11); doc.text("MINISTRY OF EDUCATION", 105, 23, { align: "center" });
+      doc.setFontSize(15); doc.text("SCHOOL FEE STRUCTURE", 105, 36, { align: "center" });
+      doc.setFont("helvetica", "normal"); doc.setFontSize(10);
+      doc.text(`School: ${school?.name || "School"}`, 15, 48);
+      doc.text(`Fee structure: ${structure.name || "Fee Structure"}`, 15, 56);
+      doc.text(`Education level: ${structure.education_level || "—"}`, 15, 64);
+      doc.text(`Grade: ${structure.grade || "—"}`, 15, 72);
+      doc.text(`Category: ${structure.learner_category || "—"}`, 15, 80);
+      doc.text(`Academic year: ${structure.academic_year || "—"}`, 15, 88);
+      doc.text(`Billing period: ${structure.billing_period || "—"}${structure.term ? ` | Term ${structure.term}` : ""}`, 15, 96);
+      let y = 108;
+      const drawItems = (heading: string, rows: FinanceRow[]) => {
+        if (y > 255) { doc.addPage(); y = 20; }
+        doc.setFont("helvetica", "bold"); doc.setFontSize(11); doc.text(heading, 15, y); y += 8;
+        doc.setFontSize(9); doc.text("Fee item", 15, y); doc.text("Amount (KES)", 195, y, { align: "right" });
+        y += 3; doc.line(15, y, 195, y); y += 7; doc.setFont("helvetica", "normal");
+        rows.forEach((item) => {
+          const lines = doc.splitTextToSize(String(item.item_name || "Fee item"), 125);
+          const rowHeight = Math.max(6, lines.length * 5);
+          if (y + rowHeight > 275) { doc.addPage(); y = 20; }
+          doc.text(lines, 15, y);
+          doc.text(Number(item.amount || 0).toLocaleString("en-KE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }), 195, y, { align: "right" });
+          y += rowHeight;
+        });
+        doc.line(15, y, 195, y); y += 8;
+      };
+      drawItems("COMPULSORY FEE ITEMS", compulsory);
+      doc.setFont("helvetica", "bold"); doc.text(`Compulsory total: ${money(compulsoryTotal)}`, 195, y, { align: "right" }); y += 12;
+      if (optional.length) {
+        drawItems("OPTIONAL FEE ITEMS", optional);
+        doc.setFont("helvetica", "bold"); doc.text(`Optional total: ${money(optionalTotal)}`, 195, y, { align: "right" }); y += 10;
+      }
+      if (y > 270) { doc.addPage(); y = 20; }
+      doc.setFont("helvetica", "bold"); doc.setFontSize(11);
+      doc.text(`Total including optional items: ${money(compulsoryTotal + optionalTotal)}`, 15, y); y += 8;
+      doc.setFont("helvetica", "normal"); doc.setFontSize(9);
+      doc.text("Note: Optional fee items are not compulsory and are listed separately.", 15, y);
+      doc.text(`Generated: ${new Date().toLocaleDateString("en-KE")}`, 15, y + 8);
+      const safeName = String(structure.name || "fee-structure").replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase();
+      doc.save(`${safeName || "fee-structure"}.pdf`);
+    } catch (err) {
+      console.error("Fee structure PDF error:", err);
+      setError("Unable to generate the fee structure PDF. Please try again.");
+    }
+  }
+
   function DataTable({
     title,
     description,
@@ -614,6 +679,7 @@ function FinancePage() {
                   <th className="px-5 py-3">Name</th>
                   <th className="px-5 py-3">Details</th>
                   <th className="px-5 py-3">Status / Amount</th>
+                  {type === "structure" && <th className="px-5 py-3">Download</th>}
                 </tr>
               </thead>
 
@@ -678,6 +744,13 @@ function FinancePage() {
                           </span>
                         )}
                       </td>
+                      {type === "structure" && (
+                        <td className="px-5 py-4">
+                          <button type="button" onClick={() => downloadFeeStructurePDF(row)} className="inline-flex items-center gap-2 whitespace-nowrap rounded-lg bg-blue-700 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-800">
+                            <Download size={14} /> Download PDF
+                          </button>
+                        </td>
+                      )}
                     </tr>
                   );
                 })}
@@ -788,7 +861,6 @@ function FinancePage() {
           </div>
         </div>
       )}
-
       {success && (
         <div className="rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-800">
           {success}
