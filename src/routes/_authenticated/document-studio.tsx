@@ -6,7 +6,7 @@ import {
   rgb,
   degrees,
 } from "pdf-lib";
-
+import {
   Award,
   FileText,
   FileUp,
@@ -42,7 +42,6 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-
 
 export const Route = createFileRoute("/_authenticated/document-studio")({
   component: DocumentStudio,
@@ -124,16 +123,19 @@ function PdfPreview({ bytes }: { bytes: Uint8Array | null }) {
       setError("");
 
       try {
+        // PDF.js is loaded only in the browser when a PDF is previewed.
         const pdfjs = await import("pdfjs-dist");
 
-pdfjs.GlobalWorkerOptions.workerSrc = new URL(
-  "pdfjs-dist/build/pdf.worker.min.mjs",
-  import.meta.url,
-).toString();
+        if (cancelled) return;
 
-loadingTask = pdfjs.getDocument({
-  data: new Uint8Array(bytes),
-});
+        pdfjs.GlobalWorkerOptions.workerSrc = new URL(
+          "pdfjs-dist/build/pdf.worker.min.mjs",
+          import.meta.url,
+        ).toString();
+
+        loadingTask = pdfjs.getDocument({
+          data: new Uint8Array(bytes),
+        });
 
         const pdf = await loadingTask.promise;
 
@@ -160,10 +162,7 @@ loadingTask = pdfjs.getDocument({
           );
 
           const viewport = page.getViewport({ scale });
-          const pixelRatio = Math.min(
-            window.devicePixelRatio || 1,
-            2,
-          );
+          const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
 
           const wrapper = document.createElement("div");
           wrapper.className =
@@ -252,10 +251,7 @@ loadingTask = pdfjs.getDocument({
         </div>
       )}
 
-      <div
-        ref={containerRef}
-        className="w-full space-y-4"
-      />
+      <div ref={containerRef} className="w-full space-y-4" />
     </div>
   );
 }
@@ -316,13 +312,7 @@ function DocumentStudio() {
 
     const extension = selectedFile.name.split(".").pop()?.toLowerCase();
     const allowedExtensions = [
-      "pdf",
-      "doc",
-      "docx",
-      "jpg",
-      "jpeg",
-      "png",
-      "webp",
+      "pdf", "doc", "docx", "jpg", "jpeg", "png", "webp",
     ];
 
     if (!allowedExtensions.includes(extension ?? "")) {
@@ -539,7 +529,9 @@ function DocumentStudio() {
 
   function addDate() {
     setTextToAdd(new Date().toLocaleDateString());
-    toast.success("Date placed in the text field. Select Add Text to insert it.");
+    toast.success(
+      "Date placed in the text field. Select Add Text to insert it.",
+    );
   }
 
   async function addStamp() {
@@ -1104,8 +1096,12 @@ function DocumentStudio() {
                 <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
                   <Icon className="h-5 w-5" />
                 </div>
-                <CardTitle className="text-base">{tool.title}</CardTitle>
-                <CardDescription>{tool.description}</CardDescription>
+                <CardTitle className="text-base">
+                  {tool.title}
+                </CardTitle>
+                <CardDescription>
+                  {tool.description}
+                </CardDescription>
               </CardHeader>
             </Card>
           );
