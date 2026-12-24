@@ -272,18 +272,25 @@ const reportQuery = useQuery({
                 </p>
               </div>
 
-              <Button
-                variant="outline"
-                className="shrink-0"
-                onClick={() => {
-                  setSchoolId(school.id);
-                  window.location.href = "/dashboard";
-                }}
-              >
-                Open School
-                <ArrowUpRight className="ml-2 h-4 w-4" />
-              </Button>
-            </div>
+              <div className="flex flex-wrap gap-2">
+  <Button
+    variant="secondary"
+    onClick={() => setSelectedReportSchool(school.id)}
+  >
+    View Report
+  </Button>
+
+  <Button
+    variant="outline"
+    onClick={() => {
+      setSchoolId(school.id);
+      window.location.href = "/dashboard";
+    }}
+  >
+    Open School
+    <ArrowUpRight className="ml-2 h-4 w-4" />
+  </Button>
+</div>
           ))}
 
           {schools.length === 0 && (
