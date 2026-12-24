@@ -1,6 +1,7 @@
 
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
+import { useMemo, useState } from "react";
 import {
   School,
   Users,
@@ -8,12 +9,12 @@ import {
   Activity,
   ArrowUpRight,
   ShieldCheck,
+  Filter,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useSchool } from "@/lib/school-context";
 import { PageHeader, EmptyState } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
-import { Link } from "@tanstack/react-router";
 
 export const Route = createFileRoute(
   "/_authenticated/system-admin"
@@ -32,6 +33,10 @@ export const Route = createFileRoute(
 
 function SystemAdmin() {
   const { isSystemAdmin, schools, loading, setSchoolId } = useSchool();
+
+  const [selectedSchool, setSelectedSchool] = useState("all");
+  const [selectedEntity, setSelectedEntity] = useState("all");
+  const [selectedAction, setSelectedAction] = useState("all");
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["system-admin-overview", schools.map((s) => s.id)],
@@ -74,9 +79,11 @@ function SystemAdmin() {
       const { data: activity, error: activityError } =
         await supabase
           .from("audit_log")
-          .select("id, action, entity, created_at, school_id")
+          .select(
+            "id, action, entity, entity_id, user_id, created_at, school_id"
+          )
           .order("created_at", { ascending: false })
-          .limit(30);
+          .limit(100);
 
       if (activityError) throw activityError;
 
@@ -97,6 +104,33 @@ function SystemAdmin() {
     },
   });
 
+  const activities = data?.activity ?? [];
+
+  const entityOptions = useMemo(
+    () => [...new Set(activities.map((item) => item.entity))].sort(),
+    [activities]
+  );
+
+  const filteredActivities = useMemo(
+    () =>
+      activities.filter((item) => {
+        const matchesSchool =
+          selectedSchool === "all" ||
+          item.school_id === selectedSchool;
+
+        const matchesEntity =
+          selectedEntity === "all" ||
+          item.entity === selectedEntity;
+
+        const matchesAction =
+          selectedAction === "all" ||
+          item.action === selectedAction;
+
+        return matchesSchool && matchesEntity && matchesAction;
+      }),
+    [activities, selectedSchool, selectedEntity, selectedAction]
+  );
+
   if (loading) {
     return <p className="p-6">Loading system administration...</p>;
   }
@@ -116,7 +150,9 @@ function SystemAdmin() {
   if (error) {
     return (
       <div className="rounded-xl border border-destructive p-4">
-        <p className="font-semibold">Unable to load school information.</p>
+        <p className="font-semibold">
+          Unable to load school information.
+        </p>
         <p className="text-sm text-muted-foreground">
           {(error as Error).message}
         </p>
@@ -168,7 +204,7 @@ function SystemAdmin() {
               System-wide School Oversight
             </h2>
             <p className="text-sm text-muted-foreground">
-              Central overview of registered schools.
+              Central overview of registered schools and their activities.
             </p>
           </div>
         </div>
@@ -242,30 +278,126 @@ function SystemAdmin() {
         </div>
       </section>
 
-      <section className="space-y-3">
+      <section className="space-y-4">
         <div>
-          <h2 className="text-lg font-semibold">Recent School Activities</h2>
+          <h2 className="text-lg font-semibold">
+            School Activity Monitoring
+          </h2>
           <p className="text-sm text-muted-foreground">
-            Latest activity records available to the System Administrator.
+            Review recorded activities across all registered schools.
           </p>
         </div>
 
+        <div className="rounded-xl border bg-card p-4 space-y-4">
+          <div className="flex items-center gap-2 font-medium">
+            <Filter className="h-4 w-4" />
+            Activity Filters
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div className="space-y-1">
+              <label className="text-sm font-medium">
+                School
+              </label>
+              <select
+                className="w-full rounded-md border bg-background p-2 text-sm"
+                value={selectedSchool}
+                onChange={(e) => setSelectedSchool(e.target.value)}
+              >
+                <option value="all">All Schools</option>
+                {schools.map((school) => (
+                  <option key={school.id} value={school.id}>
+                    {school.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-sm font-medium">
+                Activity Type
+              </label>
+              <select
+                className="w-full rounded-md border bg-background p-2 text-sm"
+                value={selectedEntity}
+                onChange={(e) => setSelectedEntity(e.target.value)}
+              >
+                <option value="all">All Activities</option>
+                {entityOptions.map((entity) => (
+                  <option key={entity} value={entity}>
+                    {entity.replaceAll("_", " ")}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-sm font-medium">
+                Action
+              </label>
+              <select
+                className="w-full rounded-md border bg-background p-2 text-sm"
+                value={selectedAction}
+                onChange={(e) => setSelectedAction(e.target.value)}
+              >
+                <option value="all">All Actions</option>
+                <option value="insert">Created</option>
+                <option value="update">Updated</option>
+                <option value="delete">Deleted</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm text-muted-foreground">
+              Showing {filteredActivities.length} of {activities.length} loaded records
+            </p>
+
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setSelectedSchool("all");
+                setSelectedEntity("all");
+                setSelectedAction("all");
+              }}
+            >
+              Clear Filters
+            </Button>
+          </div>
+        </div>
+
         <div className="rounded-xl border bg-card">
-          {data?.activity.length ? (
+          {filteredActivities.length > 0 ? (
             <div className="divide-y">
-              {data.activity.map((item) => {
+              {filteredActivities.map((item) => {
                 const schoolName =
                   schools.find((s) => s.id === item.school_id)?.name ??
                   "School not identified";
 
                 return (
-                  <div key={item.id} className="p-4">
-                    <p className="font-medium">
-                      {item.action} — {item.entity}
-                    </p>
-                    <p className="text-sm text-muted-foreground">
+                  <div key={item.id} className="space-y-2 p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="font-semibold capitalize">
+                        {item.action} — {item.entity.replaceAll("_", " ")}
+                      </p>
+                      <span className="rounded-full bg-muted px-2 py-1 text-xs capitalize">
+                        {item.action}
+                      </span>
+                    </div>
+
+                    <p className="text-sm font-medium">
                       {schoolName}
                     </p>
+
+                    <p className="text-xs text-muted-foreground">
+                      User ID: {item.user_id ?? "System / not recorded"}
+                    </p>
+
+                    <p className="text-xs text-muted-foreground">
+                      Record ID: {item.entity_id ?? "Not recorded"}
+                    </p>
+
                     <p className="text-xs text-muted-foreground">
                       {new Date(item.created_at).toLocaleString()}
                     </p>
@@ -274,8 +406,8 @@ function SystemAdmin() {
               })}
             </div>
           ) : (
-            <p className="p-4 text-sm text-muted-foreground">
-              No activity records are available.
+            <p className="p-5 text-sm text-muted-foreground">
+              No activity records match the selected filters.
             </p>
           )}
         </div>
