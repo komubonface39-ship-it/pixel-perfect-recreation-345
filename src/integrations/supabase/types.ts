@@ -5619,6 +5619,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      get_system_school_report: {
+  Args: { _school: string };
+  Returns: Json;
+};
       acknowledge_school_decision: {
         Args: { _application: string }
         Returns: undefined
