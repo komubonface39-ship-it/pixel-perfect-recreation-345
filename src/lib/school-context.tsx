@@ -68,7 +68,13 @@ export function SchoolProvider({ children }: { children: ReactNode }) {
       if (r.school_id) (rolesBySchool[r.school_id] ??= []).push(r.role);
     });
     const schools = data?.schools ?? [];
-    const school = schools.find((s) => s.id === schoolId) ?? schools.find((s) => rolesBySchool[s.id]) ?? schools[0] ?? null;
+    const selectedSchool = schools.find((s) => s.id === schoolId);
+
+const school =
+  selectedSchool && (data?.isSystemAdmin || rolesBySchool[selectedSchool.id])
+    ? selectedSchool
+    : schools.find((s) => rolesBySchool[s.id]) ??
+      (data?.isSystemAdmin ? schools[0] ?? null : null);
     const roles = school ? rolesBySchool[school.id] ?? [] : [];
     return {
       userId: data?.user.id ?? "",
