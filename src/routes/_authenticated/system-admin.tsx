@@ -37,6 +37,22 @@ function SystemAdmin() {
   const [selectedSchool, setSelectedSchool] = useState("all");
   const [selectedEntity, setSelectedEntity] = useState("all");
   const [selectedAction, setSelectedAction] = useState("all");
+  const [selectedReportSchool, setSelectedReportSchool] =
+  useState<string | null>(null);
+
+const reportQuery = useQuery({
+  queryKey: ["system-school-report", selectedReportSchool],
+  enabled: isSystemAdmin && !!selectedReportSchool,
+  queryFn: async () => {
+    const { data, error } = await supabase.rpc(
+      "get_system_school_report",
+      { _school: selectedReportSchool! }
+    );
+
+    if (error) throw error;
+    return data;
+  },
+});
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["system-admin-overview", schools.map((s) => s.id)],
