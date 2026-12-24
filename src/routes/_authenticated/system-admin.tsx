@@ -291,6 +291,7 @@ const reportQuery = useQuery({
     <ArrowUpRight className="ml-2 h-4 w-4" />
   </Button>
 </div>
+   </div>
           ))}
 {selectedReportSchool && (
   <section className="space-y-4 rounded-xl border bg-card p-4">
