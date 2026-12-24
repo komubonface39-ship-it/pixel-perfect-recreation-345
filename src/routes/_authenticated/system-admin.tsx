@@ -38,21 +38,21 @@ function SystemAdmin() {
   const [selectedEntity, setSelectedEntity] = useState("all");
   const [selectedAction, setSelectedAction] = useState("all");
   const [selectedReportSchool, setSelectedReportSchool] =
-  useState<string | null>(null);
+    useState<string | null>(null);
 
-const reportQuery = useQuery({
-  queryKey: ["system-school-report", selectedReportSchool],
-  enabled: isSystemAdmin && !!selectedReportSchool,
-  queryFn: async () => {
-    const { data, error } = await supabase.rpc(
-      "get_system_school_report",
-      { _school: selectedReportSchool! }
-    );
+  const reportQuery = useQuery({
+    queryKey: ["system-school-report", selectedReportSchool],
+    enabled: isSystemAdmin && !!selectedReportSchool,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc(
+        "get_system_school_report",
+        { _school: selectedReportSchool! }
+      );
 
-    if (error) throw error;
-    return data;
-  },
-});
+      if (error) throw error;
+      return data;
+    },
+  });
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["system-admin-overview", schools.map((s) => s.id)],
@@ -247,6 +247,7 @@ const reportQuery = useQuery({
         })}
       </div>
 
+      {/* ALL SCHOOLS */}
       <section className="space-y-3">
         <div>
           <h2 className="text-lg font-semibold">All Schools</h2>
@@ -273,27 +274,27 @@ const reportQuery = useQuery({
               </div>
 
               <div className="flex flex-wrap gap-2">
-  <Button
-    variant="secondary"
-    onClick={() => setSelectedReportSchool(school.id)}
-  >
-    View Report
-  </Button>
+                <Button
+                  variant="secondary"
+                  onClick={() => setSelectedReportSchool(school.id)}
+                >
+                  View Report
+                </Button>
 
-  <Button
-    variant="outline"
-    onClick={() => {
-      setSchoolId(school.id);
-      window.location.href = "/dashboard";
-    }}
-  >
-    Open School
-    <ArrowUpRight className="ml-2 h-4 w-4" />
-  </Button>
-</div>
-   </div>
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setSchoolId(school.id);
+                    window.location.href = "/dashboard";
+                  }}
+                >
+                  Open School
+                  <ArrowUpRight className="ml-2 h-4 w-4" />
+                </Button>
+              </div>
+            </div>
           ))}
-{
+
           {schools.length === 0 && (
             <p className="p-4 text-sm text-muted-foreground">
               No registered schools found.
@@ -302,91 +303,96 @@ const reportQuery = useQuery({
         </div>
       </section>
 
+      {/* INDIVIDUAL SCHOOL REPORT */}
+      {selectedReportSchool && (
+        <section className="space-y-4 rounded-xl border bg-card p-4">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-semibold">
+                Individual School Activity Report
+              </h2>
+              <p className="text-sm text-muted-foreground">
+                {schools.find(
+                  (s) => s.id === selectedReportSchool
+                )?.name}
+              </p>
+            </div>
+
+            <Button
+              variant="outline"
+              onClick={() => setSelectedReportSchool(null)}
+            >
+              Close Report
+            </Button>
+          </div>
+
+          {reportQuery.isLoading && (
+            <p>Loading school report...</p>
+          )}
+
+          {reportQuery.error && (
+            <p className="text-sm text-destructive">
+              {(reportQuery.error as Error).message}
+            </p>
+          )}
+
+          {reportQuery.data && (
+            <>
+              <div className="rounded-lg bg-muted p-4">
+                <p className="text-2xl font-bold">
+                  {(reportQuery.data as any).total_recorded_activities?.toLocaleString()}
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  Total recorded historical activities
+                </p>
+              </div>
+
+              <h3 className="font-semibold">Activity Breakdown</h3>
+
+              <div className="divide-y rounded-lg border">
+                {((reportQuery.data as any).activity_totals ?? []).map(
+                  (item: any, index: number) => (
+                    <div
+                      key={index}
+                      className="flex justify-between gap-3 p-3 text-sm"
+                    >
+                      <span className="capitalize">
+                        {item.entity.replaceAll("_", " ")} · {item.action}
+                      </span>
+                      <strong>{item.total.toLocaleString()}</strong>
+                    </div>
+                  )
+                )}
+              </div>
+
+              <h3 className="font-semibold">Latest 100 Activities</h3>
+
+              <div className="divide-y rounded-lg border">
+                {((reportQuery.data as any).recent_activity ?? []).map(
+                  (item: any) => (
+                    <div key={item.id} className="space-y-1 p-3">
+                      <p className="text-sm font-medium capitalize">
+                        {item.action} — {item.entity.replaceAll("_", " ")}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        User: {item.user_id ?? "System"}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {new Date(item.created_at).toLocaleString()}
+                      </p>
+                    </div>
+                  )
+                )}
+              </div>
+            </>
+          )}
+        </section>
+      )}
+
+      {/* SCHOOL ACTIVITY MONITORING */}
       <section className="space-y-4">
         <div>
           <h2 className="text-lg font-semibold">
-            selectedReportSchool && (
-  <section className="space-y-4 rounded-xl border bg-card p-4">
-    <div className="flex items-center justify-between gap-3">
-      <div>
-        <h2 className="text-lg font-semibold">
-          Individual School Activity Report
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          {schools.find(s => s.id === selectedReportSchool)?.name}
-        </p>
-      </div>
-
-      <Button
-        variant="outline"
-        onClick={() => setSelectedReportSchool(null)}
-      >
-        Close Report
-      </Button>
-    </div>
-
-    {reportQuery.isLoading && (
-      <p>Loading school report...</p>
-    )}
-
-    {reportQuery.error && (
-      <p className="text-sm text-destructive">
-        {(reportQuery.error as Error).message}
-      </p>
-    )}
-
-    {reportQuery.data && (
-      <>
-        <div className="rounded-lg bg-muted p-4">
-          <p className="text-2xl font-bold">
-            {(reportQuery.data as any).total_recorded_activities?.toLocaleString()}
-          </p>
-          <p className="text-sm text-muted-foreground">
-            Total recorded historical activities
-          </p>
-        </div>
-
-        <h3 className="font-semibold">Activity Breakdown</h3>
-
-        <div className="divide-y rounded-lg border">
-          {((reportQuery.data as any).activity_totals ?? []).map(
-            (item: any, index: number) => (
-              <div
-                key={index}
-                className="flex justify-between gap-3 p-3 text-sm"
-              >
-                <span className="capitalize">
-                  {item.entity.replaceAll("_", " ")} · {item.action}
-                </span>
-                <strong>{item.total.toLocaleString()}</strong>
-              </div>
-            )
-          )}
-        </div>
-
-        <h3 className="font-semibold">Latest 100 Activities</h3>
-
-        <div className="divide-y rounded-lg border">
-          {((reportQuery.data as any).recent_activity ?? []).map(
-            (item: any) => (
-              <div key={item.id} className="space-y-1 p-3">
-                <p className="text-sm font-medium capitalize">
-                  {item.action} — {item.entity.replaceAll("_", " ")}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  User: {item.user_id ?? "System"}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  {new Date(item.created_at).toLocaleString()}
-                </p>
-              </div>
-            )
-          )}
-        </div>
-      </>
-    )}
-  </section>
-)}
             School Activity Monitoring
           </h2>
           <p className="text-sm text-muted-foreground">
@@ -402,9 +408,7 @@ const reportQuery = useQuery({
 
           <div className="grid gap-3 sm:grid-cols-3">
             <div className="space-y-1">
-              <label className="text-sm font-medium">
-                School
-              </label>
+              <label className="text-sm font-medium">School</label>
               <select
                 className="w-full rounded-md border bg-background p-2 text-sm"
                 value={selectedSchool}
@@ -438,9 +442,7 @@ const reportQuery = useQuery({
             </div>
 
             <div className="space-y-1">
-              <label className="text-sm font-medium">
-                Action
-              </label>
+              <label className="text-sm font-medium">Action</label>
               <select
                 className="w-full rounded-md border bg-background p-2 text-sm"
                 value={selectedAction}
