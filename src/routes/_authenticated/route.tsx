@@ -105,6 +105,7 @@ const navItems = [
   { to: "/end-term-reports", label: "End-Term Final Report", icon: FileText, group: "teaching" },
   { to: "/curriculum-planner", label: "Curriculum AI Planner", icon: Sparkles, group: "platform", adminOnly: true },
   { to: "/document-studio", label: "Document Studio", icon: FileText, group: "platform", adminOnly: true },
+  { to: "/system-admin", label: "System Administration", icon: ShieldCheck, group: "platform", adminOnly: true },
   { to: "/staff-attendance-correction-review", label: "Attendance Correction Review", icon: ClipboardList, group: "teaching", staffManagerOrAdminOnly: true },
   { to: "/progress", label: "Progress Matrix", icon: Grid3x3, group: "teaching" },
   { to: "/timetable", label: "Timetable", icon: CalendarClock, group: "teaching" },
