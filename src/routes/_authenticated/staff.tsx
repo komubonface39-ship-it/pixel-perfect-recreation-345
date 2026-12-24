@@ -1,4 +1,53 @@
 
+import { brandTitle } from "@/lib/brand";
+import { createFileRoute } from "@tanstack/react-router";
+import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { toast } from "sonner";
+import { Trash2, ArrowRightLeft } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { useSchool, ROLE_LABELS, type AppRole } from "@/lib/school-context";
+import {
+  grantSchoolRole,
+  listSchoolStaff,
+  moveSchoolRole,
+} from "@/lib/staff.functions";
+import { PageHeader, EmptyState } from "@/components/page-header";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+
+export const Route = createFileRoute("/_authenticated/staff")({
+  head: () => ({
+    meta: [
+      { title: brandTitle("Staff Access") },
+      {
+        name: "description",
+        content: "Manage school-scoped staff roles and access.",
+      },
+      { property: "og:title", content: brandTitle("Staff Access") },
+      {
+        property: "og:description",
+        content: "Manage school-scoped staff roles and access.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
+  component: Staff,
+});
+
+const GRANTABLE = (Object.keys(ROLE_LABELS) as AppRole[]).filter(
+  (r) => r !== "system_admin"
+);
+
 function Staff() {
   const {
     school,
@@ -13,10 +62,17 @@ function Staff() {
 
   const grant = useServerFn(grantSchoolRole);
   const list = useServerFn(listSchoolStaff);
+  const move = useServerFn(moveSchoolRole);
 
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<AppRole>("teacher");
   const [busy, setBusy] = useState(false);
+
+  const [destinations, setDestinations] = useState<
+    Record<string, string>
+  >({});
+
+  const [movingId, setMovingId] = useState<string | null>(null);
 
   const { data: staff = [] } = useQuery({
     queryKey: ["staff", sid],
@@ -50,6 +106,50 @@ function Staff() {
       toast.error((err as Error).message);
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function changeSchool(roleId: string, email: string) {
+    const destinationSchoolId = destinations[roleId];
+
+    if (!destinationSchoolId) {
+      toast.error("Please select the destination school.");
+      return;
+    }
+
+    const destination = schools.find(
+      (s) => s.id === destinationSchoolId
+    );
+
+    const confirmed = window.confirm(
+      `Move ${email} from ${school?.name} to ${destination?.name}? This changes only this role assignment.`
+    );
+
+    if (!confirmed) return;
+
+    setMovingId(roleId);
+
+    try {
+      await move({
+        data: {
+          roleId,
+          destinationSchoolId,
+        },
+      });
+
+      toast.success("School assignment changed successfully.");
+
+      await qc.invalidateQueries({ queryKey: ["staff"] });
+
+      setDestinations((previous) => {
+        const next = { ...previous };
+        delete next[roleId];
+        return next;
+      });
+    } catch (err) {
+      toast.error((err as Error).message);
+    } finally {
+      setMovingId(null);
     }
   }
 
@@ -91,7 +191,7 @@ function Staff() {
     <>
       <PageHeader
         title="Staff Access"
-        subtitle="Give people roles at the selected school. They must sign up first."
+        subtitle="Manage staff roles and access at the selected school."
       />
 
       <form
@@ -99,10 +199,7 @@ function Staff() {
         className="mb-6 flex flex-wrap gap-3 rounded-xl border bg-card p-4"
       >
         {isSystemAdmin && (
-          <Select
-            value={sid ?? ""}
-            onValueChange={setSchoolId}
-          >
+          <Select value={sid ?? ""} onValueChange={setSchoolId}>
             <SelectTrigger className="w-64">
               <SelectValue placeholder="Select school" />
             </SelectTrigger>
@@ -148,11 +245,9 @@ function Staff() {
         </Button>
       </form>
 
-      <div className="mb-4">
-        <h3 className="font-semibold">
-          Staff at {school.name}
-        </h3>
-      </div>
+      <h3 className="mb-4 font-semibold">
+        Staff at {school.name}
+      </h3>
 
       {staff.length === 0 ? (
         <EmptyState>
@@ -163,26 +258,71 @@ function Staff() {
           {staff.map((s) => (
             <div
               key={s.id}
-              className="flex items-center justify-between gap-3 p-4"
+              className="flex flex-col gap-3 p-4"
             >
-              <div className="min-w-0">
-                <p className="truncate font-medium">
-                  {s.email}
-                </p>
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="truncate font-medium">
+                    {s.email}
+                  </p>
 
-                <p className="text-sm text-muted-foreground">
-                  {ROLE_LABELS[s.role]}
-                </p>
+                  <p className="text-sm text-muted-foreground">
+                    {ROLE_LABELS[s.role]}
+                  </p>
+                </div>
+
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Revoke access"
+                  onClick={() => revoke(s.id)}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
               </div>
 
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label="Revoke access"
-                onClick={() => revoke(s.id)}
-              >
-                <Trash2 className="h-4 w-4" />
-              </Button>
+              {isSystemAdmin && (
+                <div className="flex flex-wrap items-center gap-2 border-t pt-3">
+                  <Select
+                    value={destinations[s.id] ?? ""}
+                    onValueChange={(value) =>
+                      setDestinations((previous) => ({
+                        ...previous,
+                        [s.id]: value,
+                      }))
+                    }
+                  >
+                    <SelectTrigger className="min-w-0 flex-1">
+                      <SelectValue placeholder="Choose correct school" />
+                    </SelectTrigger>
+
+                    <SelectContent>
+                      {schools
+                        .filter((item) => item.id !== sid)
+                        .map((item) => (
+                          <SelectItem
+                            key={item.id}
+                            value={item.id}
+                          >
+                            {item.name}
+                          </SelectItem>
+                        ))}
+                    </SelectContent>
+                  </Select>
+
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={
+                      !destinations[s.id] || movingId === s.id
+                    }
+                    onClick={() => changeSchool(s.id, s.email)}
+                  >
+                    <ArrowRightLeft className="mr-2 h-4 w-4" />
+                    {movingId === s.id ? "Moving..." : "Change School"}
+                  </Button>
+                </div>
+              )}
             </div>
           ))}
         </div>
