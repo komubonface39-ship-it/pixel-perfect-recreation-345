@@ -292,7 +292,88 @@ const reportQuery = useQuery({
   </Button>
 </div>
           ))}
+{selectedReportSchool && (
+  <section className="space-y-4 rounded-xl border bg-card p-4">
+    <div className="flex items-center justify-between gap-3">
+      <div>
+        <h2 className="text-lg font-semibold">
+          Individual School Activity Report
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          {schools.find(s => s.id === selectedReportSchool)?.name}
+        </p>
+      </div>
 
+      <Button
+        variant="outline"
+        onClick={() => setSelectedReportSchool(null)}
+      >
+        Close Report
+      </Button>
+    </div>
+
+    {reportQuery.isLoading && (
+      <p>Loading school report...</p>
+    )}
+
+    {reportQuery.error && (
+      <p className="text-sm text-destructive">
+        {(reportQuery.error as Error).message}
+      </p>
+    )}
+
+    {reportQuery.data && (
+      <>
+        <div className="rounded-lg bg-muted p-4">
+          <p className="text-2xl font-bold">
+            {(reportQuery.data as any).total_recorded_activities?.toLocaleString()}
+          </p>
+          <p className="text-sm text-muted-foreground">
+            Total recorded historical activities
+          </p>
+        </div>
+
+        <h3 className="font-semibold">Activity Breakdown</h3>
+
+        <div className="divide-y rounded-lg border">
+          {((reportQuery.data as any).activity_totals ?? []).map(
+            (item: any, index: number) => (
+              <div
+                key={index}
+                className="flex justify-between gap-3 p-3 text-sm"
+              >
+                <span className="capitalize">
+                  {item.entity.replaceAll("_", " ")} · {item.action}
+                </span>
+                <strong>{item.total.toLocaleString()}</strong>
+              </div>
+            )
+          )}
+        </div>
+
+        <h3 className="font-semibold">Latest 100 Activities</h3>
+
+        <div className="divide-y rounded-lg border">
+          {((reportQuery.data as any).recent_activity ?? []).map(
+            (item: any) => (
+              <div key={item.id} className="space-y-1 p-3">
+                <p className="text-sm font-medium capitalize">
+                  {item.action} — {item.entity.replaceAll("_", " ")}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  User: {item.user_id ?? "System"}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {new Date(item.created_at).toLocaleString()}
+                </p>
+              </div>
+            )
+          )}
+        </div>
+      </>
+    )}
+  </section>
+)}
           {schools.length === 0 && (
             <p className="p-4 text-sm text-muted-foreground">
               No registered schools found.
