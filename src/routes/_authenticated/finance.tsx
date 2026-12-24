@@ -869,22 +869,23 @@ function FinancePage() {
 
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
 
-        <button
-          type="button"
-          onClick={() => {
-            setShowStructureForm(!showStructureForm);
-            setShowItemForm(false);
-            setShowAccountForm(false);
-            setShowPaymentForm(false);
-            setError("");
-            setSuccess("");
-          }}
-          className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 py-3 text-sm font-medium text-white"
-        >
-          {showStructureForm ? <X size={17} /> : <Plus size={17} />}
-          {showStructureForm ? "Close" : "Create Fee Structure"}
-        </button>
-
+        {schoolId && (
+  <button
+    type="button"
+    onClick={() => {
+      setShowStructureForm(!showStructureForm);
+      setShowItemForm(false);
+      setShowAccountForm(false);
+      setShowPaymentForm(false);
+      setError("");
+      setSuccess("");
+    }}
+    className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 py-3 text-sm font-medium text-white"
+  >
+    {showStructureForm ? <X size={17} /> : <Plus size={17} />}
+    {showStructureForm ? "Close" : "Create Fee Structure"}
+  </button>
+)}
         <button
           type="button"
           onClick={() => {
