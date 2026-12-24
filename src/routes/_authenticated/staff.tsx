@@ -21,7 +21,7 @@ export const Route = createFileRoute("/_authenticated/staff")({
 const GRANTABLE = (Object.keys(ROLE_LABELS) as AppRole[]).filter((r) => r !== "system_admin");
 
 function Staff() {
-  const { school, canManage, isSystemAdmin } = useSchool();
+  const { school, canManage, isSystemAdmin, schools, setSchoolId } = useSchool();
   const qc = useQueryClient();
   const sid = school?.id;
   const grant = useServerFn(grantSchoolRole);
