@@ -293,7 +293,19 @@ const reportQuery = useQuery({
 </div>
    </div>
           ))}
-{selectedReportSchool && (
+{
+          {schools.length === 0 && (
+            <p className="p-4 text-sm text-muted-foreground">
+              No registered schools found.
+            </p>
+          )}
+        </div>
+      </section>
+
+      <section className="space-y-4">
+        <div>
+          <h2 className="text-lg font-semibold">
+            selectedReportSchool && (
   <section className="space-y-4 rounded-xl border bg-card p-4">
     <div className="flex items-center justify-between gap-3">
       <div>
@@ -375,17 +387,6 @@ const reportQuery = useQuery({
     )}
   </section>
 )}
-          {schools.length === 0 && (
-            <p className="p-4 text-sm text-muted-foreground">
-              No registered schools found.
-            </p>
-          )}
-        </div>
-      </section>
-
-      <section className="space-y-4">
-        <div>
-          <h2 className="text-lg font-semibold">
             School Activity Monitoring
           </h2>
           <p className="text-sm text-muted-foreground">
