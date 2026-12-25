@@ -12,6 +12,7 @@ import { PageHeader, EmptyState } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { SchoolOfficialIdentitySettings } from "@/components/school-official-identity-settings";
 
 export const Route = createFileRoute("/_authenticated/settings")({
   head: () => ({ meta: [{ title: brandTitle("Performance Level Settings") }, { name: "description", content: "School-specific performance bands for primary, junior and senior learners." }, { property: "og:title", content: brandTitle("Performance Level Settings") }, { property: "og:description", content: "Manage school performance bands while preserving raw marks." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
