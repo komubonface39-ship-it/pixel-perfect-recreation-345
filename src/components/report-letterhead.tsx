@@ -19,15 +19,54 @@ export function useSchoolLetterhead() {
     enabled: !!sid,
     staleTime: 30 * 60 * 1000,
     queryFn: async () => {
-      const [ps, terms] = await Promise.all([
-        supabase.from("school_print_settings").select("logo_path").eq("school_id", sid!).maybeSingle(),
-        supabase.from("academic_terms").select("year, term, is_current").eq("school_id", sid!).order("year", { ascending: false }).order("term", { ascending: false }).limit(12),
-      ]);
-      const path = ps.data?.logo_path ?? null;
-      const logoUrl = schoolLogoPathAllowed(sid!, path) ? (await supabase.storage.from("school_assets").createSignedUrl(path!, 3600)).data?.signedUrl ?? null : null;
-      const term = terms.data?.find((t) => t.is_current) ?? terms.data?.[0] ?? null;
-      return { logoUrl, term };
-    },
+  const [ps, terms] = await Promise.all([
+    supabase
+      .from("school_print_settings")
+      .select(
+        "logo_path, headteacher_name, headteacher_signature_path, school_stamp_path, show_logo, show_signature, show_stamp"
+      )
+      .eq("school_id", sid!)
+      .maybeSingle(),
+
+    supabase
+      .from("academic_terms")
+      .select("year, term, is_current")
+      .eq("school_id", sid!)
+      .order("year", { ascending: false })
+      .order("term", { ascending: false })
+      .limit(12),
+  ]);
+
+  const settings = ps.data;
+
+  const logoPath = settings?.logo_path ?? null;
+  const signaturePath = settings?.headteacher_signature_path ?? null;
+  const stampPath = settings?.school_stamp_path ?? null;
+
+  const [logo, signature, stamp] = await Promise.all([
+    settings?.show_logo && logoPath
+      ? supabase.storage.from("school_assets").createSignedUrl(logoPath, 3600)
+      : Promise.resolve({ data: null }),
+
+    settings?.show_signature && signaturePath
+      ? supabase.storage.from("school-official-assets").createSignedUrl(signaturePath, 3600)
+      : Promise.resolve({ data: null }),
+
+    settings?.show_stamp && stampPath
+      ? supabase.storage.from("school-official-assets").createSignedUrl(stampPath, 3600)
+      : Promise.resolve({ data: null }),
+  ]);
+
+  const term = terms.data?.find((t) => t.is_current) ?? terms.data?.[0] ?? null;
+
+  return {
+    logoUrl: logo.data?.signedUrl ?? null,
+    signatureUrl: signature.data?.signedUrl ?? null,
+    stampUrl: stamp.data?.signedUrl ?? null,
+    headteacherName: settings?.headteacher_name ?? "",
+    term,
+  };
+},
   });
   return {
     name: school?.name ?? "",
