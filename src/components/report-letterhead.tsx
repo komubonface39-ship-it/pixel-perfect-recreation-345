@@ -68,11 +68,14 @@ export function useSchoolLetterhead() {
   };
 },
   });
-  return {
+    return {
     name: school?.name ?? "",
     code: school?.school_code ?? "",
     contacts: [school?.county, reportSchoolDetails(school?.profile ?? null).contacts].filter(Boolean).join(" · "),
     logoUrl: data?.logoUrl ?? null,
+    signatureUrl: data?.signatureUrl ?? null,
+    stampUrl: data?.stampUrl ?? null,
+    headteacherName: data?.headteacherName ?? "",
     term: data?.term ?? null,
   };
 }
