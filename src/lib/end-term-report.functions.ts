@@ -30,7 +30,10 @@ async function workspace(db:SupabaseClient<Database>,sid:string,termId?:string){
   pages(from=>db.from("subject_assignments").select("class_id,subject_id,teacher_id").eq("school_id",sid).order("id").range(from,from+999)),
   pages(from=>db.from("learners").select("id,first_name,last_name,grade,stream,assessment_number,admission_number").eq("school_id",sid).eq("status","active").order("id").range(from,from+999)),
   db.from("performance_level_settings").select("level,bands").eq("school_id",sid),
-  db.from("school_print_settings").select("logo_path").eq("school_id",sid).maybeSingle(),
+  db.from("school_print_settings")
+  .select("logo_path, headteacher_name, headteacher_signature_path, school_stamp_path, show_logo, show_signature, show_stamp")
+  .eq("school_id", sid)
+  .maybeSingle(),
  ]);
  if(school.error)throw school.error;if(settings.error)throw settings.error;if(logo.error)throw logo.error;
  const term=termId ? terms.find(t=>t.id===termId):terms.find(t=>t.is_current) ?? terms[0];
