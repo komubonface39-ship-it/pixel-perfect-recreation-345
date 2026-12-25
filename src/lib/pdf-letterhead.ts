@@ -1,6 +1,15 @@
 import type { jsPDF } from "jspdf";
 
-export interface PdfLetterhead { name: string; code: string; contacts: string; logoUrl: string | null; initials: string }
+export interface PdfLetterhead {
+  name: string;
+  code: string;
+  contacts: string;
+  logoUrl: string | null;
+  signatureUrl?: string | null;
+  stampUrl?: string | null;
+  headteacherName?: string;
+  initials: string;
+}
 
 /** Loads an image as a PNG data URL; resolves null (never throws) when it cannot be read. */
 export async function imageDataUrl(url: string | null): Promise<{ data: string; ratio: number } | null> {
