@@ -28,19 +28,121 @@ export async function imageDataUrl(url: string | null): Promise<{ data: string; 
   } catch { return null; }
 }
 
-/** Draws the school letterhead centred on the current page (millimetres) and returns the next free y position. */
-export async function drawPdfLetterhead(doc: jsPDF, id: PdfLetterhead, title: string, subtitle = ""): Promise<number> {
+/** Draws the school letterhead and returns the next free y position. */
+export async function drawPdfLetterhead(
+  doc: jsPDF,
+  id: PdfLetterhead,
+  title: string,
+  subtitle = "",
+): Promise<number> {
   const mid = doc.internal.pageSize.getWidth() / 2;
   const logo = await imageDataUrl(id.logoUrl);
+
   let y = 8;
-  if (logo) { const h = 16, w = Math.min(30, h * logo.ratio); doc.addImage(logo.data, "PNG", mid - w / 2, y, w, w / logo.ratio); }
-  else { doc.setLineWidth(0.5); doc.circle(mid, y + 8, 8); doc.setFont("helvetica", "bold"); doc.setFontSize(11); doc.text(id.initials, mid, y + 9.5, { align: "center" }); }
+
+  if (logo) {
+    const h = 16;
+    const w = Math.min(30, h * logo.ratio);
+    doc.addImage(logo.data, "PNG", mid - w / 2, y, w, w / logo.ratio);
+  } else {
+    doc.setLineWidth(0.5);
+    doc.circle(mid, y + 8, 8);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(11);
+    doc.text(id.initials, mid, y + 9.5, { align: "center" });
+  }
+
   y += 21;
-  doc.setFont("helvetica", "bold"); doc.setFontSize(9); doc.text("REPUBLIC OF KENYA · MINISTRY OF EDUCATION", mid, y, { align: "center" }); y += 5.5;
-  doc.setFontSize(14); doc.text(id.name.toUpperCase(), mid, y, { align: "center" }); y += 4.5;
-  doc.setFont("helvetica", "normal"); doc.setFontSize(8); doc.text(`School code: ${id.code || "—"}${id.contacts ? ` · ${id.contacts}` : ""}`, mid, y, { align: "center" }); y += 6;
-  doc.setFont("helvetica", "bold"); doc.setFontSize(12); doc.text(title.toUpperCase(), mid, y, { align: "center" }); y += 5;
-  if (subtitle) { doc.setFont("helvetica", "normal"); doc.setFontSize(10); doc.text(subtitle, mid, y, { align: "center" }); y += 5; }
-  doc.setLineWidth(0.4); doc.line(14, y - 2, doc.internal.pageSize.getWidth() - 14, y - 2);
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(9);
+  doc.text("REPUBLIC OF KENYA · MINISTRY OF EDUCATION", mid, y, {
+    align: "center",
+  });
+  y += 5.5;
+
+  doc.setFontSize(14);
+  doc.text(id.name.toUpperCase(), mid, y, { align: "center" });
+  y += 4.5;
+
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(8);
+  doc.text(
+    `School code: ${id.code || "—"}${id.contacts ? ` · ${id.contacts}` : ""}`,
+    mid,
+    y,
+    { align: "center" },
+  );
+  y += 6;
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(12);
+  doc.text(title.toUpperCase(), mid, y, { align: "center" });
+  y += 5;
+
+  if (subtitle) {
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(10);
+    doc.text(subtitle, mid, y, { align: "center" });
+    y += 5;
+  }
+
+  doc.setLineWidth(0.4);
+  doc.line(14, y - 2, doc.internal.pageSize.getWidth() - 14, y - 2);
+
   return y + 2;
+}
+
+/** Adds official school signatories at the bottom of a PDF report. */
+export async function drawPdfSignatures(
+  doc: jsPDF,
+  id: PdfLetterhead,
+  y: number,
+): Promise<void> {
+  const pageHeight = doc.internal.pageSize.getHeight();
+
+  if (y > pageHeight - 55) {
+    doc.addPage();
+    y = 25;
+  }
+
+  const left = 18;
+  const right = doc.internal.pageSize.getWidth() - 85;
+
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(9);
+
+  doc.text("Class teacher:", left, y);
+  doc.line(left, y + 17, left + 55, y + 17);
+
+  doc.text("Deputy headteacher:", right, y);
+  doc.line(right, y + 17, right + 55, y + 17);
+
+  y += 27;
+
+  doc.text("Headteacher:", left, y);
+
+  if (id.headteacherName) {
+    doc.setFont("helvetica", "bold");
+    doc.text(id.headteacherName, left, y + 5);
+    doc.setFont("helvetica", "normal");
+  }
+
+  const signature = await imageDataUrl(id.signatureUrl);
+  if (signature) {
+    const h = 12;
+    const w = Math.min(40, h * signature.ratio);
+    doc.addImage(signature.data, "PNG", left, y + 6, w, w / signature.ratio);
+  }
+
+  doc.line(left, y + 22, left + 55, y + 22);
+
+  const stamp = await imageDataUrl(id.stampUrl);
+  if (stamp) {
+    const h = 22;
+    const w = Math.min(35, h * stamp.ratio);
+    doc.addImage(stamp.data, "PNG", right, y - 3, w, w / stamp.ratio);
+  }
+
+  doc.text("Official school stamp", right, y + 25);
 }
