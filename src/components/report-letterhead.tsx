@@ -133,38 +133,44 @@ export function ReportSignatures({
       }`}
       style={{ breakInside: "avoid" }}
     >
-      {roles.map((role) => {
+            {roles.map((role) => {
         const isStamp = /stamp/i.test(role);
+        const isHeadteacher = /headteacher/i.test(role);
 
         return (
           <div key={role}>
             <p className="font-semibold">{role}</p>
 
             {isStamp ? (
-              id.stampUrl ? (
-                <img
-                  src={id.stampUrl}
-                  alt="Official school stamp"
-                  className="mt-2 h-20 max-w-full object-contain"
-                />
-              ) : (
-                <p className="mt-8">Stamp and date</p>
-              )
+              <>
+                {id.stampUrl && (
+                  <img
+                    src={id.stampUrl}
+                    alt="Official school stamp"
+                    className="mt-2 h-20 max-w-full object-contain"
+                  />
+                )}
+                <p className="mt-2 border-t border-foreground pt-1">
+                  Stamp and date
+                </p>
+              </>
             ) : (
               <>
-                {id.headteacherName && (
+                {isHeadteacher && id.headteacherName && (
                   <p className="mt-2 font-semibold">
                     {id.headteacherName}
                   </p>
                 )}
-                {id.signatureUrl && (
+
+                {isHeadteacher && id.signatureUrl && (
                   <img
                     src={id.signatureUrl}
                     alt="Headteacher signature"
                     className="mt-1 h-12 max-w-full object-contain"
                   />
                 )}
-                <p className="mt-2 border-t border-foreground pt-1">
+
+                <p className="mt-8 border-t border-foreground pt-1">
                   Name, signature and date
                 </p>
               </>
