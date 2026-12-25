@@ -4685,19 +4685,6 @@ export type Database = {
           show_stamp?: boolean
           updated_at?: string
         }
-        ComputedFields: never
-        Insert: {
-          logo_path?: string | null
-          school_id: string
-          show_logo?: boolean
-          updated_at?: string
-        }
-        Update: {
-          logo_path?: string | null
-          school_id?: string
-          show_logo?: boolean
-          updated_at?: string
-        }
         Relationships: [
           {
             foreignKeyName: "school_print_settings_school_id_fkey"
