@@ -117,10 +117,62 @@ export function ReportLetterhead({ title, showTerm, termLabel, printOnly, childr
 }
 
 /** Signature and stamp spaces for the foot of an official report. */
-export function ReportSignatures({ roles, printOnly }: { roles: string[]; printOnly?: boolean }) {
+export function ReportSignatures({
+  roles,
+  printOnly,
+}: {
+  roles: string[];
+  printOnly?: boolean;
+}) {
+  const id = useSchoolLetterhead();
+
   return (
-    <div className={`mt-8 grid grid-cols-2 gap-x-8 gap-y-8 text-xs ${printOnly ? "hidden print:grid" : ""}`} style={{ breakInside: "avoid" }}>
-      {roles.map((r) => <div key={r}><p className="font-semibold">{r}</p><p className="mt-8 border-t border-foreground pt-1">{/stamp/i.test(r) ? "Stamp and date" : "Name, signature and date"}</p></div>)}
+    <div
+      className={`mt-8 grid grid-cols-2 gap-x-8 gap-y-8 text-xs ${
+        printOnly ? "hidden print:grid" : ""
+      }`}
+      style={{ breakInside: "avoid" }}
+    >
+      {roles.map((role) => {
+        const isStamp = /stamp/i.test(role);
+
+        return (
+          <div key={role}>
+            <p className="font-semibold">{role}</p>
+
+            {isStamp ? (
+              id.stampUrl ? (
+                <img
+                  src={id.stampUrl}
+                  alt="Official school stamp"
+                  className="mt-2 h-20 max-w-full object-contain"
+                />
+              ) : (
+                <p className="mt-8">Stamp and date</p>
+              )
+            ) : (
+              <>
+                {id.headteacherName && (
+                  <p className="mt-2 font-semibold">
+                    {id.headteacherName}
+                  </p>
+                )}
+                {id.signatureUrl && (
+                  <img
+                    src={id.signatureUrl}
+                    alt="Headteacher signature"
+                    className="mt-1 h-12 max-w-full object-contain"
+                  />
+                )}
+                <p className="mt-2 border-t border-foreground pt-1">
+                  Name, signature and date
+                </p>
+              </>
+            )}
+          </div>
+        );
+      })}
     </div>
   );
+}
 }
