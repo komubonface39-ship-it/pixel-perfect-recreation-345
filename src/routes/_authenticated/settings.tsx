@@ -68,5 +68,6 @@ function SettingsPage() {
       {!bands.length && <p role="alert" className="mt-2 text-sm text-destructive">Add bands covering 0–100.</p>}
       {editable && <div className="mt-4 flex flex-wrap gap-2"><Button variant="outline" disabled={busy} onClick={() => change([...bands, { label: "", code: "", min: 0, max: 0, points: 0, descriptor: "", color: defaultBands(level)[0]?.color ?? "" }])}><Plus className="mr-2 size-4" />Add band</Button><Button variant="outline" disabled={busy} onClick={() => { if (window.confirm(`Reset ${level} to defaults? Save to apply.`)) change(defaultBands(level)); }}><RotateCcw className="mr-2 size-4" />Reset to defaults</Button><Button disabled={busy || invalid} onClick={save}><Save className="mr-2 size-4" />{busy ? "Saving…" : "Save"}</Button></div>}
     </>}
+        <SchoolOfficialIdentitySettings schoolId={school.id} editable={editable} />
   </>;
 }
