@@ -133,9 +133,11 @@ export function ReportSignatures({
       }`}
       style={{ breakInside: "avoid" }}
     >
-            {roles.map((role) => {
+      {roles.map((role) => {
         const isStamp = /stamp/i.test(role);
-        const isHeadteacher = /headteacher/i.test(role);
+        const isDeputy = /deputy/i.test(role);
+        const isHeadteacher =
+          /headteacher/i.test(role) && !isDeputy;
 
         return (
           <div key={role}>
@@ -181,4 +183,3 @@ export function ReportSignatures({
     </div>
   );
 }
-
