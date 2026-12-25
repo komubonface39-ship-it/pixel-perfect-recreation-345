@@ -4651,11 +4651,39 @@ export type Database = {
         ]
       }
       school_print_settings: {
-        Row: {
+                Row: {
+          headteacher_name: string | null
+          headteacher_signature_path: string | null
           logo_path: string | null
           school_id: string
+          school_stamp_path: string | null
           show_logo: boolean
+          show_signature: boolean
+          show_stamp: boolean
           updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          headteacher_name?: string | null
+          headteacher_signature_path?: string | null
+          logo_path?: string | null
+          school_id: string
+          school_stamp_path?: string | null
+          show_logo?: boolean
+          show_signature?: boolean
+          show_stamp?: boolean
+          updated_at?: string
+        }
+        Update: {
+          headteacher_name?: string | null
+          headteacher_signature_path?: string | null
+          logo_path?: string | null
+          school_id?: string
+          school_stamp_path?: string | null
+          show_logo?: boolean
+          show_signature?: boolean
+          show_stamp?: boolean
+          updated_at?: string
         }
         ComputedFields: never
         Insert: {
