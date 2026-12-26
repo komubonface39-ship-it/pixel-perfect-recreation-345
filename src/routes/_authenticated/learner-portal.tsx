@@ -191,7 +191,7 @@ function LearnerPortal() {
     enabled: Boolean(userId),
     queryFn: async () => {
       const [me, links, announcements] = await Promise.all([
-        supabase.rpc("learner_my_learner"),
+        supabase.rpc("learner_my_learner_with_photo"),
         supabase
           .from("learner_links")
           .select("id, status, created_at, supervision_note")
