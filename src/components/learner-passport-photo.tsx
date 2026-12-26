@@ -10,6 +10,11 @@ import { Slider } from "@/components/ui/slider";
 
 export const LEARNER_PHOTO_MAX_BYTES = 2 * 1024 * 1024;
 export type PassportPhotoSelection = { file: File; x: number; y: number };
+
+export function learnerPassportPathAllowed(path: string, schoolId: string, learnerId: string) {
+  const parts = path.split("/");
+  return parts.length === 3 && parts[0] === schoolId && parts[1] === learnerId && /^[0-9a-f-]{36}\\.jpg$/i.test(parts[2] ?? "");
+}
 const PHOTO_BUCKET = "learner-passports";
 
 function isJpeg(bytes: Uint8Array) {
@@ -52,6 +57,7 @@ export async function cropPassportPhoto(file: File, position: { x: number; y: nu
     const blob = await new Promise<Blob>((resolve, reject) =>
       canvas.toBlob((value) => value ? resolve(value) : reject(new Error("Could not crop the photograph.")), "image/jpeg", 0.9),
     );
+    if (blob.size > LEARNER_PHOTO_MAX_BYTES) throw new Error("The cropped photograph exceeds 2 MB. Choose a smaller image.");
     return new File([blob], "passport-photo.jpg", { type: "image/jpeg", lastModified: Date.now() });
   } finally {
     URL.revokeObjectURL(source);
@@ -83,7 +89,7 @@ export async function uploadLearnerPassportPhoto(args: {
     throw updated.error ?? new Error("You are not authorised to update this learner photograph.");
   }
 
-  if (args.previousPath && args.previousPath !== path && args.previousPath.startsWith(`${args.schoolId}/${args.learnerId}/`)) {
+  if (args.previousPath && args.previousPath !== path && learnerPassportPathAllowed(args.previousPath, args.schoolId, args.learnerId)) {
     const removed = await supabase.storage.from(PHOTO_BUCKET).remove([args.previousPath]);
     if (removed.error) {
       await supabase.from("learners").update({ passport_photo_path: args.previousPath }).eq("id", args.learnerId).eq("school_id", args.schoolId);
@@ -105,7 +111,7 @@ export function LearnerPassportAvatar({
     enabled: Boolean(photoPath && !photoUrl),
     staleTime: 45 * 60 * 1000,
     queryFn: async () => {
-      if (!photoPath || !photoPath.startsWith(`${schoolId}/${learnerId}/`)) return null;
+      if (!photoPath || !learnerPassportPathAllowed(photoPath, schoolId, learnerId)) return null;
       const { data, error } = await supabase.storage.from(PHOTO_BUCKET).createSignedUrl(photoPath, 3600);
       if (error) throw error;
       return data.signedUrl;
@@ -194,7 +200,7 @@ export function LearnerPassportPhotoEditor({
     finally { setBusy(false); }
   }
   async function remove() {
-    if (!photoPath || !photoPath.startsWith(`${schoolId}/${learnerId}/`)) return;
+    if (!photoPath || !learnerPassportPathAllowed(photoPath, schoolId, learnerId)) return;
     setBusy(true);
     try {
       const updated = await supabase.from("learners").update({ passport_photo_path: null }).eq("id", learnerId).eq("school_id", schoolId).select("id").maybeSingle();
