@@ -27,8 +27,6 @@ export type Database = {
           message: string
           recipient: string
           school_id: string
-          passport_photo_path: string | null
-          passport_photo_path: string | null
           sent_at: string | null
           status: string
         }
