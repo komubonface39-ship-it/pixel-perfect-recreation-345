@@ -685,7 +685,7 @@ function ParentPortal() {
         updates,
         schools,
       ] = await Promise.all([
-        supabase.rpc("parent_learners"),
+        supabase.rpc("parent_learners_with_photo"),
 
         supabase
           .from("parent_learner_links")
