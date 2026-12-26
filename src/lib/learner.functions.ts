@@ -468,7 +468,7 @@ export const removeLearnerPassportPhoto = createServerFn({ method: "POST" })
       .single();
     if (error || !learner) throw new Error("Learner not found in this school.");
     const oldPath = learner.passport_photo_path;
-    if (!safeLearnerPhotoPath(oldPath, data.schoolId, data.learnerId)) return { removed: false };
+    if (!oldPath || !safeLearnerPhotoPath(oldPath, data.schoolId, data.learnerId)) return { removed: false, cleanupWarning: false };
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const updated = await supabaseAdmin.from("learners")
