@@ -184,7 +184,7 @@ function Learners() {
       stream: streamValue(cleaned.stream),
       date_of_birth: form.date_of_birth || null,
       school_id: sid,
-    });
+    }).select("id").single();
 
     if (error) {
       if (error.code === "23505") {
@@ -195,7 +195,15 @@ function Learners() {
       return;
     }
 
+    if (passportPhoto && created?.id) {
+      try {
+        await uploadLearnerPassportPhoto({ schoolId: sid, learnerId: created.id, file: passportPhoto.file, position: { x: passportPhoto.x, y: passportPhoto.y } });
+      } catch (photoError) {
+        toast.error(photoError instanceof Error ? `Learner registered, but photo upload failed: ${photoError.message}` : "Learner registered, but photo upload failed.");
+      }
+    }
     toast.success("Learner registered successfully");
+    setPassportPhoto(null);
     setForm(empty);
     setOpen(false);
     qc.invalidateQueries({ queryKey: ["learners", sid] });
