@@ -357,3 +357,127 @@ export const setLearnerLinkStatus = createServerFn({ method: "POST" })
 
     return { ok: true };
   });
+
+
+export type SaveLearnerPassportPhotoInput = {
+  schoolId: string;
+  learnerId: string;
+  photoBase64: string;
+};
+export type RemoveLearnerPassportPhotoInput = {
+  schoolId: string;
+  learnerId: string;
+};
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const PHOTO_MAX_BYTES = 2 * 1024 * 1024;
+
+function validatePassportPhotoInput(input: SaveLearnerPassportPhotoInput) {
+  if (!UUID.test(input.schoolId) || !UUID.test(input.learnerId)) throw new Error("Invalid school or learner.");
+  if (!input.photoBase64 || input.photoBase64.length > Math.ceil(PHOTO_MAX_BYTES / 3) * 4 + 8 || !/^[A-Za-z0-9+/]+={0,2}$/.test(input.photoBase64)) {
+    throw new Error("The photograph upload is invalid or exceeds 2 MB.");
+  }
+  return input;
+}
+
+async function requirePhotoStaff(context: { supabase: any; userId: string }, schoolId: string) {
+  const { data, error } = await context.supabase.rpc("is_school_staff", {
+    _uid: context.userId,
+    _school: schoolId,
+  });
+  if (error || !data) throw new Error("Only authorised staff of this school can manage learner photographs.");
+}
+
+function safeLearnerPhotoPath(path: string | null, schoolId: string, learnerId: string) {
+  if (!path) return false;
+  const prefix = `${schoolId}/${learnerId}/`;
+  return path.startsWith(prefix) && /^[0-9a-f-]{36}\\.jpg$/i.test(path.slice(prefix.length));
+}
+
+export const saveLearnerPassportPhoto = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(validatePassportPhotoInput)
+  .handler(async ({ data, context }) => {
+    await requirePhotoStaff(context, data.schoolId);
+    const { data: learner, error: learnerError } = await context.supabase
+      .from("learners")
+      .select("id, school_id, passport_photo_path")
+      .eq("id", data.learnerId)
+      .eq("school_id", data.schoolId)
+      .single();
+    if (learnerError || !learner) throw new Error("Learner not found in this school.");
+
+    const binary = atob(data.photoBase64);
+    const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+    if (bytes.byteLength === 0 || bytes.byteLength > PHOTO_MAX_BYTES ||
+        bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes[2] !== 0xff ||
+        bytes[bytes.length - 2] !== 0xff || bytes[bytes.length - 1] !== 0xd9) {
+      throw new Error("The uploaded file is not a valid JPEG photograph under 2 MB.");
+    }
+
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const path = `${data.schoolId}/${data.learnerId}/${crypto.randomUUID()}.jpg`;
+    const uploaded = await supabaseAdmin.storage.from("learner-passports").upload(path, bytes, {
+      contentType: "image/jpeg",
+      cacheControl: "3600",
+      upsert: false,
+    });
+    if (uploaded.error) throw new Error(uploaded.error.message);
+
+    const updated = await supabaseAdmin.from("learners")
+      .update({ passport_photo_path: path })
+      .eq("id", data.learnerId)
+      .eq("school_id", data.schoolId)
+      .select("id")
+      .maybeSingle();
+    if (updated.error || !updated.data) {
+      await supabaseAdmin.storage.from("learner-passports").remove([path]);
+      throw new Error(updated.error?.message ?? "Learner photo could not be saved.");
+    }
+
+    const oldPath = learner.passport_photo_path;
+    if (safeLearnerPhotoPath(oldPath, data.schoolId, data.learnerId)) {
+      const removed = await supabaseAdmin.storage.from("learner-passports").remove([oldPath]);
+      if (removed.error) {
+        await supabaseAdmin.from("learners").update({ passport_photo_path: oldPath }).eq("id", data.learnerId).eq("school_id", data.schoolId);
+        await supabaseAdmin.storage.from("learner-passports").remove([path]);
+        throw new Error(removed.error.message);
+      }
+    }
+    return { path };
+  });
+
+export const removeLearnerPassportPhoto = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: RemoveLearnerPassportPhotoInput) => {
+    if (!UUID.test(input.schoolId) || !UUID.test(input.learnerId)) throw new Error("Invalid school or learner.");
+    return input;
+  })
+  .handler(async ({ data, context }) => {
+    await requirePhotoStaff(context, data.schoolId);
+    const { data: learner, error } = await context.supabase
+      .from("learners")
+      .select("id, school_id, passport_photo_path")
+      .eq("id", data.learnerId)
+      .eq("school_id", data.schoolId)
+      .single();
+    if (error || !learner) throw new Error("Learner not found in this school.");
+    const oldPath = learner.passport_photo_path;
+    if (!safeLearnerPhotoPath(oldPath, data.schoolId, data.learnerId)) return { removed: false };
+
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const updated = await supabaseAdmin.from("learners")
+      .update({ passport_photo_path: null })
+      .eq("id", data.learnerId)
+      .eq("school_id", data.schoolId)
+      .select("id")
+      .maybeSingle();
+    if (updated.error || !updated.data) throw new Error(updated.error?.message ?? "Learner photo could not be removed.");
+
+    const removed = await supabaseAdmin.storage.from("learner-passports").remove([oldPath]);
+    if (removed.error) {
+      await supabaseAdmin.from("learners").update({ passport_photo_path: oldPath }).eq("id", data.learnerId).eq("school_id", data.schoolId);
+      throw new Error(removed.error.message);
+    }
+    return { removed: true };
+  });
