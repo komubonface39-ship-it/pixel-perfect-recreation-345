@@ -391,7 +391,7 @@ async function requirePhotoStaff(context: { supabase: any; userId: string }, sch
 function safeLearnerPhotoPath(path: string | null, schoolId: string, learnerId: string) {
   if (!path) return false;
   const prefix = `${schoolId}/${learnerId}/`;
-  return path.startsWith(prefix) && /^[0-9a-f-]{36}\\.jpg$/i.test(path.slice(prefix.length));
+  return path.startsWith(prefix) && /^[0-9a-f-]{36}\.jpg$/i.test(path.slice(prefix.length));
 }
 
 export const saveLearnerPassportPhoto = createServerFn({ method: "POST" })
