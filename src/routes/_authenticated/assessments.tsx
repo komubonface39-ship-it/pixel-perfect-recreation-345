@@ -186,7 +186,12 @@ function MarksGrid({ assessmentId, classId, grade, stream, schoolId }: { assessm
       for (const result of [a, l, m]) if (result.error) throw result.error;
       if (!a.data) throw new Error("Assessment not found.");
       if (a.data.class_id !== classId || a.data.school_id !== schoolId) throw new Error("This assessment belongs to a different class.");
-      const learners = (l.data ?? []).filter((learner) => streamMatches(learner.stream, stream));
+      const classLearners = (l.data ?? []).filter((learner) => streamMatches(learner.stream, stream));
+      const photoPaths = classLearners.map((learner) => learner.passport_photo_path).filter((path): path is string => Boolean(path));
+      const signedPhotos = photoPaths.length ? await supabase.storage.from("learner-passports").createSignedUrls(photoPaths, 3600) : { data: [], error: null };
+      if (signedPhotos.error) throw signedPhotos.error;
+      const photoUrls = new Map((signedPhotos.data ?? []).filter((item) => item.path && item.signedUrl).map((item) => [item.path!, item.signedUrl!]));
+      const learners = classLearners.map((learner) => ({ ...learner, passport_photo_url: learner.passport_photo_path ? photoUrls.get(learner.passport_photo_path) ?? null : null }));
       return { a: a.data, learners, marks: m.data ?? [] };
     },
   });
