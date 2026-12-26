@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
 import { cropPassportPhoto, learnerPassportPathAllowed, validatePassportPhoto, type PassportPhotoSelection } from "@/lib/learner-passport-photo";
-import { removeLearnerPassportPhoto, saveLearnerPassportPhoto, type SaveLearnerPassportPhotoInput } from "@/lib/learner.functions";
+import { removeLearnerPassportPhoto, saveLearnerPassportPhoto } from "@/lib/learner.functions";
 
 const PHOTO_BUCKET = "learner-passports";
 
