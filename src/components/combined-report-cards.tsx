@@ -85,7 +85,7 @@ export function CombinedReportCards(p: CombinedReportCardsProps) {
           let y = M;
           if (logo) { const h = 16; doc.addImage(logo.data, "PNG", W / 2 - (h * logo.ratio) / 2, y, h * logo.ratio, h); y += h + 4; }
           const photoUrl = l.passport_photo_path ? photoUrls.get(l.passport_photo_path) : undefined;
-          if (photoUrl) { try { const photo = await loadImage(photoUrl); doc.addImage(photo.data, "PNG", M, M + 22, 18, 22.5); } catch { /* Missing or expired photo: retain the standard report header. */ } }
+          if (photoUrl) { try { const photo = await loadImage(photoUrl); doc.addImage(photo.data, "PNG", M, M, 18, 22.5); } catch { /* Missing or expired photo: retain the standard report header. */ } }
           doc.setFont("times", "bold"); doc.setFontSize(9);
           for (const t of ["MINISTRY OF EDUCATION", "STATE DEPARTMENT OF MIDDLE LEARNING AND BASIC EDUCATION", "SUMMARY ASSESSMENT REPORT", p.schoolName.toUpperCase()]) { doc.text(t, W / 2, y, { align: "center" }); y += 4.5; }
           y += 2;
