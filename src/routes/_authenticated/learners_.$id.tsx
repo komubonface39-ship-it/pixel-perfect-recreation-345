@@ -14,7 +14,8 @@ import { transferLearner } from "@/lib/learner.functions";
 import { PageHeader, EmptyState } from "@/components/page-header";
 import { ScanImageButton } from "@/components/scan-image-dialog";
 import { LearnerDocuments } from "@/components/learner-documents";
-import { LearnerBooks } from "@/components/learner-books";\nimport { LearnerPassportAvatar, LearnerPassportPhotoEditor } from "@/components/learner-passport-photo";
+import { LearnerBooks } from "@/components/learner-books";
+import { LearnerPassportAvatar, LearnerPassportPhotoEditor } from "@/components/learner-passport-photo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -134,7 +135,12 @@ function LearnerProfile() {
           </div>
         }
       />
-      <section className="flex flex-col gap-4 rounded-xl border bg-card p-4 sm:flex-row sm:items-center">\n        <LearnerPassportAvatar schoolId={learner.school_id} learnerId={learner.id} photoPath={learner.passport_photo_path} name={`${learner.first_name} ${learner.last_name}`} size="lg" />\n        <div className="min-w-0 flex-1"><h2 className="text-lg font-semibold">{learner.first_name} {learner.last_name}</h2><p className="text-sm text-muted-foreground">Admission no. {learner.admission_number || "—"} · Assessment no. {learner.assessment_number || "—"}</p><p className="text-sm text-muted-foreground">{learner.grade} · {learner.stream || "No stream"} · {school?.name || "School"}</p></div>\n      </section>\n      <div className="grid gap-6 lg:grid-cols-3">\n        <LearnerPassportPhotoEditor schoolId={learner.school_id} learnerId={learner.id} photoPath={learner.passport_photo_path} name={`${learner.first_name} ${learner.last_name}`} editable={editable} onSaved={refresh} />
+      <section className="flex flex-col gap-4 rounded-xl border bg-card p-4 sm:flex-row sm:items-center">
+        <LearnerPassportAvatar schoolId={learner.school_id} learnerId={learner.id} photoPath={learner.passport_photo_path} name={`${learner.first_name} ${learner.last_name}`} size="lg" />
+        <div className="min-w-0 flex-1"><h2 className="text-lg font-semibold">{learner.first_name} {learner.last_name}</h2><p className="text-sm text-muted-foreground">Admission no. {learner.admission_number || "—"} · Assessment no. {learner.assessment_number || "—"}</p><p className="text-sm text-muted-foreground">{learner.grade} · {learner.stream || "No stream"} · {school?.name || "School"}</p></div>
+      </section>
+      <div className="grid gap-6 lg:grid-cols-3">
+        <LearnerPassportPhotoEditor schoolId={learner.school_id} learnerId={learner.id} photoPath={learner.passport_photo_path} name={`${learner.first_name} ${learner.last_name}`} editable={editable} onSaved={refresh} />
         <form onSubmit={save} className="grid grid-cols-2 gap-3 rounded-xl border bg-card p-5 lg:col-span-2">
           {field("first_name", "First name")}
           {field("last_name", "Last name")}
