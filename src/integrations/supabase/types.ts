@@ -3183,6 +3183,7 @@ export type Database = {
           id: string
           last_name: string
           previous_school: string | null
+          passport_photo_path: string | null
           school_id: string
           status: string
           stream: string | null
@@ -3206,6 +3207,7 @@ export type Database = {
           id?: string
           last_name: string
           previous_school?: string | null
+          passport_photo_path?: string | null
           school_id: string
           status?: string
           stream?: string | null
