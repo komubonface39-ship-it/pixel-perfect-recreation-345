@@ -32,6 +32,7 @@ USING (
     WHERE l.id = ((storage.foldername(name))[2])::uuid
       AND l.school_id = ((storage.foldername(name))[1])::uuid
       AND p.parent_user_id = auth.uid()
+      AND p.school_id = l.school_id
       AND p.status = 'approved'
   )
 );
@@ -46,6 +47,7 @@ USING (
     WHERE l.id = ((storage.foldername(name))[2])::uuid
       AND l.school_id = ((storage.foldername(name))[1])::uuid
       AND k.learner_user_id = auth.uid()
+      AND k.school_id = l.school_id
       AND k.status = 'approved'
   )
 );
@@ -113,7 +115,7 @@ BEGIN
     SELECT l.id, l.school_id, l.assessment_number, l.first_name, l.last_name,
            l.gender, l.grade, l.stream, l.status, k.relationship, l.passport_photo_path
     FROM public.parent_learner_links k
-    JOIN public.learners l ON l.id = k.learner_id
+    JOIN public.learners l ON l.id = k.learner_id AND l.school_id = k.school_id
     WHERE k.parent_user_id = auth.uid() AND k.status = 'approved'
     ORDER BY l.last_name, l.first_name;
 END $$;
@@ -132,7 +134,7 @@ AS $$
          l.gender, l.grade, l.stream, l.status, l.passport_photo_path
   FROM public.learners l
   JOIN public.learner_links k
-    ON k.learner_id = l.id AND k.learner_user_id = auth.uid() AND k.status = 'approved'
+    ON k.learner_id = l.id AND k.school_id = l.school_id AND k.learner_user_id = auth.uid() AND k.status = 'approved'
 $$;
 REVOKE ALL ON FUNCTION public.learner_my_learner() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.learner_my_learner() TO authenticated;
