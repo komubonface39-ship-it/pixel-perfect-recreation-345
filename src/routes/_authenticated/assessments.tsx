@@ -9,7 +9,7 @@ import { useSchool } from "@/lib/school-context";
 import { autoEvaluate, nextComment } from "@/lib/cbc";
 import { streamMatches, streamLabel, learnersOutsideScope, normStream } from "@/lib/class-match";
 import { PageHeader, EmptyState } from "@/components/page-header";
-import { MarksUpload } from "@/components/marks-upload";
+import { MarksUpload } from "@/components/marks-upload";\nimport { LearnerPassportAvatar } from "@/components/learner-passport-photo";
 import { ScanImageButton } from "@/components/scan-image-dialog";
 import { matchScannedMarks } from "@/lib/ocr";
 import { Button } from "@/components/ui/button";
@@ -179,7 +179,7 @@ function MarksGrid({ assessmentId, classId, grade, stream, schoolId }: { assessm
     queryFn: async () => {
       const [a, l, m] = await Promise.all([
         supabase.from("assessments").select("*").eq("id", assessmentId).single(),
-        supabase.from("learners").select("id, first_name, last_name, admission_number, assessment_number, stream").eq("school_id", schoolId).eq("grade", grade).eq("status", "active").order("last_name"),
+        supabase.from("learners").select("id, first_name, last_name, admission_number, assessment_number, stream, passport_photo_path").eq("school_id", schoolId).eq("grade", grade).eq("status", "active").order("last_name"),
         supabase.from("assessment_marks").select("*").eq("assessment_id", assessmentId),
       ]);
       for (const result of [a, l, m]) if (result.error) throw result.error;
