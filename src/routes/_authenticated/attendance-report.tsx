@@ -3,6 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { LearnerPassportAvatar } from "@/components/learner-passport-photo";
 import { useSchool } from "@/lib/school-context";
 import { summarizeAttendance } from "@/lib/attendance-summary";
 import { classLabel, streamMatches } from "@/lib/class-match";
@@ -51,9 +52,14 @@ function AttendanceReport() {
     queryKey: ["att-report", sid, termId, classId, range.from, range.to],
     enabled: !!term && !!klass,
     queryFn: async () => {
-      const { data: gradeLearners } = await supabase.from("learners").select("id, first_name, last_name, admission_number, gender, stream")
+      const { data: gradeLearners } = await supabase.from("learners").select("id, first_name, last_name, admission_number, gender, stream, passport_photo_path")
         .eq("school_id", sid!).eq("grade", klass!.grade).eq("status", "active").order("last_name");
-      const learners = (gradeLearners ?? []).filter((l) => streamMatches(l.stream, klass!.stream));
+      const classLearners = (gradeLearners ?? []).filter((l) => streamMatches(l.stream, klass!.stream));
+      const photoPaths = classLearners.map((l) => l.passport_photo_path).filter((path): path is string => Boolean(path));
+      const signedPhotos = photoPaths.length ? await supabase.storage.from("learner-passports").createSignedUrls(photoPaths, 3600) : { data: [], error: null };
+      if (signedPhotos.error) throw signedPhotos.error;
+      const photoUrls = new Map((signedPhotos.data ?? []).filter((item) => item.path && item.signedUrl).map((item) => [item.path!, item.signedUrl!]));
+      const learners = classLearners.map((l) => ({ ...l, passport_photo_url: l.passport_photo_path ? photoUrls.get(l.passport_photo_path) ?? null : null }));
       const ids = learners.map((l) => l.id);
       const rows: RegRow[] = [];
       // A term of two daily sessions exceeds one page of results, so every chunk is read to the end.
@@ -155,7 +161,7 @@ function AttendanceReport() {
                   const p = data.perLearner.get(l.id);
                   return (
                     <tr key={l.id}>
-                      <td className={cell}>{l.first_name} {l.last_name} <span className="text-muted-foreground">{l.admission_number}</span></td><td className={cell}>{l.gender}</td>
+                      <td className={cell}><span className="inline-flex items-center gap-2"><LearnerPassportAvatar schoolId={sid!} learnerId={l.id} photoPath={l.passport_photo_path} photoUrl={l.passport_photo_url} name={`${l.first_name} ${l.last_name}`} size="sm" />{l.first_name} {l.last_name} <span className="text-muted-foreground">{l.admission_number}</span></span></td><td className={cell}>{l.gender}</td>
                       <td className={cell}>{p?.total ?? 0}</td><td className={cell}>{p?.present ?? 0}</td><td className={cell}>{p?.late ?? 0}</td>
                       <td className={cell}>{p?.absent ?? 0}</td><td className={cell}>{p?.authorized ?? 0}</td><td className={cell}>{pmAbsent(l.id)}</td>
                       <td className={`${cell} font-semibold ${p && p.rate < 80 ? "text-destructive" : ""}`}>{p ? `${p.rate}%` : "—"}</td>
