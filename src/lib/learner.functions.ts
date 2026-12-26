@@ -381,11 +381,11 @@ function validatePassportPhotoInput(input: SaveLearnerPassportPhotoInput) {
 }
 
 async function requirePhotoStaff(context: { supabase: any; userId: string }, schoolId: string) {
-  const { data, error } = await context.supabase.rpc("is_school_staff", {
-    _uid: context.userId,
-    _school: schoolId,
-  });
-  if (error || !data) throw new Error("Only authorised staff of this school can manage learner photographs.");
+  const [{ data: staff, error: staffError }, { data: systemAdmin, error: adminError }] = await Promise.all([
+    context.supabase.rpc("is_school_staff", { _uid: context.userId, _school: schoolId }),
+    context.supabase.rpc("is_system_admin", { _uid: context.userId }),
+  ]);
+  if ((staffError || !staff) && (adminError || !systemAdmin)) throw new Error("Only authorised staff of this school can manage learner photographs.");
 }
 
 function safeLearnerPhotoPath(path: string | null, schoolId: string, learnerId: string) {
@@ -417,7 +417,7 @@ export const saveLearnerPassportPhoto = createServerFn({ method: "POST" })
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const path = `${data.schoolId}/${data.learnerId}/${crypto.randomUUID()}.jpg`;
-    const uploaded = await supabaseAdmin.storage.from("learner-passports").upload(path, bytes, {
+    const uploaded = await supabaseAdmin.storage.from("learner-passports").upload(path, new Blob([bytes], { type: "image/jpeg" }), {
       contentType: "image/jpeg",
       cacheControl: "3600",
       upsert: false,
