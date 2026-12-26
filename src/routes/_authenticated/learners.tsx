@@ -31,6 +31,8 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger,
 } from "@/components/ui/dialog";
 import { BulkRegister } from "@/components/learners/bulk-register";
+import { PassportPhotoPicker, uploadLearnerPassportPhoto, type PassportPhotoSelection } from "@/components/learner-passport-photo";
+import { LearnerPassportAvatar } from "@/components/learner-passport-photo";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
@@ -95,7 +97,7 @@ function Learners() {
   const [page, setPage] = useState(0);
   const [promoting, setPromoting] = useState(false);
   const [open, setOpen] = useState(false);
-  const [form, setForm] = useState(empty);
+  const [form, setForm] = useState(empty);\n  const [passportPhoto, setPassportPhoto] = useState<PassportPhotoSelection | null>(null);
 
   const sid = school?.id;
 
@@ -177,7 +179,7 @@ function Learners() {
       Object.entries(form).map(([key, value]) => [key, value.trim()]),
     ) as typeof empty;
 
-    const { error } = await supabase.from("learners").insert({
+    const { data: created, error } = await supabase.from("learners").insert({
       ...cleaned,
       stream: streamValue(cleaned.stream),
       date_of_birth: form.date_of_birth || null,
