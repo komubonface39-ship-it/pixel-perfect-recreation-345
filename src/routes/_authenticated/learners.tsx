@@ -97,7 +97,8 @@ function Learners() {
   const [page, setPage] = useState(0);
   const [promoting, setPromoting] = useState(false);
   const [open, setOpen] = useState(false);
-  const [form, setForm] = useState(empty);\n  const [passportPhoto, setPassportPhoto] = useState<PassportPhotoSelection | null>(null);
+  const [form, setForm] = useState(empty);
+  const [passportPhoto, setPassportPhoto] = useState<PassportPhotoSelection | null>(null);
 
   const sid = school?.id;
 
