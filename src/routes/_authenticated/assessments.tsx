@@ -280,8 +280,7 @@ function MarksGrid({ assessmentId, classId, grade, stream, schoolId }: { assessm
                 <tr key={l.id} className="align-top">
                   <td className="p-2 text-muted-foreground">{i + 1}</td>
                   <td className="p-2">
-                    <p className="font-medium">{l.first_name} {l.last_name}</p>
-                    <p className="text-xs text-muted-foreground">Assess. No. {l.assessment_number}</p>
+                    <div className="flex items-center gap-2"><LearnerPassportAvatar schoolId={schoolId} learnerId={l.id} photoPath={l.passport_photo_path} photoUrl={l.passport_photo_url} name={`${l.first_name} ${l.last_name}`} size="sm" /><div><p className="font-medium">{l.first_name} {l.last_name}</p><p className="text-xs text-muted-foreground">Assess. No. {l.assessment_number}</p></div></div>
                   </td>
                   <td className="p-2">
                     <Input inputMode="decimal" aria-label={`Mark for ${l.first_name} ${l.last_name}`} value={v.score} aria-invalid={invalid}
