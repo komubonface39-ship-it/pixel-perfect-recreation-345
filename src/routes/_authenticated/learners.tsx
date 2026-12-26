@@ -319,6 +319,7 @@ function Learners() {
                   </DialogHeader>
 
                   <form onSubmit={save} className="grid grid-cols-2 gap-3">
+                    <PassportPhotoPicker value={passportPhoto} onChange={setPassportPhoto} />
                     <div className="col-span-2 space-y-1.5">
                       <Label>Assessment number (permanent)</Label>
                       <Input required {...f("assessment_number")} />
@@ -520,9 +521,7 @@ function Learners() {
                         </TableCell>
                         <TableCell>
                           <div className="flex min-w-40 items-center gap-3">
-                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-100 font-bold text-blue-700">
-                              {initials}
-                            </div>
+                            <LearnerPassportAvatar schoolId={sid!} learnerId={learner.id} photoPath={learner.passport_photo_path} photoUrl={learner.passport_photo_url} name={`${learner.first_name} ${learner.last_name}`} size="md" />
                             <span className="font-semibold text-slate-900">
                               {learner.first_name} {learner.last_name}
                             </span>
