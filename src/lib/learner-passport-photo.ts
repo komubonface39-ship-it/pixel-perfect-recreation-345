@@ -5,7 +5,6 @@ export function learnerPassportPathAllowed(path: string, schoolId: string, learn
   const parts = path.split("/");
   return parts.length === 3 && parts[0] === schoolId && parts[1] === learnerId && /^[0-9a-f-]{36}\.jpg$/i.test(parts[2] ?? "");
 }
-const PHOTO_BUCKET = "learner-passports";
 
 function isJpeg(bytes: Uint8Array) {
   return bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
