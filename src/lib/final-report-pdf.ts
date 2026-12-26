@@ -23,6 +23,28 @@ export async function loadReportLogos(reports: Pick<FinalReportModel,"logoUrl">[
   }
   return logos;
 }
+/** Reads private learner photographs once as PNG data; unavailable photos are omitted. */
+export async function loadReportPhotos(reports: Pick<FinalReportModel,"photoUrl">[]): Promise<ReportLogos> {
+  const photos:ReportLogos=new Map();const tried=new Set<string>();
+  for(const r of reports){
+    if(!r.photoUrl || tried.has(r.photoUrl))continue;tried.add(r.photoUrl);
+    let objectUrl="";
+    try{
+      const response=await fetch(r.photoUrl);if(!response.ok)throw new Error("Photo " + response.status);
+      objectUrl=URL.createObjectURL(await response.blob());
+      const img=new Image();img.src=objectUrl;await img.decode();
+      if(!img.naturalWidth || !img.naturalHeight)throw new Error("Photo has no size.");
+      const c=document.createElement("canvas");c.width=512;c.height=640;
+      const scale=Math.max(c.width/img.naturalWidth,c.height/img.naturalHeight);
+      const w=img.naturalWidth*scale,h=img.naturalHeight*scale;
+      const ctx=c.getContext("2d");if(!ctx)throw new Error("Photo could not be read.");
+      ctx.drawImage(img,(c.width-w)/2,(c.height-h)/2,w,h);
+      photos.set(r.photoUrl,{data:c.toDataURL("image/png"),ratio:c.width/c.height});
+    }catch(e){console.warn("Learner passport photo unavailable; report uses its standard layout.",e);}
+    finally{if(objectUrl)URL.revokeObjectURL(objectUrl);}
+  }
+  return photos;
+}
 /** Safe file name for one learner's report inside a ZIP; `taken` keeps names unique. */
 export function reportFileName(r: Pick<FinalReportModel,"learnerName"|"number"|"term"|"year">, taken: Set<string>) {
   const clean=(v:string)=>v.normalize("NFKD").replace(/[^A-Za-z0-9]+/g,"_").replace(/^_+|_+$/g,"");
@@ -33,32 +55,34 @@ export function reportFileName(r: Pick<FinalReportModel,"learnerName"|"number"|"
 /** One PDF per learner, packed without recompression (PDFs are already compressed). */
 export async function finalReportsZip(reports: FinalReportModel[], onProgress?: (done:number,total:number)=>void) {
   const {default:JSZip}=await import("jszip");
-  const zip=new JSZip();const logos=await loadReportLogos(reports);const taken=new Set<string>();
-  for(const [i,r] of reports.entries()){onProgress?.(i,reports.length);zip.file(reportFileName(r,taken),await finalReportsPdf([r],{logos}));}
+  const zip=new JSZip();const [logos,photos]=await Promise.all([loadReportLogos(reports),loadReportPhotos(reports)]);const taken=new Set<string>();
+  for(const [i,r] of reports.entries()){onProgress?.(i,reports.length);zip.file(reportFileName(r,taken),await finalReportsPdf([r],{logos,photos}));}
   return zip.generateAsync({type:"blob",compression:"STORE"});
 }
 
-export async function finalReportsPdf(reports: FinalReportModel[], options: {logos?:ReportLogos; onProgress?:(done:number,total:number)=>void}={}) {
+export async function finalReportsPdf(reports: FinalReportModel[], options: {logos?:ReportLogos; photos?:ReportLogos; onProgress?:(done:number,total:number)=>void}={}) {
   const [{jsPDF},{default:autoTable}]=await Promise.all([import("jspdf"),import("jspdf-autotable")]);
   const doc=new jsPDF({unit:"mm",format:"a4",orientation:"portrait"});
   const css=getComputedStyle(document.documentElement);
   const color=(token:string):[number,number,number]=>{const v=css.getPropertyValue(token).trim();return [parseInt(v.slice(1,3),16),parseInt(v.slice(3,5),16),parseInt(v.slice(5,7),16)];};
   const ink=color("--report-ink"),paper=color("--report-paper"),rule=color("--report-rule"),green=color("--report-green"),blue=color("--report-blue"),gold=color("--report-gold");
   // A logo that cannot be read must never stop the reports: those pages fall back to the school-name header.
-  const logos=options.logos ?? await loadReportLogos(reports);
+  const [logos,photos]=await Promise.all([options.logos ?? loadReportLogos(reports),options.photos ?? loadReportPhotos(reports)]);
   for(const [index,r] of reports.entries()){
     if(index)doc.addPage();
     if(index%10===0){options.onProgress?.(index,reports.length);await new Promise(resolve=>setTimeout(resolve,0));}
     const M=17,W=176;let y=17;
     const logo=r.logoUrl ? logos.get(r.logoUrl):null;
-    let x=M+4+(logo ? Math.min(16,16*logo.ratio)+4:0);
+    const photo=r.photoUrl ? photos.get(r.photoUrl):null;
+    let x=M+4+(photo?20:0)+(logo ? Math.min(16,16*logo.ratio)+4:0);
     doc.setFont("helvetica","bold");doc.setFontSize(12);
     const nameLines=doc.splitTextToSize(r.schoolName.toUpperCase(),M+W-x-28);
     doc.setFontSize(7);const contactLines=r.contacts ? doc.splitTextToSize(r.contacts,M+W-x-28):[];
     const titleY=9+nameLines.length*5;
     const headerHeight=Math.max(22,titleY+6+contactLines.length*3.5);
     doc.setFillColor(...ink);doc.rect(M,y,W,headerHeight,"F");
-    if(logo){const w=Math.min(16,16*logo.ratio),h=w/logo.ratio;doc.addImage(logo.data,"PNG",M+4,y+(headerHeight-h)/2,w,h);}
+    if(photo)doc.addImage(photo.data,"PNG",M+4,y+(headerHeight-18)/2,14,18);
+    if(logo){const w=Math.min(16,16*logo.ratio),h=w/logo.ratio;doc.addImage(logo.data,"PNG",M+4+(photo?20:0),y+(headerHeight-h)/2,w,h);}
     doc.setTextColor(...paper);doc.setFont("helvetica","bold");doc.setFontSize(12);
     doc.text(nameLines,x,y+7);
     doc.setFontSize(7);doc.text("END-TERM LEARNER PERFORMANCE REPORT · CBC KENYA",x,y+titleY);
