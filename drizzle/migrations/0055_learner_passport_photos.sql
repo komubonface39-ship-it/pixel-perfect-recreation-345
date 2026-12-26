@@ -16,8 +16,8 @@ USING (
   bucket_id = 'learner-passports'
   AND EXISTS (
     SELECT 1 FROM public.learners l
-    WHERE l.id = ((storage.foldername(name))[2])::uuid
-      AND l.school_id = ((storage.foldername(name))[1])::uuid
+    WHERE l.id::text = (storage.foldername(name))[2]
+      AND l.school_id::text = (storage.foldername(name))[1]
       AND l.passport_photo_path = name
       AND (public.is_school_staff(auth.uid(), l.school_id) OR public.is_system_admin(auth.uid()))
   )
@@ -30,8 +30,8 @@ USING (
   AND EXISTS (
     SELECT 1 FROM public.learners l
     JOIN public.parent_learner_links p ON p.learner_id = l.id
-    WHERE l.id = ((storage.foldername(name))[2])::uuid
-      AND l.school_id = ((storage.foldername(name))[1])::uuid
+    WHERE l.id::text = (storage.foldername(name))[2]
+      AND l.school_id::text = (storage.foldername(name))[1]
       AND l.passport_photo_path = name
       AND p.parent_user_id = auth.uid()
       AND p.school_id = l.school_id
@@ -46,8 +46,8 @@ USING (
   AND EXISTS (
     SELECT 1 FROM public.learners l
     JOIN public.learner_links k ON k.learner_id = l.id
-    WHERE l.id = ((storage.foldername(name))[2])::uuid
-      AND l.school_id = ((storage.foldername(name))[1])::uuid
+    WHERE l.id::text = (storage.foldername(name))[2]
+      AND l.school_id::text = (storage.foldername(name))[1]
       AND l.passport_photo_path = name
       AND k.learner_user_id = auth.uid()
       AND k.school_id = l.school_id
