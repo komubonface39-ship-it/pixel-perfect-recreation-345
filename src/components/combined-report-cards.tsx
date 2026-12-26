@@ -66,7 +66,13 @@ export function CombinedReportCards(p: CombinedReportCardsProps) {
       const subjectCols = p.subjects.filter((s) => assessments.some((a) => a.subject_id === s.id));
       const merit = buildMerit(learners.map((l) => ({ learnerId: l.id, scores: Object.fromEntries(summarizeSubjects(assessments, byLearner.get(l.id) ?? [], bands).map((x) => [x.subjectId, Math.round(x.percentage)])) })), bands).filter((r) => Object.keys(r.scores).length);
 
-      const photoPaths = learners.map((l) => l.passport_photo_path).filter((path): path is string => Boolean(path));\n      const photoUrls = new Map<string, string>();\n      if (photoPaths.length) {\n        const signed = await supabase.storage.from("learner-passports").createSignedUrls(photoPaths, 3600);\n        if (!signed.error) for (const item of signed.data ?? []) if (item.path && item.signedUrl) photoUrls.set(item.path, item.signedUrl);\n      }\n      const [{ jsPDF }, { default: autoTable }, logo] = await Promise.all([import("jspdf"), import("jspdf-autotable"), loadImage(coatOfArms).catch(() => null)]);
+      const photoPaths = learners.map((l) => l.passport_photo_path).filter((path): path is string => Boolean(path));
+      const photoUrls = new Map<string, string>();
+      if (photoPaths.length) {
+        const signed = await supabase.storage.from("learner-passports").createSignedUrls(photoPaths, 3600);
+        if (!signed.error) for (const item of signed.data ?? []) if (item.path && item.signedUrl) photoUrls.set(item.path, item.signedUrl);
+      }
+      const [{ jsPDF }, { default: autoTable }, logo] = await Promise.all([import("jspdf"), import("jspdf-autotable"), loadImage(coatOfArms).catch(() => null)]);
       const doc = new jsPDF({ unit: "mm", format: "a4", orientation: "portrait" });
       const W = 210, M = 14;
       const failed: string[] = [];
@@ -77,7 +83,9 @@ export function CombinedReportCards(p: CombinedReportCardsProps) {
         try {
           if (included > 0) doc.addPage();
           let y = M;
-          if (logo) { const h = 16; doc.addImage(logo.data, "PNG", W / 2 - (h * logo.ratio) / 2, y, h * logo.ratio, h); y += h + 4; }\n          const photoUrl = l.passport_photo_path ? photoUrls.get(l.passport_photo_path) : undefined;\n          if (photoUrl) { try { const photo = await loadImage(photoUrl); doc.addImage(photo.data, "PNG", M, M + 22, 18, 22.5); } catch { /* Missing or expired photo: retain the standard report header. */ } }
+          if (logo) { const h = 16; doc.addImage(logo.data, "PNG", W / 2 - (h * logo.ratio) / 2, y, h * logo.ratio, h); y += h + 4; }
+          const photoUrl = l.passport_photo_path ? photoUrls.get(l.passport_photo_path) : undefined;
+          if (photoUrl) { try { const photo = await loadImage(photoUrl); doc.addImage(photo.data, "PNG", M, M + 22, 18, 22.5); } catch { /* Missing or expired photo: retain the standard report header. */ } }
           doc.setFont("times", "bold"); doc.setFontSize(9);
           for (const t of ["MINISTRY OF EDUCATION", "STATE DEPARTMENT OF MIDDLE LEARNING AND BASIC EDUCATION", "SUMMARY ASSESSMENT REPORT", p.schoolName.toUpperCase()]) { doc.text(t, W / 2, y, { align: "center" }); y += 4.5; }
           y += 2;
