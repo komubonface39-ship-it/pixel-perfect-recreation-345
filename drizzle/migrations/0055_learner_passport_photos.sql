@@ -108,7 +108,7 @@ RETURNS TABLE (
   gender text, grade text, stream text, status text, relationship text,
   passport_photo_path text
 )
-LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = public AS $
+LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = public AS $$
 BEGIN
   PERFORM public.log_parent_access(NULL, 'read', 'parent_learners');
   RETURN QUERY
