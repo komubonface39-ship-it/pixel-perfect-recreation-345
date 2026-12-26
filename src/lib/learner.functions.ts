@@ -424,27 +424,32 @@ export const saveLearnerPassportPhoto = createServerFn({ method: "POST" })
     });
     if (uploaded.error) throw new Error(uploaded.error.message);
 
-    const updated = await supabaseAdmin.from("learners")
+    const oldPath = learner.passport_photo_path;
+    let update = supabaseAdmin.from("learners")
       .update({ passport_photo_path: path })
       .eq("id", data.learnerId)
-      .eq("school_id", data.schoolId)
-      .select("id")
-      .maybeSingle();
+      .eq("school_id", data.schoolId);
+    update = oldPath === null
+      ? update.is("passport_photo_path", null)
+      : update.eq("passport_photo_path", oldPath);
+    const updated = await update.select("id").maybeSingle();
     if (updated.error || !updated.data) {
-      await supabaseAdmin.storage.from("learner-passports").remove([path]);
-      throw new Error(updated.error?.message ?? "Learner photo could not be saved.");
+      const cleanup = await supabaseAdmin.storage.from("learner-passports").remove([path]);
+      if (cleanup.error) {
+        throw new Error("The photo could not be attached to the learner, and its temporary upload could not be cleaned up. Contact support.");
+      }
+      throw new Error(updated.error?.message ?? "The learner photo changed during this upload. Please retry.");
     }
 
-    const oldPath = learner.passport_photo_path;
     if (safeLearnerPhotoPath(oldPath, data.schoolId, data.learnerId)) {
       const removed = await supabaseAdmin.storage.from("learner-passports").remove([oldPath]);
       if (removed.error) {
-        await supabaseAdmin.from("learners").update({ passport_photo_path: oldPath }).eq("id", data.learnerId).eq("school_id", data.schoolId);
-        await supabaseAdmin.storage.from("learner-passports").remove([path]);
-        throw new Error(removed.error.message);
+        // Keep the new path active. Never roll it back: another request may already
+        // have replaced it. Report the stale-object cleanup failure explicitly.
+        return { path, cleanupWarning: true };
       }
     }
-    return { path };
+    return { path, cleanupWarning: false };
   });
 
 export const removeLearnerPassportPhoto = createServerFn({ method: "POST" })
@@ -470,14 +475,18 @@ export const removeLearnerPassportPhoto = createServerFn({ method: "POST" })
       .update({ passport_photo_path: null })
       .eq("id", data.learnerId)
       .eq("school_id", data.schoolId)
+      .eq("passport_photo_path", oldPath)
       .select("id")
       .maybeSingle();
-    if (updated.error || !updated.data) throw new Error(updated.error?.message ?? "Learner photo could not be removed.");
+    if (updated.error || !updated.data) {
+      throw new Error(updated.error?.message ?? "The learner photo changed during removal. Please retry.");
+    }
 
     const removed = await supabaseAdmin.storage.from("learner-passports").remove([oldPath]);
     if (removed.error) {
-      await supabaseAdmin.from("learners").update({ passport_photo_path: oldPath }).eq("id", data.learnerId).eq("school_id", data.schoolId);
-      throw new Error(removed.error.message);
+      // The learner record is already safely cleared. Keep it cleared rather than
+      // restoring a potentially stale path after a concurrent replacement.
+      return { removed: true, cleanupWarning: true };
     }
-    return { removed: true };
+    return { removed: true, cleanupWarning: false };
   });
