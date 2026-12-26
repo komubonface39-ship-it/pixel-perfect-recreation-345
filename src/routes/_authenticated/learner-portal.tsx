@@ -26,7 +26,8 @@ import {
 } from "@/lib/learner-portal";
 import { questionsFor, type CareerQuestion } from "@/lib/career-guidance";
 import { requestLearnerLink } from "@/lib/learner.functions";
-import { PageHeader, EmptyState } from "@/components/page-header";\nimport { LearnerPassportAvatar } from "@/components/learner-passport-photo";
+import { PageHeader, EmptyState } from "@/components/page-header";
+import { LearnerPassportAvatar } from "@/components/learner-passport-photo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
