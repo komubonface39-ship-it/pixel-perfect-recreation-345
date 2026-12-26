@@ -31,8 +31,7 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger,
 } from "@/components/ui/dialog";
 import { BulkRegister } from "@/components/learners/bulk-register";
-import { PassportPhotoPicker, uploadLearnerPassportPhoto, type PassportPhotoSelection } from "@/components/learner-passport-photo";
-import { LearnerPassportAvatar } from "@/components/learner-passport-photo";
+import { LearnerPassportAvatar, PassportPhotoPicker, uploadLearnerPassportPhoto, type PassportPhotoSelection } from "@/components/learner-passport-photo";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
