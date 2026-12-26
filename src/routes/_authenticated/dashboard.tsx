@@ -7,6 +7,7 @@ import {
   UserPlus, ArrowUpRight, Wallet, Presentation,
   ChartNoAxesCombined, Trophy, Bell, CalendarDays,
   Activity, Layers, FileText, Coins, ShieldCheck, LayoutGrid,
+  TrendingUp, BookOpen, Receipt,
 } from "lucide-react";
 import {
   ResponsiveContainer, BarChart, Bar, XAxis, YAxis,
@@ -22,13 +23,34 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
     meta: [
       { title: brandTitle("Dashboard") },
-      { name: "description", content: "Worshipper Edu dashboard." },
+      { name: "description", content: "Worshipper Edu school dashboard." },
     ],
   }),
   component: Dashboard,
 });
 
 const COLORS = ["#16a34a", "#1685e8", "#eab308", "#ef4444"];
+
+type FinanceRow = {
+  account_id: string;
+  amount: number | string | null;
+};
+
+type MarkRow = {
+  score: number | null;
+  assessments: {
+    title: string;
+    max_score: number;
+    subjects: { name: string } | null;
+  } | null;
+};
+
+function money(value: number) {
+  return `KES ${value.toLocaleString("en-KE", {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  })}`;
+}
 
 function Dashboard() {
   const {
@@ -48,6 +70,7 @@ function Dashboard() {
       if (!sid) throw new Error("Choose a school first.");
 
       const today = new Date();
+
       const dateKey = (date: Date) =>
         `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 
@@ -56,15 +79,9 @@ function Dashboard() {
       start.setDate(start.getDate() - 6);
       const startKey = dateKey(start);
 
-      const [
-        learners,
-        teachers,
-        classes,
-        attendance,
-        marks,
-        activity,
-        events,
-      ] = await Promise.all([
+      const db = supabase as any;
+
+      const results = await Promise.all([
         supabase.from("learners")
           .select("id", { count: "exact", head: true })
           .eq("school_id", sid),
@@ -80,7 +97,6 @@ function Dashboard() {
         supabase.from("attendance")
           .select("date,status,session")
           .eq("school_id", sid)
-          .eq("session", "morning")
           .gte("date", startKey)
           .lte("date", todayKey),
 
@@ -102,23 +118,49 @@ function Dashboard() {
           .gte("start_date", todayKey)
           .order("start_date", { ascending: true })
           .limit(5),
+
+        db.from("finance_fee_charges")
+          .select("account_id,amount")
+          .eq("school_id", sid),
+
+        db.from("finance_payments")
+          .select("account_id,amount")
+          .eq("school_id", sid),
+
+        db.from("finance_learner_fee_accounts")
+          .select("id,account_status")
+          .eq("school_id", sid),
       ]);
 
+      const [
+        learners, teachers, classes, attendance, marks,
+        activity, events, charges, payments, accounts,
+      ] = results;
+
       for (const result of [
-        learners, teachers, classes, attendance, marks, activity, events,
+        learners, teachers, classes, attendance, marks,
+        activity, events, charges, payments, accounts,
       ]) {
         if (result.error) throw result.error;
       }
 
+      // Attendance: calculate using all attendance records,
+      // not an average of daily percentages.
       const attendanceRows = attendance.data ?? [];
 
       const attendanceChart = Array.from({ length: 7 }, (_, index) => {
         const day = new Date(start);
         day.setDate(start.getDate() + index);
         const key = dateKey(day);
-        const records = attendanceRows.filter((r) => r.date === key);
-        const attended = records.filter((r) =>
-          ["present", "late"].includes(r.status.toLowerCase())
+
+        const records = attendanceRows.filter(
+          (record) => record.date === key,
+        );
+
+        const attended = records.filter((record) =>
+          ["present", "late"].includes(
+            String(record.status).toLowerCase(),
+          ),
         ).length;
 
         return {
@@ -126,18 +168,37 @@ function Dashboard() {
           rate: records.length
             ? Math.round((attended / records.length) * 100)
             : null,
+          records: records.length,
         };
       });
 
-      type MarkRow = {
-        score: number | null;
-        assessments: {
-          title: string;
-          max_score: number;
-          subjects: { name: string } | null;
-        } | null;
-      };
+      const totalAttendance = attendanceRows.length;
 
+      const totalAttended = attendanceRows.filter((record) =>
+        ["present", "late"].includes(
+          String(record.status).toLowerCase(),
+        ),
+      ).length;
+
+      const attendanceRate = totalAttendance
+        ? Math.round((totalAttended / totalAttendance) * 100)
+        : null;
+
+      const todayRecords = attendanceRows.filter(
+        (record) => record.date === todayKey,
+      );
+
+      const todayPresent = todayRecords.filter((record) =>
+        ["present", "late"].includes(
+          String(record.status).toLowerCase(),
+        ),
+      ).length;
+
+      const todayRate = todayRecords.length
+        ? Math.round((todayPresent / todayRecords.length) * 100)
+        : null;
+
+      // Academic performance.
       const subjectMap = new Map<
         string,
         { total: number; count: number }
@@ -187,8 +248,7 @@ function Dashboard() {
           percentage >= 70 ? 1 :
           percentage >= 50 ? 2 : 3;
 
-        const band = scoreBands[bandIndex];
-        if (band) band.value += 1;
+        scoreBands[bandIndex].value += 1;
       }
 
       const performanceChart = Array.from(subjectMap.entries())
@@ -196,36 +256,63 @@ function Dashboard() {
           subject: subject.length > 13
             ? `${subject.slice(0, 12)}…`
             : subject,
-          fullSubject: subject,
           average: Math.round(values.total / values.count),
         }))
         .sort((a, b) => b.average - a.average)
         .slice(0, 6);
 
-      const validAttendance = attendanceChart.filter(
-        (item) => item.rate !== null,
+      // Finance: use the same account, charge and payment
+      // records used by the existing Finance module.
+      const chargeRows = (charges.data ?? []) as FinanceRow[];
+      const paymentRows = (payments.data ?? []) as FinanceRow[];
+
+      const totalCharges = chargeRows.reduce(
+        (sum, row) => sum + Number(row.amount || 0),
+        0,
       );
 
-      const attendanceRate = validAttendance.length
-        ? Math.round(
-            validAttendance.reduce(
-              (sum, item) => sum + (item.rate ?? 0),
-              0,
-            ) / validAttendance.length,
-          )
+      const totalPayments = paymentRows.reduce(
+        (sum, row) => sum + Number(row.amount || 0),
+        0,
+      );
+
+      const totalOutstanding = Math.max(
+        0,
+        totalCharges - totalPayments,
+      );
+
+      const collectionRate = totalCharges > 0
+        ? Math.round((totalPayments / totalCharges) * 100)
         : null;
+
+      const activeAccounts = (accounts.data ?? []).filter(
+        (account: { account_status: string }) =>
+          account.account_status === "active",
+      ).length;
 
       return {
         learners: learners.count ?? 0,
         teachers: teachers.count ?? 0,
         classes: classes.count ?? 0,
+
         attendanceRate,
+        todayRate,
+        todayRecords: todayRecords.length,
         attendanceChart,
-        performanceChart,
+
         averageScore: scoreCount
           ? Math.round(scoreTotal / scoreCount)
           : null,
         scoreBands,
+        performanceChart,
+        scoreCount,
+
+        totalCharges,
+        totalPayments,
+        totalOutstanding,
+        collectionRate,
+        activeAccounts,
+
         activity: activity.data ?? [],
         events: events.data ?? [],
       };
@@ -239,38 +326,6 @@ function Dashboard() {
       </p>
     );
   }
-
-  // Identify the signed-in user's role.
-  const welcomeRole = isSystemAdmin
-    ? "System Administrator"
-    : roles.includes("learner")
-      ? "Learner"
-      : roles.includes("parent")
-        ? "Parent / Guardian"
-        : roles.includes("headteacher")
-          ? "Headteacher"
-          : roles.includes("deputy_headteacher")
-            ? "Deputy Headteacher"
-            : roles.includes("school_admin")
-              ? "Administrator"
-              : roles.includes("class_teacher")
-                ? "Class Teacher"
-                : roles.includes("career_teacher")
-                  ? "Career Guidance Teacher"
-                  : roles.includes("sports_coordinator")
-                    ? "Sports Coordinator"
-                    : roles.includes("librarian")
-                      ? "Librarian"
-                      : roles.includes("teacher")
-                        ? "Teacher"
-                        : roles.includes("competition_official")
-                          ? "Competition Official"
-                          : "User";
-
-  const roleLabel = roles
-    .map((role) => ROLE_LABELS[role])
-    .join(", ") ||
-    (isSystemAdmin ? "System Administrator" : "School Administrator");
 
   if (!school) {
     return (
@@ -291,6 +346,29 @@ function Dashboard() {
     );
   }
 
+  const welcomeRole = isSystemAdmin
+    ? "System Administrator"
+    : roles.includes("learner")
+      ? "Learner"
+      : roles.includes("parent")
+        ? "Parent / Guardian"
+        : roles.includes("headteacher")
+          ? "Headteacher"
+          : roles.includes("deputy_headteacher")
+            ? "Deputy Headteacher"
+            : roles.includes("school_admin")
+              ? "Administrator"
+              : roles.includes("class_teacher")
+                ? "Class Teacher"
+                : roles.includes("teacher")
+                  ? "Teacher"
+                  : "User";
+
+  const roleLabel = roles
+    .map((role) => ROLE_LABELS[role])
+    .join(", ") ||
+    (isSystemAdmin ? "System Administrator" : "School Administrator");
+
   const cards = [
     {
       label: "Total Learners",
@@ -298,7 +376,7 @@ function Dashboard() {
       icon: GraduationCap,
       color: "bg-sky-100 text-sky-700",
       link: "/learners" as const,
-      trend: "Registered learners",
+      description: "Registered learners",
     },
     {
       label: "Teachers",
@@ -306,7 +384,7 @@ function Dashboard() {
       icon: Users,
       color: "bg-purple-100 text-purple-700",
       link: "/teachers" as const,
-      trend: "Teaching staff",
+      description: "Teaching staff",
     },
     {
       label: "Classes",
@@ -314,25 +392,35 @@ function Dashboard() {
       icon: School,
       color: "bg-amber-100 text-amber-700",
       link: "/classes" as const,
-      trend: "School classes",
+      description: "School classes",
     },
     {
-      label: "Attendance Rate",
-      value: data?.attendanceRate == null
+      label: "Today's Attendance",
+      value: data?.todayRate == null
         ? "—"
-        : `${data.attendanceRate}%`,
-      icon: ShieldCheck,
+        : `${data.todayRate}%`,
+      icon: CalendarCheck,
       color: "bg-emerald-100 text-emerald-700",
       link: "/attendance" as const,
-      trend: "Seven-day average",
+      description: `${data?.todayRecords ?? 0} records today`,
+    },
+    {
+      label: "Academic Performance",
+      value: data?.averageScore == null
+        ? "—"
+        : `${data.averageScore}%`,
+      icon: TrendingUp,
+      color: "bg-blue-100 text-blue-700",
+      link: "/analytics" as const,
+      description: "Average recorded assessment score",
     },
     {
       label: "Outstanding Fees",
-      value: "View balance",
+      value: data ? money(data.totalOutstanding) : "—",
       icon: Coins,
       color: "bg-rose-100 text-rose-700",
-    link: "/finance" as const,
-      trend: "Open finance records",
+      link: "/finance" as const,
+      description: "Unpaid recorded charges",
     },
   ];
 
@@ -391,7 +479,7 @@ function Dashboard() {
     {
       title: "Finance & Fees",
       icon: Wallet,
-    link: "/finance",
+      link: "/finance",
       color: "bg-rose-100 text-rose-700",
     },
     {
@@ -405,7 +493,7 @@ function Dashboard() {
   return (
     <div className="space-y-5 sm:space-y-6">
       <PageHeader
-        title="Dashboard"
+        title="Executive Dashboard"
         subtitle={`${school.name} · ${roleLabel}`}
         action={
           <Badge
@@ -432,7 +520,7 @@ function Dashboard() {
         </div>
       )}
 
-      {/* Role-aware welcome banner */}
+      {/* Welcome banner */}
       <section className="relative isolate min-h-[190px] overflow-hidden rounded-2xl border bg-[#eef5ff] shadow-sm sm:min-h-[178px]">
         <div className="absolute inset-0 bg-gradient-to-r from-[#f4f8ff] via-[#f4f8ff]/95 to-transparent" />
 
@@ -452,8 +540,7 @@ function Dashboard() {
             </p>
 
             <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-[#08264f] sm:text-3xl">
-              Welcome, {welcomeRole}!{" "}
-              <span aria-hidden="true">👋</span>
+              Welcome, {welcomeRole}! 👋
             </h2>
 
             <p className="mt-1 text-base font-semibold text-[#102b50] sm:text-lg">
@@ -479,7 +566,6 @@ function Dashboard() {
                   year: "numeric",
                 })}
               </span>
-
               <span className="rounded-full bg-white/85 px-3 py-1.5 shadow-sm">
                 {welcomeRole}
               </span>
@@ -488,42 +574,133 @@ function Dashboard() {
         </div>
       </section>
 
-      {/* Statistics */}
-      <section className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 xl:grid-cols-5">
-        {cards.map((card) => (
-          <Link
-            key={card.label}
-            to={card.link}
-            className="group flex min-h-[112px] min-w-0 items-start gap-3 rounded-xl border border-slate-100 bg-card p-3 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md sm:p-4"
-          >
-            <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${card.color}`}>
-              <card.icon className="h-5 w-5" />
-            </span>
+      {/* Main statistics */}
+      <section>
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="font-bold text-[#08264f]">School Overview</h2>
+          <span className="text-xs text-muted-foreground">
+            Live school records
+          </span>
+        </div>
 
-            <div className="min-w-0">
-              <p className="text-[11px] font-semibold text-muted-foreground sm:text-xs">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6 sm:gap-3">
+          {cards.map((card) => (
+            <Link
+              key={card.label}
+              to={card.link}
+              className="group flex min-h-[120px] min-w-0 flex-col rounded-xl border bg-card p-3 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md sm:p-4"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${card.color}`}>
+                  <card.icon className="h-5 w-5" />
+                </span>
+                <ArrowUpRight className="h-4 w-4 text-muted-foreground opacity-60" />
+              </div>
+
+              <p className="mt-3 text-[11px] font-semibold text-muted-foreground sm:text-xs">
                 {card.label}
               </p>
-              <p className="mt-1 break-words text-xl font-extrabold tracking-tight text-foreground sm:text-2xl">
+
+              <p className="mt-1 break-words text-lg font-extrabold tracking-tight text-foreground sm:text-xl">
                 {isLoading ? "..." : card.value ?? "—"}
               </p>
+
               <p className="mt-1 text-[10px] text-muted-foreground">
-                {card.trend}
+                {card.description}
               </p>
-            </div>
-          </Link>
-        ))}
+            </Link>
+          ))}
+        </div>
       </section>
 
-      {/* Charts and quick actions */}
-      <section className="grid gap-4 xl:grid-cols-[1fr_1fr_285px]">
+      {/* Finance overview */}
+      <section className="rounded-xl border bg-card p-4 shadow-sm sm:p-5">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Wallet className="h-5 w-5 text-[#08264f]" />
+            <div>
+              <h2 className="font-bold text-[#08264f]">Fees & Collections</h2>
+              <p className="text-xs text-muted-foreground">
+                School fee records · Finance module
+              </p>
+            </div>
+          </div>
+          <Link
+            to="/finance"
+            className="text-xs font-semibold text-blue-700 hover:underline"
+          >
+            Open Finance
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="rounded-lg bg-slate-50 p-4">
+            <p className="text-xs text-muted-foreground">Total Fees Charged</p>
+            <p className="mt-2 text-xl font-extrabold text-slate-900">
+              {isLoading ? "..." : money(data?.totalCharges ?? 0)}
+            </p>
+          </div>
+
+          <div className="rounded-lg bg-emerald-50 p-4">
+            <p className="text-xs text-emerald-700">Payments Received</p>
+            <p className="mt-2 text-xl font-extrabold text-emerald-800">
+              {isLoading ? "..." : money(data?.totalPayments ?? 0)}
+            </p>
+          </div>
+
+          <div className="rounded-lg bg-rose-50 p-4">
+            <p className="text-xs text-rose-700">Outstanding Balance</p>
+            <p className="mt-2 text-xl font-extrabold text-rose-800">
+              {isLoading ? "..." : money(data?.totalOutstanding ?? 0)}
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs text-muted-foreground">
+            Active learner fee accounts: {isLoading ? "..." : data?.activeAccounts ?? 0}
+          </p>
+          <p className="text-xs font-semibold text-emerald-700">
+            Collection rate: {isLoading
+              ? "..."
+              : data?.collectionRate == null
+                ? "No charges recorded"
+                : `${data.collectionRate}%`}
+          </p>
+        </div>
+
+        <p className="mt-2 text-[11px] text-muted-foreground">
+          Figures are calculated from recorded fee charges and payments.
+          They are not subscription billing figures.
+        </p>
+      </section>
+
+      {/* Attendance and academic charts */}
+      <section className="grid gap-4 xl:grid-cols-2">
         <div className="min-w-0 rounded-xl border bg-card p-4 shadow-sm sm:p-5">
           <div className="mb-4 flex items-center gap-2">
             <CalendarCheck className="h-5 w-5 text-[#08264f]" />
             <div>
               <h2 className="font-bold text-[#08264f]">Attendance Overview</h2>
               <p className="text-xs text-muted-foreground">
-                Daily attendance · Last seven days
+                All recorded sessions · Last seven days
+              </p>
+            </div>
+          </div>
+
+          <div className="mb-3 grid grid-cols-2 gap-3">
+            <div className="rounded-lg bg-sky-50 p-3">
+              <p className="text-xs text-slate-600">Today's Attendance</p>
+              <p className="mt-1 text-xl font-bold text-sky-800">
+                {data?.todayRate == null ? "—" : `${data.todayRate}%`}
+              </p>
+            </div>
+            <div className="rounded-lg bg-emerald-50 p-3">
+              <p className="text-xs text-slate-600">Seven-day Attendance</p>
+              <p className="mt-1 text-xl font-bold text-emerald-800">
+                {data?.attendanceRate == null
+                  ? "—"
+                  : `${data.attendanceRate}%`}
               </p>
             </div>
           </div>
@@ -561,7 +738,7 @@ function Dashboard() {
             </div>
           </div>
 
-          {data?.averageScore !== null && data?.averageScore !== undefined ? (
+          {data?.averageScore != null ? (
             <>
               <div className="relative h-48">
                 <ResponsiveContainer width="100%" height="100%">
@@ -596,12 +773,17 @@ function Dashboard() {
                 </div>
               </div>
 
+              <p className="mb-3 text-center text-xs text-muted-foreground">
+                Based on {data.scoreCount} recorded assessment marks.
+              </p>
+
               <div className="space-y-2">
                 {data.scoreBands.map((band, index) => {
                   const total = data.scoreBands.reduce(
                     (sum, item) => sum + item.value,
                     0,
                   );
+
                   const percentage = total
                     ? Math.round((band.value / total) * 100)
                     : 0;
@@ -622,55 +804,84 @@ function Dashboard() {
                   );
                 })}
               </div>
+
+              {data.performanceChart.length > 0 && (
+                <div className="mt-5 border-t pt-4">
+                  <h3 className="mb-3 text-sm font-bold text-[#08264f]">
+                    Performance by Learning Area
+                  </h3>
+                  <div className="space-y-3">
+                    {data.performanceChart.map((item) => (
+                      <div key={item.subject}>
+                        <div className="mb-1 flex justify-between gap-2 text-xs">
+                          <span className="text-muted-foreground">
+                            {item.subject}
+                          </span>
+                          <span className="font-bold">{item.average}%</span>
+                        </div>
+                        <div className="h-2 overflow-hidden rounded-full bg-slate-100">
+                          <div
+                            className="h-full rounded-full bg-emerald-500"
+                            style={{ width: `${item.average}%` }}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </>
           ) : (
             <div className="flex h-56 items-center justify-center rounded-lg bg-muted/30 text-center text-sm text-muted-foreground">
               Academic performance will appear after assessment marks are recorded.
             </div>
           )}
+
+          <p className="mt-4 text-[11px] text-muted-foreground">
+            Average score is calculated from each valid learner mark as a
+            percentage of its assessment maximum score.
+          </p>
         </div>
-
-        <aside className="rounded-xl border bg-sky-50/70 p-4 shadow-sm sm:p-5">
-          <div className="mb-4 flex items-center gap-2">
-            <Activity className="h-5 w-5 text-blue-700" />
-            <div>
-              <h2 className="font-bold text-[#08264f]">Quick Actions</h2>
-              <p className="text-xs text-muted-foreground">
-                Frequently used tools
-              </p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 gap-2">
-            {quickActions.map((item) => (
-              <Link
-                key={item.label}
-                to={item.link}
-                className={`flex min-h-11 items-center gap-3 rounded-lg px-3 py-3 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-0.5 ${item.color}`}
-              >
-                <item.icon className="h-5 w-5 shrink-0" />
-                <span className="flex-1">{item.label}</span>
-                <ArrowUpRight className="h-4 w-4 shrink-0" />
-              </Link>
-            ))}
-          </div>
-
-          <div className="mt-4 rounded-lg border border-sky-100 bg-white p-3">
-            <div className="flex items-center gap-2 text-sm font-bold text-[#08264f]">
-              <Bell className="h-4 w-4" />
-              Stay informed
-            </div>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Check important school updates.
-            </p>
-            <Button asChild size="sm" variant="outline" className="mt-2 w-full">
-              <Link to="/notifications">View notifications</Link>
-            </Button>
-          </div>
-        </aside>
       </section>
 
-      {/* Recent activity and modules */}
+      {/* Quick actions */}
+      <section className="rounded-xl border bg-sky-50/70 p-4 shadow-sm sm:p-5">
+        <div className="mb-4 flex items-center gap-2">
+          <Activity className="h-5 w-5 text-blue-700" />
+          <div>
+            <h2 className="font-bold text-[#08264f]">Quick Actions</h2>
+            <p className="text-xs text-muted-foreground">
+              Frequently used school tools
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+          {quickActions.map((item) => (
+            <Link
+              key={item.label}
+              to={item.link}
+              className={`flex min-h-12 items-center gap-3 rounded-lg px-3 py-3 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-0.5 ${item.color}`}
+            >
+              <item.icon className="h-5 w-5 shrink-0" />
+              <span className="flex-1">{item.label}</span>
+              <ArrowUpRight className="h-4 w-4 shrink-0" />
+            </Link>
+          ))}
+        </div>
+
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-sky-100 bg-white p-3">
+          <div className="flex items-center gap-2 text-sm font-bold text-[#08264f]">
+            <Bell className="h-4 w-4" />
+            Stay informed
+          </div>
+          <Button asChild size="sm" variant="outline">
+            <Link to="/notifications">View notifications</Link>
+          </Button>
+        </div>
+      </section>
+
+      {/* Recent activities and modules */}
       <section className="grid gap-4 xl:grid-cols-[1fr_1.2fr]">
         <div className="min-w-0 rounded-xl border bg-card p-4 shadow-sm sm:p-5">
           <div className="mb-4 flex items-center justify-between">
@@ -794,6 +1005,7 @@ function Dashboard() {
         )}
       </section>
 
+      {/* System administrator overview */}
       {isSystemAdmin && (
         <section className="rounded-xl border bg-card p-5 shadow-sm">
           <div className="flex items-center gap-2">
