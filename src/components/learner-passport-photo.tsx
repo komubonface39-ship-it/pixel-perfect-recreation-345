@@ -89,14 +89,14 @@ export async function uploadLearnerPassportPhoto(args: {
 }
 
 export function LearnerPassportAvatar({
-  schoolId, learnerId, photoPath, name, size = "md", className = "",
+  schoolId, learnerId, photoPath, photoUrl, name, size = "md", className = "",
 }: {
-  schoolId: string; learnerId: string; photoPath?: string | null; name: string;
+  schoolId: string; learnerId: string; photoPath?: string | null; photoUrl?: string | null; name: string;
   size?: "sm" | "md" | "lg"; className?: string;
 }) {
   const { data: url } = useQuery({
     queryKey: ["learner-passport-signed-url", schoolId, learnerId, photoPath],
-    enabled: Boolean(photoPath),
+    enabled: Boolean(photoPath && !photoUrl),
     staleTime: 45 * 60 * 1000,
     queryFn: async () => {
       if (!photoPath || !photoPath.startsWith(`${schoolId}/${learnerId}/`)) return null;
