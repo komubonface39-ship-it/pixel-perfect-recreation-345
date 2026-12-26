@@ -75,15 +75,21 @@ export async function uploadLearnerPassportPhoto(args: {
   const updated = await supabase.from("learners")
     .update({ passport_photo_path: path })
     .eq("id", args.learnerId)
-    .eq("school_id", args.schoolId);
-  if (updated.error) {
+    .eq("school_id", args.schoolId)
+    .select("id")
+    .maybeSingle();
+  if (updated.error || !updated.data) {
     await supabase.storage.from(PHOTO_BUCKET).remove([path]);
-    throw updated.error;
+    throw updated.error ?? new Error("You are not authorised to update this learner photograph.");
   }
 
   if (args.previousPath && args.previousPath !== path && args.previousPath.startsWith(`${args.schoolId}/${args.learnerId}/`)) {
     const removed = await supabase.storage.from(PHOTO_BUCKET).remove([args.previousPath]);
-    if (removed.error) console.warn("Previous learner passport photo cleanup needs retry.", removed.error);
+    if (removed.error) {
+      await supabase.from("learners").update({ passport_photo_path: args.previousPath }).eq("id", args.learnerId).eq("school_id", args.schoolId);
+      await supabase.storage.from(PHOTO_BUCKET).remove([path]);
+      throw removed.error;
+    }
   }
   return path;
 }
@@ -94,7 +100,7 @@ export function LearnerPassportAvatar({
   schoolId: string; learnerId: string; photoPath?: string | null; photoUrl?: string | null; name: string;
   size?: "sm" | "md" | "lg"; className?: string;
 }) {
-  const { data: url } = useQuery({
+  const { data: signedUrl } = useQuery({
     queryKey: ["learner-passport-signed-url", schoolId, learnerId, photoPath],
     enabled: Boolean(photoPath && !photoUrl),
     staleTime: 45 * 60 * 1000,
@@ -105,7 +111,7 @@ export function LearnerPassportAvatar({
       return data.signedUrl;
     },
   });
-  const dimensions = size === "lg" ? "h-24 w-20 rounded-lg" : size === "sm" ? "h-8 w-8" : "h-12 w-10 rounded-md";
+  const url = photoUrl ?? signedUrl;\n  const dimensions = size === "lg" ? "h-24 w-20 rounded-lg" : size === "sm" ? "h-8 w-8" : "h-12 w-10 rounded-md";
   return (
     <Avatar className={`${dimensions} shrink-0 border bg-muted ${className}`}>
       {url && <AvatarImage src={url} alt={`${name} passport photograph`} className="object-cover" />}
@@ -124,17 +130,17 @@ export function PassportPhotoPicker({
   const [error, setError] = useState("");
   useEffect(() => {
     if (!value) { setPreview(""); return; }
-    const url = URL.createObjectURL(value);
+    const url = URL.createObjectURL(value.file);
     setPreview(url);
     return () => URL.revokeObjectURL(url);
-  }, [value]);
+  }, [value?.file]);
   async function select(file?: File) {
-    if (!selection) return;
+    if (!file) return;
     try {
       await validatePassportPhoto(file);
       setError("");
       setPosition({ x: 50, y: 50 });
-      onChange(file);
+      onChange({ file, x: 50, y: 50 });
     } catch (e) {
       setError(e instanceof Error ? e.message : "Invalid photograph.");
       onChange(null);
@@ -175,7 +181,7 @@ export function LearnerPassportPhotoEditor({
   const [busy, setBusy] = useState(false);
   const qc = useQueryClient();
   async function save() {
-    if (!file) return;
+    if (!selection) return;
     setBusy(true);
     try {
       await uploadLearnerPassportPhoto({ schoolId, learnerId, file: selection.file, position: { x: selection.x, y: selection.y }, previousPath: photoPath });
@@ -190,10 +196,13 @@ export function LearnerPassportPhotoEditor({
     if (!photoPath || !photoPath.startsWith(`${schoolId}/${learnerId}/`)) return;
     setBusy(true);
     try {
-      const { error } = await supabase.from("learners").update({ passport_photo_path: null }).eq("id", learnerId).eq("school_id", schoolId);
-      if (error) throw error;
+      const updated = await supabase.from("learners").update({ passport_photo_path: null }).eq("id", learnerId).eq("school_id", schoolId).select("id").maybeSingle();
+      if (updated.error || !updated.data) throw updated.error ?? new Error("You are not authorised to remove this learner photograph.");
       const removed = await supabase.storage.from(PHOTO_BUCKET).remove([photoPath]);
-      if (removed.error) throw removed.error;
+      if (removed.error) {
+        await supabase.from("learners").update({ passport_photo_path: photoPath }).eq("id", learnerId).eq("school_id", schoolId);
+        throw removed.error;
+      }
       toast.success("Learner passport photograph removed.");
       await qc.invalidateQueries({ queryKey: ["learner-passport-signed-url", schoolId, learnerId] });
       onSaved();
