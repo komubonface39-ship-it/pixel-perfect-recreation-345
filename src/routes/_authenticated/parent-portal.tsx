@@ -17,7 +17,7 @@ import {
   type LinkStatus,
   type Relationship,
 } from "@/lib/parent-portal";
-import { requestParentLink } from "@/lib/parent.functions";
+import { requestParentLink } from "@/lib/parent.functions";\nimport { LearnerPassportAvatar } from "@/components/learner-passport-photo";
 import { PageHeader, EmptyState } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
