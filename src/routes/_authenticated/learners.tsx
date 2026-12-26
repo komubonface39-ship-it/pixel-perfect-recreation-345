@@ -3,6 +3,7 @@ import { StreamSelect } from "@/components/stream-select";
 import { classLabel, streamValue } from "@/lib/class-match";
 import { brandTitle } from "@/lib/brand";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { nextGrade } from "@/lib/grades";
 import { useEffect, useState } from "react";
 import {
@@ -32,6 +33,7 @@ import {
 } from "@/components/ui/dialog";
 import { BulkRegister } from "@/components/learners/bulk-register";
 import { LearnerPassportAvatar, PassportPhotoPicker, uploadLearnerPassportPhoto, type PassportPhotoSelection } from "@/components/learner-passport-photo";
+import { saveLearnerPassportPhoto } from "@/lib/learner.functions";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
@@ -88,6 +90,7 @@ function StatCard({
 function Learners() {
   const { school, canManage } = useSchool();
   const qc = useQueryClient();
+  const savePhoto = useServerFn(saveLearnerPassportPhoto);
 
   const [q, setQ] = useState("");
   const [grade, setGrade] = useState("all");
@@ -197,7 +200,7 @@ function Learners() {
 
     if (passportPhoto && created?.id) {
       try {
-        await uploadLearnerPassportPhoto({ schoolId: sid, learnerId: created.id, file: passportPhoto.file, position: { x: passportPhoto.x, y: passportPhoto.y } });
+        await uploadLearnerPassportPhoto({ schoolId: sid, learnerId: created.id, file: passportPhoto.file, position: { x: passportPhoto.x, y: passportPhoto.y } }, savePhoto);
       } catch (photoError) {
         toast.error(photoError instanceof Error ? `Learner registered, but photo upload failed: ${photoError.message}` : "Learner registered, but photo upload failed.");
       }
