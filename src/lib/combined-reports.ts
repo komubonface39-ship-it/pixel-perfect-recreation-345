@@ -1,4 +1,4 @@
-export type CombinedLearner = { id: string; first_name: string; last_name: string; admission_number?: string | null; assessment_number?: string | null };
+export type CombinedLearner = { id: string; first_name: string; last_name: string; admission_number?: string | null; assessment_number?: string | null; passport_photo_path?: string | null };
 
 /** One entry per learner (no duplicate report cards), sorted by name or admission number. */
 export function orderLearners<T extends CombinedLearner>(learners: T[], sort: "name" | "admission"): T[] {
