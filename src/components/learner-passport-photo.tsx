@@ -15,7 +15,7 @@ const PHOTO_BUCKET = "learner-passports";
 
 export async function uploadLearnerPassportPhoto(
   args: { schoolId: string; learnerId: string; file: File; position: { x: number; y: number } },
-  saveAction: (input: { data: SaveLearnerPassportPhotoInput }) => Promise<{ path: string }>,
+  saveAction: (input: { data: SaveLearnerPassportPhotoInput }) => Promise<{ path: string; cleanupWarning?: boolean }>,
 ) {
   const photo = await cropPassportPhoto(args.file, args.position);
   const bytes = new Uint8Array(await photo.arrayBuffer());
@@ -28,7 +28,7 @@ export async function uploadLearnerPassportPhoto(
     learnerId: args.learnerId,
     photoBase64: btoa(binary),
   } });
-  return saved.path;
+  return saved;
 }
 
 export function LearnerPassportAvatar({
