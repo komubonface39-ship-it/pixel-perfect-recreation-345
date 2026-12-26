@@ -52,53 +52,7 @@ USING (
   )
 );
 
-CREATE POLICY "learner passport photos staff upload"
-ON storage.objects FOR INSERT TO authenticated
-WITH CHECK (
-  bucket_id = 'learner-passports'
-  AND (storage.foldername(name))[1] ~* '^[0-9a-f-]{36}$'
-  AND (storage.foldername(name))[2] ~* '^[0-9a-f-]{36}$'
-  AND lower(storage.filename(name)) ~ '^[0-9a-f-]{36}\.jpg$'
-  AND EXISTS (
-    SELECT 1 FROM public.learners l
-    WHERE l.id = ((storage.foldername(name))[2])::uuid
-      AND l.school_id = ((storage.foldername(name))[1])::uuid
-      AND public.is_school_staff(auth.uid(), l.school_id)
-  )
-);
-
-CREATE POLICY "learner passport photos staff update"
-ON storage.objects FOR UPDATE TO authenticated
-USING (
-  bucket_id = 'learner-passports'
-  AND EXISTS (
-    SELECT 1 FROM public.learners l
-    WHERE l.id = ((storage.foldername(name))[2])::uuid
-      AND l.school_id = ((storage.foldername(name))[1])::uuid
-      AND public.is_school_staff(auth.uid(), l.school_id)
-  )
-)
-WITH CHECK (
-  bucket_id = 'learner-passports'
-  AND EXISTS (
-    SELECT 1 FROM public.learners l
-    WHERE l.id = ((storage.foldername(name))[2])::uuid
-      AND l.school_id = ((storage.foldername(name))[1])::uuid
-      AND public.is_school_staff(auth.uid(), l.school_id)
-  )
-);
-
-CREATE POLICY "learner passport photos staff delete"
-ON storage.objects FOR DELETE TO authenticated
-USING (
-  bucket_id = 'learner-passports'
-  AND EXISTS (
-    SELECT 1 FROM public.learners l
-    WHERE l.id = ((storage.foldername(name))[2])::uuid
-      AND l.school_id = ((storage.foldername(name))[1])::uuid
-      AND public.is_school_staff(auth.uid(), l.school_id)
-  )
-);
+-- Writes and removals are performed only by authenticated server actions after school/learner ownership checks.
 
 -- Expose only the private object path to the already-linked parent and learner portals.
 DROP FUNCTION IF EXISTS public.parent_learners();
