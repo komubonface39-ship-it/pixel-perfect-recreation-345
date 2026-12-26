@@ -7,7 +7,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
-import { cropPassportPhoto, LEARNER_PHOTO_MAX_BYTES, learnerPassportPathAllowed, validatePassportPhoto, type PassportPhotoSelection } from "@/lib/learner-passport-photo";
+import { cropPassportPhoto, learnerPassportPathAllowed, validatePassportPhoto, type PassportPhotoSelection } from "@/lib/learner-passport-photo";
 
 export async function uploadLearnerPassportPhoto(args: {
   schoolId: string; learnerId: string; file: File; position: { x: number; y: number }; previousPath?: string | null;
