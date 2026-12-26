@@ -27,6 +27,7 @@ import {
 import { questionsFor, type CareerQuestion } from "@/lib/career-guidance";
 import { requestLearnerLink } from "@/lib/learner.functions";
 import { PageHeader, EmptyState } from "@/components/page-header";
+import { LearnerPassportAvatar } from "@/components/learner-passport-photo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -66,6 +67,7 @@ type MyLearner = {
   grade: string;
   stream: string | null;
   status: string;
+  passport_photo_path: string | null;
 };
 
 type LinkRow = {
@@ -189,7 +191,7 @@ function LearnerPortal() {
     enabled: Boolean(userId),
     queryFn: async () => {
       const [me, links, announcements] = await Promise.all([
-        supabase.rpc("learner_my_learner"),
+        supabase.rpc("learner_my_learner_with_photo"),
         supabase
           .from("learner_links")
           .select("id, status, created_at, supervision_note")
@@ -240,7 +242,12 @@ function LearnerPortal() {
           <LearnerLinkRequestForm onSent={refresh} />
         </div>
       ) : (
-        <Tabs defaultValue="learning">
+        <>
+          <div className="mb-4 flex items-center gap-4 rounded-xl border bg-card p-4">
+            <LearnerPassportAvatar schoolId={me.school_id} learnerId={me.id} photoPath={me.passport_photo_path} name={`${me.first_name} ${me.last_name}`} size="lg" />
+            <div><p className="font-semibold">{me.first_name} {me.last_name}</p><p className="text-sm text-muted-foreground">{classLabel(me.grade, me.stream, " ")} · Assessment no. {me.assessment_number}</p></div>
+          </div>
+          <Tabs defaultValue="learning">
           <TabsList className="mb-4 flex-wrap">
             <TabsTrigger value="learning">My Learning</TabsTrigger>
             <TabsTrigger value="career">Career Adventure</TabsTrigger>
@@ -283,7 +290,8 @@ function LearnerPortal() {
               </div>
             )}
           </TabsContent>
-        </Tabs>
+          </Tabs>
+        </>
       )}
     </>
   );

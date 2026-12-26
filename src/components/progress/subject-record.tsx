@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { LearnerPassportAvatar } from "@/components/learner-passport-photo";
 import { useSchool } from "@/lib/school-context";
 import { usePerformanceSettings } from "@/hooks/use-performance-settings";
 import { summarizeSubject, suggestRemark, suggestSubjectRemark, type ProgressAssessment, type ProgressMark } from "@/lib/progress-records";
@@ -26,17 +27,23 @@ export function SubjectRecord({ sid, cls, termId, termLabel, logoUrl }: { sid: s
     queryKey: ["progress-subject", sid, cls.id, termId],
     queryFn: async () => {
       const [l, a, sa] = await Promise.all([
-        supabase.from("learners").select("id, first_name, last_name, assessment_number, stream").eq("school_id", sid).eq("grade", cls.grade).eq("status", "active").order("last_name"),
+        supabase.from("learners").select("id, first_name, last_name, assessment_number, stream, passport_photo_path").eq("school_id", sid).eq("grade", cls.grade).eq("status", "active").order("last_name"),
         supabase.from("assessments").select("id, title, kind, max_score, subject_id").eq("school_id", sid).eq("class_id", cls.id).eq("term_id", termId).order("created_at"),
         supabase.from("subject_assignments").select("subject_id, subjects(name), teachers(first_name, last_name, tsc_number, email)").eq("school_id", sid).eq("class_id", cls.id),
       ]);
+      const classLearners = (l.data ?? []).filter((x) => streamMatches(x.stream, cls.stream));
+      const photoPaths = classLearners.map((x) => x.passport_photo_path).filter((path): path is string => Boolean(path));
+      const signedPhotos = photoPaths.length ? await supabase.storage.from("learner-passports").createSignedUrls(photoPaths, 3600) : { data: [], error: null };
+      if (signedPhotos.error) throw signedPhotos.error;
+      const photoUrls = new Map((signedPhotos.data ?? []).filter((item) => item.path && item.signedUrl).map((item) => [item.path!, item.signedUrl!]));
+      const learners = classLearners.map((x) => ({ ...x, passport_photo_url: x.passport_photo_path ? photoUrls.get(x.passport_photo_path) ?? null : null }));
       const assessments = (a.data ?? []) as ProgressAssessment[];
       const ids = assessments.map((x) => x.id);
       const marks = ids.length ? ((await supabase.from("assessment_marks").select("assessment_id, learner_id, score, cbc_level").in("assessment_id", ids)).data ?? []) as ProgressMark[] : [];
       const subjIds = [...new Set([...assessments.map((x) => x.subject_id), ...(sa.data ?? []).map((x) => x.subject_id)])];
       const subjects = subjIds.length ? (await supabase.from("subjects").select("id, name").in("id", subjIds).order("name")).data ?? [] : [];
       type Asg = { subject_id: string; teachers: { first_name: string; last_name: string; tsc_number: string | null; email: string | null } | null };
-      return { learners: (l.data ?? []).filter((x) => streamMatches(x.stream, cls.stream)), assessments, marks, subjects, assignments: (sa.data ?? []) as unknown as Asg[] };
+      return { learners, assessments, marks, subjects, assignments: (sa.data ?? []) as unknown as Asg[] };
     },
     refetchInterval: 15000,
   });
@@ -85,7 +92,7 @@ export function SubjectRecord({ sid, cls, termId, termLabel, logoUrl }: { sid: s
             <tbody>{d.learners.map((l, i) => {
               const s = summarizeSubject(subjAssessments, d.marks, l.id, bands); const r = remarkOf(l.id);
               const sugg = suggestSubjectRemark(subjName, s.overall, subjAssessments.map((a) => ({ title: a.title, kind: a.kind, level: levelOf(a, l.id) })));
-              return <tr key={l.id}><td>{i + 1}</td><td>{l.first_name} {l.last_name}</td><td className="whitespace-nowrap">{l.assessment_number}</td>
+              return <tr key={l.id}><td>{i + 1}</td><td><span className="inline-flex items-center gap-2"><LearnerPassportAvatar schoolId={sid} learnerId={l.id} photoPath={l.passport_photo_path} photoUrl={l.passport_photo_url} name={`${l.first_name} ${l.last_name}`} size="sm" />{l.first_name} {l.last_name}</span></td><td className="whitespace-nowrap">{l.assessment_number}</td>
                 <td>{pctText(s.opener)}</td><td>{pctText(s.mid)}</td><td>{pctText(s.end)}</td><td>{pctText(s.termAvg)}</td><td>{s.formative ?? ""}</td><td className="font-semibold">{s.overall ?? ""}</td>
                 <td><RemarkField label={`Remarks for ${l.first_name} ${l.last_name}`} entry={r} suggestion={sugg} names={names} disabled={!canEdit} onSave={(payload) => save({ id: r?.id, section: "remark", learner_id: l.id, payload })} /></td></tr>;
             })}</tbody>

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { LearnerPassportAvatar } from "@/components/learner-passport-photo";
 import { useSchool } from "@/lib/school-context";
 import { usePerformanceSettings } from "@/hooks/use-performance-settings";
 import { attendanceSummary, summarizeSubject, type ProgressAssessment, type ProgressMark } from "@/lib/progress-records";
@@ -12,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { EditableText, ManualRows, RemarkField, useStaffNames, ReportHeader, SignOff, SourceTag, useEntries, useSaveEntry, useSubjectRemarks, type Entry, type Field } from "./entries";
 
 type Cls = { id: string; grade: string; stream: string | null; class_teacher_id: string | null };
-type Learner = { id: string; first_name: string; last_name: string; assessment_number: string; admission_number: string | null };
+type Learner = { id: string; first_name: string; last_name: string; assessment_number: string; admission_number: string | null; passport_photo_path: string | null; passport_photo_url?: string | null };
 const pct = (v: number | null) => (v == null ? "" : `${v}`);
 
 const FORMATIVE: Field[] = [{ key: "date", label: "Date" }, { key: "area", label: "Learning Area" }, { key: "strand", label: "Strand & Sub-Strand" }, { key: "task", label: "Learning Activity / Task", wide: true }, { key: "level", label: "Level" }, { key: "competencies", label: "Competencies & Values" }, { key: "remarks", label: "Remarks / Intervention" }];
@@ -29,13 +30,18 @@ export function ClassRecord({ sid, cls, termId, termLabel, logoUrl }: { sid: str
     refetchInterval: 15000,
     queryFn: async () => {
       const [l, a, subs, term, ct] = await Promise.all([
-        supabase.from("learners").select("id, first_name, last_name, assessment_number, admission_number, stream").eq("school_id", sid).eq("grade", cls.grade).eq("status", "active").order("last_name"),
+        supabase.from("learners").select("id, first_name, last_name, assessment_number, admission_number, stream, passport_photo_path").eq("school_id", sid).eq("grade", cls.grade).eq("status", "active").order("last_name"),
         supabase.from("assessments").select("id, title, kind, max_score, subject_id").eq("school_id", sid).eq("class_id", cls.id).eq("term_id", termId),
         supabase.from("subjects").select("id, name").eq("school_id", sid).order("name"),
         supabase.from("academic_terms").select("start_date, end_date").eq("id", termId).maybeSingle(),
         cls.class_teacher_id ? supabase.from("teachers").select("first_name, last_name, email").eq("id", cls.class_teacher_id).maybeSingle() : Promise.resolve({ data: null }),
       ]);
-      const learners = (l.data ?? []).filter((x) => streamMatches(x.stream, cls.stream)) as Learner[];
+      const classLearners = (l.data ?? []).filter((x) => streamMatches(x.stream, cls.stream)) as Learner[];
+      const photoPaths = classLearners.map((x) => x.passport_photo_path).filter((path): path is string => Boolean(path));
+      const signedPhotos = photoPaths.length ? await supabase.storage.from("learner-passports").createSignedUrls(photoPaths, 3600) : { data: [], error: null };
+      if (signedPhotos.error) throw signedPhotos.error;
+      const photoUrls = new Map((signedPhotos.data ?? []).filter((item) => item.path && item.signedUrl).map((item) => [item.path!, item.signedUrl!]));
+      const learners = classLearners.map((x) => ({ ...x, passport_photo_url: x.passport_photo_path ? photoUrls.get(x.passport_photo_path) ?? null : null }));
       const lids = learners.map((x) => x.id);
       const assessments = (a.data ?? []) as ProgressAssessment[];
       const ids = assessments.map((x) => x.id);
@@ -78,7 +84,7 @@ export function ClassRecord({ sid, cls, termId, termLabel, logoUrl }: { sid: str
       </div>
       <div className="space-y-8">
         {selected.map((l) => <LearnerSheet key={l.id} learner={l} d={d} rows={forLearner(l.id)} remarks={remarks.data} bands={bands} canEdit={canManage || isMine} canManage={canManage} names={names}
-          actions={actions} meta={{ schoolName: school?.name ?? "", contacts: reportSchoolDetails(school?.profile ?? null).contacts, logoUrl, termLabel, grade: `${cls.grade} ${streamLabel(cls.stream)}`, teacher: d.classTeacher ? `${d.classTeacher.first_name} ${d.classTeacher.last_name}` : "" }} />)}
+          actions={actions} meta={{ schoolId: sid, schoolName: school?.name ?? "", contacts: reportSchoolDetails(school?.profile ?? null).contacts, logoUrl, termLabel, grade: `${cls.grade} ${streamLabel(cls.stream)}`, teacher: d.classTeacher ? `${d.classTeacher.first_name} ${d.classTeacher.last_name}` : "" }} />)}
       </div>
     </div>
   );
@@ -100,7 +106,7 @@ const GENERAL: { key: string; label: string }[] = [
 function LearnerSheet({ learner: l, d, rows, remarks, bands, canEdit: canEditBase, canManage, actions, meta, names }: {
   learner: Learner; d: Data; rows: Entry[]; remarks: { subject_id: string; learner_id: string; section: string; payload: { text?: string; assessment_id?: string } }[]; names: Record<string, string>;
   bands: ReturnType<ReturnType<typeof usePerformanceSettings>["forGrade"]>; canEdit: boolean; canManage: boolean;
-  actions: ReturnType<typeof useSaveEntry>; meta: { schoolName: string; contacts: string; logoUrl: string | null; termLabel: string; grade: string; teacher: string };
+  actions: ReturnType<typeof useSaveEntry>; meta: { schoolId: string; schoolName: string; contacts: string; logoUrl: string | null; termLabel: string; grade: string; teacher: string };
 }) {
   const finalized = rows.some((r) => r.finalized);
   const canEdit = canEditBase && (!finalized || canManage);
@@ -130,7 +136,7 @@ function LearnerSheet({ learner: l, d, rows, remarks, bands, canEdit: canEditBas
       <ReportHeader logoUrl={meta.logoUrl} schoolName={meta.schoolName} contacts={meta.contacts} title="COMPETENCY-BASED CURRICULUM (CBC)" subtitle="Learner's Holistic Progress & Assessment Record" />
       <table className="progress-table progress-meta"><tbody>
         <tr><td colSpan={2}><b>SCHOOL NAME:</b> {meta.schoolName}</td><td><b>TERM / YEAR:</b> {meta.termLabel}</td></tr>
-        <tr><td><b>LEARNER'S FULL NAME:</b> {l.first_name} {l.last_name}</td><td><b>KNEC ASSESSMENT NO.:</b> {l.assessment_number}</td><td><b>GRADE / STREAM:</b> {meta.grade}</td></tr>
+        <tr><td><b>LEARNER'S FULL NAME:</b> <span className="inline-flex items-center gap-2 align-middle"><LearnerPassportAvatar schoolId={meta.schoolId} learnerId={l.id} photoPath={l.passport_photo_path} photoUrl={l.passport_photo_url} name={`${l.first_name} ${l.last_name}`} size="sm" />{l.first_name} {l.last_name}</span></td><td><b>KNEC ASSESSMENT NO.:</b> {l.assessment_number}</td><td><b>GRADE / STREAM:</b> {meta.grade}</td></tr>
         <tr><td colSpan={2}><b>CLASS TEACHER:</b> {meta.teacher}</td><td><b>ADM NO.:</b> {l.admission_number ?? ""}</td></tr>
       </tbody></table>
       <p className="progress-key"><b>PERFORMANCE RUBRIC KEY:</b> {bands.map((b) => `${b.code} = ${b.label}`).join(" | ")}</p>

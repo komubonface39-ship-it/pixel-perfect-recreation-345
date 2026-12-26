@@ -18,6 +18,7 @@ import {
   type Relationship,
 } from "@/lib/parent-portal";
 import { requestParentLink } from "@/lib/parent.functions";
+import { LearnerPassportAvatar } from "@/components/learner-passport-photo";
 import { PageHeader, EmptyState } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -87,6 +88,7 @@ type LinkedLearner = {
   stream: string | null;
   status: string;
   relationship: string;
+  passport_photo_path: string | null;
 };
 
 type LinkRow = {
@@ -683,7 +685,7 @@ function ParentPortal() {
         updates,
         schools,
       ] = await Promise.all([
-        supabase.rpc("parent_learners"),
+        supabase.rpc("parent_learners_with_photo"),
 
         supabase
           .from("parent_learner_links")
@@ -808,12 +810,18 @@ function ParentPortal() {
               </div>
 
               {learner && (
+                <>
+                  <div className="mb-4 flex items-center gap-4 rounded-xl border bg-card p-4">
+                    <LearnerPassportAvatar schoolId={learner.school_id} learnerId={learner.id} photoPath={learner.passport_photo_path} name={`${learner.first_name} ${learner.last_name}`} size="lg" />
+                    <div><p className="font-semibold">{learner.first_name} {learner.last_name}</p><p className="text-sm text-muted-foreground">{base?.schoolNames[learner.school_id] ?? "School"} · {classLabel(learner.grade, learner.stream, " ")}</p></div>
+                  </div>
                 <LearnerView
                   learner={learner}
                   schoolName={
                     base?.schoolNames[learner.school_id] ?? ""
                   }
                 />
+                </>
               )}
             </>
           )}

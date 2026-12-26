@@ -10,6 +10,7 @@ import { autoEvaluate, nextComment } from "@/lib/cbc";
 import { streamMatches, streamLabel, learnersOutsideScope, normStream } from "@/lib/class-match";
 import { PageHeader, EmptyState } from "@/components/page-header";
 import { MarksUpload } from "@/components/marks-upload";
+import { LearnerPassportAvatar } from "@/components/learner-passport-photo";
 import { ScanImageButton } from "@/components/scan-image-dialog";
 import { matchScannedMarks } from "@/lib/ocr";
 import { Button } from "@/components/ui/button";
@@ -179,13 +180,18 @@ function MarksGrid({ assessmentId, classId, grade, stream, schoolId }: { assessm
     queryFn: async () => {
       const [a, l, m] = await Promise.all([
         supabase.from("assessments").select("*").eq("id", assessmentId).single(),
-        supabase.from("learners").select("id, first_name, last_name, admission_number, assessment_number, stream").eq("school_id", schoolId).eq("grade", grade).eq("status", "active").order("last_name"),
+        supabase.from("learners").select("id, first_name, last_name, admission_number, assessment_number, stream, passport_photo_path").eq("school_id", schoolId).eq("grade", grade).eq("status", "active").order("last_name"),
         supabase.from("assessment_marks").select("*").eq("assessment_id", assessmentId),
       ]);
       for (const result of [a, l, m]) if (result.error) throw result.error;
       if (!a.data) throw new Error("Assessment not found.");
       if (a.data.class_id !== classId || a.data.school_id !== schoolId) throw new Error("This assessment belongs to a different class.");
-      const learners = (l.data ?? []).filter((learner) => streamMatches(learner.stream, stream));
+      const classLearners = (l.data ?? []).filter((learner) => streamMatches(learner.stream, stream));
+      const photoPaths = classLearners.map((learner) => learner.passport_photo_path).filter((path): path is string => Boolean(path));
+      const signedPhotos = photoPaths.length ? await supabase.storage.from("learner-passports").createSignedUrls(photoPaths, 3600) : { data: [], error: null };
+      if (signedPhotos.error) throw signedPhotos.error;
+      const photoUrls = new Map((signedPhotos.data ?? []).filter((item) => item.path && item.signedUrl).map((item) => [item.path!, item.signedUrl!]));
+      const learners = classLearners.map((learner) => ({ ...learner, passport_photo_url: learner.passport_photo_path ? photoUrls.get(learner.passport_photo_path) ?? null : null }));
       return { a: a.data, learners, marks: m.data ?? [] };
     },
   });
@@ -274,8 +280,7 @@ function MarksGrid({ assessmentId, classId, grade, stream, schoolId }: { assessm
                 <tr key={l.id} className="align-top">
                   <td className="p-2 text-muted-foreground">{i + 1}</td>
                   <td className="p-2">
-                    <p className="font-medium">{l.first_name} {l.last_name}</p>
-                    <p className="text-xs text-muted-foreground">Assess. No. {l.assessment_number}</p>
+                    <div className="flex items-center gap-2"><LearnerPassportAvatar schoolId={schoolId} learnerId={l.id} photoPath={l.passport_photo_path} photoUrl={l.passport_photo_url} name={`${l.first_name} ${l.last_name}`} size="sm" /><div><p className="font-medium">{l.first_name} {l.last_name}</p><p className="text-xs text-muted-foreground">Assess. No. {l.assessment_number}</p></div></div>
                   </td>
                   <td className="p-2">
                     <Input inputMode="decimal" aria-label={`Mark for ${l.first_name} ${l.last_name}`} value={v.score} aria-invalid={invalid}

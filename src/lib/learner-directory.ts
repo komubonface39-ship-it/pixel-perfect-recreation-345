@@ -30,7 +30,7 @@ function directoryQuery(
   let query = client.from("learners").select(
     idsOnly
       ? "id"
-      : "id,first_name,last_name,assessment_number,admission_number,grade,stream,guardian_name,guardian_phone,status,gender",
+      : "id,first_name,last_name,assessment_number,admission_number,grade,stream,guardian_name,guardian_phone,status,gender,passport_photo_path",
     { count: "exact" },
   ).eq("school_id", scope.schoolId);
 
@@ -58,10 +58,12 @@ export async function fetchLearnerPage(
   const { data, count, error } = await query;
   if (error) throw error;
 
-  return {
-    learners: (data ?? []) as unknown as LearnerDirectoryRow[],
-    count: count ?? 0,
-  };
+  const rows = (data ?? []) as unknown as LearnerDirectoryRow[];
+  const paths = rows.map((row) => row.passport_photo_path).filter((path): path is string => Boolean(path));
+  const signed = paths.length ? await client.storage.from("learner-passports").createSignedUrls(paths, 3600) : { data: [], error: null };
+  if (signed.error) throw signed.error;
+  const urls = new Map((signed.data ?? []).filter((item) => item.path && item.signedUrl).map((item) => [item.path!, item.signedUrl!]));
+  return { learners: rows.map((row) => ({ ...row, passport_photo_url: row.passport_photo_path ? urls.get(row.passport_photo_path) ?? null : null })), count: count ?? 0 };
 }
 
 export type LearnerDirectoryRow = Pick<
@@ -77,7 +79,8 @@ export type LearnerDirectoryRow = Pick<
   | "guardian_phone"
   | "status"
   | "gender"
->;
+  | "passport_photo_path"
+> & { passport_photo_url?: string | null };
 
 export async function fetchPromotionIds(
   client: SupabaseClient<Database>,

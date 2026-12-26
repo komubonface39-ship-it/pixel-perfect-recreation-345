@@ -3,6 +3,7 @@ import { StreamSelect } from "@/components/stream-select";
 import { classLabel, streamValue } from "@/lib/class-match";
 import { brandTitle } from "@/lib/brand";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { nextGrade } from "@/lib/grades";
 import { useEffect, useState } from "react";
 import {
@@ -31,6 +32,8 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger,
 } from "@/components/ui/dialog";
 import { BulkRegister } from "@/components/learners/bulk-register";
+import { LearnerPassportAvatar, PassportPhotoPicker, uploadLearnerPassportPhoto, type PassportPhotoSelection } from "@/components/learner-passport-photo";
+import { saveLearnerPassportPhoto } from "@/lib/learner.functions";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
@@ -87,6 +90,7 @@ function StatCard({
 function Learners() {
   const { school, canManage } = useSchool();
   const qc = useQueryClient();
+  const savePhoto = useServerFn(saveLearnerPassportPhoto);
 
   const [q, setQ] = useState("");
   const [grade, setGrade] = useState("all");
@@ -96,6 +100,7 @@ function Learners() {
   const [promoting, setPromoting] = useState(false);
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState(empty);
+  const [passportPhoto, setPassportPhoto] = useState<PassportPhotoSelection | null>(null);
 
   const sid = school?.id;
 
@@ -177,12 +182,12 @@ function Learners() {
       Object.entries(form).map(([key, value]) => [key, value.trim()]),
     ) as typeof empty;
 
-    const { error } = await supabase.from("learners").insert({
+    const { data: created, error } = await supabase.from("learners").insert({
       ...cleaned,
       stream: streamValue(cleaned.stream),
       date_of_birth: form.date_of_birth || null,
       school_id: sid,
-    });
+    }).select("id").single();
 
     if (error) {
       if (error.code === "23505") {
@@ -193,7 +198,15 @@ function Learners() {
       return;
     }
 
+    if (passportPhoto && created?.id) {
+      try {
+        await uploadLearnerPassportPhoto({ schoolId: sid, learnerId: created.id, file: passportPhoto.file, position: { x: passportPhoto.x, y: passportPhoto.y } }, savePhoto);
+      } catch (photoError) {
+        toast.error(photoError instanceof Error ? `Learner registered, but photo upload failed: ${photoError.message}` : "Learner registered, but photo upload failed.");
+      }
+    }
     toast.success("Learner registered successfully");
+    setPassportPhoto(null);
     setForm(empty);
     setOpen(false);
     qc.invalidateQueries({ queryKey: ["learners", sid] });
@@ -309,6 +322,7 @@ function Learners() {
                   </DialogHeader>
 
                   <form onSubmit={save} className="grid grid-cols-2 gap-3">
+                    <PassportPhotoPicker value={passportPhoto} onChange={setPassportPhoto} />
                     <div className="col-span-2 space-y-1.5">
                       <Label>Assessment number (permanent)</Label>
                       <Input required {...f("assessment_number")} />
@@ -510,9 +524,7 @@ function Learners() {
                         </TableCell>
                         <TableCell>
                           <div className="flex min-w-40 items-center gap-3">
-                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-100 font-bold text-blue-700">
-                              {initials}
-                            </div>
+                            <LearnerPassportAvatar schoolId={sid!} learnerId={learner.id} photoPath={learner.passport_photo_path} photoUrl={learner.passport_photo_url} name={`${learner.first_name} ${learner.last_name}`} size="md" />
                             <span className="font-semibold text-slate-900">
                               {learner.first_name} {learner.last_name}
                             </span>

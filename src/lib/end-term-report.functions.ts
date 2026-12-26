@@ -28,7 +28,7 @@ async function workspace(db:SupabaseClient<Database>,sid:string,termId?:string){
   pages(from=>db.from("subjects").select("*").eq("school_id",sid).order("id").range(from,from+999)),
   pages(from=>db.from("teachers").select("id,first_name,last_name").eq("school_id",sid).order("id").range(from,from+999)),
   pages(from=>db.from("subject_assignments").select("class_id,subject_id,teacher_id").eq("school_id",sid).order("id").range(from,from+999)),
-  pages(from=>db.from("learners").select("id,first_name,last_name,grade,stream,assessment_number,admission_number").eq("school_id",sid).eq("status","active").order("id").range(from,from+999)),
+  pages(from=>db.from("learners").select("id,first_name,last_name,grade,stream,assessment_number,admission_number,passport_photo_path").eq("school_id",sid).eq("status","active").order("id").range(from,from+999)),
   db.from("performance_level_settings").select("level,bands").eq("school_id",sid),
   db.from("school_print_settings")
   .select("logo_path, headteacher_name, headteacher_signature_path, school_stamp_path, show_logo, show_signature, show_stamp")
@@ -45,8 +45,12 @@ async function workspace(db:SupabaseClient<Database>,sid:string,termId?:string){
  for(let i=0;i<ids.length;i+=50){const chunk=ids.slice(i,i+50);marks.push(...await pages(from=>db.from("assessment_marks").select("*").eq("school_id",sid).in("assessment_id",chunk).order("id").range(from,from+999)));rules.push(...await pages(from=>db.from("end_term_assessment_rules").select("*").eq("school_id",sid).in("assessment_id",chunk).order("assessment_id").range(from,from+999)));}
  const saved=term ? await pages(from=>db.from("end_term_reports").select("*").eq("school_id",sid).eq("term_id",term.id).order("version",{ascending:false}).order("id").range(from,from+999)):[];
  let logoUrl:string|null=null;
+ const photoPaths=learners.map(l=>l.passport_photo_path).filter((p):p is string=>Boolean(p));
+ const photoUrls=new Map<string,string>();
+ if(photoPaths.length){const signed=await db.storage.from("learner-passports").createSignedUrls(photoPaths,3600);if(!signed.error)for(const item of signed.data??[])if(item.path&&item.signedUrl)photoUrls.set(item.path,item.signedUrl);}
+ const learnersWithPhotos=learners.map(l=>({...l,photoUrl:l.passport_photo_path?photoUrls.get(l.passport_photo_path)??null:null}));
  if(logo.data?.logo_path && schoolLogoPathAllowed(sid,logo.data.logo_path)){const signed=await db.storage.from("school_assets").createSignedUrl(logo.data.logo_path,3600);if(signed.error)throw signed.error;logoUrl=signed.data.signedUrl;}
- return {school:school.data,terms,term,classes,subjects,teachers,assignments,learners,settings: Object.fromEntries((settings.data ?? []).map(s=>[s.level,s.bands])) as PerformanceSettings,assessments,marks,rules,saved,logoUrl};
+ return {school:school.data,terms,term,classes,subjects,teachers,assignments,learners:learnersWithPhotos,settings: Object.fromEntries((settings.data ?? []).map(s=>[s.level,s.bands])) as PerformanceSettings,assessments,marks,rules,saved,logoUrl};
 }
 export type EndTermWorkspace=Awaited<ReturnType<typeof workspace>>;
 export type EndTermSnapshot=Omit<FinalReportModel,"rows"> & ReturnType<typeof consolidateEndTerm> & {sourceSignature:string};
@@ -69,7 +73,7 @@ export async function buildEndTermSnapshot(w:EndTermWorkspace,learnerId:string):
  const source=JSON.stringify({assessments,marks:marks.map(m=>({assessment_id:m.assessment_id,score:m.score})).sort((a,b)=>a.assessment_id.localeCompare(b.assessment_id)),rules:w.rules.filter(r=>assessments.some(a=>a.id===r.assessment_id)).map(r=>({id:r.assessment_id,status:r.status,weight:r.weight})).sort((a,b)=>a.id.localeCompare(b.id)),bands,subjects:relevant.map(s=>s.id)});
  const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(source));const sourceSignature=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,"0")).join("");
  const details=reportSchoolDetails(w.school.profile);
- return {...result,sourceSignature,schoolName:w.school.name,schoolCode:w.school.school_code,logoUrl:w.logoUrl,contacts:details.contacts,headTeacher:details.headTeacher,learnerName:`${l.first_name} ${l.last_name}`,number:l.assessment_number || l.admission_number || "—",grade:l.grade,stream:l.stream ?? "",classTeacher:name(c.class_teacher_id),term:w.term.term,year:w.term.year,status:"draft",date:"",closingDate:w.term.end_date ? new Date(w.term.end_date).toLocaleDateString("en-GB"):"",teacherComment:"",headComment:"",bands,strengths:"",improvement:""};
+ return {...result,sourceSignature,schoolName:w.school.name,schoolCode:w.school.school_code,logoUrl:w.logoUrl,contacts:details.contacts,headTeacher:details.headTeacher,learnerName:`${l.first_name} ${l.last_name}`,photoUrl:l.photoUrl ?? null,number:l.assessment_number || l.admission_number || "—",grade:l.grade,stream:l.stream ?? "",classTeacher:name(c.class_teacher_id),term:w.term.term,year:w.term.year,status:"draft",date:"",closingDate:w.term.end_date ? new Date(w.term.end_date).toLocaleDateString("en-GB"):"",teacherComment:"",headComment:"",bands,strengths:"",improvement:""};
 }
 
 export const getEndTermWorkspace=createServerFn({method:"POST"}).middleware([requireSupabaseAuth]).inputValidator(scope).handler(async({data,context})=>{
@@ -99,7 +103,7 @@ export const saveEndTermReports=createServerFn({method:"POST"}).middleware([requ
   snapshot.rows=snapshot.rows.map(r=>({...r,remark:selected.subjects[r.subjectId] ?? ""}));
   snapshot.status=data.status;snapshot.date=data.status==="approved" ? new Date().toLocaleDateString("en-GB"):"";
   // Expiring signed URLs are not persisted; reopening always resolves the school's current logo.
-  prepared.push({school_id:data.schoolId,term_id:data.termId,learner_id:id,version:(latest?.version ?? 0)+1,status:data.status,snapshot:{...snapshot,logoUrl:null} as unknown as NonNullable<Json>,comments:selected as unknown as NonNullable<Json>,source_signature:snapshot.sourceSignature,created_by:context.userId,approved_by:data.status==="approved" ? context.userId:null,approved_at:data.status==="approved" ? new Date().toISOString():null});
+  prepared.push({school_id:data.schoolId,term_id:data.termId,learner_id:id,version:(latest?.version ?? 0)+1,status:data.status,snapshot:{...snapshot,logoUrl:null,photoUrl:null} as unknown as NonNullable<Json>,comments:selected as unknown as NonNullable<Json>,source_signature:snapshot.sourceSignature,created_by:context.userId,approved_by:data.status==="approved" ? context.userId:null,approved_at:data.status==="approved" ? new Date().toISOString():null});
  }
  // Privileged snapshot write is necessary: client RLS grants read-only access, preventing forged grades or approvals.
  const {supabaseAdmin}=await import("@/integrations/supabase/client.server");
