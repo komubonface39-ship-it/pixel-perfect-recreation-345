@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
 
 export const LEARNER_PHOTO_MAX_BYTES = 2 * 1024 * 1024;
+export type PassportPhotoSelection = { file: File; x: number; y: number };
 const PHOTO_BUCKET = "learner-passports";
 
 function isJpeg(bytes: Uint8Array) {
@@ -58,11 +59,11 @@ export async function cropPassportPhoto(file: File, position: { x: number; y: nu
 }
 
 export async function uploadLearnerPassportPhoto(args: {
-  schoolId: string; learnerId: string; file: File; previousPath?: string | null;
+  schoolId: string; learnerId: string; file: File; position: { x: number; y: number }; previousPath?: string | null;
 }) {
   // Supabase Storage enforces the bucket's 2 MB and image/jpeg limits server-side.
   // The selected source is also signature-checked before it is normalized to JPEG.
-  const photo = await cropPassportPhoto(args.file, { x: 50, y: 50 });
+  const photo = await cropPassportPhoto(args.file, args.position);
   const path = `${args.schoolId}/${args.learnerId}/${crypto.randomUUID()}.jpg`;
   const uploaded = await supabase.storage.from(PHOTO_BUCKET).upload(path, photo, {
     contentType: "image/jpeg",
@@ -116,7 +117,7 @@ export function LearnerPassportAvatar({
 export function PassportPhotoPicker({
   value, onChange, disabled = false,
 }: {
-  value: File | null; onChange: (file: File | null) => void; disabled?: boolean;
+  value: PassportPhotoSelection | null; onChange: (selection: PassportPhotoSelection | null) => void; disabled?: boolean;
 }) {
   const [preview, setPreview] = useState("");
   const [position, setPosition] = useState({ x: 50, y: 50 });
@@ -128,7 +129,7 @@ export function PassportPhotoPicker({
     return () => URL.revokeObjectURL(url);
   }, [value]);
   async function select(file?: File) {
-    if (!file) return;
+    if (!selection) return;
     try {
       await validatePassportPhoto(file);
       setError("");
@@ -150,13 +151,13 @@ export function PassportPhotoPicker({
           {preview ? <img src={preview} alt="Selected learner passport preview" className="h-full w-full object-cover" style={{ objectPosition: `${position.x}% ${position.y}%` }} /> : <div className="text-center text-muted-foreground"><ImagePlus className="mx-auto h-8 w-8" /><span className="mt-1 block text-xs">Photo preview</span></div>}
         </div>
         <div className="min-w-0 flex-1 space-y-3">
-          <div className="space-y-1"><Label>Horizontal positioning</Label><Slider min={0} max={100} step={1} value={[position.x]} onValueChange={([x]) => setPosition((p) => ({ ...p, x: x ?? 50 }))} disabled={!preview || disabled} /></div>
-          <div className="space-y-1"><Label>Vertical positioning</Label><Slider min={0} max={100} step={1} value={[position.y]} onValueChange={([y]) => setPosition((p) => ({ ...p, y: y ?? 50 }))} disabled={!preview || disabled} /></div>
+          <div className="space-y-1"><Label>Horizontal positioning</Label><Slider min={0} max={100} step={1} value={[position.x]} onValueChange={([x]) => { const next = x ?? 50; setPosition((p) => ({ ...p, x: next })); if (value) onChange({ ...value, x: next }); }} disabled={!preview || disabled} /></div>
+          <div className="space-y-1"><Label>Vertical positioning</Label><Slider min={0} max={100} step={1} value={[position.y]} onValueChange={([y]) => { const next = y ?? 50; setPosition((p) => ({ ...p, y: next })); if (value) onChange({ ...value, y: next }); }} disabled={!preview || disabled} /></div>
           <div className="flex flex-wrap gap-2">
             <Button type="button" variant="outline" size="sm" disabled={disabled}><Label htmlFor="learner-passport-file" className="flex cursor-pointer items-center"><Upload className="mr-2 h-4 w-4" />{value ? "Replace photo" : "Upload photo"}</Label></Button>
             <input id="learner-passport-file" type="file" accept="image/jpeg,image/png,.jpg,.jpeg,.png" className="sr-only" disabled={disabled} onChange={(e) => { void select(e.target.files?.[0]); e.currentTarget.value = ""; }} />
             {value && <Button type="button" variant="ghost" size="sm" disabled={disabled} onClick={() => { onChange(null); setError(""); }}><Trash2 className="mr-1 h-4 w-4" />Cancel photo</Button>}
-            {value && <Button type="button" variant="ghost" size="sm" onClick={() => setPosition({ x: 50, y: 50 })}><RotateCcw className="mr-1 h-4 w-4" />Reset crop</Button>}
+            {value && <Button type="button" variant="ghost" size="sm" onClick={() => { setPosition({ x: 50, y: 50 }); if (value) onChange({ ...value, x: 50, y: 50 }); }}><RotateCcw className="mr-1 h-4 w-4" />Reset crop</Button>}
           </div>
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         </div>
@@ -170,16 +171,16 @@ export function LearnerPassportPhotoEditor({
 }: {
   schoolId: string; learnerId: string; photoPath?: string | null; name: string; editable: boolean; onSaved: () => void;
 }) {
-  const [file, setFile] = useState<File | null>(null);
+  const [selection, setSelection] = useState<PassportPhotoSelection | null>(null);
   const [busy, setBusy] = useState(false);
   const qc = useQueryClient();
   async function save() {
     if (!file) return;
     setBusy(true);
     try {
-      await uploadLearnerPassportPhoto({ schoolId, learnerId, file, previousPath: photoPath });
+      await uploadLearnerPassportPhoto({ schoolId, learnerId, file: selection.file, position: { x: selection.x, y: selection.y }, previousPath: photoPath });
       toast.success("Learner passport photograph updated.");
-      setFile(null);
+      setSelection(null);
       await qc.invalidateQueries({ queryKey: ["learner-passport-signed-url", schoolId, learnerId] });
       onSaved();
     } catch (e) { toast.error(e instanceof Error ? e.message : "Photo upload failed."); }
@@ -205,8 +206,8 @@ export function LearnerPassportPhotoEditor({
         <LearnerPassportAvatar schoolId={schoolId} learnerId={learnerId} photoPath={photoPath} name={name} size="lg" />
         <div><h2 className="font-semibold">Passport photograph</h2><p className="text-xs text-muted-foreground">{photoPath ? "Private school record" : "No photograph uploaded"}</p></div>
       </div>
-      {editable && <PassportPhotoPicker value={file} onChange={setFile} disabled={busy} />}
-      {editable && <div className="flex flex-wrap gap-2"><Button type="button" onClick={save} disabled={!file || busy}>{busy ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Uploading…</> : "Save photograph"}</Button>{photoPath && <Button type="button" variant="outline" onClick={remove} disabled={busy}><Trash2 className="mr-2 h-4 w-4" />Remove photo</Button>}</div>}
+      {editable && <PassportPhotoPicker value={selection} onChange={setSelection} disabled={busy} />}
+      {editable && <div className="flex flex-wrap gap-2"><Button type="button" onClick={save} disabled={!selection || busy}>{busy ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Uploading…</> : "Save photograph"}</Button>{photoPath && <Button type="button" variant="outline" onClick={remove} disabled={busy}><Trash2 className="mr-2 h-4 w-4" />Remove photo</Button>}</div>}
     </section>
   );
 }
