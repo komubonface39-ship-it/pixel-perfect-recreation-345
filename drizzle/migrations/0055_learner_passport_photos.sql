@@ -18,7 +18,7 @@ USING (
     SELECT 1 FROM public.learners l
     WHERE l.id = ((storage.foldername(name))[2])::uuid
       AND l.school_id = ((storage.foldername(name))[1])::uuid
-      AND public.is_school_staff(auth.uid(), l.school_id)
+      AND (public.is_school_staff(auth.uid(), l.school_id) OR public.is_system_admin(auth.uid()))
   )
 );
 
