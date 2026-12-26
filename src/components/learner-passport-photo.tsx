@@ -13,7 +13,7 @@ export type PassportPhotoSelection = { file: File; x: number; y: number };
 
 export function learnerPassportPathAllowed(path: string, schoolId: string, learnerId: string) {
   const parts = path.split("/");
-  return parts.length === 3 && parts[0] === schoolId && parts[1] === learnerId && /^[0-9a-f-]{36}\\.jpg$/i.test(parts[2] ?? "");
+  return parts.length === 3 && parts[0] === schoolId && parts[1] === learnerId && /^[0-9a-f-]{36}\.jpg$/i.test(parts[2] ?? "");
 }
 const PHOTO_BUCKET = "learner-passports";
 
