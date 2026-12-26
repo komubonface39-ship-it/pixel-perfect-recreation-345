@@ -67,6 +67,7 @@ type MyLearner = {
   grade: string;
   stream: string | null;
   status: string;
+  passport_photo_path: string | null;
 };
 
 type LinkRow = {
@@ -241,7 +242,12 @@ function LearnerPortal() {
           <LearnerLinkRequestForm onSent={refresh} />
         </div>
       ) : (
-        <Tabs defaultValue="learning">
+        <>
+          <div className="mb-4 flex items-center gap-4 rounded-xl border bg-card p-4">
+            <LearnerPassportAvatar schoolId={me.school_id} learnerId={me.id} photoPath={me.passport_photo_path} name={`${me.first_name} ${me.last_name}`} size="lg" />
+            <div><p className="font-semibold">{me.first_name} {me.last_name}</p><p className="text-sm text-muted-foreground">{classLabel(me.grade, me.stream, " ")} · Assessment no. {me.assessment_number}</p></div>
+          </div>
+          <Tabs defaultValue="learning">
           <TabsList className="mb-4 flex-wrap">
             <TabsTrigger value="learning">My Learning</TabsTrigger>
             <TabsTrigger value="career">Career Adventure</TabsTrigger>
@@ -284,7 +290,8 @@ function LearnerPortal() {
               </div>
             )}
           </TabsContent>
-        </Tabs>
+          </Tabs>
+        </>
       )}
     </>
   );
