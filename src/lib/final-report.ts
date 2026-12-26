@@ -6,7 +6,7 @@ export interface FinalMark { learner_id: string; assessment_id: string; score: n
 export interface FinalExamCell { score: number; max: number; percentage: number; code: string }
 export interface FinalReportRow { subject: string; teacher: string; exams: (FinalExamCell | null)[]; average: number | null; code: string; remark?: string; details?: { title:string; score:number|null; max:number; percentage:number|null; weight:number; state:string }[] }
 export interface FinalReportModel {
-  schoolName: string; schoolCode: string; logoUrl: string | null; contacts: string;
+  schoolName: string; schoolCode: string; logoUrl: string | null; photoUrl?: string | null; contacts: string;
   learnerName: string; number: string; grade: string; stream: string; classTeacher: string; headTeacher: string;
   term: number; year: number; status: string; date: string; closingDate: string;
   teacherComment: string; headComment: string; exams: string[]; rows: FinalReportRow[];
