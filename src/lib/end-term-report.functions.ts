@@ -44,7 +44,11 @@ async function workspace(db:SupabaseClient<Database>,sid:string,termId?:string){
  const rules:Database["public"]["Tables"]["end_term_assessment_rules"]["Row"][]=[];
  for(let i=0;i<ids.length;i+=50){const chunk=ids.slice(i,i+50);marks.push(...await pages(from=>db.from("assessment_marks").select("*").eq("school_id",sid).in("assessment_id",chunk).order("id").range(from,from+999)));rules.push(...await pages(from=>db.from("end_term_assessment_rules").select("*").eq("school_id",sid).in("assessment_id",chunk).order("assessment_id").range(from,from+999)));}
  const saved=term ? await pages(from=>db.from("end_term_reports").select("*").eq("school_id",sid).eq("term_id",term.id).order("version",{ascending:false}).order("id").range(from,from+999)):[];
- let logoUrl:string|null=null;\n const photoPaths=learners.map(l=>l.passport_photo_path).filter((p):p is string=>Boolean(p));\n const photoUrls=new Map<string,string>();\n if(photoPaths.length){const signed=await db.storage.from("learner-passports").createSignedUrls(photoPaths,3600);if(!signed.error)for(const item of signed.data??[])if(item.path&&item.signedUrl)photoUrls.set(item.path,item.signedUrl);}\n const learnersWithPhotos=learners.map(l=>({...l,photoUrl:l.passport_photo_path?photoUrls.get(l.passport_photo_path)??null:null}));
+ let logoUrl:string|null=null;
+ const photoPaths=learners.map(l=>l.passport_photo_path).filter((p):p is string=>Boolean(p));
+ const photoUrls=new Map<string,string>();
+ if(photoPaths.length){const signed=await db.storage.from("learner-passports").createSignedUrls(photoPaths,3600);if(!signed.error)for(const item of signed.data??[])if(item.path&&item.signedUrl)photoUrls.set(item.path,item.signedUrl);}
+ const learnersWithPhotos=learners.map(l=>({...l,photoUrl:l.passport_photo_path?photoUrls.get(l.passport_photo_path)??null:null}));
  if(logo.data?.logo_path && schoolLogoPathAllowed(sid,logo.data.logo_path)){const signed=await db.storage.from("school_assets").createSignedUrl(logo.data.logo_path,3600);if(signed.error)throw signed.error;logoUrl=signed.data.signedUrl;}
  return {school:school.data,terms,term,classes,subjects,teachers,assignments,learners:learnersWithPhotos,settings: Object.fromEntries((settings.data ?? []).map(s=>[s.level,s.bands])) as PerformanceSettings,assessments,marks,rules,saved,logoUrl};
 }
