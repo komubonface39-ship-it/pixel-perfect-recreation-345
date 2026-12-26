@@ -57,9 +57,10 @@ USING (
 
 -- Writes and removals are performed only by authenticated server actions after school/learner ownership checks.
 
--- Expose only the private object path to the already-linked parent and learner portals.
-DROP FUNCTION IF EXISTS public.parent_learners();
-CREATE FUNCTION public.parent_learners()
+-- Keep the original portal RPC signatures and grants untouched. These additive
+-- photo-aware RPCs return the same approved learner projections plus the private
+-- object path. Existing callers of parent_learners()/learner_my_learner() remain compatible.
+CREATE OR REPLACE FUNCTION public.parent_learners_with_photo()
 RETURNS TABLE (
   id uuid, school_id uuid, assessment_number text, first_name text, last_name text,
   gender text, grade text, stream text, status text, relationship text,
@@ -73,14 +74,14 @@ BEGIN
            l.gender, l.grade, l.stream, l.status, k.relationship, l.passport_photo_path
     FROM public.parent_learner_links k
     JOIN public.learners l ON l.id = k.learner_id AND l.school_id = k.school_id
-    WHERE k.parent_user_id = auth.uid() AND k.status = 'approved'
+    WHERE k.parent_user_id = auth.uid()
+      AND k.status = 'approved'
     ORDER BY l.last_name, l.first_name;
 END $$;
-REVOKE ALL ON FUNCTION public.parent_learners() FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.parent_learners() TO authenticated;
+REVOKE ALL ON FUNCTION public.parent_learners_with_photo() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.parent_learners_with_photo() TO authenticated;
 
-DROP FUNCTION IF EXISTS public.learner_my_learner();
-CREATE FUNCTION public.learner_my_learner()
+CREATE OR REPLACE FUNCTION public.learner_my_learner_with_photo()
 RETURNS TABLE (
   id uuid, school_id uuid, assessment_number text, first_name text, last_name text,
   gender text, grade text, stream text, status text, passport_photo_path text
@@ -91,7 +92,10 @@ AS $$
          l.gender, l.grade, l.stream, l.status, l.passport_photo_path
   FROM public.learners l
   JOIN public.learner_links k
-    ON k.learner_id = l.id AND k.school_id = l.school_id AND k.learner_user_id = auth.uid() AND k.status = 'approved'
+    ON k.learner_id = l.id
+   AND k.school_id = l.school_id
+   AND k.learner_user_id = auth.uid()
+   AND k.status = 'approved'
 $$;
-REVOKE ALL ON FUNCTION public.learner_my_learner() FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.learner_my_learner() TO authenticated;
+REVOKE ALL ON FUNCTION public.learner_my_learner_with_photo() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.learner_my_learner_with_photo() TO authenticated;
