@@ -111,7 +111,8 @@ export function LearnerPassportAvatar({
       return data.signedUrl;
     },
   });
-  const url = photoUrl ?? signedUrl;\n  const dimensions = size === "lg" ? "h-24 w-20 rounded-lg" : size === "sm" ? "h-8 w-8" : "h-12 w-10 rounded-md";
+  const url = photoUrl ?? signedUrl;
+  const dimensions = size === "lg" ? "h-24 w-20 rounded-lg" : size === "sm" ? "h-8 w-8" : "h-12 w-10 rounded-md";
   return (
     <Avatar className={`${dimensions} shrink-0 border bg-muted ${className}`}>
       {url && <AvatarImage src={url} alt={`${name} passport photograph`} className="object-cover" />}
