@@ -3,7 +3,7 @@ export type PassportPhotoSelection = { file: File; x: number; y: number };
 
 export function learnerPassportPathAllowed(path: string, schoolId: string, learnerId: string) {
   const parts = path.split("/");
-  return parts.length === 3 && parts[0] === schoolId && parts[1] === learnerId && /^[0-9a-f-]{36}\.jpg$/i.test(parts[2] ?? "");
+  return parts.length === 3 && parts[0] === schoolId && parts[1] === learnerId && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.jpg$/i.test(parts[2] ?? "");
 }
 
 function isJpeg(bytes: Uint8Array) {
