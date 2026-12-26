@@ -88,6 +88,7 @@ type LinkedLearner = {
   stream: string | null;
   status: string;
   relationship: string;
+  passport_photo_path: string | null;
 };
 
 type LinkRow = {
@@ -809,12 +810,18 @@ function ParentPortal() {
               </div>
 
               {learner && (
+                <>
+                  <div className="mb-4 flex items-center gap-4 rounded-xl border bg-card p-4">
+                    <LearnerPassportAvatar schoolId={learner.school_id} learnerId={learner.id} photoPath={learner.passport_photo_path} name={`${learner.first_name} ${learner.last_name}`} size="lg" />
+                    <div><p className="font-semibold">{learner.first_name} {learner.last_name}</p><p className="text-sm text-muted-foreground">{base?.schoolNames[learner.school_id] ?? "School"} · {classLabel(learner.grade, learner.stream, " ")}</p></div>
+                  </div>
                 <LearnerView
                   learner={learner}
                   schoolName={
                     base?.schoolNames[learner.school_id] ?? ""
                   }
                 />
+                </>
               )}
             </>
           )}
