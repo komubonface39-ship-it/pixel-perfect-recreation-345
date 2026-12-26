@@ -18,6 +18,7 @@ USING (
     SELECT 1 FROM public.learners l
     WHERE l.id = ((storage.foldername(name))[2])::uuid
       AND l.school_id = ((storage.foldername(name))[1])::uuid
+      AND l.passport_photo_path = name
       AND (public.is_school_staff(auth.uid(), l.school_id) OR public.is_system_admin(auth.uid()))
   )
 );
@@ -31,6 +32,7 @@ USING (
     JOIN public.parent_learner_links p ON p.learner_id = l.id
     WHERE l.id = ((storage.foldername(name))[2])::uuid
       AND l.school_id = ((storage.foldername(name))[1])::uuid
+      AND l.passport_photo_path = name
       AND p.parent_user_id = auth.uid()
       AND p.school_id = l.school_id
       AND p.status = 'approved'
@@ -46,6 +48,7 @@ USING (
     JOIN public.learner_links k ON k.learner_id = l.id
     WHERE l.id = ((storage.foldername(name))[2])::uuid
       AND l.school_id = ((storage.foldername(name))[1])::uuid
+      AND l.passport_photo_path = name
       AND k.learner_user_id = auth.uid()
       AND k.school_id = l.school_id
       AND k.status = 'approved'
