@@ -59,7 +59,7 @@ function EndTermReports(){
    const c=selectedSaved?.comments as unknown as EndTermComments | undefined;
    setDraft(c ? {...emptyEndTermComments(),...c,subjects:c.subjects ?? {}}:emptyEndTermComments());setDirty(false);setPdf("");
  },[learnerId,selectedSaved?.id,version]);
- const model=base ? {...base,logoUrl:w?.logoUrl ?? null,teacherComment:draft.teacher,headComment:draft.head,strengths:draft.strengths,improvement:draft.improvement,rows:base.rows.map(r=>({...r,remark:draft.subjects[r.subjectId] ?? ""}))}:null;
+ const model=base ? {...base,logoUrl:w?.logoUrl ?? null,photoUrl:live?.photoUrl ?? null,teacherComment:draft.teacher,headComment:draft.head,strengths:draft.strengths,improvement:draft.improvement,rows:base.rows.map(r=>({...r,remark:draft.subjects[r.subjectId] ?? ""}))}:null;
  const stale=!!selectedSaved && !editable && selectedSaved.source_signature!==live?.sourceSignature;
  useEffect(()=>{setPdf("");},[live?.sourceSignature]);
  const relevantAssessments=w?.assessments.filter(a=>classId!=="all" ? a.class_id===classId : !grade || w.classes.find(c=>c.id===a.class_id)?.grade===grade) ?? [];
