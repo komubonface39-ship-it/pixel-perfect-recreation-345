@@ -9,6 +9,8 @@ import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
 import { cropPassportPhoto, learnerPassportPathAllowed, validatePassportPhoto, type PassportPhotoSelection } from "@/lib/learner-passport-photo";
 
+const PHOTO_BUCKET = "learner-passports";
+
 export async function uploadLearnerPassportPhoto(args: {
   schoolId: string; learnerId: string; file: File; position: { x: number; y: number }; previousPath?: string | null;
 }) {
