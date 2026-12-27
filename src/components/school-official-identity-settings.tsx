@@ -95,18 +95,19 @@ export function SchoolOfficialIdentitySettings({
     try {
       const next = { ...settings, ...patch };
 
-      const { error } = await supabase
+      const { data: updated, error } = await supabase
         .from("school_print_settings")
-        .upsert(
-          {
-            school_id: schoolId,
-            ...next,
-            updated_at: new Date().toISOString(),
-          },
-          { onConflict: "school_id" },
-        );
+        .update({ ...patch, updated_at: new Date().toISOString() })
+        .eq("school_id", schoolId)
+        .select("school_id");
 
       if (error) throw error;
+      if (!updated?.length) {
+        const { error: insertError } = await supabase
+          .from("school_print_settings")
+          .insert({ school_id: schoolId, ...emptySettings, ...patch });
+        if (insertError) throw insertError;
+      }
 
       setSettings(next);
       toast.success("School identity settings saved.");
@@ -184,19 +185,19 @@ export function SchoolOfficialIdentitySettings({
 
       const patch = { [field]: path } as Partial<OfficialSettings>;
 
-      const { error: saveError } = await supabase
+      const { data: updated, error: saveError } = await supabase
         .from("school_print_settings")
-        .upsert(
-          {
-            school_id: schoolId,
-            ...settings,
-            ...patch,
-            updated_at: new Date().toISOString(),
-          },
-          { onConflict: "school_id" },
-        );
+        .update({ ...patch, updated_at: new Date().toISOString() })
+        .eq("school_id", schoolId)
+        .select("school_id");
 
       if (saveError) throw saveError;
+      if (!updated?.length) {
+        const { error: insertError } = await supabase
+          .from("school_print_settings")
+          .insert({ school_id: schoolId, ...emptySettings, ...patch });
+        if (insertError) throw insertError;
+      }
 
       if (oldPath && oldPath.startsWith(`${schoolId}/`)) {
         await supabase.storage.from(bucket).remove([oldPath]);
@@ -252,19 +253,19 @@ export function SchoolOfficialIdentitySettings({
     try {
       const patch = { [field]: null } as Partial<OfficialSettings>;
 
-      const { error } = await supabase
+      const { data: updated, error } = await supabase
         .from("school_print_settings")
-        .upsert(
-          {
-            school_id: schoolId,
-            ...settings,
-            ...patch,
-            updated_at: new Date().toISOString(),
-          },
-          { onConflict: "school_id" },
-        );
+        .update({ ...patch, updated_at: new Date().toISOString() })
+        .eq("school_id", schoolId)
+        .select("school_id");
 
       if (error) throw error;
+      if (!updated?.length) {
+        const { error: insertError } = await supabase
+          .from("school_print_settings")
+          .insert({ school_id: schoolId, ...emptySettings, ...patch });
+        if (insertError) throw insertError;
+      }
 
       await supabase.storage.from(bucket).remove([path]);
 
