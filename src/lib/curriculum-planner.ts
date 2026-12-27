@@ -181,7 +181,7 @@ export interface LaboratoryManualContent {
   hazards: string[]; safety_precautions: string[]; teacher_preparation: string[];
   procedure: string[]; observation_table: { heading: string; columns: string[]; rows: number }[];
   expected_observations: string[]; analysis_questions: string[]; conclusion_prompt: string;
-  assessment: string[]; disposal: string[]; teacher_notes: string[];
+  assessment: string[]; disposal: string[]; teacher_notes: string[];\n  observation_checklist: { action: string; indicator: string; ee: string; me: string; ae: string; be: string }[];
   risk_level: "low" | "moderate" | "high" | "not_assessed"; supervision: string;
   strand: string; sub_strand: string; source_entry_id: string; source_design_title: string;
   activity_type: string; generated_at: string; teacher_id?: string | null;
