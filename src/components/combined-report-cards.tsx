@@ -161,7 +161,7 @@ export function CombinedReportCards(p: CombinedReportCardsProps) {
           block("Class Teacher's Remarks", rep?.teacher_comment?.trim() || "—");
           const manual = rep?.head_comment?.trim();
           block("Head Teacher's Remarks", manual || auto.text, manual ? "Edited by head teacher" : auto.code ? `Auto-generated from overall level ${auto.code} (school-configured wording)` : undefined);
-          if (y > 297 - 50) { doc.addPage(); y = M; }
+          if (y > 297 - 65) { doc.addPage(); y = M; }
           y += 3; doc.setFont("times", "bold"); doc.setFontSize(8);
           doc.text("CLASS TEACHER:", M, y); doc.line(M + 32, y + 1, M + 88, y + 1);
           doc.text("PARENT / GUARDIAN:", M + 102, y); doc.line(M + 143, y + 1, W - M, y + 1);
