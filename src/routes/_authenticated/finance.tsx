@@ -1,3 +1,4 @@
+import { reportGenerationDate } from "@/lib/report-date";
 import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import {
@@ -652,16 +653,16 @@ function FinancePage() {
       doc.text(`Total including optional items: ${money(compulsoryTotal + optionalTotal)}`, 15, y); y += 8;
       doc.setFont("helvetica", "normal"); doc.setFontSize(9);
       doc.text("Note: Optional fee items are not compulsory and are listed separately.", 15, y);
-      doc.text(`Generated: ${new Date().toLocaleDateString("en-KE")}`, 15, y + 8);
+      doc.text(`Generated: ${reportGenerationDate()}`, 15, y + 8);
       y += 22;
       if (y > 255) { doc.addPage(); y = 25; }
       doc.setFont("helvetica", "bold"); doc.setFontSize(9); doc.text("HEADTEACHER", 15, y);
       if (official?.headteacher_name) { doc.setFont("helvetica", "normal"); doc.text(official.headteacher_name, 15, y + 6); }
       if (headSignature) { const h = 12, w = Math.min(42, h * headSignature.ratio); doc.addImage(headSignature.data, "PNG", 15, y + 8, w, h); }
-      doc.setDrawColor(80); doc.line(15, y + 23, 80, y + 23); doc.setFont("helvetica", "normal"); doc.setFontSize(8); doc.text("Headteacher signature and date", 15, y + 28);
+      doc.setDrawColor(80); doc.line(15, y + 23, 80, y + 23); doc.setFont("helvetica", "normal"); doc.setFontSize(8); doc.text(`Headteacher signature · Date: ${reportGenerationDate()}`, 15, y + 28);
       doc.setFont("helvetica", "bold"); doc.text("OFFICIAL SCHOOL STAMP", 120, y);
       if (schoolStamp) { const h = 24, w = Math.min(42, h * schoolStamp.ratio); doc.addImage(schoolStamp.data, "PNG", 120, y + 2, w, h); }
-      doc.setDrawColor(80); doc.rect(120, y + 2, 65, 28);
+      doc.setDrawColor(80); doc.rect(120, y + 2, 65, 28); doc.setFont("helvetica", "normal"); doc.setFontSize(8); doc.text(`Stamp date: ${reportGenerationDate()}`, 120, y + 34);
       const safeName = String(structure.name || "fee-structure").replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase();
       doc.save(`${safeName || "fee-structure"}.pdf`);
     } catch (err) {
