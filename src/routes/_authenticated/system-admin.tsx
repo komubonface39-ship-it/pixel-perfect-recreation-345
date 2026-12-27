@@ -18,6 +18,7 @@ import { PageHeader, EmptyState } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { listPlatformAccounts } from "@/lib/platform-accounts.functions";
 import { listSystemAuditEvents } from "@/lib/system-admin.functions";
+import { getPlatformHealthSnapshot } from "@/lib/platform-health.functions";
 
 export const Route = createFileRoute(
   "/_authenticated/system-admin"
@@ -45,6 +46,7 @@ function SystemAdmin() {
   const [accountSearch, setAccountSearch] = useState("");
   const loadAccounts = useServerFn(listPlatformAccounts);
   const loadAudit = useServerFn(listSystemAuditEvents);
+  const loadPlatformHealth = useServerFn(getPlatformHealthSnapshot);
   const [selectedReportSchool, setSelectedReportSchool] =
     useState<string | null>(null);
 
@@ -128,6 +130,12 @@ function SystemAdmin() {
         action: selectedAction === "all" ? undefined : selectedAction,
       },
     }),
+  });
+  const platformHealthQuery = useQuery({
+    queryKey: ["platform-health-snapshot"],
+    enabled: isSystemAdmin,
+    queryFn: () => loadPlatformHealth(),
+    refetchInterval: 60_000,
   });
   const accountsQuery = useQuery({
     queryKey: ["platform-accounts", accountPage, accountSearch],
@@ -593,23 +601,42 @@ function SystemAdmin() {
       </section>
 
       <section id="platform-health" className="space-y-3">
-        <div>
-          <h2 className="text-lg font-semibold">Platform Health — data access checks</h2>
-          <p className="text-sm text-muted-foreground">These checks confirm that core records used by this page can be read. They are not uptime, payment-provider or background-job monitoring.</p>
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="text-lg font-semibold">Platform Health & Operational Telemetry</h2>
+            <p className="text-sm text-muted-foreground">Aggregate operational records refresh every minute. Provider uptime and background jobs are not currently instrumented.</p>
+          </div>
+          <Button type="button" variant="outline" size="sm" onClick={() => platformHealthQuery.refetch()} disabled={platformHealthQuery.isFetching}>Refresh health</Button>
         </div>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {[
-            { name: "School registry", ok: !error && !loading },
-            { name: "Learner and staff totals", ok: !error && !isLoading },
-            { name: "Audit activity", ok: !auditQuery.error && !auditQuery.isLoading },
-            { name: "School reporting", ok: !reportQuery.error },
-          ].map((check) => (
-            <div key={check.name} className="flex items-center justify-between gap-2 rounded-lg border bg-card p-3">
-              <span className="text-sm font-medium">{check.name}</span>
-              <span className={check.ok ? "text-xs font-semibold text-emerald-700" : "text-xs font-semibold text-destructive"}>{check.ok ? "Available" : "Needs attention"}</span>
+        {platformHealthQuery.error && <p className="rounded-lg border border-destructive p-3 text-sm text-destructive">{(platformHealthQuery.error as Error).message}</p>}
+        {platformHealthQuery.isLoading && <p className="text-sm text-muted-foreground">Loading operational telemetry...</p>}
+        {platformHealthQuery.data && (
+          <>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <article className="rounded-xl border bg-card p-4">
+                <h3 className="font-semibold">Notification delivery</h3>
+                <p className="mt-2 text-2xl font-bold">{platformHealthQuery.data.notifications.failed.toLocaleString()}</p>
+                <p className="text-sm text-muted-foreground">Failed recipient deliveries</p>
+                <p className="mt-2 text-xs text-muted-foreground">{platformHealthQuery.data.notifications.pending.toLocaleString()} pending · {platformHealthQuery.data.notifications.sent.toLocaleString()} sent</p>
+                <p className="mt-2 text-xs text-muted-foreground">Latest record: {platformHealthQuery.data.notifications.latestActivityAt ? new Date(platformHealthQuery.data.notifications.latestActivityAt).toLocaleString() : "No records"}</p>
+              </article>
+              <article className="rounded-xl border bg-card p-4">
+                <h3 className="font-semibold">Curriculum PDF extraction</h3>
+                <p className="mt-2 text-2xl font-bold">{platformHealthQuery.data.curriculumDocuments.failed.toLocaleString()}</p>
+                <p className="text-sm text-muted-foreground">Failed extractions</p>
+                <p className="mt-2 text-xs text-muted-foreground">{platformHealthQuery.data.curriculumDocuments.processing.toLocaleString()} processing · {platformHealthQuery.data.curriculumDocuments.awaitingReview.toLocaleString()} awaiting review</p>
+                <p className="mt-2 text-xs text-muted-foreground">Latest update: {platformHealthQuery.data.curriculumDocuments.latestActivityAt ? new Date(platformHealthQuery.data.curriculumDocuments.latestActivityAt).toLocaleString() : "No records"}</p>
+              </article>
+              <article className="rounded-xl border bg-card p-4">
+                <h3 className="font-semibold">Monitoring coverage</h3>
+                <ul className="mt-2 space-y-1 text-xs text-muted-foreground">
+                  {Object.entries(platformHealthQuery.data.coverage).map(([name, status]) => <li key={name}><span className="font-medium capitalize text-foreground">{name.replaceAll(/([A-Z])/g, " $1").replaceAll("_", " ")}:</span> {status}</li>)}
+                </ul>
+              </article>
             </div>
-          ))}
-        </div>
+            <p className="text-xs text-muted-foreground">Snapshot checked: {new Date(platformHealthQuery.data.checkedAt).toLocaleString()}. Counts are platform-wide. Sensitive recipient details and document error text are not displayed.</p>
+          </>
+        )}
       </section>
 
       <section id="support-centre" className="space-y-2 rounded-xl border bg-card p-4">
