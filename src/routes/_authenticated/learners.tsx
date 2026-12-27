@@ -31,6 +31,7 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger,
 } from "@/components/ui/dialog";
 import { BulkRegister } from "@/components/learners/bulk-register";
+import { LearnerPhoto } from "@/components/learner-photo";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
@@ -510,8 +511,8 @@ function Learners() {
                         </TableCell>
                         <TableCell>
                           <div className="flex min-w-40 items-center gap-3">
-                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-100 font-bold text-blue-700">
-                              {initials}
+                            <div className="h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-blue-100">
+                              <LearnerPhoto learnerId={learner.id} schoolId={sid!} photoPath={learner.photo_path} learnerName={`${learner.first_name} ${learner.last_name}`} canEdit={false} />
                             </div>
                             <span className="font-semibold text-slate-900">
                               {learner.first_name} {learner.last_name}
