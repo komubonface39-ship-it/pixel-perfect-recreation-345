@@ -53,6 +53,7 @@ export function overallComment(
     const lowest = sorted[sorted.length - 1]!;
     parts.push(`Keep encouraging steady progress in ${name(lowest.subjectId)}.`);
   }
-  parts.push("Overall, continue regular practice and active participation in learning activities.");
+  parts.push("Continue providing opportunities to apply skills in practical, collaborative and independent learning activities.");
+  parts.push("The learner will benefit from regular practice, timely feedback and follow-up on the identified learning needs.");
   return parts.join(" ");
 }
