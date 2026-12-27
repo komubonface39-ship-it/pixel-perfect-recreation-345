@@ -2,11 +2,13 @@ import { forwardRef, type HTMLAttributes } from "react";
 import { cn } from "@/lib/utils";
 import { BRAND } from "@/lib/brand";
 import { resolvePerformance } from "@/lib/performance-settings";
+import { useSchoolLetterhead } from "@/components/report-letterhead";
 import type { FinalReportModel } from "@/lib/final-report";
 
 export interface FinalLearnerReportProps extends HTMLAttributes<HTMLElement> { report: FinalReportModel }
 /** Preview-only end-term report; school data views are not exported by the library. */
 export const FinalLearnerReport = forwardRef<HTMLElement, FinalLearnerReportProps>(function FinalLearnerReport({report:r,className,...props},ref) {
+  const official = useSchoolLetterhead();
   const number = (n:number|null) => n == null ? "—" : n.toFixed(1);
   const overallLevel = resolvePerformance(r.overall,r.bands);
   const hasRemarks = r.rows.some(row=>row.remark);
@@ -24,7 +26,8 @@ export const FinalLearnerReport = forwardRef<HTMLElement, FinalLearnerReportProp
     </tbody></table></div>
     <div className="final-report-signoffs">
       <section><h3>CLASS TEACHER'S COMMENT</h3><p>{r.teacherComment || "—"}</p><div>Name: {r.classTeacher || "________________"}<br/>Sign: ________________ Date: ________________</div></section>
-      <section><h3>HEAD TEACHER'S COMMENT</h3>{r.overall!=null && <div className="final-report-level"><strong>{number(r.overall)}%</strong><span>{overallLevel?.code ?? "—"}</span></div>}<p>{r.headComment || "—"}</p><div>Term closes: {r.closingDate || "________________"}<br/>Name: {r.headTeacher || "________________"}<br/>Sign: ________________ Date: ________________</div>{r.date && <div>Approved: {r.date}</div>}</section>
+      <section><h3>HEAD TEACHER'S COMMENT</h3>{r.overall!=null && <div className="final-report-level"><strong>{number(r.overall)}%</strong><span>{overallLevel?.code ?? "—"}</span></div>}<p>{r.headComment || "—"}</p><div>Term closes: {r.closingDate || "________________"}<br/>Name: {official.headteacherName || r.headTeacher || "________________"}</div>{official.signatureUrl && <img src={official.signatureUrl} alt="Headteacher signature" className="mt-2 h-14 max-w-48 object-contain object-left"/>}<div>Sign: ________________ Date: ________________</div>{r.date && <div>Approved: {r.date}</div>}</section>
+      <section><h3>OFFICIAL SCHOOL STAMP</h3>{official.stampUrl && <img src={official.stampUrl} alt="Official school stamp" className="mt-2 h-24 max-w-48 object-contain object-left"/>}<div>Stamp and date: __________________</div></section>
       <section><h3>ACHIEVEMENT LEVELS · {r.year}</h3>{r.bands.map(b=><div key={b.code}><strong>{b.code}</strong> · {b.label} ({b.min}–{b.max}%)</div>)}</section>
       <section><h3>PARENT / GUARDIAN ACKNOWLEDGEMENT</h3><div>Name: ______________________________<br/>Signature: ___________________________<br/>Date: _______________________________</div></section>
     </div>
