@@ -10,6 +10,7 @@ import {
   specialBanner,
 } from "@/lib/scheme-calendar";
 import { useDocTeacher, usePrintIdentity, type ClGenerated, type DocTeacher } from "./shared-data";
+import { reportGenerationDate } from "@/lib/report-date";
 
 function Lines({ text }: { text: string }) {
   return (
@@ -40,7 +41,9 @@ export function DocHeader({ doc, teacher, heading, children }: DocHeaderProps) {
         <img src={id.logoUrl} alt={`${id.name} logo`} className="mx-auto mb-1 h-14 w-auto" />
       )}
       <p className="text-base font-bold uppercase">{id?.name || "School name"}</p>
+      {id?.contacts && <p className="text-[10px]">{[id.county, id.contacts].filter(Boolean).join(" · ")}</p>}
       <p className="text-sm font-bold uppercase">{heading}</p>
+      <p className="text-[10px]">Generated: {reportGenerationDate()}</p>
       <div className="mt-2 grid grid-cols-2 gap-x-6 gap-y-1 text-left text-xs sm:grid-cols-4">
         <span>
           <b>School code:</b> {id?.schoolCode || line}
@@ -72,20 +75,33 @@ export function DocHeader({ doc, teacher, heading, children }: DocHeaderProps) {
   );
 }
 
-function Signatures() {
+function Signatures({ schoolId }: { schoolId: string }) {
+  const { data: id } = usePrintIdentity(schoolId);
+  const generatedDate = reportGenerationDate();
   return (
     <div className="mt-6 grid grid-cols-2 gap-8 text-xs" style={{ breakInside: "avoid" }}>
-      {[
-        "Prepared by (Teacher)",
-        "Checked by (HOD)",
-        "Approved by (Headteacher / Deputy)",
-        "School stamp",
-      ].map((s) => (
-        <div key={s}>
-          <p className="font-semibold">{s}</p>
-          <p className="mt-6 border-t border-foreground pt-1">Name, signature and date</p>
-        </div>
-      ))}
+      <div>
+        <p className="font-semibold">Prepared by (Teacher)</p>
+        <p className="mt-6 border-t border-foreground pt-1">Name and signature</p>
+        <p>Date: {generatedDate}</p>
+      </div>
+      <div>
+        <p className="font-semibold">Checked by (HOD)</p>
+        <p className="mt-6 border-t border-foreground pt-1">Name and signature</p>
+        <p>Date: {generatedDate}</p>
+      </div>
+      <div>
+        <p className="font-semibold">Approved by (Headteacher)</p>
+        {id?.headteacherName && <p className="mt-1 font-semibold">{id.headteacherName}</p>}
+        {id?.signatureUrl && <img src={id.signatureUrl} alt="Headteacher signature" className="mt-1 h-12 max-w-40 object-contain" />}
+        <p className="mt-1 border-t border-foreground pt-1">Headteacher signature</p>
+        <p>Date: {generatedDate}</p>
+      </div>
+      <div>
+        <p className="font-semibold">Official school stamp</p>
+        {id?.stampUrl && <img src={id.stampUrl} alt="Official school stamp" className="mt-1 h-20 max-w-40 object-contain" />}
+        <p className="mt-1 border-t border-foreground pt-1">Stamp date: {generatedDate}</p>
+      </div>
     </div>
   );
 }
@@ -228,7 +244,7 @@ export function PrintView({
             })}
           </tbody>
         </table>
-        <Signatures />
+        <Signatures schoolId={doc.school_id} />
       </div>
     );
   }
