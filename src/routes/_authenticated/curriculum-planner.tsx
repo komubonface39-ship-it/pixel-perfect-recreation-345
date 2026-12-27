@@ -35,7 +35,7 @@ function CurriculumPlanner() {
   const { tab = "dashboard", doc, scheme } = Route.useSearch();
   const navigate = Route.useNavigate();
   const go = (s: { tab?: Tab; doc?: string; scheme?: string }) => navigate({ to: ".", search: s });
-  const open = (id: string) => go({ tab: "documents", doc: id });
+  const open = (id: string) => go({ tab: isSystemAdmin ? "documents" : "saved", doc: id });
 
   if (loading) return <p className="text-sm text-muted-foreground">Loading…</p>;
   const canUseActivities = isSystemAdmin || roles.some((role) => ["school_admin", "headteacher", "deputy_headteacher", "teacher", "class_teacher", "career_teacher", "sports_coordinator"].includes(role));
@@ -60,7 +60,11 @@ function CurriculumPlanner() {
             <TabsTrigger value="records">Records of Work</TabsTrigger>
             <TabsTrigger value="documents">My Documents</TabsTrigger>
             <TabsTrigger value="settings">Settings</TabsTrigger>
-          </> : <TabsTrigger value="activity">Activities &amp; Observation</TabsTrigger>}
+          </> : <>
+            <TabsTrigger value="activity">Activities &amp; Observation</TabsTrigger>
+            <TabsTrigger value="laboratory">Science Laboratory Manual</TabsTrigger>
+            <TabsTrigger value="saved">Saved Activities &amp; Manuals</TabsTrigger>
+          </>}
         </TabsList>
         <TabsContent value="dashboard" className="mt-4"><PlannerDashboard onOpen={open} /></TabsContent>
         <TabsContent value="library" className="mt-4"><LibraryTab /></TabsContent>
@@ -69,7 +73,7 @@ function CurriculumPlanner() {
         <TabsContent value="lesson" className="mt-4"><LessonGeneratorTab onOpen={open} {...(scheme ? { presetScheme: scheme } : {})} /></TabsContent>
         <TabsContent value="activity" className="mt-4"><ActivityObservationTab /></TabsContent>
         <TabsContent value="laboratory" className="mt-4"><LaboratoryManualTab onOpen={open} /></TabsContent>
-        <TabsContent value="saved" className="mt-4"><DocumentsTab onOpen={open} /></TabsContent>
+        <TabsContent value="saved" className="mt-4">{doc ? <DocumentEditor key={doc} id={doc} onBack={() => go({ tab: "saved" })} onLessonFromScheme={(s) => go({ tab: "lesson", scheme: s })} /> : <DocumentsTab onOpen={open} />}</TabsContent>
         <TabsContent value="slides" className="mt-4"><AiSlides /></TabsContent>
         <TabsContent value="records" className="mt-4"><PlannerRecords /></TabsContent>
         <TabsContent value="documents" className="mt-4">
