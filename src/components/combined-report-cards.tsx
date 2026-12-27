@@ -1,5 +1,6 @@
 import { usePerformanceSettings } from "@/hooks/use-performance-settings";
 import { BRAND } from "@/lib/brand";
+import { reportGenerationDate } from "@/lib/report-date";
 import { useMemo, useState } from "react";
 import { FileDown, Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -103,6 +104,7 @@ export function CombinedReportCards(p: CombinedReportCardsProps) {
       const merit = buildMerit(learners.map((l) => ({ learnerId: l.id, scores: Object.fromEntries(summarizeSubjects(assessments, byLearner.get(l.id) ?? [], bands).map((x) => [x.subjectId, Math.round(x.percentage)])) })), bands).filter((r) => Object.keys(r.scores).length);
 
       const [{ jsPDF }, { default: autoTable }, logo] = await Promise.all([import("jspdf"), import("jspdf-autotable"), loadImage(coatOfArms).catch(() => null)]);
+      const generatedDate = reportGenerationDate();
       const doc = new jsPDF({ unit: "mm", format: "a4", orientation: "portrait" });
       const W = 210, M = 14;
       const failed: string[] = [];
@@ -180,6 +182,8 @@ export function CombinedReportCards(p: CombinedReportCardsProps) {
           doc.setFont("times", "normal");
           doc.text(`CLOSING DATE: ${p.term.end_date ? new Date(p.term.end_date).toLocaleDateString("en-GB") : "____________"}`, M, y);
           doc.text("OPENING DATE: ____________", W / 2, y);
+          y += 7;
+          doc.text(`REPORT GENERATED: ${generatedDate}`, M, y);
           doc.setFont("helvetica", "normal"); doc.setFontSize(7);
           doc.text(`${BRAND.product} · ${BRAND.company}`, W / 2, 290, { align: "center" });
           included++;
