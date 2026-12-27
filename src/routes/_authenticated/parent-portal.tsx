@@ -723,7 +723,7 @@ function ParentPortal() {
       ]);
       const linkedSchoolIds = [...new Set(((learners.data ?? []) as LinkedLearner[]).map((l) => l.school_id))];
       const contactRows = linkedSchoolIds.length ? await supabase.from("school_print_settings").select("school_id, po_box, postal_code, town, physical_address, official_email, alternative_email, telephone, alternative_telephone, website").in("school_id", linkedSchoolIds) : { data: [], error: null };
-      if (contactRows.error) throw contactRows.error;
+      // Contact details are optional for parent downloads; never block the parent portal if settings are not readable.
 
       if (learners.error) {
         toast.error(learners.error.message);
