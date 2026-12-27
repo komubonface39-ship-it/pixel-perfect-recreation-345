@@ -293,13 +293,10 @@ Experiences: ${e.learning_experiences}
 Resources: ${e.resources}
 Assessment: ${e.assessment_methods}`;
         })
-        .join("
-
-");
+        .join("\n\n");
       const slotList = plan
         .map((p) => `slot ${p.slot}: week ${p.week} lesson ${p.lesson} -> ENTRY ${slots[p.slot]}`)
-        .join("
-");
+        .join("\n");
       const { generateDetailedScheme, readSupportingPdf } =
         await import("./detailed-scheme.server");
       const pages: SupportingPage[] = [];
@@ -356,9 +353,7 @@ Assessment: ${e.assessment_methods}`;
       const supportingText = pages
         .map((p) => `DOCUMENT ${p.documentId} | TITLE ${p.title} | PDF PAGE ${p.page}
 ${p.text}`)
-        .join("
-
-");
+        .join("\n\n");
       if (supportingText.length > 400000)
         return {
           ok: false,
