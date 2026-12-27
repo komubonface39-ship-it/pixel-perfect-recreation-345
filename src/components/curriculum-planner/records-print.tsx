@@ -25,7 +25,7 @@ export function RecordsPrint({ doc, content }: RecordsPrintProps) {
   );
   const { data: identity } = usePrintIdentity(doc.school_id);
   const { data: staff = [] } = useSchoolTeachers(doc.school_id);
-  const hod = staff.find((person) => /head\\s*of\\s*department|\\bhod\\b/i.test(`${person.designation ?? ""} ${person.staff_role ?? ""}`));
+  const hod = staff.find((person) => /head\s*of\s*department|\bhod\b/i.test(`${person.designation ?? ""} ${person.staff_role ?? ""}`));
   const { data: hodSignature } = useQuery({
     queryKey: ["cl-record-hod-signature", doc.school_id, hod?.id, hod?.signature_path],
     enabled: !!hod?.signature_path?.startsWith(`${doc.school_id}/`),
