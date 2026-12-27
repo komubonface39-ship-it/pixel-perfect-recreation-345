@@ -56,9 +56,11 @@ function EndTermReports(){
    setVersion("latest");setPdf("");
  },[learnerId,termId,grade,classId]);
  useEffect(()=>{
-   const c=selectedSaved?.comments as unknown as EndTermComments | undefined;
-   setDraft(c ? {...emptyEndTermComments(),...c,subjects:c.subjects ?? {}}:emptyEndTermComments());setDirty(false);setPdf("");
- },[learnerId,selectedSaved?.id,version]);
+   const savedComments=selectedSaved?.comments as unknown as EndTermComments | undefined;
+   const generatedHead=live ? endTermCommentSuggestions(live.rows).head : "";
+   setDraft(savedComments ? {...emptyEndTermComments(),...savedComments,subjects:savedComments.subjects ?? {},head:savedComments.head?.trim() ? savedComments.head : generatedHead} : {...emptyEndTermComments(),head:generatedHead});
+   setDirty(false);setPdf("");
+ },[learnerId,selectedSaved?.id,version,live?.sourceSignature]);
  const model=base ? {...base,logoUrl:w?.logoUrl ?? null,teacherComment:draft.teacher,headComment:draft.head,strengths:draft.strengths,improvement:draft.improvement,rows:base.rows.map(r=>({...r,remark:draft.subjects[r.subjectId] ?? ""}))}:null;
  const stale=!!selectedSaved && !editable && selectedSaved.source_signature!==live?.sourceSignature;
  useEffect(()=>{setPdf("");},[live?.sourceSignature]);
@@ -88,7 +90,8 @@ function EndTermReports(){
       const snapshot=s?.snapshot as unknown as EndTermSnapshot | undefined;
       const source=endTermDisplaySnapshot(p,snapshot,!history || version==="latest");if(!source)return [];
       const comments=history ? draft:(s?.comments as unknown as EndTermComments | undefined) ?? emptyEndTermComments();
-      return [{...source,logoUrl:current.logoUrl,teacherComment:comments.teacher,headComment:comments.head,strengths:comments.strengths,improvement:comments.improvement,rows:source.rows.map(r=>({...r,remark:comments.subjects?.[r.subjectId] ?? ""}))}];
+      const generatedHead=endTermCommentSuggestions(source.rows).head;
+      return [{...source,logoUrl:current.logoUrl,teacherComment:comments.teacher,headComment:comments.head?.trim() ? comments.head : generatedHead,strengths:comments.strengths,improvement:comments.improvement,rows:source.rows.map(r=>({...r,remark:comments.subjects?.[r.subjectId] ?? ""}))}];
      };
      const models=bulk ? learners.flatMap(l=>reportFor(l.id)):reportFor(learnerId,true);
      if(!models.length)throw new Error(bulk ? "None of these learners has a report yet. Check that each learner is in a class with recorded assessments.":"No report is available for this learner.");
