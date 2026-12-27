@@ -512,7 +512,7 @@ function Learners() {
                         <TableCell>
                           <div className="flex min-w-40 items-center gap-3">
                             <div className="h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-blue-100">
-                              <LearnerPhoto learnerId={learner.id} schoolId={sid!} photoPath={learner.photo_path} learnerName={`${learner.first_name} ${learner.last_name}`} canEdit={false} />
+                              <LearnerPhoto learnerId={learner.id} schoolId={sid!} photoPath={learner.photo_path} learnerName={`${learner.first_name} ${learner.last_name}`} canEdit={false} compact />
                             </div>
                             <span className="font-semibold text-slate-900">
                               {learner.first_name} {learner.last_name}
