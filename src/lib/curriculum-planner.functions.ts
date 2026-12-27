@@ -669,6 +669,7 @@ const LAB_MANUAL_SCHEMA = {
     assessment: { type: "array", items: { type: "string" } },
     disposal: { type: "array", items: { type: "string" } },
     teacher_notes: { type: "array", items: { type: "string" } },
+    observation_checklist: { type: "array", items: { type: "object", additionalProperties: false, required: ["action", "indicator", "ee", "me", "ae", "be"], properties: { action: { type: "string" }, indicator: { type: "string" }, ee: { type: "string" }, me: { type: "string" }, ae: { type: "string" }, be: { type: "string" } } } },
     risk_level: { type: "string", enum: ["low", "moderate", "high", "not_assessed"] },
     supervision: { type: "string" }
   }
@@ -688,8 +689,10 @@ export const generateLaboratoryManual = createServerFn({ method: "POST" })
     localContext: z.string().max(1000).default(""),
   }).parse(d))
   .handler(async ({ data, context }): Promise<{ ok: true; id: string } | { ok: false; error: string }> => {
-    if (!(await isSystemAdmin(context))) return DENIED;
     const sb = context.supabase;
+    const { data: staffRoles } = await sb.from("user_roles").select("role").eq("user_id", context.userId).eq("school_id", data.schoolId);
+    const allowedRoles = ["school_admin", "headteacher", "deputy_headteacher", "teacher", "class_teacher", "career_teacher", "sports_coordinator"];
+    if (!(await isSystemAdmin(context)) && !(staffRoles ?? []).some((r) => allowedRoles.includes(r.role))) return { ok: false, error: "A school staff account is required to generate a Science laboratory manual." };
     const { data: entry, error: entryError } = await sb
       .from("cl_curriculum_entries")
       .select("id, document_id, strand, sub_strand, specific_outcomes, key_inquiry_questions, learning_experiences, core_competencies, values_text, pcis, resources, assessment_methods, status")
@@ -743,6 +746,7 @@ export const generateLaboratoryManual = createServerFn({ method: "POST" })
         "Do not invent chemical concentrations, equipment specifications or disposal rules. Flag unknown hazards and require teacher risk assessment, school policy and local regulations before use.",
         "Prefer affordable, locally obtainable materials only when appropriate. Do not assume a laboratory exists. State when an activity is not suitable without specialist facilities.",
         "Give precise, numbered procedures, practical observation tables, analysis questions and assessment evidence. Use age-appropriate language and inclusive group roles.",
+        "Create an observation checklist of practical learner actions grounded in the approved assessment methods. For each criterion provide distinct EE, ME, AE and BE descriptions so the teacher can tick one level for each learner. Do not invent an official KICD rubric; label it as an editable classroom observation aid.",
         "Create an observation checklist of practical learner actions grounded in the approved assessment methods. For each criterion provide distinct EE, ME, AE and BE descriptions so the teacher can tick one level for each learner. Do not invent an official KICD rubric; label it as an editable classroom observation aid.",
         "risk_level must be high or not_assessed whenever hazards cannot be confidently evaluated; supervision must clearly state the required adult supervision.",
       ].join(" "),
