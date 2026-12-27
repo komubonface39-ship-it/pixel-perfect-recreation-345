@@ -737,3 +737,90 @@ export const generateLaboratoryManual = createServerFn({ method: "POST" })
     if (error || !saved) { await refund(); return { ok: false, error: "The manual was generated but could not be saved. Please try again." }; }
     return { ok: true, id: saved.id };
   });
+
+
+const ACTIVITY_CHECKLIST_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["title", "activity", "purpose", "materials", "procedure", "criteria", "teacher_notes"],
+  properties: {
+    title: { type: "string" },
+    activity: { type: "string" },
+    purpose: { type: "string" },
+    materials: { type: "array", items: { type: "string" } },
+    procedure: { type: "array", items: { type: "string" } },
+    criteria: { type: "array", minItems: 3, maxItems: 10, items: {
+      type: "object", additionalProperties: false,
+      required: ["action", "indicator", "ee", "me", "ae", "be"],
+      properties: {
+        action: { type: "string" },
+        indicator: { type: "string" },
+        ee: { type: "string" }, me: { type: "string" },
+        ae: { type: "string" }, be: { type: "string" }
+      }
+    }},
+    teacher_notes: { type: "array", items: { type: "string" } }
+  }
+} as const;
+
+/** Generates a curriculum-aligned activity and observable CBC performance checklist for any learning area. */
+export const generateCurriculumActivity = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({
+    entryId: z.string().uuid(),
+    schoolId: z.string().uuid(),
+    activityType: z.enum(["individual", "pair", "group", "demonstration", "fieldwork", "performance", "project"]),
+    activityBrief: z.string().max(4000).default(""),
+    availableResources: z.string().max(3000).default(""),
+    durationMinutes: z.number().int().min(10).max(240).default(40),
+  }).parse(d))
+  .handler(async ({ data, context }): Promise<{ ok: true; id: string; content: Record<string, unknown> } | { ok: false; error: string }> => {
+    if (!(await isSystemAdmin(context))) return DENIED;
+    const sb = context.supabase;
+    const { data: entry, error } = await sb.from("cl_curriculum_entries")
+      .select("id, document_id, strand, sub_strand, specific_outcomes, key_inquiry_questions, learning_experiences, core_competencies, values_text, pcis, resources, assessment_methods, status")
+      .eq("id", data.entryId).eq("status", "approved").maybeSingle();
+    if (error || !entry) return { ok: false, error: "Choose an approved curriculum sub-strand." };
+    const { data: design } = await sb.from("cl_documents").select("id,title,grade,learning_area").eq("id", entry.document_id).maybeSingle();
+    if (!design) return { ok: false, error: "The approved curriculum design could not be found." };
+    const { data: school } = await sb.from("schools").select("id").eq("id", data.schoolId).maybeSingle();
+    if (!school) return { ok: false, error: "Select a valid school." };
+    const { chargeAi, refundAi } = await import("./ai-billing.server");
+    const credit = await chargeAi(data.schoolId, "lesson_plans", context.userId, `CBC activity checklist: ${design.learning_area} — ${entry.sub_strand}`);
+    if (!credit.ok) return credit;
+    const refund = async () => { if (credit.ok) await refundAi(credit.usageId); };
+    const source = [
+      `Approved design: ${design.title}; grade: ${design.grade}; learning area: ${design.learning_area}`,
+      `Strand: ${entry.strand}; sub-strand: ${entry.sub_strand}`,
+      `Official specific learning outcomes (preserve exact intent): ${entry.specific_outcomes}`,
+      `Approved learning experiences: ${entry.learning_experiences}`,
+      `Inquiry questions: ${entry.key_inquiry_questions}`,
+      `Competencies: ${entry.core_competencies}; values: ${entry.values_text}; PCIs: ${entry.pcis}`,
+      `Approved resources: ${entry.resources}; resources available at this school: ${data.availableResources || "Not specified"}`,
+      `Teacher's requested activity (editable): ${data.activityBrief || "Suggest one suitable activity from the approved learning experiences."}`,
+      `Activity format: ${data.activityType}; duration: ${data.durationMinutes} minutes`,
+    ].join("\\n");
+    const generated = await aiJson<Record<string, unknown>>({
+      schemaName: "cbc_activity_observation_checklist",
+      schema: ACTIVITY_CHECKLIST_SCHEMA,
+      effort: "medium",
+      instructions: [
+        "You are a Kenyan CBC curriculum activity designer and classroom assessment specialist.",
+        "Design an activity for the selected learning area, grade, strand and sub-strand. Ground it in the supplied approved specific learning outcomes and learning experiences. Do not invent, rewrite or add official curriculum outcomes.",
+        "Create 3–10 observable indicators that assess exactly what the learner is expected to do in this activity. Use concrete action language, not vague traits or generic participation.",
+        "For each indicator, provide four distinct performance descriptions: EE (Exceeding Expectation), ME (Meeting Expectation), AE (Approaching Expectation), BE (Below Expectation). Describe what the learner actually did. Examples: 'Selected all suitable materials independently and justified the choice'; 'Selected the suitable materials correctly'; 'Selected some suitable materials with guidance'; 'Selected unsuitable materials or could not make a suitable choice despite support'. Never use 'able' as the performance description.",
+        "Make descriptors activity-specific and aligned to the curriculum action verb (choose, identify, compare, measure, explain, construct, perform, classify, create, etc.). Avoid using an indicator that the activity does not give the learner a chance to demonstrate.",
+        "Use age-appropriate, inclusive and locally feasible procedures. Do not assume resources that were not provided. Add safety notes where relevant. The teacher must review and may edit all suggestions before use.",
+        "Do not claim this generated rubric is an official KICD rubric; it is an editable classroom observation aid aligned to the approved entry.",
+      ].join(" "),
+      content: [{ type: "input_text", text: source }],
+    }).catch(async (e: unknown) => { await refund(); throw e; });
+    if (!generated.ok) { await refund(); return generated; }
+    const content = { ...generated.value, strand: entry.strand, sub_strand: entry.sub_strand, source_entry_id: entry.id, source_design_title: design.title, activity_type: data.activityType, generated_at: new Date().toISOString() };
+    const saved = await sb.from("cl_generated_docs").insert({
+      kind: "curriculum_activity", title: `${design.learning_area} — ${String(content.title || entry.sub_strand)} Activity`,
+      school_id: data.schoolId, design_id: design.id, grade: design.grade, learning_area: design.learning_area, content: content as never,
+    }).select("id").single();
+    if (saved.error || !saved.data) { await refund(); return { ok: false, error: "The activity was generated but could not be saved. Please try again." }; }
+    return { ok: true, id: saved.data.id, content };
+  });
