@@ -617,7 +617,7 @@ export const suggestSchemeRemarks = createServerFn({ method: "POST" })
 const LAB_MANUAL_SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["title", "purpose", "curriculum_link", "background", "learning_outcomes", "apparatus", "materials", "hazards", "safety_precautions", "teacher_preparation", "procedure", "observation_table", "expected_observations", "analysis_questions", "conclusion_prompt", "assessment", "disposal", "teacher_notes", "risk_level", "supervision"],
+  required: ["title", "purpose", "curriculum_link", "background", "learning_outcomes", "apparatus", "materials", "hazards", "safety_precautions", "teacher_preparation", "procedure", "observation_table", "expected_observations", "analysis_questions", "conclusion_prompt", "assessment", "disposal", "teacher_notes", "observation_checklist", "risk_level", "supervision"],
   properties: {
     title: { type: "string" },
     purpose: { type: "string" },
@@ -669,7 +669,7 @@ export const generateLaboratoryManual = createServerFn({ method: "POST" })
       .select("id, title, grade, learning_area")
       .eq("id", entry.document_id)
       .maybeSingle();
-    if (!design) return { ok: false, error: "The approved curriculum design could not be found." };
+    if (!design) return { ok: false, error: "The approved curriculum design could not be found." };\n    if (!/science/i.test(design.learning_area ?? "")) return { ok: false, error: "Laboratory manuals are available only for approved Science learning areas." };
     const { data: school } = await sb.from("schools").select("id").eq("id", data.schoolId).maybeSingle();
     if (!school) return { ok: false, error: "Select a valid school before generating the manual." };
 
@@ -708,7 +708,7 @@ export const generateLaboratoryManual = createServerFn({ method: "POST" })
         "If the activity cannot be made safe with the listed resources and age group, convert it to a teacher-led demonstration, simulation or field observation and explain why. Never fabricate safety certainty.",
         "Do not invent chemical concentrations, equipment specifications or disposal rules. Flag unknown hazards and require teacher risk assessment, school policy and local regulations before use.",
         "Prefer affordable, locally obtainable materials only when appropriate. Do not assume a laboratory exists. State when an activity is not suitable without specialist facilities.",
-        "Give precise, numbered procedures, practical observation tables, analysis questions and assessment evidence. Use age-appropriate language and inclusive group roles.",
+        "Give precise, numbered procedures, practical observation tables, analysis questions and assessment evidence. Use age-appropriate language and inclusive group roles.",\n        "Create an observation checklist of practical learner actions grounded in the approved assessment methods. For each criterion provide distinct EE, ME, AE and BE descriptions so the teacher can tick one level for each learner. Do not invent an official KICD rubric; label it as an editable classroom observation aid.",
         "risk_level must be high or not_assessed whenever hazards cannot be confidently evaluated; supervision must clearly state the required adult supervision.",
       ].join(" "),
       content: [{ type: "input_text", text: source }],
