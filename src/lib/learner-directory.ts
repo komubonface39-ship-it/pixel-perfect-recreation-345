@@ -30,7 +30,7 @@ function directoryQuery(
   let query = client.from("learners").select(
     idsOnly
       ? "id"
-      : "id,first_name,last_name,assessment_number,admission_number,grade,stream,guardian_name,guardian_phone,status,gender",
+      : "id,first_name,last_name,assessment_number,admission_number,grade,stream,guardian_name,guardian_phone,status,gender,photo_path",
     { count: "exact" },
   ).eq("school_id", scope.schoolId);
 
@@ -77,6 +77,7 @@ export type LearnerDirectoryRow = Pick<
   | "guardian_phone"
   | "status"
   | "gender"
+  | "photo_path"
 >;
 
 export async function fetchPromotionIds(
