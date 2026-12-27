@@ -1181,6 +1181,7 @@ function LearnerView({
                           learner,
                           schoolName,
                           structure,
+                          base?.schoolContacts[learner.school_id] ?? "",
                         )
                       }
                     >
@@ -1421,6 +1422,7 @@ function LearnerView({
         schoolName,
         r,
         data.termNames[r.term_id] ?? "Term report",
+        base?.schoolContacts[learner.school_id] ?? "",
       )
     }
   >
