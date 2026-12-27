@@ -119,6 +119,13 @@ function Dashboard() {
           .order("start_date", { ascending: true })
           .limit(5),
 
+        supabase.from("school_calendar_events")
+          .select("id,title,start_date,end_date,event_type,teaching_effect")
+          .eq("school_id", sid)
+          .gte("end_date", todayKey)
+          .order("start_date", { ascending: true })
+          .limit(10),
+
         db.from("finance_fee_charges")
           .select("account_id,amount")
           .eq("school_id", sid),
@@ -134,7 +141,7 @@ function Dashboard() {
 
       const [
         learners, teachers, classes, attendance, marks,
-        activity, events, charges, payments, accounts,
+        activity, events, calendarEvents, charges, payments, accounts,
       ] = results;
 
       for (const result of [
@@ -314,7 +321,10 @@ function Dashboard() {
         activeAccounts,
 
         activity: activity.data ?? [],
-        events: events.data ?? [],
+        events: [
+          ...(events.data ?? []).map((event) => ({ id: "competition-" + event.id, name: event.name, start_date: event.start_date, end_date: event.end_date, venue: event.venue, level: event.level, kind: "Competition", teaching_effect: null as string | null })),
+          ...(calendarEvents.data ?? []).map((event) => ({ id: "calendar-" + event.id, name: event.title, start_date: event.start_date, end_date: event.end_date, venue: null as string | null, level: null as string | null, kind: event.event_type.replaceAll("_", " "), teaching_effect: event.teaching_effect })),
+        ].sort((a, b) => (a.start_date ?? "").localeCompare(b.start_date ?? "")).slice(0, 7),
       };
     },
   });
@@ -974,7 +984,7 @@ function Dashboard() {
           <div>
             <h2 className="font-bold text-[#08264f]">Upcoming School Events</h2>
             <p className="text-xs text-muted-foreground">
-              Sports and competitions
+              Academic calendar, sports and competitions
             </p>
           </div>
         </div>
@@ -991,9 +1001,11 @@ function Dashboard() {
                   {event.venue ? ` · ${event.venue}` : ""}
                 </p>
                 {event.level && (
-                  <Badge variant="secondary" className="mt-2">
-                    {event.level}
-                  </Badge>
+                  <div className="mt-2 flex flex-wrap gap-1">
+                  <Badge variant="secondary">{event.kind}</Badge>
+                  {event.level && <Badge variant="outline">{event.level}</Badge>}
+                  {event.teaching_effect && event.teaching_effect !== "no_block" && <Badge variant="outline">{event.teaching_effect.replaceAll("_", " ")}</Badge>}
+                </div>
                 )}
               </div>
             ))}
