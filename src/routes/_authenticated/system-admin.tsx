@@ -2,6 +2,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
+import { useServerFn } from "@tanstack/react-start";
 import { useMemo, useState } from "react";
 import {
   School,
@@ -16,6 +17,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useSchool } from "@/lib/school-context";
 import { PageHeader, EmptyState } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
+import { listPlatformAccounts } from "@/lib/platform-accounts.functions";
 import { listSystemAuditEvents } from "@/lib/system-admin.functions";
 
 export const Route = createFileRoute(
@@ -40,6 +42,9 @@ function SystemAdmin() {
   const [selectedEntity, setSelectedEntity] = useState("all");
   const [selectedAction, setSelectedAction] = useState("all");
   const [auditPage, setAuditPage] = useState(1);
+  const [accountPage, setAccountPage] = useState(1);
+  const [accountSearch, setAccountSearch] = useState("");
+  const loadAccounts = useServerFn(listPlatformAccounts);
   const loadAudit = useServerFn(listSystemAuditEvents);
   const [selectedReportSchool, setSelectedReportSchool] =
     useState<string | null>(null);
@@ -125,6 +130,12 @@ function SystemAdmin() {
       },
     }),
   });
+  const accountsQuery = useQuery({
+    queryKey: ["platform-accounts", accountPage, accountSearch],
+    enabled: isSystemAdmin,
+    queryFn: () => loadAccounts({ data: { page: accountPage, pageSize: 20, search: accountSearch } }),
+  });
+  const accountRows = accountsQuery.data?.rows ?? [];
   const activities = auditQuery.data?.rows ?? [];
   const entityOptions = ["schools", "learners", "teachers", "classes", "school_subscriptions", "ai_subscriptions", "school_invoices", "ai_invoices"];
   const filteredActivities = activities;
@@ -255,6 +266,54 @@ function SystemAdmin() {
               <a className="text-sm font-medium text-primary underline-offset-4 hover:underline" href={item.href}>{item.action} →</a>
             </article>
           ))}
+        </div>
+      </section>
+
+      <section id="platform-users" className="space-y-4">
+        <div>
+          <h2 className="text-lg font-semibold">Platform User Directory</h2>
+          <p className="text-sm text-muted-foreground">Search registered accounts by profile name. Email, authentication timestamps and school-role assignments are retrieved securely on the server for this page only. This directory does not grant or revoke access.</p>
+        </div>
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <input
+            aria-label="Search accounts by profile name"
+            className="w-full rounded-md border bg-background px-3 py-2 text-sm sm:max-w-md"
+            placeholder="Search by person's name"
+            value={accountSearch}
+            onChange={(event) => { setAccountSearch(event.target.value); setAccountPage(1); }}
+          />
+          <Button type="button" variant="outline" onClick={() => { setAccountSearch(""); setAccountPage(1); }}>Clear search</Button>
+        </div>
+        {accountsQuery.error && <p className="rounded-lg border border-destructive p-3 text-sm text-destructive">{(accountsQuery.error as Error).message}</p>}
+        <div className="divide-y rounded-xl border bg-card">
+          {accountRows.map((account) => (
+            <article key={account.id} className="space-y-2 p-4">
+              <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between">
+                <div className="min-w-0">
+                  <h3 className="font-semibold">{account.full_name || "Name not provided"}</h3>
+                  <p className="break-all text-sm text-muted-foreground">{account.email ?? "Email unavailable"} · {account.id}</p>
+                </div>
+                <span className="text-xs text-muted-foreground">{account.emailConfirmedAt ? "Email confirmed" : "Email not confirmed / unavailable"}</span>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {account.roles.length ? account.roles.map((role) => (
+                  <span key={role.id} className="rounded-full bg-muted px-2 py-1 text-xs">
+                    {role.role.replaceAll("_", " ")} · {role.school_name}
+                  </span>
+                )) : <span className="text-xs text-muted-foreground">No role assignment found</span>}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Registered: {new Date(account.created_at).toLocaleDateString()} · Last sign-in: {account.lastSignInAt ? new Date(account.lastSignInAt).toLocaleString() : "No sign-in recorded"}
+              </p>
+            </article>
+          ))}
+          {!accountsQuery.isLoading && accountRows.length === 0 && <p className="p-4 text-sm text-muted-foreground">No accounts found for this search.</p>}
+          {accountsQuery.isLoading && <p className="p-4 text-sm text-muted-foreground">Loading platform accounts...</p>}
+        </div>
+        <div className="flex items-center justify-between gap-3">
+          <Button variant="outline" size="sm" disabled={accountPage <= 1 || accountsQuery.isFetching} onClick={() => setAccountPage((page) => Math.max(1, page - 1))}>Previous</Button>
+          <span className="text-xs text-muted-foreground">Page {accountPage} / {accountsQuery.data?.totalPages ?? 1} · {accountsQuery.data?.total ?? 0} accounts</span>
+          <Button variant="outline" size="sm" disabled={accountPage >= (accountsQuery.data?.totalPages ?? 1) || accountsQuery.isFetching} onClick={() => setAccountPage((page) => page + 1)}>Next</Button>
         </div>
       </section>
 
