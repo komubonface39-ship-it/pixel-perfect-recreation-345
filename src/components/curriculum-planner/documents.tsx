@@ -59,7 +59,7 @@ const KIND_LABEL: Record<string, string> = {
   lesson_plan: "Lesson plan",
   records_of_work: "Records of Work",
   presentation: "Presentation",
-  laboratory_manual: "STEM laboratory manual",
+  laboratory_manual: "Science laboratory manual",\n  curriculum_activity: "Curriculum activity & observation checklist",
 };
 
 type PresentationSlide = {
@@ -175,7 +175,7 @@ export function DocumentsTab({ onOpen }: { onOpen: (id: string) => void }) {
             { value: "lesson_plan", label: "Lesson plans" },
             { value: "records_of_work", label: "Records of Work" },
             { value: "presentation", label: "Presentations" },
-            { value: "laboratory_manual", label: "STEM laboratory manuals" },
+            { value: "laboratory_manual", label: "Science laboratory manuals" },\n            { value: "curriculum_activity", label: "Activities & observation checklists" },
           ]}
         />
       </div>
@@ -188,7 +188,7 @@ export function DocumentsTab({ onOpen }: { onOpen: (id: string) => void }) {
         <p className="text-sm text-muted-foreground">Loading…</p>
       ) : !shown.length ? (
         <EmptyState>
-          No documents found. Generate a scheme, lesson plan, presentation or STEM laboratory manual to get started.
+          No documents found. Generate a scheme, lesson plan, presentation, activity or Science laboratory manual to get started.
         </EmptyState>
       ) : (
         <ul className="space-y-2">
