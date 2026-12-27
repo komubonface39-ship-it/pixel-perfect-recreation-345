@@ -97,6 +97,7 @@ function Learners() {
   const [promoting, setPromoting] = useState(false);
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState(empty);
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
 
   const sid = school?.id;
 
@@ -178,12 +179,17 @@ function Learners() {
       Object.entries(form).map(([key, value]) => [key, value.trim()]),
     ) as typeof empty;
 
-    const { error } = await supabase.from("learners").insert({
+    if (photoFile && (!["image/jpeg", "image/png", "image/webp"].includes(photoFile.type) || photoFile.size > 5 * 1024 * 1024 || photoFile.size === 0)) {
+      toast.error("Choose a JPG, PNG or WEBP learner photo smaller than 5 MB.");
+      return;
+    }
+
+    const { data: created, error } = await supabase.from("learners").insert({
       ...cleaned,
       stream: streamValue(cleaned.stream),
       date_of_birth: form.date_of_birth || null,
       school_id: sid,
-    });
+    }).select("id").single();
 
     if (error) {
       if (error.code === "23505") {
@@ -194,7 +200,26 @@ function Learners() {
       return;
     }
 
+    if (photoFile) {
+      const extension = photoFile.type === "image/jpeg" ? "jpg" : photoFile.type.split("/")[1];
+      const path = `${sid}/${created.id}/${crypto.randomUUID()}.${extension}`;
+      const uploaded = await supabase.storage.from("learner-photos").upload(path, photoFile, {
+        contentType: photoFile.type,
+        upsert: false,
+      });
+      if (uploaded.error) {
+        toast.warning("Learner registered, but the photo could not be uploaded: " + uploaded.error.message);
+      } else {
+        const saved = await supabase.from("learners").update({ photo_path: path }).eq("id", created.id).eq("school_id", sid);
+        if (saved.error) {
+          await supabase.storage.from("learner-photos").remove([path]);
+          toast.warning("Learner registered, but the photo could not be linked: " + saved.error.message);
+        }
+      }
+    }
+
     toast.success("Learner registered successfully");
+    setPhotoFile(null);
     setForm(empty);
     setOpen(false);
     qc.invalidateQueries({ queryKey: ["learners", sid] });
@@ -310,6 +335,15 @@ function Learners() {
                   </DialogHeader>
 
                   <form onSubmit={save} className="grid grid-cols-2 gap-3">
+                    <div className="col-span-2 space-y-1.5">
+                      <Label>Learner photo (optional)</Label>
+                      <Input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        onChange={(event) => setPhotoFile(event.target.files?.[0] ?? null)}
+                      />
+                      <p className="text-xs text-muted-foreground">JPG, PNG or WEBP · up to 5 MB</p>
+                    </div>
                     <div className="col-span-2 space-y-1.5">
                       <Label>Assessment number (permanent)</Label>
                       <Input required {...f("assessment_number")} />
