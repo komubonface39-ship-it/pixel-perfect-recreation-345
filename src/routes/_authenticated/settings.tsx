@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SchoolOfficialIdentitySettings } from "@/components/school-official-identity-settings";
 import { SchoolContactDetailsSettings } from "@/components/school-contact-details-settings";
+import { TeacherDocumentDetailsSettings } from "@/components/teacher-document-details-settings";
 
 export const Route = createFileRoute("/_authenticated/settings")({
   head: () => ({ meta: [{ title: brandTitle("Performance Level Settings") }, { name: "description", content: "School-specific performance bands for primary, junior and senior learners." }, { property: "og:title", content: brandTitle("Performance Level Settings") }, { property: "og:description", content: "Manage school performance bands while preserving raw marks." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
@@ -72,5 +73,6 @@ function SettingsPage() {
     </>}
         <SchoolOfficialIdentitySettings schoolId={school.id} editable={editable} />
         <SchoolContactDetailsSettings schoolId={school.id} editable={editable} />
+        <TeacherDocumentDetailsSettings schoolId={school.id} editable={editable} />
   </>;
 }
