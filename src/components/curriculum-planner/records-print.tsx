@@ -7,7 +7,9 @@ import {
   scheduledDates,
   specialBanner,
 } from "@/lib/scheme-calendar";
-import { useDocTeacher, usePrintIdentity, type ClGenerated } from "./shared-data";
+import { useDocTeacher, usePrintIdentity, useSchoolTeachers, type ClGenerated } from "./shared-data";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 import { reportGenerationDate } from "@/lib/report-date";
 import { DocHeader } from "./print-view";
 
@@ -22,6 +24,17 @@ export function RecordsPrint({ doc, content }: RecordsPrintProps) {
     content.teacher,
   );
   const { data: identity } = usePrintIdentity(doc.school_id);
+  const { data: staff = [] } = useSchoolTeachers(doc.school_id);
+  const hod = staff.find((person) => /head\\s*of\\s*department|\\bhod\\b/i.test(`${person.designation ?? ""} ${person.staff_role ?? ""}`));
+  const { data: hodSignature } = useQuery({
+    queryKey: ["cl-record-hod-signature", doc.school_id, hod?.id, hod?.signature_path],
+    enabled: !!hod?.signature_path?.startsWith(`${doc.school_id}/`),
+    queryFn: async () => {
+      const { data, error } = await supabase.storage.from("school-official-assets").createSignedUrl(hod!.signature_path!, 3600);
+      if (error) throw error;
+      return data.signedUrl;
+    },
+  });
   const generatedDate = reportGenerationDate();
   const timeline = recordTimeline(content);
   const planned = scheduledDates(timeline);
@@ -119,11 +132,20 @@ export function RecordsPrint({ doc, content }: RecordsPrintProps) {
       <footer className="mt-6 grid grid-cols-2 gap-6 text-xs break-inside-avoid">
         <div>
           <p className="font-semibold">Prepared by (Teacher)</p>
-          <p className="mt-6 border-t border-foreground pt-1">Name and signature</p>
+          <p className="mt-1 font-semibold">{teacher.name || "Teacher name not recorded"}</p>
+          {teacher.signatureUrl && <img src={teacher.signatureUrl} alt={`${teacher.name} signature`} className="mt-1 h-12 max-w-40 object-contain" />}
+          <p className="mt-1 border-t border-foreground pt-1">Teacher signature</p>
           <p>Date: {generatedDate}</p>
         </div>
         <div>
-          <p className="font-semibold">Verified / Approved by (Headteacher)</p>
+          <p className="font-semibold">Checked by (HOD)</p>
+          {hod && <p className="mt-1 font-semibold">{hod.first_name} {hod.last_name}</p>}
+          {hodSignature && <img src={hodSignature} alt="HOD signature" className="mt-1 h-12 max-w-40 object-contain" />}
+          <p className="mt-1 border-t border-foreground pt-1">HOD signature</p>
+          <p>Date: {generatedDate}</p>
+        </div>
+        <div>
+          <p className="font-semibold">Approved by (Headteacher)</p>
           {identity?.headteacherName && <p className="mt-1 font-semibold">{identity.headteacherName}</p>}
           {identity?.signatureUrl && <img src={identity.signatureUrl} alt="Headteacher signature" className="mt-1 h-12 max-w-40 object-contain" />}
           <p className="mt-1 border-t border-foreground pt-1">Headteacher signature</p>
