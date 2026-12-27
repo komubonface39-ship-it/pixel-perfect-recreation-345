@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { deliverOnboardingReminder } from "@/lib/school-onboarding.functions";
+import { deliverOnboardingReminder } from "@/lib/school-onboarding.server";
 import { createHash, timingSafeEqual } from "node:crypto";
 
 function authorized(request: Request): boolean {
