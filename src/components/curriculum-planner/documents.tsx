@@ -58,7 +58,8 @@ const KIND_LABEL: Record<string, string> = {
   scheme: "Scheme of work",
   lesson_plan: "Lesson plan",
   records_of_work: "Records of Work",
-  presentation: "Presentation",\n  laboratory_manual: "STEM laboratory manual",
+  presentation: "Presentation",
+  laboratory_manual: "STEM laboratory manual",
 };
 
 type PresentationSlide = {
@@ -173,7 +174,8 @@ export function DocumentsTab({ onOpen }: { onOpen: (id: string) => void }) {
             { value: "scheme", label: "Schemes of work" },
             { value: "lesson_plan", label: "Lesson plans" },
             { value: "records_of_work", label: "Records of Work" },
-            { value: "presentation", label: "Presentations" },\n            { value: "laboratory_manual", label: "STEM laboratory manuals" },
+            { value: "presentation", label: "Presentations" },
+            { value: "laboratory_manual", label: "STEM laboratory manuals" },
           ]}
         />
       </div>
