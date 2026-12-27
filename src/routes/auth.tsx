@@ -8,6 +8,7 @@ import { lovable } from "@/integrations/lovable";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { checkSchoolOnboarding } from "@/lib/school-onboarding.functions";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -35,10 +36,20 @@ function AuthPage() {
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
-      if (data.session) navigate({ to: "/dashboard", replace: true });
+      if (data.session) {
+        // Defer until after the Supabase auth callback/session lock is released.
+        void checkSchoolOnboarding().catch((error) => console.error("School onboarding check failed:", error));
+        navigate({ to: "/dashboard", replace: true });
+      }
     });
     const { data } = supabase.auth.onAuthStateChange((_e, s) => {
-      if (s) navigate({ to: "/dashboard", replace: true });
+      if (s) {
+        // Avoid calling Supabase again while inside onAuthStateChange.
+        setTimeout(() => {
+          void checkSchoolOnboarding().catch((error) => console.error("School onboarding check failed:", error));
+        }, 0);
+        navigate({ to: "/dashboard", replace: true });
+      }
     });
     return () => data.subscription.unsubscribe();
   }, [navigate]);
