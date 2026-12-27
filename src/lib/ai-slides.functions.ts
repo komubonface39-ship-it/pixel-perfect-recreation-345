@@ -12,13 +12,14 @@ import {
 import { readSupportingPdf } from "./detailed-scheme.server";
 const inputSchema = z.object({
   schoolId: z.string().uuid(),
+  selectedDesignId: z.string().uuid(),
   subject: z.string().min(2).max(100),
   grade: z.string().min(1).max(50),
   topic: z.string().min(2).max(200),
   objectives: z.string().max(2000).default(""),
   duration: z.number().int().min(10).max(240).default(40),
   slideCount: z.number().int().min(3).max(30).default(10),
-  selectedEntryId: z.string().uuid().optional(),
+  selectedEntryId: z.string().uuid(),
   supportingDocumentIds: z.array(z.string().uuid()).max(3).default([]),
 });
 
@@ -173,7 +174,10 @@ export const generateAiSlides = createServerFn({ method: "POST" })
       if (
         designError ||
         !design ||
-        design.doc_type !== "curriculum_design"
+        design.doc_type !== "curriculum_design" ||
+        design.id !== data.selectedDesignId ||
+        design.grade.trim().toLowerCase() !== data.grade.trim().toLowerCase() ||
+        design.learning_area.trim().toLowerCase() !== data.subject.trim().toLowerCase()
       ) {
         return {
           ok: false as const,
@@ -192,6 +196,7 @@ export const generateAiSlides = createServerFn({ method: "POST" })
         learning_experiences: entry.learning_experiences,
         core_competencies: entry.core_competencies,
         values: entry.values_text,
+        pcis: entry.pcis,
         assessment_methods: entry.assessment_methods,
         resources: entry.resources,
       });
@@ -213,7 +218,7 @@ export const generateAiSlides = createServerFn({ method: "POST" })
         .eq("status", "approved")
         .maybeSingle();
 
-      if (!selectedEntry) {
+      if (!selectedEntry || selectedEntry.document_id !== data.selectedDesignId) {
         return {
           ok: false as const,
           error: "The selected curriculum entry could not be found.",
@@ -226,7 +231,7 @@ export const generateAiSlides = createServerFn({ method: "POST" })
         .eq("id", selectedEntry.document_id)
         .maybeSingle();
 
-      if (!selectedDesign) {
+      if (!selectedDesign || selectedDesign.grade.trim().toLowerCase() !== data.grade.trim().toLowerCase() || selectedDesign.learning_area.trim().toLowerCase() !== data.subject.trim().toLowerCase()) {
         return {
           ok: false as const,
           error: "The curriculum design could not be found.",

@@ -8,6 +8,8 @@ import { useClDocuments } from "@/components/curriculum-planner/shared-data";
 import { toast } from "sonner";
 import {
   Sparkles,
+  Copy,
+  Plus,
   Loader2,
   Printer,
   Download,
@@ -48,6 +50,8 @@ import pptxgen from "pptxgenjs";
 export const Route = createFileRoute("/_authenticated/ai-slides")({
   component: AiSlides,
 });
+
+type PresentationTheme = "academic" | "vibrant" | "minimal";
 
 type VisualType =
   | "labelled_diagram"
@@ -110,6 +114,8 @@ export function AiSlides() {
   const [editingSlide, setEditingSlide] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [autoGenerateVisuals, setAutoGenerateVisuals] = useState(false);
+  const [presentationTheme, setPresentationTheme] = useState<PresentationTheme>("academic");
 
   const { data: curriculumDocs = [] } = useClDocuments();
   const [selectedDesignId, setSelectedDesignId] = useState("");
@@ -164,6 +170,19 @@ export function AiSlides() {
     });
 
     setEditingSlide(null);
+  }
+
+  function addSlide() {
+    setSlides((current) => [...current, { title: "New slide", content: ["Add your lesson point here."], teacher_notes: "", activity: "", visual_type: "none", visual_prompt: "", visual_caption: "", visual_labels: [], guiding_question: "", engagement_type: "quick_quiz", engagement_instruction: "Ask learners to answer individually, then discuss their reasoning.", engagement_question: "What have you learned from this slide?", expected_response: "", references: [] }]);
+    setEditingSlide(slides.length);
+  }
+
+  function duplicateSlide(index: number) {
+    setSlides((current) => {
+      const copy = { ...current[index], content: [...current[index].content], visual_labels: [...current[index].visual_labels], references: [...(current[index].references ?? [])], visual_image: undefined };
+      return [...current.slice(0, index + 1), copy, ...current.slice(index + 1)];
+    });
+    setEditingSlide(index + 1);
   }
 
   async function createVisual(index: number, slideOverride?: Slide) {
@@ -275,9 +294,15 @@ export function AiSlides() {
       pptx.company = "Worshipper Technologies";
       pptx.lang = "en-KE";
 
+      const palette = {
+        academic: { background: "F4F8FF", primary: "073B83", accent: "0879D1", title: "7825A8", highlight: "FFD928", text: "172554", success: "43A047" },
+        vibrant: { background: "FFF8F0", primary: "7C2D12", accent: "EA580C", title: "9D174D", highlight: "FDE68A", text: "292524", success: "15803D" },
+        minimal: { background: "FFFFFF", primary: "1F2937", accent: "64748B", title: "334155", highlight: "E2E8F0", text: "1E293B", success: "475569" },
+      }[presentationTheme];
+
       slides.forEach((slide, index) => {
         const page = pptx.addSlide();
-        page.background = { color: "F4F8FF" };
+        page.background = { color: palette.background };
 
         page.addShape(pptx.ShapeType.roundRect, {
           x: 0.25,
@@ -285,8 +310,8 @@ export function AiSlides() {
           w: 12.8,
           h: 0.7,
           rectRadius: 0.12,
-          fill: { color: "073B83" },
-          line: { color: "0879D1", width: 2 },
+          fill: { color: palette.primary },
+          line: { color: palette.accent, width: 2 },
         });
 
         page.addText(`${subject} — ${grade}`, {
@@ -307,7 +332,7 @@ export function AiSlides() {
           h: 0.25,
           fontSize: 14,
           bold: true,
-          color: "FFD928",
+          color: palette.highlight,
           align: "right",
           margin: 0,
         });
@@ -319,7 +344,7 @@ export function AiSlides() {
           h: 0.65,
           fontSize: 26,
           bold: true,
-          color: "7825A8",
+          color: palette.title,
           align: "center",
           margin: 0.05,
           fit: "shrink",
@@ -331,7 +356,7 @@ export function AiSlides() {
           w: 5.9,
           h: 4.7,
           fill: { color: "FFFFFF" },
-          line: { color: "0879D1", width: 2 },
+          line: { color: palette.accent, width: 2 },
         });
 
         page.addText("KEY LESSON POINTS", {
@@ -341,12 +366,14 @@ export function AiSlides() {
           h: 0.35,
           fontSize: 16,
           bold: true,
-          color: "073B83",
+          color: palette.primary,
           margin: 0,
         });
 
         const content = [
   ...slide.content.map((item) => `• ${item}`),
+  ...(slide.activity ? ["LEARNER ACTIVITY:", slide.activity] : []),
+  ...(slide.guiding_question ? ["THINK AND DISCUSS:", slide.guiding_question] : []),
   ...(slide.references?.length
     ? ["SOURCE REFERENCES:", ...slide.references.map((ref) => `• ${ref}`)]
     : []),
@@ -358,7 +385,7 @@ export function AiSlides() {
           w: 5.25,
           h: 3.65,
           fontSize: 17,
-          color: "172554",
+          color: palette.text,
           valign: "top",
           margin: 0.08,
           breakLine: false,
@@ -371,7 +398,7 @@ export function AiSlides() {
           w: 6.2,
           h: 4.7,
           fill: { color: "FFFFFF" },
-          line: { color: "43A047", width: 2 },
+          line: { color: palette.success, width: 2 },
         });
 
         if (slide.visual_image) {
@@ -390,7 +417,7 @@ export function AiSlides() {
             h: 0.5,
             fontSize: 12,
             bold: true,
-            color: "073B83",
+            color: palette.primary,
             align: "center",
             margin: 0.03,
             fit: "shrink",
@@ -425,7 +452,7 @@ export function AiSlides() {
             h: 0.2,
             fontSize: 12,
             bold: true,
-            color: "172554",
+            color: palette.text,
             margin: 0,
             fit: "shrink",
           });
@@ -438,7 +465,7 @@ export function AiSlides() {
           h: 0.15,
           fontSize: 8,
           bold: true,
-          color: "073B83",
+          color: palette.primary,
           align: "right",
           margin: 0,
         });
@@ -487,6 +514,7 @@ export function AiSlides() {
             objectives,
             duration: Number(duration),
             slide_count: slides.length,
+            theme: presentationTheme,
             slides,
             selected_entry_id: selectedEntryId || null,
           } as never,
@@ -518,16 +546,22 @@ export function AiSlides() {
     setSlides([]);
 
     try {
+      if (!selectedDesignId || !selectedEntryId) {
+        toast.error("Choose an approved curriculum design and strand before generating slides.");
+        return;
+      }
+
       const result = await generate({
         data: {
           schoolId: school.id,
+          selectedDesignId,
           subject,
           grade,
           topic,
           objectives,
           duration: Number(duration),
           slideCount: Number(slideCount),
-          selectedEntryId: selectedEntryId || undefined,
+          selectedEntryId,
           supportingDocumentIds: selectedSupportingIds,
         },
       });
@@ -540,9 +574,12 @@ export function AiSlides() {
       const generatedSlides = result.slides as Slide[];
 
       setSlides(generatedSlides);
-      toast.success("Lesson slides generated. Preparing visual aids...");
+      toast.success("Lesson slides generated successfully.");
 
-      await generateAllVisuals(generatedSlides);
+      if (autoGenerateVisuals) {
+        toast.info("Generating visual aids. This may use additional AI credits.");
+        await generateAllVisuals(generatedSlides);
+      }
     } catch (error) {
       console.error(error);
       toast.error(
@@ -742,6 +779,18 @@ export function AiSlides() {
           </div>
 
           <div className="space-y-2">
+            <Label>Presentation theme</Label>
+            <Select value={presentationTheme} onValueChange={(value) => setPresentationTheme(value as PresentationTheme)}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="academic">Professional academic</SelectItem>
+                <SelectItem value="vibrant">Colourful classroom</SelectItem>
+                <SelectItem value="minimal">Clean minimal</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-2">
             <Label>Number of slides</Label>
             <Select value={slideCount} onValueChange={setSlideCount}>
               <SelectTrigger>
@@ -760,7 +809,12 @@ export function AiSlides() {
           </div>
         </div>
 
-        <Button type="submit" disabled={busy} className="w-full sm:w-auto">
+        <label className="flex items-start gap-2 text-sm text-muted-foreground">
+          <input type="checkbox" checked={autoGenerateVisuals} onChange={(e) => setAutoGenerateVisuals(e.target.checked)} className="mt-1" />
+          <span><strong className="text-foreground">Generate visuals automatically</strong><br />Off by default to help control AI image costs. You can generate visuals individually after the slides are ready.</span>
+        </label>
+
+        <Button type="submit" disabled={busy || !selectedDesignId || !selectedEntryId} className="w-full sm:w-auto">
           {busy ? (
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
           ) : (
@@ -781,6 +835,8 @@ export function AiSlides() {
             </div>
 
             <div className="flex flex-wrap gap-2">
+              <Button variant="outline" onClick={addSlide}><Plus className="mr-2 h-4 w-4" /> Add slide</Button>
+              <Button variant="outline" onClick={() => generateAllVisuals(slides)} disabled={busy || slides.every((s) => s.visual_type === "none" || !s.visual_prompt.trim())}><ImagePlus className="mr-2 h-4 w-4" /> Generate all visuals</Button>
               {isSystemAdmin && (
                 <Button onClick={saveToMyDocuments} disabled={saving}>
                   {saving ? (
@@ -842,6 +898,8 @@ export function AiSlides() {
                     Edit slide
                   </Button>
                 )}
+
+                <Button size="sm" variant="outline" onClick={() => duplicateSlide(index)}><Copy className="mr-1 h-4 w-4" /> Duplicate</Button>
 
                 <Button
                   size="sm"
@@ -1104,9 +1162,20 @@ export function AiSlides() {
                       🎯 Learner Engagement Challenge
                     </h3>
 
-                    <p className="mb-2 text-sm font-bold text-pink-800">
-                      Activity: {slide.engagement_type.replaceAll("_", " ")}
-                    </p>
+                    {editingSlide === index ? (
+                      <div className="mb-3 space-y-2">
+                        <Label>Engagement activity type</Label>
+                        <Select value={slide.engagement_type} onValueChange={(value) => updateSlide(index, "engagement_type", value as Slide["engagement_type"])}>
+                          <SelectTrigger><SelectValue /></SelectTrigger>
+                          <SelectContent>{["brainstorm", "think_pair_share", "prediction", "spot_the_mistake", "practical_task", "quick_quiz", "recap"].map((value) => <SelectItem key={value} value={value}>{value.replaceAll("_", " ")}</SelectItem>)}</SelectContent>
+                        </Select>
+                        <Label>Instructions</Label><Textarea value={slide.engagement_instruction} onChange={(e) => updateSlide(index, "engagement_instruction", e.target.value)} rows={2} />
+                        <Label>Question</Label><Textarea value={slide.engagement_question} onChange={(e) => updateSlide(index, "engagement_question", e.target.value)} rows={2} />
+                        <Label>Expected response (teacher guidance)</Label><Textarea value={slide.expected_response} onChange={(e) => updateSlide(index, "expected_response", e.target.value)} rows={2} />
+                      </div>
+                    ) : (
+                      <p className="mb-2 text-sm font-bold text-pink-800">Activity: {slide.engagement_type.replaceAll("_", " ")}</p>
+                    )}
 
                     <p className="mb-3 text-base font-semibold text-slate-800">
                       {slide.engagement_instruction}
