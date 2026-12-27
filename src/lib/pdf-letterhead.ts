@@ -2,7 +2,6 @@ import type { jsPDF } from "jspdf";
 
 export interface PdfLetterhead {
   name: string;
-  code: string;
   contacts: string;
   logoUrl: string | null;
   signatureUrl?: string | null;
@@ -67,13 +66,8 @@ export async function drawPdfLetterhead(
 
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8);
-  doc.text(
-    `School code: ${id.code || "—"}${id.contacts ? ` · ${id.contacts}` : ""}`,
-    mid,
-    y,
-    { align: "center" },
-  );
-  y += 6;
+  const contactLines = id.contacts ? doc.splitTextToSize(id.contacts, doc.internal.pageSize.getWidth() - 28) : [];
+  if (contactLines.length) { doc.text(contactLines, mid, y, { align: "center" }); y += contactLines.length * 3.5 + 2; }
 
   doc.setFont("helvetica", "bold");
   doc.setFontSize(12);
