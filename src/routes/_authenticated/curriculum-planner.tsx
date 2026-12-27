@@ -11,9 +11,9 @@ import { DocumentsTab, DocumentEditor } from "@/components/curriculum-planner/do
 import { PlannerSettings } from "@/components/curriculum-planner/settings";
 import { PlannerRecords } from "@/components/curriculum-planner/records";
 import { AiSlides } from "./ai-slides";
-import { LaboratoryManualTab } from "@/components/curriculum-planner/laboratory-manual";
+import { ActivityObservationTab } from "@/components/curriculum-planner/activity-observation";
 
-const TABS = ["dashboard", "library", "designs", "scheme", "lesson", "laboratory", "slides", "records", "documents", "settings"] as const;
+const TABS = ["dashboard", "library", "designs", "scheme", "lesson", "activity", "slides", "records", "documents", "settings"] as const;
 type Tab = (typeof TABS)[number];
 const TITLE = "Curriculum Library & AI Planner";
 const DESC = "Upload KICD curriculum designs and generate CBC schemes of work and detailed lesson plans.";
@@ -50,7 +50,7 @@ function CurriculumPlanner() {
           <TabsTrigger value="designs">Curriculum Designs</TabsTrigger>
           <TabsTrigger value="scheme">Generate Scheme of Work</TabsTrigger>
           <TabsTrigger value="lesson">Generate Lesson Plan</TabsTrigger>
-          <TabsTrigger value="laboratory">STEM Laboratory Manual</TabsTrigger>
+          <TabsTrigger value="activity">Activities &amp; Observation</TabsTrigger>
           <TabsTrigger value="slides">AI Slide Generator</TabsTrigger>
           <TabsTrigger value="records">Records of Work</TabsTrigger>
           <TabsTrigger value="documents">My Documents</TabsTrigger>
@@ -61,7 +61,7 @@ function CurriculumPlanner() {
         <TabsContent value="designs" className="mt-4"><DesignsTab /></TabsContent>
         <TabsContent value="scheme" className="mt-4"><SchemeGeneratorTab onOpen={open} /></TabsContent>
         <TabsContent value="lesson" className="mt-4"><LessonGeneratorTab onOpen={open} {...(scheme ? { presetScheme: scheme } : {})} /></TabsContent>
-        <TabsContent value="laboratory" className="mt-4"><LaboratoryManualTab onOpen={open} /></TabsContent>
+        <TabsContent value="activity" className="mt-4"><ActivityObservationTab /></TabsContent>
         <TabsContent value="slides" className="mt-4"><AiSlides /></TabsContent>
         <TabsContent value="records" className="mt-4"><PlannerRecords /></TabsContent>
         <TabsContent value="documents" className="mt-4">
