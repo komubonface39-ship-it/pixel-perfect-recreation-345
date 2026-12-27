@@ -9,6 +9,7 @@ import { generateCurriculumActivity } from "@/lib/curriculum-planner.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
 import { FieldBlock, SimpleSelect } from "./shared";
 import { EmptyState } from "@/components/page-header";
 
@@ -34,7 +35,7 @@ export function ActivityObservationTab(){
  async function generate(){setError("");if(!school?.id||!selected){setError("Choose an approved curriculum sub-strand.");return;}const mins=Number(duration);if(!Number.isInteger(mins)||mins<10||mins>240){setError("Duration must be between 10 and 240 minutes.");return;}setBusy(true);try{const r=await run({data:{entryId,schoolId:school.id,activityType:activityType as "individual"|"pair"|"group"|"demonstration"|"fieldwork"|"performance"|"project",activityBrief:brief,availableResources:resources,durationMinutes:mins}});if(!r.ok){setError(r.error);return;}setActivity(r.content as unknown as Activity);setActivityDocId(r.id);setSessionId("");setRatings({});toast.success("Activity and checklist generated.");qc.invalidateQueries({queryKey:["cl-generated"]});}catch{setError("Could not generate activity. Try again.");}finally{setBusy(false);}}
  async function save(){if(!school?.id||!activity||!cls||!learner)return;setSaving(true);setError("");try{let sid=sessionId;if(!sid){const r=await (supabase as any).from("activity_observation_sessions").insert({school_id:school.id,class_id:classId,term_id:termId||null,curriculum_entry_id:entryId,activity_title:activity.title,learning_area:selected?.cl_documents?.learning_area??"",grade:cls.grade,activity_date:date,criteria:activity.criteria}).select("id").single();if(r.error)throw r.error;sid=r.data.id;setSessionId(sid);}else{const update=await (supabase as any).from("activity_observation_sessions").update({activity_title:activity.title,criteria:activity.criteria,activity_date:date,term_id:termId||null}).eq("id",sid);if(update.error)throw update.error;}const r=await (supabase as any).from("activity_observations").upsert({session_id:sid,school_id:school.id,learner_id:learner.id,criterion_results:ratings,teacher_comment:comment,updated_at:new Date().toISOString()},{onConflict:"session_id,learner_id"});if(r.error)throw r.error;toast.success("Learner observation saved.");
  setLearnerId((current)=>{const list=learners.data??[];const index=list.findIndex((item)=>item.id===current);return list[index+1]?.id??current;});}catch(e){setError(e instanceof Error?e.message:"Could not save observation.");}finally{setSaving(false);}}
- const levels=[{value:"",label:"Not observed yet"},{value:"EE",label:"EE — Exceeding Expectation"},{value:"ME",label:"ME — Meeting Expectation"},{value:"AE",label:"AE — Approaching Expectation"},{value:"BE",label:"BE — Below Expectation"}];
+ 
  return <section className="space-y-4 rounded-xl border bg-card p-4">
   <div><h2 className="font-semibold">Activity Generator & Observation</h2><p className="mt-1 text-sm text-muted-foreground">Generate curriculum-based activities and record what each learner demonstrates in any learning area.</p></div>
   {entries.isLoading?<p>Loading approved curriculum…</p>:entries.isError?<EmptyState>Could not load approved curriculum entries.</EmptyState>:!entries.data?.length?<EmptyState>Approve a curriculum design first.</EmptyState>:<>
@@ -56,13 +57,25 @@ export function ActivityObservationTab(){
      <FieldBlock label="Class" htmlFor="act-class"><SimpleSelect id="act-class" value={classId} onChange={setClassId} options={(classes.data??[]).map(c=>({value:c.id,label:c.grade+(c.stream?" · "+c.stream:"")}))}/></FieldBlock>
      <FieldBlock label="Academic term" htmlFor="act-term"><SimpleSelect id="act-term" value={termId} onChange={setTermId} options={(terms.data??[]).map(t=>({value:t.id,label:t.year+" · Term "+t.term+(t.is_current?" (Current)":"")}))}/></FieldBlock>
      <FieldBlock label="Activity date" htmlFor="act-date"><Input id="act-date" type="date" value={date} onChange={e=>setDate(e.target.value)}/></FieldBlock>
-     <FieldBlock label="Select learner" htmlFor="act-learner"><SimpleSelect id="act-learner" value={learnerId} onChange={setLearnerId} options={(learners.data??[]).map(l=>({value:l.id,label:l.first_name+" "+l.last_name+" · "+(l.admission_number??l.assessment_number??"")}))}/></FieldBlock>
     </div>
-    {learner&&<p className="rounded bg-muted p-2 text-sm font-medium">{learner.first_name} {learner.last_name}</p>}
-    {activity.criteria?.map((c,i)=><div key={i} className="space-y-2 border-b pb-3"><p className="text-sm font-medium">{i+1}. {c.action}: {c.indicator}</p><SimpleSelect value={ratings[String(i)]??""} onChange={v=>setRatings(p=>({...p,[String(i)]:v}))} options={levels}/><p className="text-xs text-muted-foreground">{ratings[String(i)]==="EE"?c.ee:ratings[String(i)]==="ME"?c.me:ratings[String(i)]==="AE"?c.ae:ratings[String(i)]==="BE"?c.be:"Not observed yet."}</p></div>)}
+    <div className="space-y-2">
+     <div><h4 className="font-semibold">Tap a learner's name</h4><p className="text-xs text-muted-foreground">Choose the learner you are observing. Names are shown as quick buttons—no dropdown scrolling.</p></div>
+     <div className="flex max-h-44 flex-wrap gap-2 overflow-y-auto rounded-lg border p-2">
+      {(learners.data??[]).map(l=><Button key={l.id} type="button" size="sm" variant={learnerId===l.id?"default":"outline"} onClick={()=>setLearnerId(l.id)}>{l.first_name} {l.last_name}</Button>)}
+      {!learners.isLoading&&!learners.data?.length&&<p className="text-sm text-muted-foreground">No active learners found in this class.</p>}
+     </div>
+    </div>
+    {learner&&<p className="rounded bg-muted p-2 text-sm font-semibold">Observing: {learner.first_name} {learner.last_name}</p>}
+    <div className="space-y-3">
+     <h4 className="font-semibold">Quick observation checklist</h4>
+     {activity.criteria?.map((c,i)=><label key={i} className="flex cursor-pointer items-start gap-3 rounded-lg border p-3">
+      <Checkbox checked={ratings[String(i)]==="OBSERVED"} onCheckedChange={v=>setRatings(p=>({...p,[String(i)]:v===true?"OBSERVED":""}))} className="mt-0.5"/>
+      <span className="min-w-0 flex-1"><span className="block text-sm font-medium">{c.action}</span><span className="block text-sm text-muted-foreground">{c.indicator}</span><span className="mt-1 block text-xs text-muted-foreground">{ratings[String(i)]==="OBSERVED"?"✓ Observed":"Tick when the learner demonstrates this."}</span></span>
+     </label>)}
+    </div>
     <FieldBlock label="Teacher's observation / evidence" htmlFor="act-comment"><Textarea id="act-comment" rows={2} value={comment} onChange={e=>setComment(e.target.value)} placeholder="Record a specific example of what the learner did or said."/></FieldBlock>
-    <Button onClick={save} disabled={saving||!learner||!classId}>{saving?<Loader2 className="mr-2 h-4 w-4 animate-spin"/>:<Save className="mr-2 h-4 w-4"/>}{saving?"Saving…":"Save learner observation"}</Button>
-    <p className="text-xs text-muted-foreground">Save one learner, then select the next learner. Unselected indicators remain Not observed yet.</p>
+    <Button onClick={save} disabled={saving||!learner||!classId}>{saving?<Loader2 className="mr-2 h-4 w-4 animate-spin"/>:<Save className="mr-2 h-4 w-4"/>}{saving?"Saving…":"Update observation"}</Button>
+    <p className="text-xs text-muted-foreground">Tick only what you directly observe, then tap Update observation. You can switch to another learner by tapping their name.</p>
    </div>}
   </>}
  </section>;
