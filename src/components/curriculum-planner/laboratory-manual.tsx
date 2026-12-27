@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Sparkles, Loader2 } from "lucide-react";
@@ -24,6 +24,7 @@ export function LaboratoryManualTab({ onOpen }: { onOpen: (id: string) => void }
   const [entryId, setEntryId] = useState("");
   const [activityType, setActivityType] = useState("hands_on");
   const [resources, setResources] = useState("");
+  const [activityBrief, setActivityBrief] = useState("");
   const [groupSize, setGroupSize] = useState("5");
   const [duration, setDuration] = useState("60");
   const [localContext, setLocalContext] = useState("");
@@ -43,6 +44,10 @@ export function LaboratoryManualTab({ onOpen }: { onOpen: (id: string) => void }
   });
   const selected = entries.data?.find((e) => e.id === entryId);
 
+  useEffect(() => {
+    setActivityBrief(selected?.learning_experiences?.trim() ?? "");
+  }, [entryId, selected?.learning_experiences]);
+
   async function generate() {
     setError("");
     if (!school?.id) return setError("Select an active school first.");
@@ -55,7 +60,7 @@ export function LaboratoryManualTab({ onOpen }: { onOpen: (id: string) => void }
       const result = await run({ data: {
         entryId, schoolId: school.id,
         activityType: activityType as "hands_on" | "demonstration" | "fieldwork" | "simulation",
-        availableResources: resources, learnerGroupSize: g, durationMinutes: mins, localContext,
+        availableResources: resources, activityBrief, learnerGroupSize: g, durationMinutes: mins, localContext,
       }});
       if (!result.ok) { setError(result.error); return; }
       toast.success("STEM laboratory manual generated and saved.");
@@ -85,7 +90,19 @@ export function LaboratoryManualTab({ onOpen }: { onOpen: (id: string) => void }
             <p><b>Learning outcome:</b> {selected.specific_outcomes || "Not stated in the approved entry."}</p>
           </div>}
           <div className="grid gap-3 sm:grid-cols-2">
-            <FieldBlock label="Practical activity type" htmlFor="lab-type">
+            <FieldBlock label="Suggested practical activity — edit before generating" htmlFor="lab-activity-brief">
+            <Textarea
+              id="lab-activity-brief"
+              rows={4}
+              value={activityBrief}
+              onChange={(e) => setActivityBrief(e.target.value)}
+              placeholder="A suggested activity based on the approved sub-strand learning experiences will appear here. Review and adapt it to your learners and available resources."
+            />
+            <p className="text-xs text-muted-foreground">
+              This starts with the learning experiences in the approved curriculum entry. You can change, add to or replace the suggestion. The manual will follow your edited activity.
+            </p>
+          </FieldBlock>
+          <FieldBlock label="Practical activity type" htmlFor="lab-type">
               <SimpleSelect id="lab-type" value={activityType} onChange={setActivityType} options={[
                 { value: "hands_on", label: "Learner hands-on practical" },
                 { value: "demonstration", label: "Teacher-led demonstration" },
