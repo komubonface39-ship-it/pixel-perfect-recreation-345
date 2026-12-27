@@ -7,6 +7,7 @@ import { summarizeSubject, suggestRemark, suggestSubjectRemark, type ProgressAss
 import { streamMatches, streamLabel } from "@/lib/class-match";
 import { reportSchoolDetails } from "@/lib/final-report";
 import { EmptyState } from "@/components/page-header";
+import { ActivityEvidence } from "./activity-evidence";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { EditableText, ManualRows, RemarkField, useStaffNames, ReportHeader, SignOff, SourceTag, useEntries, useSaveEntry, type Field } from "./entries";
@@ -113,6 +114,7 @@ export function SubjectRecord({ sid, cls, termId, termLabel, logoUrl }: { sid: s
         </section>}
         <ManualRows title="2. SUBJECT LEARNING ACTIVITIES, PRACTICAL TASKS & PROJECTS LOG" fields={ACTIVITY} rows={of("activity")} canEdit={canEdit} onRemove={remove} onSave={(id, payload) => save({ id, section: "activity", payload })} />
         <ManualRows title="3. COMMUNITY SERVICE LEARNING (CSL), CLUBS, SOCIETIES & SPORTS SUPERVISED" fields={COCURR} rows={of("cocurricular")} canEdit={canEdit} onRemove={remove} onSave={(id, payload) => save({ id, section: "cocurricular", payload })} />
+        <section className="progress-section"><h3 className="progress-section-title">3. SAVED CURRICULUM ACTIVITY EVIDENCE — {subjName}</h3><div className="space-y-3">{d.learners.map((l) => <div key={l.id} className="rounded-lg border p-2"><p className="mb-1 text-sm font-semibold">{l.first_name} {l.last_name}</p><ActivityEvidence schoolId={sid} learnerId={l.id} termId={termId} learningArea={subjName} compact /></div>)}</div></section>
         <section className="progress-section">
           <h3 className="progress-section-title">Subject Teacher's Termly Reflection & Syllabus Coverage Summary:</h3>
           <EditableText label="Termly reflection" rows={3} value={reflection?.payload["text"] ?? ""} disabled={!canEdit} onSave={(v) => save({ id: reflection?.id, section: "reflection", payload: { text: v } })} />
