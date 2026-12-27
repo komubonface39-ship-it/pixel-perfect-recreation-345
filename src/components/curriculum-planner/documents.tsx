@@ -17,7 +17,8 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import {
   applySchemeRemarkSuggestions,
-  type LessonPlanContent,\n  type LaboratoryManualContent,
+  type LessonPlanContent,
+  type LaboratoryManualContent,
   type SchemeContent,
   type SchemeRow,
 } from "@/lib/curriculum-planner";
