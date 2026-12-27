@@ -20,7 +20,7 @@ export const listPlatformAccounts = createServerFn({ method: "POST" })
     // fetched only for this page, through the server-only Auth Admin API.
     let profilesQuery = context.supabase
       .from("profiles")
-      .select("id, full_name, phone, created_at", { count: "exact" })
+      .select("id, full_name, created_at", { count: "exact" })
       .order("created_at", { ascending: false })
       .order("id", { ascending: true });
 
