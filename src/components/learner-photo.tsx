@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Camera, UserRound } from "lucide-react";
 import { toast } from "sonner";
@@ -15,10 +15,11 @@ type LearnerPhotoProps = {
   learnerName: string;
   canEdit: boolean;
   onUploaded?: () => void;
+  compact?: boolean;
 };
 
 export function LearnerPhoto({
-  learnerId, schoolId, photoPath, learnerName, canEdit, onUploaded,
+  learnerId, schoolId, photoPath, learnerName, canEdit, onUploaded, compact = false,
 }: LearnerPhotoProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
@@ -35,11 +36,6 @@ export function LearnerPhoto({
     },
     staleTime: 50 * 60 * 1000,
   });
-
-  useEffect(() => {
-    if (photoPath) return;
-    qc.removeQueries({ queryKey: ["learner-photo-url"] });
-  }, [photoPath, qc]);
 
   async function upload(file?: File) {
     if (!file) return;
@@ -84,13 +80,13 @@ export function LearnerPhoto({
   }
 
   return (
-    <div className="flex flex-col items-center gap-3">
-      <div className="h-28 w-28 overflow-hidden rounded-2xl border bg-muted shadow-sm">
+    <div className={`flex flex-col items-center ${compact ? "gap-0" : "gap-3"}`}>
+      <div className={`${compact ? "h-10 w-10 rounded-lg" : "h-28 w-28 rounded-2xl"} overflow-hidden border bg-muted shadow-sm`}>
         {photoUrl ? (
           <img src={photoUrl} alt={learnerName} className="h-full w-full object-cover" />
         ) : (
           <div className="flex h-full w-full items-center justify-center text-muted-foreground">
-            <UserRound className="h-12 w-12" />
+            <UserRound className={compact ? "h-5 w-5" : "h-12 w-12"} />
           </div>
         )}
       </div>
