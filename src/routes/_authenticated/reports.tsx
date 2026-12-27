@@ -324,7 +324,7 @@ function Reports() {
           <p className="hidden whitespace-pre-wrap text-xs print:block">{headManual ? headComment : autoHead.text}</p>
         </div>
         <ReportSignatures roles={["Class Teacher", "Parent/ Guardian", "Deputy headteacher", "Headteacher", "Official school stamp"]} />
-          <div className="grid grid-cols-[auto_1fr] items-end gap-3 font-normal sm:grid-cols-[auto_1fr_auto_1fr]"><span>CLOSING DATE:</span><span className="min-h-6 border-b border-foreground">{term?.end_date ? new Date(term.end_date).toLocaleDateString("en-GB") : ""}</span><span>OPENING DATE:</span><span className="min-h-6 border-b border-foreground" /></div></div>
+          <div className="grid grid-cols-[auto_1fr] items-end gap-3 font-normal sm:grid-cols-[auto_1fr_auto_1fr]"><span>CLOSING DATE:</span><span className="min-h-6 border-b border-foreground">{term?.end_date ? new Date(term.end_date).toLocaleDateString("en-GB") : ""}</span><span>OPENING DATE:</span><span className="min-h-6 border-b border-foreground" /></div>
       </section>
       {locked && <p className="text-sm text-muted-foreground">Approved {report?.approved_at ? new Date(report.approved_at).toLocaleDateString() : ""}</p>}
       <div className="flex flex-wrap gap-2 border-t pt-3 print:hidden">
