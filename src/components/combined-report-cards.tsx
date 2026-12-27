@@ -11,6 +11,7 @@ import coatOfArms from "@/assets/coat-of-arms.png";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import type { jsPDF } from "jspdf";
 
 type Assessment = { id: string; subject_id: string; max_score: number; kind: string };
 type Report = { learner_id: string; teacher_comment: string | null; head_comment: string | null };
@@ -31,6 +32,18 @@ async function loadImage(src: string) {
   return { data: c.toDataURL("image/png"), ratio: img.naturalWidth / img.naturalHeight };
 }
 
+async function addSignatureImage(doc: jsPDF, url: string | null, x: number, y: number) {
+  if (!url) return;
+  try {
+    const image = await loadImage(url);
+    const h = 8;
+    const w = Math.min(32, h * image.ratio);
+    doc.addImage(image.data, "PNG", x, y, w, h);
+  } catch {
+    // Keep the signature line printable if an optional image cannot be loaded.
+  }
+}
+
 export function CombinedReportCards(p: CombinedReportCardsProps) {
   const performance = usePerformanceSettings(p.schoolId);
   const bands = performance.forGrade(p.klass.grade);
@@ -48,6 +61,29 @@ export function CombinedReportCards(p: CombinedReportCardsProps) {
     if (!learners.length) { toast.error("No learners are registered for this class."); return; }
     setResult(null); setProgress({ done: 0, total: learners.length });
     try {
+      const { data: printSettings, error: settingsError } = await supabase
+        .from("school_print_settings")
+        .select("headteacher_name, headteacher_signature_path, school_stamp_path, show_signature, show_stamp, deputy_headteacher_name, deputy_headteacher_signature_path")
+        .eq("school_id", p.schoolId)
+        .maybeSingle();
+      if (settingsError) throw settingsError;
+      const officialBucket = supabase.storage.from("school-official-assets");
+      const signedAsset = async (path: string | null | undefined, enabled = true) => {
+        if (!enabled || !path || !path.startsWith(`${p.schoolId}/`)) return null;
+        const { data, error } = await officialBucket.createSignedUrl(path, 3600);
+        if (error) return null;
+        return data.signedUrl;
+      };
+      const [headSignatureUrl, deputySignatureUrl, stampUrl] = await Promise.all([
+        signedAsset(printSettings?.headteacher_signature_path, !!printSettings?.show_signature),
+        signedAsset(printSettings?.deputy_headteacher_signature_path),
+        signedAsset(printSettings?.school_stamp_path, !!printSettings?.show_stamp),
+      ]);
+      const [headSignature, deputySignature, schoolStamp] = await Promise.all([
+        headSignatureUrl ? loadImage(headSignatureUrl).catch(() => null) : Promise.resolve(null),
+        deputySignatureUrl ? loadImage(deputySignatureUrl).catch(() => null) : Promise.resolve(null),
+        stampUrl ? loadImage(stampUrl).catch(() => null) : Promise.resolve(null),
+      ]);
       const assessments = p.assessments.filter((a) => kind === "all" || a.kind === kind);
       // Load every mark for these assessments in pages (no silent 1000-row cut-off).
       const marks: { learner_id: string; assessment_id: string; score: number | null }[] = [];
@@ -126,11 +162,21 @@ export function CombinedReportCards(p: CombinedReportCardsProps) {
           const manual = rep?.head_comment?.trim();
           block("Head Teacher's Remarks", manual || auto.text, manual ? "Edited by head teacher" : auto.code ? `Auto-generated from overall level ${auto.code} (school-configured wording)` : undefined);
           if (y > 297 - 50) { doc.addPage(); y = M; }
-          y += 4; doc.setFont("times", "bold");
-          for (const s of ["Class Teacher's Signature:", "Parent/ Guardian Signature:", "Head Teacher's Signature:"]) {
-            doc.text(s, M, y); doc.line(M + 46, y + 1, M + 128, y + 1); doc.text("Date:", M + 132, y); doc.line(M + 142, y + 1, W - M, y + 1); y += 10;
-          }
-          doc.text("SCHOOL OFFICIAL STAMP:", M, y); doc.line(M + 46, y + 1, W - M, y + 1); y += 9;
+          y += 3; doc.setFont("times", "bold"); doc.setFontSize(8);
+          doc.text("CLASS TEACHER:", M, y); doc.line(M + 32, y + 1, M + 88, y + 1);
+          doc.text("PARENT / GUARDIAN:", M + 102, y); doc.line(M + 143, y + 1, W - M, y + 1);
+          y += 11;
+          doc.text("DEPUTY HEADTEACHER:", M, y);
+          if (printSettings?.deputy_headteacher_name) { doc.setFont("times", "normal"); doc.text(printSettings.deputy_headteacher_name, M + 38, y); doc.setFont("times", "bold"); }
+          if (deputySignature) { const h = 8, w = Math.min(32, h * deputySignature.ratio); doc.addImage(deputySignature.data, "PNG", M + 38, y + 1, w, h); }
+          doc.line(M + 38, y + 10, M + 94, y + 10); y += 13;
+          doc.text("HEADTEACHER:", M, y);
+          if (printSettings?.headteacher_name) { doc.setFont("times", "normal"); doc.text(printSettings.headteacher_name, M + 29, y); doc.setFont("times", "bold"); }
+          if (headSignature) { const h = 8, w = Math.min(32, h * headSignature.ratio); doc.addImage(headSignature.data, "PNG", M + 29, y + 1, w, h); }
+          doc.line(M + 29, y + 10, M + 85, y + 10);
+          doc.text("OFFICIAL SCHOOL STAMP:", M + 102, y);
+          if (schoolStamp) { const h = 18, w = Math.min(30, h * schoolStamp.ratio); doc.addImage(schoolStamp.data, "PNG", M + 102, y + 1, w, h); }
+          doc.line(M + 102, y + 20, W - M, y + 20); y += 24;
           doc.setFont("times", "normal");
           doc.text(`CLOSING DATE: ${p.term.end_date ? new Date(p.term.end_date).toLocaleDateString("en-GB") : "____________"}`, M, y);
           doc.text("OPENING DATE: ____________", W / 2, y);
