@@ -598,11 +598,27 @@ function FinancePage() {
         return data.signedUrl;
       };
       const [signatureUrl, stampUrl] = await Promise.all([signedAsset(official?.headteacher_signature_path, !!official?.show_signature), signedAsset(official?.school_stamp_path, !!official?.show_stamp)]);
-      const loadOfficialImage = async (url: string | null) => {
+      const loadOfficialImage = async (url: string | null, label: string) => {
         if (!url) return null;
-        try { const image = new Image(); image.src = url; await image.decode(); const canvas = document.createElement("canvas"); canvas.width = image.naturalWidth; canvas.height = image.naturalHeight; const context = canvas.getContext("2d"); if (!context) return null; context.drawImage(image, 0, 0); return { data: canvas.toDataURL("image/png"), ratio: canvas.width / canvas.height }; } catch { return null; }
+        const image = new Image();
+        image.crossOrigin = "anonymous";
+        image.src = url;
+        try {
+          await image.decode();
+          if (!image.naturalWidth || !image.naturalHeight) throw new Error("The image has no readable dimensions.");
+          const canvas = document.createElement("canvas");
+          canvas.width = image.naturalWidth;
+          canvas.height = image.naturalHeight;
+          const context = canvas.getContext("2d");
+          if (!context) throw new Error("The browser could not prepare the image for the PDF.");
+          context.drawImage(image, 0, 0);
+          return { data: canvas.toDataURL("image/png"), ratio: canvas.width / canvas.height };
+        } catch (error) {
+          console.error(`Could not embed the official ${label} in the fee structure PDF:`, error);
+          throw new Error(`The saved ${label} could not be loaded. Re-upload it in School Settings and try again.`);
+        }
       };
-      const [headSignature, schoolStamp] = await Promise.all([loadOfficialImage(signatureUrl), loadOfficialImage(stampUrl)]);
+      const [headSignature, schoolStamp] = await Promise.all([loadOfficialImage(signatureUrl, "headteacher signature"), loadOfficialImage(stampUrl, "school stamp")]);
       const compulsory = items.filter((item) => !item.is_optional);
       const optional = items.filter((item) => item.is_optional);
       const compulsoryTotal = compulsory.reduce((sum, item) => sum + Number(item.amount || 0), 0);
