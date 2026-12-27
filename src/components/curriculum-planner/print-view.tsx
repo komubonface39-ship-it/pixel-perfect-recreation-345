@@ -1,5 +1,7 @@
 import type { LessonPlanContent, SchemeContent } from "@/lib/curriculum-planner";
 import type { ReactNode } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 import {
   breakDetails,
   buildSchemeTimeline,
@@ -9,7 +11,7 @@ import {
   schemeSummary,
   specialBanner,
 } from "@/lib/scheme-calendar";
-import { useDocTeacher, usePrintIdentity, type ClGenerated, type DocTeacher } from "./shared-data";
+import { useDocTeacher, usePrintIdentity, useSchoolTeachers, type ClGenerated, type DocTeacher } from "./shared-data";
 import { reportGenerationDate } from "@/lib/report-date";
 
 function Lines({ text }: { text: string }) {
@@ -75,19 +77,34 @@ export function DocHeader({ doc, teacher, heading, children }: DocHeaderProps) {
   );
 }
 
-function Signatures({ schoolId }: { schoolId: string }) {
+function Signatures({ schoolId, teacher }: { schoolId: string; teacher: DocTeacher }) {
   const { data: id } = usePrintIdentity(schoolId);
+  const { data: staff = [] } = useSchoolTeachers(schoolId);
+  const hod = staff.find((person) => /head\s*of\s*department|\bhod\b/i.test(`${person.designation ?? ""} ${person.staff_role ?? ""}`));
+  const { data: hodSignature } = useQuery({
+    queryKey: ["cl-hod-signature", schoolId, hod?.id, hod?.signature_path],
+    enabled: !!hod?.signature_path?.startsWith(`${schoolId}/`),
+    queryFn: async () => {
+      const { data, error } = await supabase.storage.from("school-official-assets").createSignedUrl(hod!.signature_path!, 3600);
+      if (error) throw error;
+      return data.signedUrl;
+    },
+  });
   const generatedDate = reportGenerationDate();
   return (
     <div className="mt-6 grid grid-cols-2 gap-8 text-xs" style={{ breakInside: "avoid" }}>
       <div>
         <p className="font-semibold">Prepared by (Teacher)</p>
-        <p className="mt-6 border-t border-foreground pt-1">Name and signature</p>
+        <p className="mt-1 font-semibold">{teacher.name || "Teacher name not recorded"}</p>
+        {teacher.signatureUrl && <img src={teacher.signatureUrl} alt={`${teacher.name} signature`} className="mt-1 h-12 max-w-40 object-contain" />}
+        <p className="mt-1 border-t border-foreground pt-1">Teacher signature</p>
         <p>Date: {generatedDate}</p>
       </div>
       <div>
         <p className="font-semibold">Checked by (HOD)</p>
-        <p className="mt-6 border-t border-foreground pt-1">Name and signature</p>
+        {hod && <p className="mt-1 font-semibold">{hod.first_name} {hod.last_name}</p>}
+        {hodSignature && <img src={hodSignature} alt="HOD signature" className="mt-1 h-12 max-w-40 object-contain" />}
+        <p className="mt-1 border-t border-foreground pt-1">HOD signature</p>
         <p>Date: {generatedDate}</p>
       </div>
       <div>
@@ -244,7 +261,7 @@ export function PrintView({
             })}
           </tbody>
         </table>
-        <Signatures schoolId={doc.school_id} />
+        <Signatures schoolId={doc.school_id} teacher={teacher} />
       </div>
     );
   }
@@ -342,7 +359,7 @@ export function PrintView({
             ))}
         </tbody>
       </table>
-      <Signatures />
+      <Signatures schoolId={doc.school_id} teacher={teacher} />
     </div>
   );
 }
