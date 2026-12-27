@@ -46,16 +46,18 @@ function CurriculumPlanner() {
       <div className="print:hidden"><PageHeader title={TITLE} subtitle={DESC} /></div>
       <Tabs value={tab} onValueChange={(v) => go({ tab: v as Tab })}>
         <TabsList className="h-auto flex-wrap justify-start print:hidden">
-          <TabsTrigger value="dashboard">Dashboard</TabsTrigger>
-          <TabsTrigger value="library">Curriculum Library</TabsTrigger>
-          <TabsTrigger value="designs">Curriculum Designs</TabsTrigger>
-          <TabsTrigger value="scheme">Generate Scheme of Work</TabsTrigger>
-          <TabsTrigger value="lesson">Generate Lesson Plan</TabsTrigger>
-          <TabsTrigger value="activity">Activities &amp; Observation</TabsTrigger>
-          <TabsTrigger value="slides">AI Slide Generator</TabsTrigger>
-          <TabsTrigger value="records">Records of Work</TabsTrigger>
-          <TabsTrigger value="documents">My Documents</TabsTrigger>
-          <TabsTrigger value="settings">Settings</TabsTrigger>
+          {isSystemAdmin ? <>
+            <TabsTrigger value="dashboard">Dashboard</TabsTrigger>
+            <TabsTrigger value="library">Curriculum Library</TabsTrigger>
+            <TabsTrigger value="designs">Curriculum Designs</TabsTrigger>
+            <TabsTrigger value="scheme">Generate Scheme of Work</TabsTrigger>
+            <TabsTrigger value="lesson">Generate Lesson Plan</TabsTrigger>
+            <TabsTrigger value="activity">Activities &amp; Observation</TabsTrigger>
+            <TabsTrigger value="slides">AI Slide Generator</TabsTrigger>
+            <TabsTrigger value="records">Records of Work</TabsTrigger>
+            <TabsTrigger value="documents">My Documents</TabsTrigger>
+            <TabsTrigger value="settings">Settings</TabsTrigger>
+          </> : <TabsTrigger value="activity">Activities &amp; Observation</TabsTrigger>}
         </TabsList>
         <TabsContent value="dashboard" className="mt-4"><PlannerDashboard onOpen={open} /></TabsContent>
         <TabsContent value="library" className="mt-4"><LibraryTab /></TabsContent>
