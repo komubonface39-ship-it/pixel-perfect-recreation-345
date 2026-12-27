@@ -30,11 +30,11 @@ returns trigger language plpgsql security definer set search_path = public as $$
 begin
   if new.school_id is not null then
     update public.school_onboarding_emails
-       set reminder_status = 'cancelled',
+       set welcome_status = case when welcome_status = 'pending' then 'cancelled' else welcome_status end,
+           reminder_status = case when reminder_status in ('pending','sending','failed') then 'cancelled' else reminder_status end,
            completed_at = coalesce(completed_at, now()),
            updated_at = now()
-     where user_id = new.user_id
-       and reminder_status in ('pending','sending','failed');
+     where user_id = new.user_id;
   end if;
   return new;
 end $$;
