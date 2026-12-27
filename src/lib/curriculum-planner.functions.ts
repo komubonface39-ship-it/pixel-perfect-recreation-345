@@ -286,12 +286,20 @@ export const generateScheme = createServerFn({ method: "POST" })
         .map((ei) => {
           const e = entries[ei];
           if (!e) throw new Error("Invalid curriculum entry.");
-          return `ENTRY ${ei}: Strand: ${e.strand} | Sub-strand: ${e.sub_strand}\nOutcomes: ${e.specific_outcomes}\nInquiry questions: ${e.key_inquiry_questions}\nExperiences: ${e.learning_experiences}\nResources: ${e.resources}\nAssessment: ${e.assessment_methods}`;
+          return `ENTRY ${ei}: Strand: ${e.strand} | Sub-strand: ${e.sub_strand}
+Outcomes: ${e.specific_outcomes}
+Inquiry questions: ${e.key_inquiry_questions}
+Experiences: ${e.learning_experiences}
+Resources: ${e.resources}
+Assessment: ${e.assessment_methods}`;
         })
-        .join("\n\n");
+        .join("
+
+");
       const slotList = plan
         .map((p) => `slot ${p.slot}: week ${p.week} lesson ${p.lesson} -> ENTRY ${slots[p.slot]}`)
-        .join("\n");
+        .join("
+");
       const { generateDetailedScheme, readSupportingPdf } =
         await import("./detailed-scheme.server");
       const pages: SupportingPage[] = [];
@@ -346,8 +354,11 @@ export const generateScheme = createServerFn({ method: "POST" })
         }
       }
       const supportingText = pages
-        .map((p) => `DOCUMENT ${p.documentId} | TITLE ${p.title} | PDF PAGE ${p.page}\n${p.text}`)
-        .join("\n\n");
+        .map((p) => `DOCUMENT ${p.documentId} | TITLE ${p.title} | PDF PAGE ${p.page}
+${p.text}`)
+        .join("
+
+");
       if (supportingText.length > 400000)
         return {
           ok: false,
@@ -368,8 +379,16 @@ export const generateScheme = createServerFn({ method: "POST" })
         if (credit?.ok) await refundAi(credit.usageId);
       };
       const result = await generateDetailedScheme(
-        `Prepare ${doc.learning_area}, ${doc.grade}, Term ${data.term} ${data.academicYear}.\n${DETAILED_SCHEME_INSTRUCTIONS}`,
-        `APPROVED KICD ENTRIES:\n${source}\n\nSLOTS:\n${slotList}\n\nSUPPORTING UPLOADED MATERIALS:\n${supportingText || "None selected. Use the approved design only; do not invent textbook references."}`,
+        `Prepare ${doc.learning_area}, ${doc.grade}, Term ${data.term} ${data.academicYear}.
+${DETAILED_SCHEME_INSTRUCTIONS}`,
+        `APPROVED KICD ENTRIES:
+${source}
+
+SLOTS:
+${slotList}
+
+SUPPORTING UPLOADED MATERIALS:
+${supportingText || "None selected. Use the approved design only; do not invent textbook references."}`,
       ).catch(async (e: unknown) => {
         await giveBack();
         throw e;
@@ -525,7 +544,20 @@ export const generateLessonPlan = createServerFn({ method: "POST" })
         content: [
           {
             type: "input_text",
-            text: `SCHEME ROW:\nStrand: ${row.strand}\nSub-strand: ${row.sub_strand}\nOutcomes: ${row.specific_outcomes}\nExperiences: ${row.learning_experiences}\nInquiry questions: ${row.key_inquiry_questions}\nResources: ${row.resources}\nAssessment: ${row.assessment_methods}\n\nOFFICIAL ENTRY:\nCore competencies: ${entry?.core_competencies ?? ""}\nValues: ${entry?.values_text ?? ""}\nPCIs: ${entry?.pcis ?? ""}\nSuggested learning experiences: ${entry?.learning_experiences ?? ""}`,
+            text: `SCHEME ROW:
+Strand: ${row.strand}
+Sub-strand: ${row.sub_strand}
+Outcomes: ${row.specific_outcomes}
+Experiences: ${row.learning_experiences}
+Inquiry questions: ${row.key_inquiry_questions}
+Resources: ${row.resources}
+Assessment: ${row.assessment_methods}
+
+OFFICIAL ENTRY:
+Core competencies: ${entry?.core_competencies ?? ""}
+Values: ${entry?.values_text ?? ""}
+PCIs: ${entry?.pcis ?? ""}
+Suggested learning experiences: ${entry?.learning_experiences ?? ""}`,
           },
         ],
       });
@@ -617,7 +649,7 @@ export const suggestSchemeRemarks = createServerFn({ method: "POST" })
 const LAB_MANUAL_SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["title", "purpose", "curriculum_link", "background", "learning_outcomes", "apparatus", "materials", "hazards", "safety_precautions", "teacher_preparation", "procedure", "observation_table", "expected_observations", "analysis_questions", "conclusion_prompt", "assessment", "disposal", "teacher_notes", "risk_level", "supervision"],
+  required: ["title", "purpose", "curriculum_link", "background", "learning_outcomes", "apparatus", "materials", "hazards", "safety_precautions", "teacher_preparation", "procedure", "observation_table", "expected_observations", "analysis_questions", "conclusion_prompt", "assessment", "disposal", "teacher_notes", "observation_checklist", "risk_level", "supervision"],
   properties: {
     title: { type: "string" },
     purpose: { type: "string" },
@@ -637,6 +669,7 @@ const LAB_MANUAL_SCHEMA = {
     assessment: { type: "array", items: { type: "string" } },
     disposal: { type: "array", items: { type: "string" } },
     teacher_notes: { type: "array", items: { type: "string" } },
+    observation_checklist: { type: "array", items: { type: "object", additionalProperties: false, required: ["action", "indicator", "ee", "me", "ae", "be"], properties: { action: { type: "string" }, indicator: { type: "string" }, ee: { type: "string" }, me: { type: "string" }, ae: { type: "string" }, be: { type: "string" } } } },
     risk_level: { type: "string", enum: ["low", "moderate", "high", "not_assessed"] },
     supervision: { type: "string" }
   }
@@ -656,8 +689,10 @@ export const generateLaboratoryManual = createServerFn({ method: "POST" })
     localContext: z.string().max(1000).default(""),
   }).parse(d))
   .handler(async ({ data, context }): Promise<{ ok: true; id: string } | { ok: false; error: string }> => {
-    if (!(await isSystemAdmin(context))) return DENIED;
     const sb = context.supabase;
+    const { data: staffRoles } = await sb.from("user_roles").select("role").eq("user_id", context.userId).eq("school_id", data.schoolId);
+    const allowedRoles = ["school_admin", "headteacher", "deputy_headteacher", "teacher", "class_teacher", "career_teacher", "sports_coordinator"];
+    if (!(await isSystemAdmin(context)) && !(staffRoles ?? []).some((r) => allowedRoles.includes(r.role))) return { ok: false, error: "A school staff account is required to generate a Science laboratory manual." };
     const { data: entry, error: entryError } = await sb
       .from("cl_curriculum_entries")
       .select("id, document_id, strand, sub_strand, specific_outcomes, key_inquiry_questions, learning_experiences, core_competencies, values_text, pcis, resources, assessment_methods, status")
@@ -670,6 +705,7 @@ export const generateLaboratoryManual = createServerFn({ method: "POST" })
       .eq("id", entry.document_id)
       .maybeSingle();
     if (!design) return { ok: false, error: "The approved curriculum design could not be found." };
+    if (!/science/i.test(design.learning_area ?? "")) return { ok: false, error: "Laboratory manuals are available only for approved Science learning areas." };
     const { data: school } = await sb.from("schools").select("id").eq("id", data.schoolId).maybeSingle();
     if (!school) return { ok: false, error: "Select a valid school before generating the manual." };
 
@@ -709,6 +745,7 @@ export const generateLaboratoryManual = createServerFn({ method: "POST" })
         "Do not invent chemical concentrations, equipment specifications or disposal rules. Flag unknown hazards and require teacher risk assessment, school policy and local regulations before use.",
         "Prefer affordable, locally obtainable materials only when appropriate. Do not assume a laboratory exists. State when an activity is not suitable without specialist facilities.",
         "Give precise, numbered procedures, practical observation tables, analysis questions and assessment evidence. Use age-appropriate language and inclusive group roles.",
+        "Create an observation checklist of practical learner actions grounded in the approved assessment methods. For each criterion provide distinct EE, ME, AE and BE descriptions so the teacher can tick one level for each learner. Do not invent an official KICD rubric; label it as an editable classroom observation aid.",
         "risk_level must be high or not_assessed whenever hazards cannot be confidently evaluated; supervision must clearly state the required adult supervision.",
       ].join(" "),
       content: [{ type: "input_text", text: source }],
@@ -802,7 +839,8 @@ export const generateCurriculumActivity = createServerFn({ method: "POST" })
       `Approved resources: ${entry.resources}; resources available at this school: ${data.availableResources || "Not specified"}`,
       `Teacher's requested activity (editable): ${data.activityBrief || "Suggest one suitable activity from the approved learning experiences."}`,
       `Activity format: ${data.activityType}; duration: ${data.durationMinutes} minutes`,
-    ].join("\\n");
+    ].join("\
+");
     const generated = await aiJson<Record<string, unknown>>({
       schemaName: "cbc_activity_observation_checklist",
       schema: ACTIVITY_CHECKLIST_SCHEMA,

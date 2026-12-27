@@ -4,6 +4,7 @@ import { brandTitle } from "@/lib/brand";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { WeightedGuidanceTable } from "@/components/weighted-guidance-table";
+import { ActivityEvidence } from "@/components/progress/activity-evidence";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Printer, Plus, Trash2, Download } from "lucide-react";
@@ -1397,6 +1398,10 @@ function SummaryTab({
             not an official placement formula.
           </p>
         </div>
+        <h3 className="mt-6 font-semibold">Practical competencies from assessed curriculum activities</h3>
+        <p className="text-xs text-muted-foreground">These teacher-recorded EE/ME/AE/BE observations provide additional pathway evidence alongside academic performance and learner interests. Learning areas are grouped as indicative pathway links; they do not make an automatic placement decision.</p>
+        <ActivityEvidence schoolId={sid} learnerId={learner.id} termId={termId} />
+
         <h3 className="mt-6 font-semibold">
           Interests & reflections
         </h3>

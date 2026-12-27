@@ -12,8 +12,9 @@ import { PlannerSettings } from "@/components/curriculum-planner/settings";
 import { PlannerRecords } from "@/components/curriculum-planner/records";
 import { AiSlides } from "./ai-slides";
 import { ActivityObservationTab } from "@/components/curriculum-planner/activity-observation";
+import { LaboratoryManualTab } from "@/components/curriculum-planner/laboratory-manual";
 
-const TABS = ["dashboard", "library", "designs", "scheme", "lesson", "activity", "slides", "records", "documents", "settings"] as const;
+const TABS = ["dashboard", "library", "designs", "scheme", "lesson", "activity", "laboratory", "saved", "slides", "records", "documents", "settings"] as const;
 type Tab = (typeof TABS)[number];
 const TITLE = "Curriculum Library & AI Planner";
 const DESC = "Upload KICD curriculum designs and generate CBC schemes of work and detailed lesson plans.";
@@ -34,11 +35,11 @@ function CurriculumPlanner() {
   const { tab = "dashboard", doc, scheme } = Route.useSearch();
   const navigate = Route.useNavigate();
   const go = (s: { tab?: Tab; doc?: string; scheme?: string }) => navigate({ to: ".", search: s });
-  const open = (id: string) => go({ tab: "documents", doc: id });
+  const open = (id: string) => go({ tab: isSystemAdmin ? "documents" : "saved", doc: id });
 
   if (loading) return <p className="text-sm text-muted-foreground">Loading…</p>;
   const canUseActivities = isSystemAdmin || roles.some((role) => ["school_admin", "headteacher", "deputy_headteacher", "teacher", "class_teacher", "career_teacher", "sports_coordinator"].includes(role));
-  if (!isSystemAdmin && !(tab === "activity" && canUseActivities)) return (
+  if (!isSystemAdmin && !(["activity", "laboratory", "saved"].includes(tab) && canUseActivities)) return (
     <EmptyState><ShieldAlert className="mx-auto mb-2 h-6 w-6" />The Curriculum Library &amp; AI Planner is available to the System Administrator only.</EmptyState>
   );
   return (
@@ -53,11 +54,17 @@ function CurriculumPlanner() {
             <TabsTrigger value="scheme">Generate Scheme of Work</TabsTrigger>
             <TabsTrigger value="lesson">Generate Lesson Plan</TabsTrigger>
             <TabsTrigger value="activity">Activities &amp; Observation</TabsTrigger>
+            <TabsTrigger value="laboratory">Science Laboratory Manual</TabsTrigger>
+            <TabsTrigger value="saved">Saved Activities &amp; Manuals</TabsTrigger>
             <TabsTrigger value="slides">AI Slide Generator</TabsTrigger>
             <TabsTrigger value="records">Records of Work</TabsTrigger>
             <TabsTrigger value="documents">My Documents</TabsTrigger>
             <TabsTrigger value="settings">Settings</TabsTrigger>
-          </> : <TabsTrigger value="activity">Activities &amp; Observation</TabsTrigger>}
+          </> : <>
+            <TabsTrigger value="activity">Activities &amp; Observation</TabsTrigger>
+            <TabsTrigger value="laboratory">Science Laboratory Manual</TabsTrigger>
+            <TabsTrigger value="saved">Saved Activities &amp; Manuals</TabsTrigger>
+          </>}
         </TabsList>
         <TabsContent value="dashboard" className="mt-4"><PlannerDashboard onOpen={open} /></TabsContent>
         <TabsContent value="library" className="mt-4"><LibraryTab /></TabsContent>
@@ -65,6 +72,8 @@ function CurriculumPlanner() {
         <TabsContent value="scheme" className="mt-4"><SchemeGeneratorTab onOpen={open} /></TabsContent>
         <TabsContent value="lesson" className="mt-4"><LessonGeneratorTab onOpen={open} {...(scheme ? { presetScheme: scheme } : {})} /></TabsContent>
         <TabsContent value="activity" className="mt-4"><ActivityObservationTab /></TabsContent>
+        <TabsContent value="laboratory" className="mt-4"><LaboratoryManualTab onOpen={open} /></TabsContent>
+        <TabsContent value="saved" className="mt-4">{doc ? <DocumentEditor key={doc} id={doc} onBack={() => go({ tab: "saved" })} onLessonFromScheme={(s) => go({ tab: "lesson", scheme: s })} /> : <DocumentsTab onOpen={open} />}</TabsContent>
         <TabsContent value="slides" className="mt-4"><AiSlides /></TabsContent>
         <TabsContent value="records" className="mt-4"><PlannerRecords /></TabsContent>
         <TabsContent value="documents" className="mt-4">

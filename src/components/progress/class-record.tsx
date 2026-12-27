@@ -7,6 +7,7 @@ import { attendanceSummary, summarizeSubject, type ProgressAssessment, type Prog
 import { streamMatches, streamLabel } from "@/lib/class-match";
 import { reportSchoolDetails } from "@/lib/final-report";
 import { EmptyState } from "@/components/page-header";
+import { ActivityEvidence } from "./activity-evidence";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { EditableText, ManualRows, RemarkField, useStaffNames, ReportHeader, SignOff, SourceTag, useEntries, useSaveEntry, useSubjectRemarks, type Entry, type Field } from "./entries";
@@ -78,7 +79,7 @@ export function ClassRecord({ sid, cls, termId, termLabel, logoUrl }: { sid: str
       </div>
       <div className="space-y-8">
         {selected.map((l) => <LearnerSheet key={l.id} learner={l} d={d} rows={forLearner(l.id)} remarks={remarks.data} bands={bands} canEdit={canManage || isMine} canManage={canManage} names={names}
-          actions={actions} meta={{ schoolName: school?.name ?? "", contacts: reportSchoolDetails(school?.profile ?? null).contacts, logoUrl, termLabel, grade: `${cls.grade} ${streamLabel(cls.stream)}`, teacher: d.classTeacher ? `${d.classTeacher.first_name} ${d.classTeacher.last_name}` : "" }} />)}
+          actions={actions} schoolId={sid} termId={termId} meta={{ schoolName: school?.name ?? "", contacts: reportSchoolDetails(school?.profile ?? null).contacts, logoUrl, termLabel, grade: `${cls.grade} ${streamLabel(cls.stream)}`, teacher: d.classTeacher ? `${d.classTeacher.first_name} ${d.classTeacher.last_name}` : "" }} />)}
       </div>
     </div>
   );
@@ -97,8 +98,8 @@ const GENERAL: { key: string; label: string }[] = [
   { key: "strengths", label: "Strengths" }, { key: "support", label: "Areas requiring support" }, { key: "recommendations", label: "General recommendations" },
 ];
 
-function LearnerSheet({ learner: l, d, rows, remarks, bands, canEdit: canEditBase, canManage, actions, meta, names }: {
-  learner: Learner; d: Data; rows: Entry[]; remarks: { subject_id: string; learner_id: string; section: string; payload: { text?: string; assessment_id?: string } }[]; names: Record<string, string>;
+function LearnerSheet({ learner: l, d, rows, schoolId, termId, remarks, bands, canEdit: canEditBase, canManage, actions, meta, names }: {
+  learner: Learner; d: Data; rows: Entry[]; schoolId: string; termId: string; remarks: { subject_id: string; learner_id: string; section: string; payload: { text?: string; assessment_id?: string } }[]; names: Record<string, string>;
   bands: ReturnType<ReturnType<typeof usePerformanceSettings>["forGrade"]>; canEdit: boolean; canManage: boolean;
   actions: ReturnType<typeof useSaveEntry>; meta: { schoolName: string; contacts: string; logoUrl: string | null; termLabel: string; grade: string; teacher: string };
 }) {
@@ -149,6 +150,7 @@ function LearnerSheet({ learner: l, d, rows, remarks, bands, canEdit: canEditBas
       </section>
       <ManualRows title="2. FORMATIVE ASSESSMENTS & CLASSROOM LEARNING ACTIVITIES" fields={FORMATIVE} rows={of("formative")} canEdit={canEdit} onRemove={actions.remove} onSave={save("formative")}
         auto={formative.map((f) => <tr key={f.id}><td /><td>{f.area}</td><td /><td>{f.title}<SourceTag>auto</SourceTag></td><td className="font-semibold">{f.level}</td><td /><td className="whitespace-pre-wrap">{f.remark}{f.remark && <SourceTag>subject teacher</SourceTag>}</td><td className="print:hidden" /></tr>)} />
+      <section className="progress-section"><h3 className="progress-section-title">3. CURRICULUM ACTIVITY OBSERVATION EVIDENCE</h3><ActivityEvidence schoolId={schoolId} learnerId={l.id} termId={termId} /></section>
       <ManualRows title="3. EXTENDED PROJECTS & PRACTICAL TASKS" fields={PROJECT} rows={of("project")} canEdit={canEdit} onRemove={actions.remove} onSave={save("project")} />
       <ManualRows title="4. COMMUNITY SERVICE LEARNING (CSL)" fields={CSL} rows={of("csl")} canEdit={canEdit} onRemove={actions.remove} onSave={save("csl")}
         auto={csl.map((c, i) => <tr key={i}><td>{c.csl_projects?.start_date ?? ""}</td><td>{c.csl_projects?.title}<SourceTag>auto</SourceTag></td><td>{c.role ?? ""}</td><td /><td /><td>{c.csl_projects?.status ?? ""}</td><td className="print:hidden" /></tr>)} />

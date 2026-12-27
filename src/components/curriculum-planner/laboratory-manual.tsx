@@ -13,7 +13,7 @@ import { FieldBlock, SimpleSelect } from "./shared";
 import { EmptyState } from "@/components/page-header";
 
 type ApprovedEntry = {
-  id: string; strand: string; sub_strand: string; specific_outcomes: string;
+  id: string; strand: string; sub_strand: string; specific_outcomes: string; learning_experiences: string; assessment_methods: string;
   cl_documents: { title: string; grade: string; learning_area: string } | null;
 };
 
@@ -35,11 +35,11 @@ export function LaboratoryManualTab({ onOpen }: { onOpen: (id: string) => void }
     queryKey: ["cl-lab-approved-entries"],
     queryFn: async () => {
       const { data, error } = await supabase.from("cl_curriculum_entries")
-        .select("id, strand, sub_strand, specific_outcomes, cl_documents!inner(title, grade, learning_area)")
+        .select("id, strand, sub_strand, specific_outcomes, learning_experiences, assessment_methods, cl_documents!inner(title, grade, learning_area)")
         .eq("status", "approved")
         .order("position");
       if (error) throw error;
-      return (data ?? []) as unknown as ApprovedEntry[];
+      return ((data ?? []) as unknown as ApprovedEntry[]).filter((e) => /science/i.test(e.cl_documents?.learning_area ?? ""));
     },
   });
   const selected = entries.data?.find((e) => e.id === entryId);
@@ -74,12 +74,12 @@ export function LaboratoryManualTab({ onOpen }: { onOpen: (id: string) => void }
   return (
     <section className="space-y-4 rounded-xl border bg-card p-4">
       <div>
-        <h2 className="font-semibold">STEM Laboratory Manual Generator</h2>
-        <p className="mt-1 text-sm text-muted-foreground">Generate a practical-work manual from an approved curriculum design. Review every activity and complete the school's risk assessment before learners begin.</p>
+        <h2 className="font-semibold">Science Laboratory Manual Generator</h2>
+        <p className="mt-1 text-sm text-muted-foreground">Generate a Science practical-work manual from an approved Science curriculum design. Includes a performance checklist with EE, ME, AE and BE descriptors. Review every activity and complete the school's risk assessment before learners begin.</p>
       </div>
       {entries.isLoading ? <p className="text-sm text-muted-foreground">Loading approved curriculum entries…</p> :
         entries.isError ? <EmptyState>Approved curriculum entries could not be loaded. Refresh and try again.</EmptyState> :
-        !entries.data?.length ? <EmptyState>There are no approved curriculum entries yet. Extract, review and approve a KICD curriculum design first.</EmptyState> :
+        !entries.data?.length ? <EmptyState>No approved Science curriculum entries found. Approve a Science curriculum design first.</EmptyState> :
         <>
           <FieldBlock label="Approved curriculum sub-strand" htmlFor="lab-entry">
             <SimpleSelect id="lab-entry" value={entryId} onChange={setEntryId}
@@ -87,7 +87,7 @@ export function LaboratoryManualTab({ onOpen }: { onOpen: (id: string) => void }
           </FieldBlock>
           {selected && <div className="rounded-lg bg-muted/50 p-3 text-sm">
             <p><b>Approved design:</b> {selected.cl_documents?.title}</p>
-            <p><b>Learning outcome:</b> {selected.specific_outcomes || "Not stated in the approved entry."}</p>
+            <p><b>Learning outcome:</b> {selected.specific_outcomes || "Not stated in the approved entry."}</p><p><b>Official assessment guidance:</b> {selected.assessment_methods || "Not stated in the approved entry; proposed checklist requires teacher review."}</p>
           </div>}
           <div className="grid gap-3 sm:grid-cols-2">
             <FieldBlock label="Suggested practical activity — edit before generating" htmlFor="lab-activity-brief">
