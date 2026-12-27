@@ -796,6 +796,7 @@ export const generateCurriculumActivity = createServerFn({ method: "POST" })
       `Strand: ${entry.strand}; sub-strand: ${entry.sub_strand}`,
       `Official specific learning outcomes (preserve exact intent): ${entry.specific_outcomes}`,
       `Approved learning experiences: ${entry.learning_experiences}`,
+      `Official assessment methods / assessment guidance from the curriculum design: ${entry.assessment_methods}`,
       `Inquiry questions: ${entry.key_inquiry_questions}`,
       `Competencies: ${entry.core_competencies}; values: ${entry.values_text}; PCIs: ${entry.pcis}`,
       `Approved resources: ${entry.resources}; resources available at this school: ${data.availableResources || "Not specified"}`,
@@ -809,6 +810,8 @@ export const generateCurriculumActivity = createServerFn({ method: "POST" })
       instructions: [
         "You are a Kenyan CBC curriculum activity designer and classroom assessment specialist.",
         "Design an activity for the selected learning area, grade, strand and sub-strand. Ground it in the supplied approved specific learning outcomes and learning experiences. Do not invent, rewrite or add official curriculum outcomes.",
+        "Treat the curriculum design assessment_methods field as authoritative assessment guidance. Build checklist criteria and observable evidence prompts that follow its stated assessment approaches (for example observation, oral questions, practical tasks, portfolios, projects or written work). Match the activity and checklist to those methods; do not replace them with a generic rubric. If assessment guidance is blank, say so in teacher_notes and propose a clearly labelled teacher-review suggestion based only on the stated outcomes and experiences.",
+        "For each assessment method, translate what the teacher should look/listen/check for into observable learner actions. The teacher must record what they actually observe; never claim to automatically see, hear or judge a learner’s performance without teacher-entered evidence.",
         "Create 3–10 observable indicators that assess exactly what the learner is expected to do in this activity. Use concrete action language, not vague traits or generic participation.",
         "For each indicator, provide four distinct performance descriptions: EE (Exceeding Expectation), ME (Meeting Expectation), AE (Approaching Expectation), BE (Below Expectation). Describe what the learner actually did. Examples: 'Selected all suitable materials independently and justified the choice'; 'Selected the suitable materials correctly'; 'Selected some suitable materials with guidance'; 'Selected unsuitable materials or could not make a suitable choice despite support'. Never use 'able' as the performance description.",
         "Make descriptors activity-specific and aligned to the curriculum action verb (choose, identify, compare, measure, explain, construct, perform, classify, create, etc.). Avoid using an indicator that the activity does not give the learner a chance to demonstrate.",
