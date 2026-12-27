@@ -591,9 +591,9 @@ function FinancePage() {
       const { data: official, error: officialError } = await db.from("school_print_settings").select("headteacher_name, headteacher_signature_path, school_stamp_path, show_signature, show_stamp").eq("school_id", schoolId).maybeSingle();
       if (officialError) throw officialError;
       const signedAsset = async (path: string | null | undefined, enabled: boolean) => {
-        if (!enabled || !path || !path.startsWith(`${schoolId}/`)) return null;
+        if (!enabled || !path) return null;
         const { data, error } = await supabase.storage.from("school-official-assets").createSignedUrl(path, 3600);
-        if (error) return null;
+        if (error) { console.error("Official school asset could not be signed:", error); throw error; }
         return data.signedUrl;
       };
       const [signatureUrl, stampUrl] = await Promise.all([signedAsset(official?.headteacher_signature_path, !!official?.show_signature), signedAsset(official?.school_stamp_path, !!official?.show_stamp)]);
