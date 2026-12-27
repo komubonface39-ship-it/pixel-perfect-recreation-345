@@ -1,0 +1,46 @@
+# School onboarding email setup
+
+The onboarding workflow uses the Resend email API. It does not send messages until the sender is configured.
+
+## Required deployment environment variables
+
+Set these in the Vercel project (and in local server environment when testing):
+
+- `RESEND_API_KEY`: API key from the Resend account.
+- `RESEND_FROM_EMAIL`: verified sender, for example `Worshipper Edu <onboarding@your-verified-domain>`.
+- `APP_URL`: public application URL, for example `https://your-production-domain`.
+- `CRON_SECRET`: long random secret used to authorize the scheduled reminder endpoint.
+
+Verify the sending domain in Resend before enabling real delivery. Do not commit secrets to Git.
+
+## Database
+
+Apply `drizzle/migrations/0058_school_onboarding_emails.sql` to the Supabase database before deploying the application code. The table is service-role only; no client policies or direct user writes are granted.
+
+## Schedule
+
+`vercel.json` runs `/api/public/jobs/school-onboarding` daily at 07:00 UTC (10:00 East Africa Time). Vercel sends the configured `CRON_SECRET` as a Bearer token. The job checks due reminders and re-checks school membership before delivery.
+
+The reminder is eligible after 72 hours; because this schedule runs daily, actual delivery can be up to about 24 hours later. If the hosting plan does not support Cron Jobs, configure an external scheduler to send an authenticated GET request to the same endpoint daily.
+
+## Behaviour and safeguards
+
+- A successful login triggers one idempotent onboarding record per user.
+- System Administrators are excluded.
+- Users with a school-scoped role or a pending/correction-requested school application are excluded.
+- The welcome email is attempted once; provider failure is recorded and is not falsely marked as sent.
+- A school-scoped role automatically cancels pending reminders.
+- The scheduled job checks membership and pending applications again before sending.
+- Teacher/staff copy tells users to ask their existing school administrator to add them; it explicitly warns against registering a duplicate school.
+- Email delivery state and provider errors are stored in `school_onboarding_emails`, which is inaccessible to anon/authenticated clients.
+
+## Verification checklist
+
+1. Apply the migration.
+2. Configure and verify the Resend sender domain and deployment secrets.
+3. Deploy the application.
+4. Sign in with a confirmed test account that has no school role or pending application; confirm one welcome email and one queue row.
+5. Sign in again; confirm no second welcome email.
+6. Add a school-scoped role; confirm the reminder is cancelled.
+7. For a separate test account, set `reminder_due_at` to a past timestamp and call the scheduled endpoint with the Bearer secret; confirm one reminder.
+8. Confirm a second job run does not send a duplicate.
