@@ -44,6 +44,24 @@ function Reports() {
   const { school, canManage } = useSchool();
   const qc = useQueryClient();
   const sid = school?.id;
+  const schoolContactsQuery = useQuery({
+    queryKey: ["report-school-contacts", sid],
+    enabled: !!sid,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("school_print_settings")
+        .select("po_box, postal_code, town, physical_address, official_email, alternative_email, telephone, alternative_telephone, website")
+        .eq("school_id", sid!).maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+  });
+  const schoolContacts = schoolContactsQuery.data;
+  const contactLine = [
+    schoolContacts?.po_box ? "P.O. Box " + schoolContacts.po_box : "",
+    schoolContacts?.postal_code, schoolContacts?.town, schoolContacts?.physical_address,
+    schoolContacts?.telephone, schoolContacts?.alternative_telephone,
+    schoolContacts?.official_email, schoolContacts?.alternative_email, schoolContacts?.website,
+  ].filter(Boolean).join(" · ");
   const [termId, setTermId] = useState("");
   const [classId, setClassId] = useState("");
   const [learnerId, setLearnerId] = useState("");
@@ -253,7 +271,7 @@ function Reports() {
         {view==="merit" && <><Select value={currentExam} onValueChange={setExam}><SelectTrigger className="w-full lg:w-64" aria-label="Current exam"><SelectValue placeholder="Current exam" /></SelectTrigger><SelectContent>{exams.filter((a)=>a.term_id===termId).map((a)=><SelectItem key={examKey(a)} value={examKey(a)}>{a.title} · {a.kind}</SelectItem>)}</SelectContent></Select><Select value={previousKey || "none"} onValueChange={setPreviousExam}><SelectTrigger className="w-full lg:w-64" aria-label="Previous exam"><SelectValue placeholder="Previous exam" /></SelectTrigger><SelectContent><SelectItem value="none">No previous exam</SelectItem>{exams.filter((a)=>examKey(a)!==currentExam).map((a)=><SelectItem key={examKey(a)} value={examKey(a)}>{a.title} · {base?.terms.find((t)=>t.id===a.term_id)?.year} Term {base?.terms.find((t)=>t.id===a.term_id)?.term}</SelectItem>)}</SelectContent></Select></>}
       </div>
     </div>
-    {sid && klass && data && view === "form" && <CombinedReportCards schoolId={sid} schoolName={school.name} schoolCode={schoolCode} schoolCounty={school.county} schoolType={school.school_type} klass={klass} term={term} subjects={(base?.subjects ?? []).filter((x) => x.active && (!x.grades?.length || x.grades.includes(klass.grade)))} learners={data.learners} assessments={data.assessments} reports={data.reports} />}
+    {sid && klass && data && view === "form" && <CombinedReportCards schoolId={sid} schoolName={school.name} klass={klass} term={term} subjects={(base?.subjects ?? []).filter((x) => x.active && (!x.grades?.length || x.grades.includes(klass.grade)))} learners={data.learners} assessments={data.assessments} reports={data.reports} />}
     {!base || performance.isPending ? <EmptyState>Loading…</EmptyState> : !base.terms.length ? <EmptyState>Add an academic term first. <Button variant="outline" asChild><Link to="/academics">Add terms</Link></Button> <Button variant="outline" asChild><Link to="/assessments">Enter / scan exam marks</Link></Button></EmptyState> : !klass ? <EmptyState>Choose a class. <Button variant="outline" asChild><Link to="/classes">Add classes</Link></Button></EmptyState> : view === "merit" && examError ? <EmptyState>Could not load exam scores. <Button variant="outline" onClick={() => qc.invalidateQueries({queryKey:["merit-exams",sid]})}>Retry</Button></EmptyState> : view === "merit" && !examData ? <EmptyState>Loading exam scores…</EmptyState> : isFetching && !data ? <EmptyState>Loading reports…</EmptyState> : !(view==="merit"?displayedLearners.length:data?.learners.length) ? <EmptyState>No active learners in this class.</EmptyState> : view === "merit" ? <article className="merit-print w-full space-y-2 font-serif" style={{ "--merit-rows": Math.max(merit.length + 2, 3) } as CSSProperties}>
       <header className="merit-header space-y-3 border-b border-foreground pb-3">
         <div className="flex flex-col items-center gap-2 text-center">
@@ -275,8 +293,8 @@ function Reports() {
       <BrandAttribution />
     </article> : !learner ? <EmptyState>Choose a learner.</EmptyState> : <article className="report-form-print mx-auto max-w-4xl space-y-3 font-serif text-sm">
       <div className="flex justify-end print:hidden"><Badge variant={locked ? "default" : "secondary"} className="capitalize">{report?.status ?? "draft"}</Badge></div>
-      <header>{officialHead}<div className="text-center text-xs font-bold uppercase"><p>CBC Learner Progress Report</p><p>{school.name}</p><p className="mt-1 text-[10px] font-semibold normal-case">{schoolCode} · {school.county} · {school.school_type}</p></div>
-        <div className="mt-2 grid grid-cols-[auto_1fr] sm:grid-cols-[auto_1fr_auto_auto] gap-x-3 gap-y-1 text-xs font-bold"><span>Learner Name:</span><span className="min-w-0 break-words border-b border-foreground uppercase">{learner.first_name} {learner.last_name}</span><span>School Code:</span><span className="border-b border-foreground">{schoolCode}</span><span>Assessment Number:</span><span className="border-b border-foreground">{learner.assessment_number}</span><span>Grade:</span><span className="border-b border-foreground">{klass.grade} · Term {term?.term} {term?.year}</span></div>
+      <header>{officialHead}<div className="text-center text-xs font-bold uppercase"><p>CBC Learner Progress Report</p><p>{school.name}</p>{contactLine && <p className="mt-1 text-[9px] font-medium normal-case">{contactLine}</p>}</div>
+        <div className="mt-2 grid grid-cols-[auto_1fr] sm:grid-cols-[auto_1fr_auto_auto] gap-x-3 gap-y-1 text-xs font-bold"><span>Learner Name:</span><span className="min-w-0 break-words border-b border-foreground uppercase">{learner.first_name} {learner.last_name}</span><span>Assessment Number:</span><span className="border-b border-foreground">{learner.assessment_number}</span><span>Grade:</span><span className="border-b border-foreground">{klass.grade} · Term {term?.term} {term?.year}</span></div>
       </header>
       <table className="w-full border-collapse text-xs"><thead><tr><th className="border border-foreground px-2 py-1 text-left">Subject</th><th className="border border-foreground px-2 py-1">Score</th><th className="border border-foreground px-2 py-1">Performance Level</th><th className="border border-foreground px-2 py-1 text-left">Performance Description</th></tr></thead>
         <tbody>{subjectCols.map((x) => { const sc = myMerit?.scores[x.id]; const b = sc == null ? null : bandFor(sc, bands); return <tr key={x.id}><td className="border border-foreground px-2 py-1 font-semibold">{x.name}</td><td className="border border-foreground px-2 py-1 text-center tabular-nums">{sc ?? ""}</td><td className="border border-foreground px-2 py-1 text-center">{b?.pl ?? ""}</td><td className="border border-foreground px-2 py-1">{b?.label ?? ""}</td></tr>; })}</tbody></table>
