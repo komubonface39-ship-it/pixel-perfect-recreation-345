@@ -31,6 +31,7 @@ type Trip = {
   status: TripStatus; approved_at: string | null;
 };
 type Learner = { id: string; first_name: string; last_name: string; assessment_number: string; grade: string };
+type CalendarEvent = { id: string; title: string; start_date: string; end_date: string; event_type: string; teaching_effect: string; description: string };
 
 function Trips() {
   const { school, canManage, userId } = useSchool();
@@ -42,12 +43,14 @@ function Trips() {
     queryKey: ["trips-base", sid],
     enabled: !!sid,
     queryFn: async () => {
-      const [t, l, te] = await Promise.all([
+      const [t, l, te, calendar] = await Promise.all([
         supabase.from("trips").select("*").eq("school_id", sid!).order("created_at", { ascending: false }),
         supabase.from("learners").select("id, first_name, last_name, assessment_number, grade").eq("school_id", sid!).eq("status", "active").order("last_name"),
         supabase.from("teachers").select("id, first_name, last_name, phone").eq("school_id", sid!),
+        supabase.from("school_calendar_events").select("id, title, start_date, end_date, event_type, teaching_effect, description").eq("school_id", sid!).order("start_date"),
       ]);
-      return { trips: (t.data ?? []) as Trip[], learners: (l.data ?? []) as Learner[], teachers: te.data ?? [] };
+      if (calendar.error) throw calendar.error;
+      return { trips: (t.data ?? []) as Trip[], learners: (l.data ?? []) as Learner[], teachers: te.data ?? [], calendarEvents: (calendar.data ?? []) as CalendarEvent[] };
     },
   });
   const refresh = () => qc.invalidateQueries({ queryKey: ["trips-base", sid] });
@@ -82,7 +85,7 @@ function Trips() {
         </div>
 
         <TabsContent value="trips">
-          <TripsTab sid={sid!} userId={userId} trips={base?.trips ?? []} canManage={canManage} refresh={refresh} onPick={setTripId} onStatus={setStatus} />
+          <TripsTab sid={sid!} userId={userId} trips={base?.trips ?? []} calendarEvents={base?.calendarEvents ?? []} canManage={canManage} refresh={refresh} onPick={setTripId} onStatus={setStatus} />
         </TabsContent>
         <TabsContent value="participants">
           <ParticipantsTab sid={sid!} trip={trip} learners={base?.learners ?? []} />
@@ -100,12 +103,19 @@ function Trips() {
 
 // ---------------- Trips ----------------
 
-function TripsTab({ sid, userId, trips, canManage, refresh, onPick, onStatus }: {
-  sid: string; userId: string; trips: Trip[]; canManage: boolean;
+function TripsTab({ sid, userId, trips, calendarEvents, canManage, refresh, onPick, onStatus }: {
+  sid: string; userId: string; trips: Trip[]; calendarEvents: CalendarEvent[]; canManage: boolean;
   refresh: () => void; onPick: (id: string) => void; onStatus: (t: Trip, s: TripStatus) => void;
 }) {
   const empty = { title: "", purpose: "", destination: "", start_date: "", end_date: "", learning_objectives: "", transport: "", emergency_contact: "", budget: "", grades: [] as string[] };
   const [draft, setDraft] = useState(empty);
+  const dateConflicts = calendarEvents.filter((event) =>
+    draft.start_date &&
+    draft.end_date &&
+    event.start_date <= draft.end_date &&
+    event.end_date >= draft.start_date &&
+    event.teaching_effect !== "no_block"
+  );
 
   async function add() {
     if (!draft.title.trim() || !draft.purpose.trim() || !draft.destination.trim()) return;
@@ -169,6 +179,17 @@ function TripsTab({ sid, userId, trips, canManage, refresh, onPick, onStatus }: 
           <span>to</span>
           <Input type="date" className="w-full" value={draft.end_date} onChange={(e) => setDraft((d) => ({ ...d, end_date: e.target.value }))} />
         </div>
+        {dateConflicts.length > 0 && (
+          <div role="status" className="rounded-lg border border-amber-500/40 bg-amber-500/5 p-3 text-sm">
+            <p className="font-medium">Check the academic calendar before scheduling this trip.</p>
+            <ul className="mt-1 list-disc pl-5">
+              {dateConflicts.map((event) => (
+                <li key={event.id}>{event.title}: {event.start_date} to {event.end_date} ({event.teaching_effect.replaceAll("_", " ")})</li>
+              ))}
+            </ul>
+            <p className="mt-1 text-xs text-muted-foreground">This is a warning only. The trip dates are not changed automatically.</p>
+          </div>
+        )}
         <Textarea rows={2} placeholder="Learning objectives" value={draft.learning_objectives} onChange={(e) => setDraft((d) => ({ ...d, learning_objectives: e.target.value }))} />
         <Input placeholder="Transport arrangements" value={draft.transport} onChange={(e) => setDraft((d) => ({ ...d, transport: e.target.value }))} />
         <Input placeholder="Emergency contact (name & phone)" value={draft.emergency_contact} onChange={(e) => setDraft((d) => ({ ...d, emergency_contact: e.target.value }))} />
