@@ -31,14 +31,15 @@ export function reportFileName(r: Pick<FinalReportModel,"learnerName"|"number"|"
   taken.add(name.toLowerCase());return name;
 }
 /** One PDF per learner, packed without recompression (PDFs are already compressed). */
-export async function finalReportsZip(reports: FinalReportModel[], onProgress?: (done:number,total:number)=>void) {
+export type ReportOfficialAssets = { headteacherName: string; signature: {data:string;ratio:number} | null; stamp: {data:string;ratio:number} | null };
+export async function finalReportsZip(reports: FinalReportModel[], onProgress?: (done:number,total:number)=>void, official?: ReportOfficialAssets) {
   const {default:JSZip}=await import("jszip");
   const zip=new JSZip();const logos=await loadReportLogos(reports);const taken=new Set<string>();
-  for(const [i,r] of reports.entries()){onProgress?.(i,reports.length);zip.file(reportFileName(r,taken),await finalReportsPdf([r],{logos}));}
+  for(const [i,r] of reports.entries()){onProgress?.(i,reports.length);zip.file(reportFileName(r,taken),await finalReportsPdf([r],{logos,official}));}
   return zip.generateAsync({type:"blob",compression:"STORE"});
 }
 
-export async function finalReportsPdf(reports: FinalReportModel[], options: {logos?:ReportLogos; onProgress?:(done:number,total:number)=>void}={}) {
+export async function finalReportsPdf(reports: FinalReportModel[], options: {logos?:ReportLogos; onProgress?:(done:number,total:number)=>void; official?:ReportOfficialAssets}={}) {
   const [{jsPDF},{default:autoTable}]=await Promise.all([import("jspdf"),import("jspdf-autotable")]);
   const doc=new jsPDF({unit:"mm",format:"a4",orientation:"portrait"});
   const css=getComputedStyle(document.documentElement);
@@ -101,6 +102,20 @@ export async function finalReportsPdf(reports: FinalReportModel[], options: {log
     const trendHeight=18,trendGroup=W/Math.max(r.exams.length,1);
     r.totals.forEach((v,i)=>{const gx=M+(i+0.5)*trendGroup;const h=(v?.percentage ?? 0)/100*trendHeight;doc.setFillColor(...green);doc.rect(gx-5,y+trendHeight-h,10,h,"F");doc.setFontSize(6);doc.setTextColor(...green);doc.text(v ? `${v.percentage.toFixed(1)}%`:"—",gx,y+trendHeight-h-1,{align:"center"});doc.setTextColor(...ink);doc.text(doc.splitTextToSize(r.exams[i]?.replaceAll("_"," ") ?? "",trendGroup-2),gx,y+trendHeight+3,{align:"center"});});
     doc.setFontSize(6);doc.text(`${BRAND.product} · ${r.schoolName} · ${BRAND.company}`,105,290,{align:"center"});
+    if (options.official) {
+      doc.addPage();
+      doc.setTextColor(...ink); doc.setFont("helvetica","bold"); doc.setFontSize(12);
+      doc.text(r.schoolName.toUpperCase(),105,24,{align:"center"});
+      doc.setFontSize(10); doc.text("OFFICIAL END-TERM REPORT APPROVAL",105,32,{align:"center"});
+      doc.setFont("helvetica","bold"); doc.setFontSize(10); doc.text("HEADTEACHER",22,75);
+      if (options.official.headteacherName) { doc.setFont("helvetica","normal"); doc.text(options.official.headteacherName,22,84); }
+      if (options.official.signature) { const h=18,w=Math.min(65,h*options.official.signature.ratio); doc.addImage(options.official.signature.data,"PNG",22,87,w,h); }
+      doc.setDrawColor(80); doc.line(22,110,95,110); doc.setFontSize(8); doc.text("Headteacher signature and date",22,116);
+      doc.setFont("helvetica","bold"); doc.setFontSize(10); doc.text("OFFICIAL SCHOOL STAMP",125,75);
+      if (options.official.stamp) { const h=38,w=Math.min(55,h*options.official.stamp.ratio); doc.addImage(options.official.stamp.data,"PNG",130,82,w,h); }
+      doc.setDrawColor(80); doc.rect(125,80,62,45);
+      doc.setFont("helvetica","normal"); doc.setFontSize(9); doc.text(`Learner: ${r.learnerName}`,22,145); doc.text(`Grade: ${r.grade} · Term ${r.term} ${r.year}`,22,152);
+    }
   }
   return doc.output("blob");
 }
