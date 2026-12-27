@@ -612,3 +612,125 @@ export const suggestSchemeRemarks = createServerFn({ method: "POST" })
       return r.ok ? { ...r, total: rows.length } : r;
     },
   );
+
+
+const LAB_MANUAL_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["title", "purpose", "curriculum_link", "background", "learning_outcomes", "apparatus", "materials", "hazards", "safety_precautions", "teacher_preparation", "procedure", "observation_table", "expected_observations", "analysis_questions", "conclusion_prompt", "assessment", "disposal", "teacher_notes", "risk_level", "supervision"],
+  properties: {
+    title: { type: "string" },
+    purpose: { type: "string" },
+    curriculum_link: { type: "string" },
+    background: { type: "string" },
+    learning_outcomes: { type: "array", items: { type: "string" } },
+    apparatus: { type: "array", items: { type: "string" } },
+    materials: { type: "array", items: { type: "string" } },
+    hazards: { type: "array", items: { type: "string" } },
+    safety_precautions: { type: "array", items: { type: "string" } },
+    teacher_preparation: { type: "array", items: { type: "string" } },
+    procedure: { type: "array", items: { type: "string" } },
+    observation_table: { type: "array", items: { type: "object", additionalProperties: false, required: ["heading", "columns", "rows"], properties: { heading: { type: "string" }, columns: { type: "array", items: { type: "string" } }, rows: { type: "integer" } } } },
+    expected_observations: { type: "array", items: { type: "string" } },
+    analysis_questions: { type: "array", items: { type: "string" } },
+    conclusion_prompt: { type: "string" },
+    assessment: { type: "array", items: { type: "string" } },
+    disposal: { type: "array", items: { type: "string" } },
+    teacher_notes: { type: "array", items: { type: "string" } },
+    risk_level: { type: "string", enum: ["low", "moderate", "high", "not_assessed"] },
+    supervision: { type: "string" }
+  }
+} as const;
+
+/** Creates a STEM practical manual from one approved KICD curriculum entry. */
+export const generateLaboratoryManual = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({
+    entryId: z.string().uuid(),
+    schoolId: z.string().uuid(),
+    activityType: z.enum(["hands_on", "demonstration", "fieldwork", "simulation"]),
+    availableResources: z.string().max(3000).default(""),
+    learnerGroupSize: z.number().int().min(1).max(100).default(5),
+    durationMinutes: z.number().int().min(10).max(240).default(60),
+    localContext: z.string().max(1000).default(""),
+  }).parse(d))
+  .handler(async ({ data, context }): Promise<{ ok: true; id: string } | { ok: false; error: string }> => {
+    if (!(await isSystemAdmin(context))) return DENIED;
+    const sb = context.supabase;
+    const { data: entry, error: entryError } = await sb
+      .from("cl_curriculum_entries")
+      .select("id, document_id, strand, sub_strand, specific_outcomes, key_inquiry_questions, learning_experiences, core_competencies, values_text, pcis, resources, assessment_methods, status")
+      .eq("id", data.entryId)
+      .eq("status", "approved")
+      .maybeSingle();
+    if (entryError || !entry) return { ok: false, error: "Choose an approved curriculum entry. Draft or unreviewed entries cannot be used." };
+    const { data: design } = await sb.from("cl_documents")
+      .select("id, title, grade, learning_area")
+      .eq("id", entry.document_id)
+      .maybeSingle();
+    if (!design) return { ok: false, error: "The approved curriculum design could not be found." };
+    const { data: school } = await sb.from("schools").select("id").eq("id", data.schoolId).maybeSingle();
+    if (!school) return { ok: false, error: "Select a valid school before generating the manual." };
+
+    const { chargeAi, refundAi } = await import("./ai-billing.server");
+    const credit = await chargeAi(data.schoolId, "lesson_plans", context.userId, `Laboratory manual: ${design.learning_area} ${design.grade} — ${entry.sub_strand}`);
+    if (!credit.ok) return credit;
+    const refund = async () => { if (credit.ok) await refundAi(credit.usageId); };
+
+    const source = [
+      `Approved design: ${design.title}`,
+      `Grade: ${design.grade}; Learning area: ${design.learning_area}`,
+      `Strand: ${entry.strand}; Sub-strand: ${entry.sub_strand}`,
+      `Specific outcomes: ${entry.specific_outcomes}`,
+      `Inquiry questions: ${entry.key_inquiry_questions}`,
+      `Suggested learning experiences: ${entry.learning_experiences}`,
+      `Approved resources: ${entry.resources}`,
+      `Assessment methods: ${entry.assessment_methods}`,
+      `Core competencies: ${entry.core_competencies}`,
+      `Values: ${entry.values_text}; PCIs: ${entry.pcis}`,
+      `Activity type: ${data.activityType}`,
+      `Available resources: ${data.availableResources || "Not specified; do not assume specialist equipment is available."}`,
+      `Learner group size: ${data.learnerGroupSize}; duration: ${data.durationMinutes} minutes`,
+      `Local context: ${data.localContext || "Use a familiar Kenyan school context where relevant."}`,
+    ].join("\\n");
+
+    const generated = await aiJson<Record<string, unknown>>({
+      schemaName: "stem_laboratory_manual",
+      schema: LAB_MANUAL_SCHEMA,
+      effort: "medium",
+      instructions: [
+        "You are a careful Kenyan STEM practical-work educator. Create a classroom-usable practical manual strictly aligned to the supplied approved CBC curriculum entry.",
+        "Do not change, extend or invent official curriculum outcomes. Clearly separate curriculum wording from suggested practical activity.",
+        "Safety is paramount. Never recommend tasting, smelling directly, touching unknown substances, mixing household chemicals, open flames, mains electricity, unsafe biological samples, or hazardous procedures for learners.",
+        "If the activity cannot be made safe with the listed resources and age group, convert it to a teacher-led demonstration, simulation or field observation and explain why. Never fabricate safety certainty.",
+        "Do not invent chemical concentrations, equipment specifications or disposal rules. Flag unknown hazards and require teacher risk assessment, school policy and local regulations before use.",
+        "Prefer affordable, locally obtainable materials only when appropriate. Do not assume a laboratory exists. State when an activity is not suitable without specialist facilities.",
+        "Give precise, numbered procedures, practical observation tables, analysis questions and assessment evidence. Use age-appropriate language and inclusive group roles.",
+        "risk_level must be high or not_assessed whenever hazards cannot be confidently evaluated; supervision must clearly state the required adult supervision.",
+      ].join(" "),
+      content: [{ type: "input_text", text: source }],
+    }).catch(async (error: unknown) => { await refund(); throw error; });
+    if (!generated.ok) { await refund(); return generated; }
+
+    const content = {
+      ...generated.value,
+      teacher_id: null,
+      strand: entry.strand,
+      sub_strand: entry.sub_strand,
+      source_entry_id: entry.id,
+      source_design_title: design.title,
+      activity_type: data.activityType,
+      generated_at: new Date().toISOString(),
+    };
+    const { data: saved, error } = await sb.from("cl_generated_docs").insert({
+      kind: "laboratory_manual",
+      title: `${design.learning_area} — ${entry.sub_strand} Laboratory Manual`,
+      school_id: data.schoolId,
+      design_id: design.id,
+      grade: design.grade,
+      learning_area: design.learning_area,
+      content: content as never,
+    }).select("id").single();
+    if (error || !saved) { await refund(); return { ok: false, error: "The manual was generated but could not be saved. Please try again." }; }
+    return { ok: true, id: saved.id };
+  });
