@@ -5,7 +5,7 @@ import { useSchool } from "@/lib/school-context";
 import { usePerformanceSettings } from "@/hooks/use-performance-settings";
 import { attendanceSummary, summarizeSubject, type ProgressAssessment, type ProgressMark } from "@/lib/progress-records";
 import { streamMatches, streamLabel } from "@/lib/class-match";
-import { reportSchoolDetails } from "@/lib/final-report";
+import { useSchoolLetterhead } from "@/components/report-letterhead";
 import { EmptyState } from "@/components/page-header";
 import { ActivityEvidence } from "./activity-evidence";
 import { Button } from "@/components/ui/button";
@@ -23,6 +23,7 @@ const COCURR: Field[] = [{ key: "category", label: "Category" }, { key: "name", 
 
 export function ClassRecord({ sid, cls, termId, termLabel, logoUrl }: { sid: string; cls: Cls; termId: string; termLabel: string; logoUrl: string | null }) {
   const { school, canManage, email } = useSchool();
+  const letterhead = useSchoolLetterhead();
   const bands = usePerformanceSettings(sid).forGrade(cls.grade);
   const [pick, setPick] = useState("");
   const base = useQuery({
@@ -79,7 +80,7 @@ export function ClassRecord({ sid, cls, termId, termLabel, logoUrl }: { sid: str
       </div>
       <div className="space-y-8">
         {selected.map((l) => <LearnerSheet key={l.id} learner={l} d={d} rows={forLearner(l.id)} remarks={remarks.data} bands={bands} canEdit={canManage || isMine} canManage={canManage} names={names}
-          actions={actions} schoolId={sid} termId={termId} meta={{ schoolName: school?.name ?? "", contacts: reportSchoolDetails(school?.profile ?? null).contacts, logoUrl, termLabel, grade: `${cls.grade} ${streamLabel(cls.stream)}`, teacher: d.classTeacher ? `${d.classTeacher.first_name} ${d.classTeacher.last_name}` : "" }} />)}
+          actions={actions} schoolId={sid} termId={termId} meta={{ schoolName: school?.name ?? "", contacts: letterhead.contacts, logoUrl, termLabel, grade: `${cls.grade} ${streamLabel(cls.stream)}`, teacher: d.classTeacher ? `${d.classTeacher.first_name} ${d.classTeacher.last_name}` : "" }} />)}
       </div>
     </div>
   );

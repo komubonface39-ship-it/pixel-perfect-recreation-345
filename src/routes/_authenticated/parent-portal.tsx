@@ -184,6 +184,7 @@ function downloadFeeStructurePDF(
   learner: LinkedLearner,
   schoolName: string,
   structure: ParentFeeStructure,
+  contacts = "",
 ) {
   try {
     const doc = new jsPDF();
@@ -216,7 +217,8 @@ function downloadFeeStructurePDF(
       align: "center",
     });
 
-    y += 10;
+    const contactLines = contacts ? doc.splitTextToSize(contacts, pageWidth - 30) : [];
+    if (contactLines.length) { doc.setFont("helvetica", "normal"); doc.setFontSize(8); doc.text(contactLines, pageWidth / 2, y + 3, { align: "center" }); y += contactLines.length * 3.5 + 8; } else { y += 10; }
 
     doc.setFontSize(14);
     doc.text("OFFICIAL FEE STRUCTURE", pageWidth / 2, y, {
@@ -423,6 +425,7 @@ async function downloadLearnerReportPDF(
   schoolName: string,
   report: Report,
   termName: string,
+  contacts = "",
 ) {
   try {
     toast.loading("Preparing report card...", {
@@ -465,7 +468,8 @@ async function downloadLearnerReportPDF(
       { align: "center" },
     );
 
-    y += 10;
+    const contactLines = contacts ? doc.splitTextToSize(contacts, pageWidth - 30) : [];
+    if (contactLines.length) { doc.setFont("helvetica", "normal"); doc.setFontSize(8); doc.text(contactLines, pageWidth / 2, y + 3, { align: "center" }); y += contactLines.length * 3.5 + 8; } else { y += 10; }
 
     doc.setFontSize(14);
     doc.text("LEARNER'S ACADEMIC REPORT", pageWidth / 2, y, {
@@ -717,6 +721,9 @@ function ParentPortal() {
 
         supabase.from("schools").select("id, name"),
       ]);
+      const linkedSchoolIds = [...new Set(((learners.data ?? []) as LinkedLearner[]).map((l) => l.school_id))];
+      const contactRows = linkedSchoolIds.length ? await supabase.from("school_print_settings").select("school_id, po_box, postal_code, town, physical_address, official_email, alternative_email, telephone, alternative_telephone, website").in("school_id", linkedSchoolIds) : { data: [], error: null };
+      // Contact details are optional for parent downloads; never block the parent portal if settings are not readable.
 
       if (learners.error) {
         toast.error(learners.error.message);
@@ -731,6 +738,7 @@ function ParentPortal() {
         schoolNames: Object.fromEntries(
           (schools.data ?? []).map((s) => [s.id, s.name]),
         ),
+        schoolContacts: Object.fromEntries((contactRows.data ?? []).map((row) => [row.school_id, [row.po_box ? "P.O. Box " + row.po_box : "", row.postal_code, row.town, row.physical_address, row.telephone, row.alternative_telephone, row.official_email, row.alternative_email, row.website].filter(Boolean).join(" · ")])),
       };
     },
   });
@@ -1173,6 +1181,7 @@ function LearnerView({
                           learner,
                           schoolName,
                           structure,
+                          base?.schoolContacts[learner.school_id] ?? "",
                         )
                       }
                     >
@@ -1413,6 +1422,7 @@ function LearnerView({
         schoolName,
         r,
         data.termNames[r.term_id] ?? "Term report",
+        base?.schoolContacts[learner.school_id] ?? "",
       )
     }
   >

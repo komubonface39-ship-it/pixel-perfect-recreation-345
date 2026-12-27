@@ -5,7 +5,7 @@ import { useSchool } from "@/lib/school-context";
 import { usePerformanceSettings } from "@/hooks/use-performance-settings";
 import { summarizeSubject, suggestRemark, suggestSubjectRemark, type ProgressAssessment, type ProgressMark } from "@/lib/progress-records";
 import { streamMatches, streamLabel } from "@/lib/class-match";
-import { reportSchoolDetails } from "@/lib/final-report";
+import { useSchoolLetterhead } from "@/components/report-letterhead";
 import { EmptyState } from "@/components/page-header";
 import { ActivityEvidence } from "./activity-evidence";
 import { Button } from "@/components/ui/button";
@@ -20,6 +20,7 @@ const COCURR: Field[] = [{ key: "category", label: "Category (CSL / Club / Socie
 
 export function SubjectRecord({ sid, cls, termId, termLabel, logoUrl }: { sid: string; cls: Cls; termId: string; termLabel: string; logoUrl: string | null }) {
   const { school, canManage, email } = useSchool();
+  const letterhead = useSchoolLetterhead();
   const bands = usePerformanceSettings(sid).forGrade(cls.grade);
   const [subjectId, setSubjectId] = useState("");
   const [assessmentPick, setAssessmentPick] = useState("");
@@ -61,7 +62,7 @@ export function SubjectRecord({ sid, cls, termId, termLabel, logoUrl }: { sid: s
   const activeAssessment = subjAssessments.find((a) => a.id === assessmentPick) ?? subjAssessments[0];
   const assessmentRemarkOf = (aid: string, lid: string) => of("assessment_remark").find((e) => e.learner_id === lid && e.payload["assessment_id"] === aid);
   const subjName = d.subjects.find((s) => s.id === subject)?.name ?? "";
-  const details = reportSchoolDetails(school?.profile ?? null);
+  const details = { contacts: letterhead.contacts };
   return (
     <div>
       <div className="mb-3 flex flex-wrap items-center gap-2 print:hidden">

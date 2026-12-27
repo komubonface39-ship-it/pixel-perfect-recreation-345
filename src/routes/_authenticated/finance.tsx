@@ -589,7 +589,7 @@ function FinancePage() {
       const { default: jsPDF } = await import("jspdf");
       const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
       const items = feeItems.filter((item) => item.fee_structure_id === structure.id);
-      const { data: official, error: officialError } = await db.from("school_print_settings").select("headteacher_name, headteacher_signature_path, school_stamp_path, show_signature, show_stamp").eq("school_id", schoolId).maybeSingle();
+      const { data: official, error: officialError } = await db.from("school_print_settings").select("headteacher_name, headteacher_signature_path, school_stamp_path, show_signature, show_stamp, po_box, postal_code, town, physical_address, official_email, alternative_email, telephone, alternative_telephone, website").eq("school_id", schoolId).maybeSingle();
       if (officialError) throw officialError;
       const signedAsset = async (path: string | null | undefined, enabled: boolean) => {
         if (!enabled || !path) return null;
@@ -634,15 +634,18 @@ function FinancePage() {
       doc.text("REPUBLIC OF KENYA", 105, 16, { align: "center" });
       doc.setFontSize(11); doc.text("MINISTRY OF EDUCATION", 105, 23, { align: "center" });
       doc.setFontSize(15); doc.text("SCHOOL FEE STRUCTURE", 105, 36, { align: "center" });
-      doc.setFont("helvetica", "normal"); doc.setFontSize(10);
-      doc.text(`School: ${school?.name || "School"}`, 15, 48);
-      doc.text(`Fee structure: ${structure.name || "Fee Structure"}`, 15, 56);
-      doc.text(`Education level: ${structure.education_level || "—"}`, 15, 64);
-      doc.text(`Grade: ${structure.grade || "—"}`, 15, 72);
-      doc.text(`Category: ${structure.learner_category || "—"}`, 15, 80);
-      doc.text(`Academic year: ${structure.academic_year || "—"}`, 15, 88);
-      doc.text(`Billing period: ${structure.billing_period || "—"}${structure.term ? ` | Term ${structure.term}` : ""}`, 15, 96);
-      let y = 108;
+      doc.setFont("helvetica", "normal"); doc.setFontSize(9);
+      doc.text(`School: ${school?.name || "School"}`, 15, 46);
+      const contacts = [official?.po_box ? "P.O. Box " + official.po_box : "", official?.postal_code, official?.town, official?.physical_address, official?.telephone, official?.alternative_telephone, official?.official_email, official?.alternative_email, official?.website].filter(Boolean).join(" · ");
+      const contactLines = contacts ? doc.splitTextToSize(contacts, 180) : [];
+      if (contactLines.length) doc.text(contactLines, 15, 52);
+      let y = 52 + contactLines.length * 4 + 8;
+      doc.text(`Fee structure: ${structure.name || "Fee Structure"}`, 15, y); y += 7;
+      doc.text(`Education level: ${structure.education_level || "—"}`, 15, y); y += 7;
+      doc.text(`Grade: ${structure.grade || "—"}`, 15, y); y += 7;
+      doc.text(`Category: ${structure.learner_category || "—"}`, 15, y); y += 7;
+      doc.text(`Academic year: ${structure.academic_year || "—"}`, 15, y); y += 7;
+      doc.text(`Billing period: ${structure.billing_period || "—"}${structure.term ? ` | Term ${structure.term}` : ""}`, 15, y); y += 10;
       const drawItems = (heading: string, rows: FinanceRow[]) => {
         if (y > 255) { doc.addPage(); y = 20; }
         doc.setFont("helvetica", "bold"); doc.setFontSize(11); doc.text(heading, 15, y); y += 8;

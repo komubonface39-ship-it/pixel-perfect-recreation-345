@@ -31,7 +31,7 @@ async function workspace(db:SupabaseClient<Database>,sid:string,termId?:string){
   pages(from=>db.from("learners").select("id,first_name,last_name,grade,stream,assessment_number,admission_number").eq("school_id",sid).eq("status","active").order("id").range(from,from+999)),
   db.from("performance_level_settings").select("level,bands").eq("school_id",sid),
   db.from("school_print_settings")
-  .select("logo_path, headteacher_name, headteacher_signature_path, school_stamp_path, show_logo, show_signature, show_stamp")
+  .select("logo_path, headteacher_name, headteacher_signature_path, school_stamp_path, show_logo, show_signature, show_stamp, po_box, postal_code, town, physical_address, official_email, alternative_email, telephone, alternative_telephone, website")
   .eq("school_id", sid)
   .maybeSingle(),
  ]);
@@ -46,7 +46,9 @@ async function workspace(db:SupabaseClient<Database>,sid:string,termId?:string){
  const saved=term ? await pages(from=>db.from("end_term_reports").select("*").eq("school_id",sid).eq("term_id",term.id).order("version",{ascending:false}).order("id").range(from,from+999)):[];
  let logoUrl:string|null=null;
  if(logo.data?.logo_path && schoolLogoPathAllowed(sid,logo.data.logo_path)){const signed=await db.storage.from("school_assets").createSignedUrl(logo.data.logo_path,3600);if(signed.error)throw signed.error;logoUrl=signed.data.signedUrl;}
- return {school:school.data,terms,term,classes,subjects,teachers,assignments,learners,settings: Object.fromEntries((settings.data ?? []).map(s=>[s.level,s.bands])) as PerformanceSettings,assessments,marks,rules,saved,logoUrl};
+ const ps=logo.data;
+ const schoolContacts=[ps?.po_box ? "P.O. Box "+ps.po_box : "",ps?.postal_code,ps?.town,ps?.physical_address,ps?.telephone,ps?.alternative_telephone,ps?.official_email,ps?.alternative_email,ps?.website].filter(Boolean).join(" · ");
+ return {school:school.data,terms,term,classes,subjects,teachers,assignments,learners,settings: Object.fromEntries((settings.data ?? []).map(s=>[s.level,s.bands])) as PerformanceSettings,assessments,marks,rules,saved,logoUrl,schoolContacts};
 }
 export type EndTermWorkspace=Awaited<ReturnType<typeof workspace>>;
 export type EndTermSnapshot=Omit<FinalReportModel,"rows"> & ReturnType<typeof consolidateEndTerm> & {sourceSignature:string};
@@ -69,7 +71,8 @@ export async function buildEndTermSnapshot(w:EndTermWorkspace,learnerId:string):
  const source=JSON.stringify({assessments,marks:marks.map(m=>({assessment_id:m.assessment_id,score:m.score})).sort((a,b)=>a.assessment_id.localeCompare(b.assessment_id)),rules:w.rules.filter(r=>assessments.some(a=>a.id===r.assessment_id)).map(r=>({id:r.assessment_id,status:r.status,weight:r.weight})).sort((a,b)=>a.id.localeCompare(b.id)),bands,subjects:relevant.map(s=>s.id)});
  const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(source));const sourceSignature=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,"0")).join("");
  const details=reportSchoolDetails(w.school.profile);
- return {...result,sourceSignature,schoolName:w.school.name,schoolCode:w.school.school_code,logoUrl:w.logoUrl,contacts:details.contacts,headTeacher:details.headTeacher,learnerName:`${l.first_name} ${l.last_name}`,number:l.assessment_number || l.admission_number || "—",grade:l.grade,stream:l.stream ?? "",classTeacher:name(c.class_teacher_id),term:w.term.term,year:w.term.year,status:"draft",date:"",closingDate:w.term.end_date ? new Date(w.term.end_date).toLocaleDateString("en-GB"):"",teacherComment:"",headComment:"",bands,strengths:"",improvement:""};
+ const contacts=w.schoolContacts || details.contacts;
+ return {...result,sourceSignature,schoolName:w.school.name,schoolCode:w.school.school_code,logoUrl:w.logoUrl,contacts,headTeacher:details.headTeacher,learnerName:`${l.first_name} ${l.last_name}`,number:l.assessment_number || l.admission_number || "—",grade:l.grade,stream:l.stream ?? "",classTeacher:name(c.class_teacher_id),term:w.term.term,year:w.term.year,status:"draft",date:"",closingDate:w.term.end_date ? new Date(w.term.end_date).toLocaleDateString("en-GB"):"",teacherComment:"",headComment:"",bands,strengths:"",improvement:""};
 }
 
 export const getEndTermWorkspace=createServerFn({method:"POST"}).middleware([requireSupabaseAuth]).inputValidator(scope).handler(async({data,context})=>{
