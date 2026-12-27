@@ -48,6 +48,7 @@ import {
   Compass,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { checkSchoolOnboarding } from "@/lib/school-onboarding.functions";
 import { ROLE_LABELS, SchoolProvider, useSchool } from "@/lib/school-context";
 import { APPROVED_STAFF_ATTENDANCE_ROLES } from "@/lib/staff-attendance";
 import { billingBlocked } from "@/lib/billing";
@@ -355,6 +356,13 @@ function Shell() {
 
   const navigate = useNavigate();
   const qc = useQueryClient();
+
+  useEffect(() => {
+    if (!userId || isSystemAdmin) return;
+    void checkSchoolOnboarding().catch((error) =>
+      console.error("School onboarding check failed:", error)
+    );
+  }, [userId, isSystemAdmin]);
 
   const pathname = useRouterState({
     select: (state) => state.location.pathname,
