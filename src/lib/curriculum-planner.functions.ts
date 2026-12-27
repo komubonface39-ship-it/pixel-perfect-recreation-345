@@ -746,7 +746,6 @@ export const generateLaboratoryManual = createServerFn({ method: "POST" })
         "Prefer affordable, locally obtainable materials only when appropriate. Do not assume a laboratory exists. State when an activity is not suitable without specialist facilities.",
         "Give precise, numbered procedures, practical observation tables, analysis questions and assessment evidence. Use age-appropriate language and inclusive group roles.",
         "Create an observation checklist of practical learner actions grounded in the approved assessment methods. For each criterion provide distinct EE, ME, AE and BE descriptions so the teacher can tick one level for each learner. Do not invent an official KICD rubric; label it as an editable classroom observation aid.",
-        "Create an observation checklist of practical learner actions grounded in the approved assessment methods. For each criterion provide distinct EE, ME, AE and BE descriptions so the teacher can tick one level for each learner. Do not invent an official KICD rubric; label it as an editable classroom observation aid.",
         "risk_level must be high or not_assessed whenever hazards cannot be confidently evaluated; supervision must clearly state the required adult supervision.",
       ].join(" "),
       content: [{ type: "input_text", text: source }],
