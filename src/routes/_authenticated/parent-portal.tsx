@@ -721,6 +721,9 @@ function ParentPortal() {
 
         supabase.from("schools").select("id, name"),
       ]);
+      const linkedSchoolIds = [...new Set(((learners.data ?? []) as LinkedLearner[]).map((l) => l.school_id))];
+      const contactRows = linkedSchoolIds.length ? await supabase.from("school_print_settings").select("school_id, po_box, postal_code, town, physical_address, official_email, alternative_email, telephone, alternative_telephone, website").in("school_id", linkedSchoolIds) : { data: [], error: null };
+      if (contactRows.error) throw contactRows.error;
 
       if (learners.error) {
         toast.error(learners.error.message);
@@ -735,6 +738,7 @@ function ParentPortal() {
         schoolNames: Object.fromEntries(
           (schools.data ?? []).map((s) => [s.id, s.name]),
         ),
+        schoolContacts: Object.fromEntries((contactRows.data ?? []).map((row) => [row.school_id, [row.po_box ? "P.O. Box " + row.po_box : "", row.postal_code, row.town, row.physical_address, row.telephone, row.alternative_telephone, row.official_email, row.alternative_email, row.website].filter(Boolean).join(" · ")])),
       };
     },
   });
