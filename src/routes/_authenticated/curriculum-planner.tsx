@@ -11,9 +11,9 @@ import { DocumentsTab, DocumentEditor } from "@/components/curriculum-planner/do
 import { PlannerSettings } from "@/components/curriculum-planner/settings";
 import { PlannerRecords } from "@/components/curriculum-planner/records";
 import { AiSlides } from "./ai-slides";
-import { ActivityObservationTab } from "@/components/curriculum-planner/activity-observation";
+import { ActivityObservationTab } from "@/components/curriculum-planner/activity-observation";\nimport { LaboratoryManualTab } from "@/components/curriculum-planner/laboratory-manual";
 
-const TABS = ["dashboard", "library", "designs", "scheme", "lesson", "activity", "slides", "records", "documents", "settings"] as const;
+const TABS = ["dashboard", "library", "designs", "scheme", "lesson", "activity", "laboratory", "saved", "slides", "records", "documents", "settings"] as const;
 type Tab = (typeof TABS)[number];
 const TITLE = "Curriculum Library & AI Planner";
 const DESC = "Upload KICD curriculum designs and generate CBC schemes of work and detailed lesson plans.";
@@ -38,7 +38,7 @@ function CurriculumPlanner() {
 
   if (loading) return <p className="text-sm text-muted-foreground">Loading…</p>;
   const canUseActivities = isSystemAdmin || roles.some((role) => ["school_admin", "headteacher", "deputy_headteacher", "teacher", "class_teacher", "career_teacher", "sports_coordinator"].includes(role));
-  if (!isSystemAdmin && !(tab === "activity" && canUseActivities)) return (
+  if (!isSystemAdmin && !(["activity", "laboratory", "saved"].includes(tab) && canUseActivities)) return (
     <EmptyState><ShieldAlert className="mx-auto mb-2 h-6 w-6" />The Curriculum Library &amp; AI Planner is available to the System Administrator only.</EmptyState>
   );
   return (
@@ -52,7 +52,7 @@ function CurriculumPlanner() {
             <TabsTrigger value="designs">Curriculum Designs</TabsTrigger>
             <TabsTrigger value="scheme">Generate Scheme of Work</TabsTrigger>
             <TabsTrigger value="lesson">Generate Lesson Plan</TabsTrigger>
-            <TabsTrigger value="activity">Activities &amp; Observation</TabsTrigger>
+            <TabsTrigger value="activity">Activities &amp; Observation</TabsTrigger>\n            <TabsTrigger value="laboratory">Science Laboratory Manual</TabsTrigger>\n            <TabsTrigger value="saved">Saved Activities &amp; Manuals</TabsTrigger>
             <TabsTrigger value="slides">AI Slide Generator</TabsTrigger>
             <TabsTrigger value="records">Records of Work</TabsTrigger>
             <TabsTrigger value="documents">My Documents</TabsTrigger>
@@ -64,7 +64,7 @@ function CurriculumPlanner() {
         <TabsContent value="designs" className="mt-4"><DesignsTab /></TabsContent>
         <TabsContent value="scheme" className="mt-4"><SchemeGeneratorTab onOpen={open} /></TabsContent>
         <TabsContent value="lesson" className="mt-4"><LessonGeneratorTab onOpen={open} {...(scheme ? { presetScheme: scheme } : {})} /></TabsContent>
-        <TabsContent value="activity" className="mt-4"><ActivityObservationTab /></TabsContent>
+        <TabsContent value="activity" className="mt-4"><ActivityObservationTab /></TabsContent>\n        <TabsContent value="laboratory" className="mt-4"><LaboratoryManualTab onOpen={open} /></TabsContent>\n        <TabsContent value="saved" className="mt-4"><DocumentsTab onOpen={open} /></TabsContent>
         <TabsContent value="slides" className="mt-4"><AiSlides /></TabsContent>
         <TabsContent value="records" className="mt-4"><PlannerRecords /></TabsContent>
         <TabsContent value="documents" className="mt-4">
