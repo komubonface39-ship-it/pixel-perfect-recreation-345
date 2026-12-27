@@ -5151,6 +5151,7 @@ export type Database = {
           staff_role: string | null
           status: string
           subjects: string[]
+          signature_path: string | null
           teacher_code: string
           tsc_number: string | null
         }
@@ -5173,6 +5174,7 @@ export type Database = {
           staff_role?: string | null
           status?: string
           subjects?: string[]
+          signature_path?: string | null
           teacher_code: string
           tsc_number?: string | null
         }
@@ -5194,6 +5196,7 @@ export type Database = {
           staff_role?: string | null
           status?: string
           subjects?: string[]
+          signature_path?: string | null
           teacher_code?: string
           tsc_number?: string | null
         }
