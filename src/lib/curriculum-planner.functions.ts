@@ -730,8 +730,7 @@ export const generateLaboratoryManual = createServerFn({ method: "POST" })
       `Available resources: ${data.availableResources || "Not specified; do not assume specialist equipment is available."}`,
       `Learner group size: ${data.learnerGroupSize}; duration: ${data.durationMinutes} minutes`,
       `Local context: ${data.localContext || "Use a familiar Kenyan school context where relevant."}`,
-    ].join("\
-");
+    ].join("\\n");
 
     const generated = await aiJson<Record<string, unknown>>({
       schemaName: "stem_laboratory_manual",
