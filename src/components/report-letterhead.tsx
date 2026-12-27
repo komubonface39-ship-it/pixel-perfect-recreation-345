@@ -174,12 +174,6 @@ export function ReportSignatures({
                 {isDeputy && id.deputySignatureUrl && (
                   <img src={id.deputySignatureUrl} alt="Deputy headteacher signature" className="mt-1 h-12 max-w-full object-contain" />
                 )}
-                {isDeputy && id.deputyHeadteacherName && (
-                  <p className="mt-2 font-semibold">{id.deputyHeadteacherName}</p>
-                )}
-                {isDeputy && id.deputySignatureUrl && (
-                  <img src={id.deputySignatureUrl} alt="Deputy headteacher signature" className="mt-1 h-12 max-w-full object-contain" />
-                )}
                 {isHeadteacher && id.headteacherName && (
                   <p className="mt-2 font-semibold">
                     {id.headteacherName}
