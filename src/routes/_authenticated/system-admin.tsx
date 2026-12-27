@@ -226,7 +226,7 @@ function SystemAdmin() {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div id="overview-metrics" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {cards.map((card) => {
           const Icon = card.icon;
 
@@ -247,8 +247,36 @@ function SystemAdmin() {
         })}
       </div>
 
-      {/* ALL SCHOOLS */}
+
       <section className="space-y-3">
+        <div>
+          <h2 className="text-lg font-semibold">Platform Command Centre</h2>
+          <p className="text-sm text-muted-foreground">Central access to the platform's administrative workspaces.</p>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {[
+            { title: "School Registry", detail: "Review applications, school profiles and school status.", href: "/schools", action: "Open schools" },
+            { title: "Users & Access", detail: "Manage school staff memberships and role assignments.", href: "/staff", action: "Manage staff" },
+            { title: "Subscriptions & Billing", detail: "Manage school subscriptions and AI packages separately.", href: "/billing", action: "Open billing" },
+            { title: "Platform Configuration", detail: "Review school grading, identity and official document settings.", href: "/settings", action: "Open settings" },
+            { title: "Activity & Audit", detail: "Inspect recorded school activity and filter recent events.", href: "#school-activity-monitoring", action: "Review audit" },
+            { title: "Platform Health", detail: "Check the availability of core data services used by this overview.", href: "#platform-health", action: "View health" },
+            { title: "Support & Incidents", detail: "Open a school workspace to investigate a reported operational issue.", href: "#all-schools", action: "Find a school" },
+            { title: "Administration Overview", detail: "Return to platform-wide school, learner and staff totals.", href: "#overview-metrics", action: "View overview" },
+          ].map((item) => (
+            <article key={item.title} className="flex flex-col justify-between gap-3 rounded-xl border bg-card p-4">
+              <div>
+                <h3 className="font-semibold">{item.title}</h3>
+                <p className="mt-1 text-sm text-muted-foreground">{item.detail}</p>
+              </div>
+              <a className="text-sm font-medium text-primary underline-offset-4 hover:underline" href={item.href}>{item.action} →</a>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      {/* ALL SCHOOLS */}
+      <section id="all-schools" className="space-y-3">
         <div>
           <h2 className="text-lg font-semibold">All Schools</h2>
           <p className="text-sm text-muted-foreground">
@@ -390,7 +418,7 @@ function SystemAdmin() {
       )}
 
       {/* SCHOOL ACTIVITY MONITORING */}
-      <section className="space-y-4">
+      <section id="school-activity-monitoring" className="space-y-4">
         <div>
           <h2 className="text-lg font-semibold">
             School Activity Monitoring
@@ -519,6 +547,31 @@ function SystemAdmin() {
             </p>
           )}
         </div>
+      </section>
+
+      <section id="platform-health" className="space-y-3">
+        <div>
+          <h2 className="text-lg font-semibold">Platform Health — data access checks</h2>
+          <p className="text-sm text-muted-foreground">These checks confirm that core records used by this page can be read. They are not uptime, payment-provider or background-job monitoring.</p>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {[
+            { name: "School registry", ok: !error && !loading },
+            { name: "Learner and staff totals", ok: !error && !isLoading },
+            { name: "Audit activity", ok: !error && !isLoading && Array.isArray(data?.activity) },
+            { name: "School reporting", ok: !reportQuery.error },
+          ].map((check) => (
+            <div key={check.name} className="flex items-center justify-between gap-2 rounded-lg border bg-card p-3">
+              <span className="text-sm font-medium">{check.name}</span>
+              <span className={check.ok ? "text-xs font-semibold text-emerald-700" : "text-xs font-semibold text-destructive"}>{check.ok ? "Available" : "Needs attention"}</span>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section id="support-centre" className="space-y-2 rounded-xl border bg-card p-4">
+        <h2 className="font-semibold">Support & Incident Investigation</h2>
+        <p className="text-sm text-muted-foreground">Select the affected school above and use its workspace and activity report to investigate. A central ticket queue, incident assignment and resolution history require a dedicated support workflow; this page does not currently create or track tickets.</p>
       </section>
     </div>
   );
