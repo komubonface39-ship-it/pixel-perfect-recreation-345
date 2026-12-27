@@ -18,6 +18,7 @@ import { schoolLogoPathAllowed } from "@/lib/final-report";
 import { subjectComment, overallComment } from "@/lib/report-comments";
 import { weightedGuidance, PATHWAYS, pathwayRawScores, scorePathways, suggestedPathways, latestCareerResult, questionsFor, academicByPathway, type CareerQuestion } from "@/lib/career-guidance";
 import { CombinedReportCards } from "@/components/combined-report-cards";
+import { ReportSignatures } from "@/components/report-letterhead";
 import { WeightedGuidanceTable } from "@/components/weighted-guidance-table";
 import coatOfArms from "@/assets/coat-of-arms.png";
 import { PageHeader, EmptyState } from "@/components/page-header";
@@ -322,8 +323,7 @@ function Reports() {
           {headManual && canManage && !locked && <Button type="button" variant="ghost" size="sm" className="h-7 text-xs print:hidden" onClick={() => setHeadComment("")}>Use generated remark</Button>}
           <p className="hidden whitespace-pre-wrap text-xs print:block">{headManual ? headComment : autoHead.text}</p>
         </div>
-        <div className="space-y-4 pt-1 text-xs font-bold">{["Class Teacher’s Signature", "Parent/ Guardian Signature", "Head Teacher’s Signature"].map((x) => <div key={x} className="grid grid-cols-[1fr] gap-y-3 sm:grid-cols-[10rem_minmax(12rem,1fr)_auto_minmax(8.5rem,10rem)] sm:items-end sm:gap-x-3 print:grid-cols-[10rem_minmax(12rem,1fr)_auto_10rem] print:items-end print:gap-x-3"><span>{x}:</span><span className="h-8 border-b border-foreground" /><span>Date:</span><span className="h-8 border-b border-foreground" aria-label="DD/MM/YYYY" /></div>)}
-          <div className="grid grid-cols-[1fr] gap-y-3 sm:grid-cols-[10rem_1fr] sm:items-end sm:gap-x-3 print:grid-cols-[10rem_1fr] print:gap-x-3"><span>SCHOOL OFFICIAL STAMP:</span><span className="h-10 border-b border-foreground" /></div>
+        <ReportSignatures roles={["Class Teacher", "Parent/ Guardian", "Deputy headteacher", "Headteacher", "Official school stamp"]} />
           <div className="grid grid-cols-[auto_1fr] items-end gap-3 font-normal sm:grid-cols-[auto_1fr_auto_1fr]"><span>CLOSING DATE:</span><span className="min-h-6 border-b border-foreground">{term?.end_date ? new Date(term.end_date).toLocaleDateString("en-GB") : ""}</span><span>OPENING DATE:</span><span className="min-h-6 border-b border-foreground" /></div></div>
       </section>
       {locked && <p className="text-sm text-muted-foreground">Approved {report?.approved_at ? new Date(report.approved_at).toLocaleDateString() : ""}</p>}
