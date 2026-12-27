@@ -158,7 +158,7 @@ export function ReportSignatures({
               </>
             ) : (
               <>
-                {isDeputy && id.deputyHeadteacherName && (\n                  <p className="mt-2 font-semibold">{id.deputyHeadteacherName}</p>\n                )}\n                {isDeputy && id.deputySignatureUrl && (\n                  <img src={id.deputySignatureUrl} alt="Deputy headteacher signature" className="mt-1 h-12 max-w-full object-contain" />\n                )}\n                {isHeadteacher && id.headteacherName && (
+                {isDeputy && id.deputyHeadteacherName && (\n                  <p className="mt-2 font-semibold">{id.deputyHeadteacherName}</p>\n                )}\n                {isDeputy && id.deputySignatureUrl && (\n                  <img src={id.deputySignatureUrl} alt="Deputy headteacher signature" className="mt-1 h-12 max-w-full object-contain" />\n                )}\n                {isDeputy && id.deputyHeadteacherName && (\n                  <p className="mt-2 font-semibold">{id.deputyHeadteacherName}</p>\n                )}\n                {isDeputy && id.deputySignatureUrl && (\n                  <img src={id.deputySignatureUrl} alt="Deputy headteacher signature" className="mt-1 h-12 max-w-full object-contain" />\n                )}\n                {isHeadteacher && id.headteacherName && (
                   <p className="mt-2 font-semibold">
                     {id.headteacherName}
                   </p>
