@@ -51,3 +51,34 @@ BEGIN
 END $$;
 CREATE TRIGGER activity_observation_session_guard BEFORE INSERT OR UPDATE ON public.activity_observation_sessions
 FOR EACH ROW EXECUTE FUNCTION public.guard_activity_observation_session();
+
+-- School staff may read approved shared curriculum entries and their source designs.
+CREATE POLICY "school staff read approved curriculum entries" ON public.cl_curriculum_entries
+FOR SELECT TO authenticated USING (
+  status = 'approved' AND EXISTS (
+    SELECT 1 FROM public.user_roles ur
+    WHERE ur.user_id = auth.uid() AND ur.school_id IS NOT NULL
+      AND public.is_school_staff(auth.uid(), ur.school_id)
+  )
+);
+CREATE POLICY "school staff read curriculum designs with approved entries" ON public.cl_documents
+FOR SELECT TO authenticated USING (
+  EXISTS (
+    SELECT 1 FROM public.cl_curriculum_entries e
+    WHERE e.document_id = cl_documents.id AND e.status = 'approved'
+  ) AND EXISTS (
+    SELECT 1 FROM public.user_roles ur
+    WHERE ur.user_id = auth.uid() AND ur.school_id IS NOT NULL
+      AND public.is_school_staff(auth.uid(), ur.school_id)
+  )
+);
+CREATE POLICY "school staff create activity documents" ON public.cl_generated_docs
+FOR INSERT TO authenticated WITH CHECK (
+  kind = 'curriculum_activity' AND school_id IS NOT NULL
+  AND public.is_school_staff(auth.uid(), school_id)
+);
+CREATE POLICY "school staff read activity documents" ON public.cl_generated_docs
+FOR SELECT TO authenticated USING (
+  kind = 'curriculum_activity' AND school_id IS NOT NULL
+  AND public.is_school_staff(auth.uid(), school_id)
+);
