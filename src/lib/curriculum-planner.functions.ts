@@ -650,6 +650,7 @@ export const generateLaboratoryManual = createServerFn({ method: "POST" })
     schoolId: z.string().uuid(),
     activityType: z.enum(["hands_on", "demonstration", "fieldwork", "simulation"]),
     availableResources: z.string().max(3000).default(""),
+    activityBrief: z.string().max(4000).default(""),
     learnerGroupSize: z.number().int().min(1).max(100).default(5),
     durationMinutes: z.number().int().min(10).max(240).default(60),
     localContext: z.string().max(1000).default(""),
@@ -684,6 +685,7 @@ export const generateLaboratoryManual = createServerFn({ method: "POST" })
       `Specific outcomes: ${entry.specific_outcomes}`,
       `Inquiry questions: ${entry.key_inquiry_questions}`,
       `Suggested learning experiences: ${entry.learning_experiences}`,
+      `Teacher-selected practical activity (use this as the activity brief): ${data.activityBrief || "Develop a suitable practical activity directly from the approved sub-strand and its learning experiences."}`,
       `Approved resources: ${entry.resources}`,
       `Assessment methods: ${entry.assessment_methods}`,
       `Core competencies: ${entry.core_competencies}`,
@@ -701,6 +703,7 @@ export const generateLaboratoryManual = createServerFn({ method: "POST" })
       instructions: [
         "You are a careful Kenyan STEM practical-work educator. Create a classroom-usable practical manual strictly aligned to the supplied approved CBC curriculum entry.",
         "Do not change, extend or invent official curriculum outcomes. Clearly separate curriculum wording from suggested practical activity.",
+        "Design the practical activity specifically for the selected sub-strand and its approved learning experiences. Treat the teacher-selected activity brief as the requested activity; preserve it where safe and feasible, and explain any necessary safety adaptation.",
         "Safety is paramount. Never recommend tasting, smelling directly, touching unknown substances, mixing household chemicals, open flames, mains electricity, unsafe biological samples, or hazardous procedures for learners.",
         "If the activity cannot be made safe with the listed resources and age group, convert it to a teacher-led demonstration, simulation or field observation and explain why. Never fabricate safety certainty.",
         "Do not invent chemical concentrations, equipment specifications or disposal rules. Flag unknown hazards and require teacher risk assessment, school policy and local regulations before use.",
