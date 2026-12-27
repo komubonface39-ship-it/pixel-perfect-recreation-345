@@ -83,7 +83,7 @@ export function useSchoolLetterhead() {
     return {
     name: school?.name ?? "",
     code: school?.school_code ?? "",
-    contacts: [school?.county, data?.contacts || reportSchoolDetails(school?.profile ?? null).contacts].filter(Boolean).join(" · "),
+    contacts: data?.contacts || reportSchoolDetails(school?.profile ?? null).contacts,
     logoUrl: data?.logoUrl ?? null,
     signatureUrl: data?.signatureUrl ?? null,
     stampUrl: data?.stampUrl ?? null,
@@ -120,7 +120,7 @@ export function ReportLetterhead({ title, showTerm, termLabel, printOnly, childr
           <p className="text-xs font-semibold uppercase tracking-wide">Republic of Kenya</p>
           <p className="text-sm font-bold uppercase tracking-wide">Ministry of Education</p>
           <p className="break-words text-lg font-bold uppercase leading-tight">{id.name}</p>
-          <p className="text-xs">School code: {id.code || "—"}{id.contacts ? ` · ${id.contacts}` : ""}</p>
+          {id.contacts && <p className="text-xs">{id.contacts}</p>}
         </div>
       </div>
       <p className="mt-2 text-base font-bold uppercase tracking-wide">{title}</p>
