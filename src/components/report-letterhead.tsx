@@ -17,7 +17,10 @@ export function useSchoolLetterhead() {
   const { data } = useQuery({
     queryKey: ["letterhead", sid],
     enabled: !!sid,
-    staleTime: 30 * 60 * 1000,
+    staleTime: 0,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: true,
+    refetchInterval: 60 * 1000,
     queryFn: async () => {
   const [ps, terms] = await Promise.all([
     supabase
