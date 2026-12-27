@@ -393,6 +393,13 @@
       "when": 1797359000000,
       "tag": "0055_parent_upcoming_academic_calendar_events",
       "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1798329600000,
+      "tag": "0056_activity_observation_assessment",
+      "breakpoints": true
     }
   ]
 }
