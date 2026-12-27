@@ -425,6 +425,7 @@ async function downloadLearnerReportPDF(
   schoolName: string,
   report: Report,
   termName: string,
+  contacts = "",
 ) {
   try {
     toast.loading("Preparing report card...", {
@@ -467,7 +468,8 @@ async function downloadLearnerReportPDF(
       { align: "center" },
     );
 
-    y += 10;
+    const contactLines = contacts ? doc.splitTextToSize(contacts, pageWidth - 30) : [];
+    if (contactLines.length) { doc.setFont("helvetica", "normal"); doc.setFontSize(8); doc.text(contactLines, pageWidth / 2, y + 3, { align: "center" }); y += contactLines.length * 3.5 + 8; } else { y += 10; }
 
     doc.setFontSize(14);
     doc.text("LEARNER'S ACADEMIC REPORT", pageWidth / 2, y, {
