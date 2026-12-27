@@ -110,6 +110,7 @@ export function AiSlides() {
   const [editingSlide, setEditingSlide] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [autoGenerateVisuals, setAutoGenerateVisuals] = useState(false);
 
   const { data: curriculumDocs = [] } = useClDocuments();
   const [selectedDesignId, setSelectedDesignId] = useState("");
@@ -164,6 +165,19 @@ export function AiSlides() {
     });
 
     setEditingSlide(null);
+  }
+
+  function addSlide() {
+    setSlides((current) => [...current, { title: "New slide", content: ["Add your lesson point here."], teacher_notes: "", activity: "", visual_type: "none", visual_prompt: "", visual_caption: "", visual_labels: [], guiding_question: "", engagement_type: "quick_quiz", engagement_instruction: "Ask learners to answer individually, then discuss their reasoning.", engagement_question: "What have you learned from this slide?", expected_response: "", references: [] }]);
+    setEditingSlide(slides.length);
+  }
+
+  function duplicateSlide(index: number) {
+    setSlides((current) => {
+      const copy = { ...current[index], content: [...current[index].content], visual_labels: [...current[index].visual_labels], references: [...(current[index].references ?? [])], visual_image: undefined };
+      return [...current.slice(0, index + 1), copy, ...current.slice(index + 1)];
+    });
+    setEditingSlide(index + 1);
   }
 
   async function createVisual(index: number, slideOverride?: Slide) {
@@ -518,16 +532,22 @@ export function AiSlides() {
     setSlides([]);
 
     try {
+      if (!selectedDesignId || !selectedEntryId) {
+        toast.error("Choose an approved curriculum design and strand before generating slides.");
+        return;
+      }
+
       const result = await generate({
         data: {
           schoolId: school.id,
+          selectedDesignId,
           subject,
           grade,
           topic,
           objectives,
           duration: Number(duration),
           slideCount: Number(slideCount),
-          selectedEntryId: selectedEntryId || undefined,
+          selectedEntryId,
           supportingDocumentIds: selectedSupportingIds,
         },
       });
@@ -540,9 +560,12 @@ export function AiSlides() {
       const generatedSlides = result.slides as Slide[];
 
       setSlides(generatedSlides);
-      toast.success("Lesson slides generated. Preparing visual aids...");
+      toast.success("Lesson slides generated successfully.");
 
-      await generateAllVisuals(generatedSlides);
+      if (autoGenerateVisuals) {
+        toast.info("Generating visual aids. This may use additional AI credits.");
+        await generateAllVisuals(generatedSlides);
+      }
     } catch (error) {
       console.error(error);
       toast.error(
@@ -760,7 +783,12 @@ export function AiSlides() {
           </div>
         </div>
 
-        <Button type="submit" disabled={busy} className="w-full sm:w-auto">
+        <label className="flex items-start gap-2 text-sm text-muted-foreground">
+          <input type="checkbox" checked={autoGenerateVisuals} onChange={(e) => setAutoGenerateVisuals(e.target.checked)} className="mt-1" />
+          <span><strong className="text-foreground">Generate visuals automatically</strong><br />Off by default to help control AI image costs. You can generate visuals individually after the slides are ready.</span>
+        </label>
+
+        <Button type="submit" disabled={busy || !selectedDesignId || !selectedEntryId} className="w-full sm:w-auto">
           {busy ? (
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
           ) : (
@@ -781,6 +809,8 @@ export function AiSlides() {
             </div>
 
             <div className="flex flex-wrap gap-2">
+              <Button variant="outline" onClick={addSlide}><Plus className="mr-2 h-4 w-4" /> Add slide</Button>
+              <Button variant="outline" onClick={() => generateAllVisuals(slides)} disabled={busy || slides.every((s) => s.visual_type === "none" || !s.visual_prompt.trim())}><ImagePlus className="mr-2 h-4 w-4" /> Generate all visuals</Button>
               {isSystemAdmin && (
                 <Button onClick={saveToMyDocuments} disabled={saving}>
                   {saving ? (
@@ -842,6 +872,8 @@ export function AiSlides() {
                     Edit slide
                   </Button>
                 )}
+
+                <Button size="sm" variant="outline" onClick={() => duplicateSlide(index)}><Copy className="mr-1 h-4 w-4" /> Duplicate</Button>
 
                 <Button
                   size="sm"
@@ -1104,9 +1136,20 @@ export function AiSlides() {
                       🎯 Learner Engagement Challenge
                     </h3>
 
-                    <p className="mb-2 text-sm font-bold text-pink-800">
-                      Activity: {slide.engagement_type.replaceAll("_", " ")}
-                    </p>
+                    {editingSlide === index ? (
+                      <div className="mb-3 space-y-2">
+                        <Label>Engagement activity type</Label>
+                        <Select value={slide.engagement_type} onValueChange={(value) => updateSlide(index, "engagement_type", value as Slide["engagement_type"])}>
+                          <SelectTrigger><SelectValue /></SelectTrigger>
+                          <SelectContent>{["brainstorm", "think_pair_share", "prediction", "spot_the_mistake", "practical_task", "quick_quiz", "recap"].map((value) => <SelectItem key={value} value={value}>{value.replaceAll("_", " ")}</SelectItem>)}</SelectContent>
+                        </Select>
+                        <Label>Instructions</Label><Textarea value={slide.engagement_instruction} onChange={(e) => updateSlide(index, "engagement_instruction", e.target.value)} rows={2} />
+                        <Label>Question</Label><Textarea value={slide.engagement_question} onChange={(e) => updateSlide(index, "engagement_question", e.target.value)} rows={2} />
+                        <Label>Expected response (teacher guidance)</Label><Textarea value={slide.expected_response} onChange={(e) => updateSlide(index, "expected_response", e.target.value)} rows={2} />
+                      </div>
+                    ) : (
+                      <p className="mb-2 text-sm font-bold text-pink-800">Activity: {slide.engagement_type.replaceAll("_", " ")}</p>
+                    )}
 
                     <p className="mb-3 text-base font-semibold text-slate-800">
                       {slide.engagement_instruction}
