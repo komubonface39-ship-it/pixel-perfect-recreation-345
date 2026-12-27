@@ -209,9 +209,59 @@ function Academics() {
       <Tabs defaultValue="terms">
         <TabsList className="mb-4">
           <TabsTrigger value="terms">Terms</TabsTrigger>
+          <TabsTrigger value="calendar">Academic calendar</TabsTrigger>
           <TabsTrigger value="subjects">Learning areas</TabsTrigger>
           <TabsTrigger value="assign">Teaching</TabsTrigger>
         </TabsList>
+
+        <TabsContent value="calendar">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4">
+            <div>
+              <h2 className="font-semibold">School academic calendar</h2>
+              <p className="text-sm text-muted-foreground">
+                Upload the Ministry calendar or add dated activities. Review extracted dates before publishing.
+              </p>
+            </div>
+            {canManage && d && (
+              <CalendarUpload
+                schoolId={sid!}
+                terms={d.terms}
+                events={d.calendarEvents}
+                subjects={d.subjects}
+              />
+            )}
+          </div>
+          {!d?.calendarEvents.length ? (
+            <EmptyState>
+              No calendar activities have been saved. Upload the academic calendar to add holidays,
+              half-term breaks, examination periods and school activities.
+            </EmptyState>
+          ) : (
+            <div className="space-y-2">
+              {d.calendarEvents.map((event) => (
+                <div key={event.id} className="flex flex-wrap items-start justify-between gap-3 rounded-xl border bg-card p-4">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="font-medium">{event.title}</p>
+                      <Badge variant="secondary">{event.event_type.replaceAll("_", " ")}</Badge>
+                      {event.shared_with_planner && <Badge variant="outline">AI Planner</Badge>}
+                    </div>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      {event.start_date}{event.end_date !== event.start_date ? " → " + event.end_date : ""}
+                    </p>
+                    {event.description && (
+                      <p className="mt-1 text-sm text-muted-foreground">{event.description}</p>
+                    )}
+                  </div>
+                  <div className="text-right text-xs text-muted-foreground">
+                    <p>{event.academic_year} academic year</p>
+                    <p>{event.teaching_effect.replaceAll("_", " ")}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </TabsContent>
 
         <TabsContent value="terms">
           {canManage && (
@@ -271,14 +321,6 @@ function Academics() {
                 />
               </label>
               <Button type="submit">Add term</Button>
-              {d && (
-                <CalendarUpload
-                  schoolId={sid!}
-                  terms={d.terms}
-                  events={d.calendarEvents}
-                  subjects={d.subjects}
-                />
-              )}
             </form>
           )}
           {!d?.terms.length ? (
