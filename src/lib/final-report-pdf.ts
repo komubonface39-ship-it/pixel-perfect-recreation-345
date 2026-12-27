@@ -69,7 +69,7 @@ export async function finalReportsPdf(reports: FinalReportModel[], options: {log
     doc.text(`${r.year}\nTerm ${r.term}\n${r.status === "approved" ? "APPROVED" : "PREVIEW"}`,M+W-4,y+7,{align:"right"});
     y+=headerHeight+3;doc.setTextColor(...ink);
     const styles={font:"helvetica",fontSize:7,textColor:ink,lineColor:rule,lineWidth:0.1,cellPadding:1.6};
-    autoTable(doc,{startY:y,margin:{left:M,right:M},theme:"plain",styles:{...styles,lineWidth:0,fillColor:color("--report-alt")},body:[[`NAME\n${r.learnerName}`,`ASSESSMENT / ADM. NO.\n${r.number}`,`GRADE\n${r.grade}`,`STREAM\n${r.stream || "—"}`],[`ACADEMIC YEAR\n${r.year}`,`TERM\n${r.term}`,`SCHOOL CODE\n${r.schoolCode}`,`CLASS TEACHER\n${r.classTeacher || "—"}`]],columnStyles:{0:{cellWidth:W/4},1:{cellWidth:W/4},2:{cellWidth:W/4},3:{cellWidth:W/4}}});
+    autoTable(doc,{startY:y,margin:{left:M,right:M},theme:"plain",styles:{...styles,lineWidth:0,fillColor:color("--report-alt")},body:[[`NAME\n${r.learnerName}`,`ASSESSMENT / ADM. NO.\n${r.number}`,`GRADE\n${r.grade}`,`STREAM\n${r.stream || "—"}`],[`ACADEMIC YEAR\n${r.year}`,`TERM\n${r.term}`,`CLASS TEACHER\n${r.classTeacher || "—"}`]],columnStyles:{0:{cellWidth:W/3},1:{cellWidth:W/3},2:{cellWidth:W/3}}});
     const end=()=> (doc as unknown as {lastAutoTable:{finalY:number}}).lastAutoTable.finalY;
     y=end()+3;
     const examWidth=(W-100)/Math.max(r.exams.length,1);
