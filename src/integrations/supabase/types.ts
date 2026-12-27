@@ -4654,39 +4654,78 @@ export type Database = {
         ]
       }
       school_print_settings: {
-                Row: {
+        Row: {
+          alternative_email: string | null
+          alternative_telephone: string | null
+          deputy_headteacher_email: string | null
+          deputy_headteacher_name: string | null
+          deputy_headteacher_phone: string | null
+          deputy_headteacher_signature_path: string | null
           headteacher_name: string | null
           headteacher_signature_path: string | null
           logo_path: string | null
+          official_email: string | null
+          physical_address: string | null
+          po_box: string | null
+          postal_code: string | null
           school_id: string
           school_stamp_path: string | null
           show_logo: boolean
           show_signature: boolean
           show_stamp: boolean
+          telephone: string | null
+          town: string | null
           updated_at: string
+          website: string | null
         }
         ComputedFields: never
         Insert: {
+          alternative_email?: string | null
+          alternative_telephone?: string | null
+          deputy_headteacher_email?: string | null
+          deputy_headteacher_name?: string | null
+          deputy_headteacher_phone?: string | null
+          deputy_headteacher_signature_path?: string | null
           headteacher_name?: string | null
           headteacher_signature_path?: string | null
           logo_path?: string | null
+          official_email?: string | null
+          physical_address?: string | null
+          po_box?: string | null
+          postal_code?: string | null
           school_id: string
           school_stamp_path?: string | null
           show_logo?: boolean
           show_signature?: boolean
           show_stamp?: boolean
+          telephone?: string | null
+          town?: string | null
           updated_at?: string
+          website?: string | null
         }
         Update: {
+          alternative_email?: string | null
+          alternative_telephone?: string | null
+          deputy_headteacher_email?: string | null
+          deputy_headteacher_name?: string | null
+          deputy_headteacher_phone?: string | null
+          deputy_headteacher_signature_path?: string | null
           headteacher_name?: string | null
           headteacher_signature_path?: string | null
           logo_path?: string | null
+          official_email?: string | null
+          physical_address?: string | null
+          po_box?: string | null
+          postal_code?: string | null
           school_id?: string
           school_stamp_path?: string | null
           show_logo?: boolean
           show_signature?: boolean
           show_stamp?: boolean
+          telephone?: string | null
+          town?: string | null
           updated_at?: string
+          website?: string | null
         }
         Relationships: [
           {
