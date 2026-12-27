@@ -17,7 +17,7 @@ import type { jsPDF } from "jspdf";
 type Assessment = { id: string; subject_id: string; max_score: number; kind: string };
 type Report = { learner_id: string; teacher_comment: string | null; head_comment: string | null };
 export interface CombinedReportCardsProps {
-  schoolId: string; schoolName: string; schoolCode: string; schoolCounty?: string | null; schoolType?: string | null;
+  schoolId: string; schoolName: string;
   klass: { id: string; grade: string; stream: string | null };
   term: { id: string; term: number; year: number; end_date?: string | null } | undefined;
   subjects: { id: string; name: string }[];
@@ -64,7 +64,7 @@ export function CombinedReportCards(p: CombinedReportCardsProps) {
     try {
       const { data: printSettings, error: settingsError } = await supabase
         .from("school_print_settings")
-        .select("headteacher_name, headteacher_signature_path, school_stamp_path, show_signature, show_stamp, deputy_headteacher_name, deputy_headteacher_signature_path")
+        .select("headteacher_name, headteacher_signature_path, school_stamp_path, show_signature, show_stamp, deputy_headteacher_name, deputy_headteacher_signature_path, po_box, postal_code, town, physical_address, official_email, alternative_email, telephone, alternative_telephone, website")
         .eq("school_id", p.schoolId)
         .maybeSingle();
       if (settingsError) throw settingsError;
@@ -118,9 +118,9 @@ export function CombinedReportCards(p: CombinedReportCardsProps) {
           if (logo) { const h = 16; doc.addImage(logo.data, "PNG", W / 2 - (h * logo.ratio) / 2, y, h * logo.ratio, h); y += h + 4; }
           doc.setFont("times", "bold"); doc.setFontSize(9);
           for (const t of ["MINISTRY OF EDUCATION", "STATE DEPARTMENT OF MIDDLE LEARNING AND BASIC EDUCATION", "CBC LEARNER PROGRESS REPORT", p.schoolName.toUpperCase()]) { doc.text(t, W / 2, y, { align: "center" }); y += 4.5; }
-          doc.setFont("times", "normal"); doc.setFontSize(8);
-          const schoolDetails = [p.schoolCode ? "School Code: " + p.schoolCode : "", p.schoolCounty || "", p.schoolType || ""].filter(Boolean).join(" · ");
-          if (schoolDetails) { doc.text(schoolDetails, W / 2, y, { align: "center" }); y += 4; }
+          doc.setFont("times", "normal"); doc.setFontSize(7);
+          const schoolContacts = [printSettings?.po_box ? "P.O. Box " + printSettings.po_box : "", printSettings?.postal_code, printSettings?.town, printSettings?.physical_address, printSettings?.telephone, printSettings?.alternative_telephone, printSettings?.official_email, printSettings?.alternative_email, printSettings?.website].filter(Boolean).join(" · ");
+          if (schoolContacts) { const contactLines = doc.splitTextToSize(schoolContacts, W - 2 * M); doc.text(contactLines, W / 2, y, { align: "center" }); y += contactLines.length * 3.2; }
           y += 2;
           const field = (label: string, value: string, x: number, w: number) => {
             doc.setFont("times", "bold"); doc.text(label, x, y);
@@ -130,7 +130,7 @@ export function CombinedReportCards(p: CombinedReportCardsProps) {
             doc.text(lines, lx, y); doc.line(lx, y + 1 + (lines.length - 1) * 4, x + w, y + 1 + (lines.length - 1) * 4);
             return lines.length;
           };
-          const n = field("Learner Name:", name, M, 110); field("School Code:", p.schoolCode, M + 114, W - 2 * M - 114); y += 4 * n + 3;
+          const n = field("Learner Name:", name, M, W - 2 * M); y += 4 * n + 3;
           field("Assessment No:", l.assessment_number ?? "", M, 110); field("Grade:", `${p.klass.grade} · ${stream}`, M + 114, W - 2 * M - 114); y += 7;
           field("Term:", `Term ${p.term.term}`, M, 50); field("Year:", String(p.term.year), M + 54, 56); field("Adm No:", l.admission_number ?? "", M + 114, W - 2 * M - 114); y += 4;
           const me = merit.find((r) => r.learnerId === l.id);
