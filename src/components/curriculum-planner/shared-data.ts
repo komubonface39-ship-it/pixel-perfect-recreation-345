@@ -59,22 +59,47 @@ export function useClSettings() {
   });
 }
 
-/** School name and (when enabled) logo for printed documents. */
+/** Live school identity and official approval assets for Curriculum Planner print/PDF documents. */
 export function usePrintIdentity(schoolId: string | null) {
   return useQuery({
     queryKey: ["cl-print-identity", schoolId],
     enabled: !!schoolId,
+    staleTime: 0,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: true,
     queryFn: async () => {
       const [{ data: school }, { data: ps }] = await Promise.all([
-        supabase.from("schools").select("name, school_code").eq("id", schoolId!).maybeSingle(),
-        supabase.from("school_print_settings").select("*").eq("school_id", schoolId!).maybeSingle(),
+        supabase.from("schools").select("name, school_code, county").eq("id", schoolId!).maybeSingle(),
+        supabase.from("school_print_settings")
+          .select("logo_path, show_logo, headteacher_name, headteacher_signature_path, school_stamp_path, show_signature, show_stamp, po_box, postal_code, town, physical_address, official_email, alternative_email, telephone, alternative_telephone, website")
+          .eq("school_id", schoolId!).maybeSingle(),
       ]);
-      let logoUrl: string | null = null;
-      if (ps?.show_logo && ps.logo_path)
-        logoUrl =
-          (await supabase.storage.from("school_assets").createSignedUrl(ps.logo_path, 3600)).data
-            ?.signedUrl ?? null;
-      return { name: school?.name ?? "", schoolCode: school?.school_code ?? "", logoUrl };
+      const [logo, signature, stamp] = await Promise.all([
+        ps?.show_logo && ps.logo_path
+          ? supabase.storage.from("school_assets").createSignedUrl(ps.logo_path, 3600)
+          : Promise.resolve({ data: null }),
+        ps?.show_signature && ps.headteacher_signature_path
+          ? supabase.storage.from("school-official-assets").createSignedUrl(ps.headteacher_signature_path, 3600)
+          : Promise.resolve({ data: null }),
+        ps?.show_stamp && ps.school_stamp_path
+          ? supabase.storage.from("school-official-assets").createSignedUrl(ps.school_stamp_path, 3600)
+          : Promise.resolve({ data: null }),
+      ]);
+      const contacts = [
+        ps?.po_box ? `P.O. Box ${ps.po_box}` : "", ps?.postal_code, ps?.town,
+        ps?.physical_address, ps?.telephone, ps?.alternative_telephone,
+        ps?.official_email, ps?.alternative_email, ps?.website,
+      ].filter(Boolean).join(" · ");
+      return {
+        name: school?.name ?? "",
+        schoolCode: school?.school_code ?? "",
+        county: school?.county ?? "",
+        contacts,
+        logoUrl: logo.data?.signedUrl ?? null,
+        signatureUrl: signature.data?.signedUrl ?? null,
+        stampUrl: stamp.data?.signedUrl ?? null,
+        headteacherName: ps?.headteacher_name ?? "",
+      };
     },
   });
 }
