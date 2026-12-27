@@ -29,6 +29,7 @@ type Sport = { id: string; name: string; sport_type: string; active: boolean };
 type Team = { id: string; sport_id: string; name: string; age_group: string; gender_category: string; coach_id: string | null; active: boolean };
 type Event = { id: string; name: string; sport_id: string; level: string; venue: string | null; start_date: string | null; end_date: string | null; age_group: string; gender_category: string; eligible_grades: string[] };
 type Learner = { id: string; first_name: string; last_name: string; assessment_number: string; grade: string; gender: string; date_of_birth: string | null };
+type CalendarEvent = { id: string; title: string; start_date: string; end_date: string; teaching_effect: string };
 
 function Sports() {
   const { school, canManage, userId } = useSchool();
@@ -39,19 +40,22 @@ function Sports() {
     queryKey: ["sports-base", sid],
     enabled: !!sid,
     queryFn: async () => {
-      const [s, t, e, l, te] = await Promise.all([
+      const [s, t, e, l, te, calendar] = await Promise.all([
         supabase.from("sports").select("*").eq("school_id", sid!).order("name"),
         supabase.from("sport_teams").select("*").eq("school_id", sid!).order("name"),
         supabase.from("competition_events").select("*").eq("school_id", sid!).order("start_date", { ascending: false }),
         supabase.from("learners").select("id, first_name, last_name, assessment_number, grade, gender, date_of_birth").eq("school_id", sid!).eq("status", "active").order("last_name"),
         supabase.from("teachers").select("id, first_name, last_name").eq("school_id", sid!),
+        supabase.from("school_calendar_events").select("id, title, start_date, end_date, teaching_effect").eq("school_id", sid!).order("start_date"),
       ]);
+      if (calendar.error) throw calendar.error;
       return {
         sports: (s.data ?? []) as Sport[],
         teams: (t.data ?? []) as Team[],
         events: (e.data ?? []) as Event[],
         learners: (l.data ?? []) as Learner[],
         teachers: te.data ?? [],
+        calendarEvents: (calendar.data ?? []) as CalendarEvent[],
       };
     },
   });
@@ -81,7 +85,7 @@ function Sports() {
           <TrainingTab sid={sid!} teams={base?.teams ?? []} sportName={sportName} />
         </TabsContent>
         <TabsContent value="events">
-          <EventsTab sid={sid!} sports={base?.sports ?? []} events={base?.events ?? []} sportName={sportName} canManage={canManage} refresh={refresh} />
+          <EventsTab sid={sid!} sports={base?.sports ?? []} events={base?.events ?? []} calendarEvents={base?.calendarEvents ?? []} sportName={sportName} canManage={canManage} refresh={refresh} />
         </TabsContent>
         <TabsContent value="registrations">
           <RegistrationsTab sid={sid!} userId={userId} schoolName={school.name} events={base?.events ?? []} teams={base?.teams ?? []} learners={base?.learners ?? []} sportName={sportName} canManage={canManage} />
@@ -241,8 +245,9 @@ function TrainingTab({ sid, teams, sportName }: { sid: string; teams: Team[]; sp
 
 // ---------------- Events & Fixtures ----------------
 
-function EventsTab({ sid, sports, events, sportName, canManage, refresh }: { sid: string; sports: Sport[]; events: Event[]; sportName: Map<string, string>; canManage: boolean; refresh: () => void }) {
+function EventsTab({ sid, sports, events, calendarEvents, sportName, canManage, refresh }: { sid: string; sports: Sport[]; events: Event[]; calendarEvents: CalendarEvent[]; sportName: Map<string, string>; canManage: boolean; refresh: () => void }) {
   const [draft, setDraft] = useState({ name: "", sport_id: "", level: "school", venue: "", start_date: "", end_date: "", age_group: "Open", gender_category: "mixed", grades: [] as string[] });
+  const dateConflicts = calendarEvents.filter((event) => draft.start_date && draft.end_date && event.start_date <= draft.end_date && event.end_date >= draft.start_date && event.teaching_effect !== "no_block");
 
   async function add() {
     if (!draft.name.trim() || !draft.sport_id) return;
@@ -309,6 +314,7 @@ function EventsTab({ sid, sports, events, sportName, canManage, refresh }: { sid
           <span>to</span>
           <Input type="date" className="w-40" value={draft.end_date} onChange={(e) => setDraft((d) => ({ ...d, end_date: e.target.value }))} />
         </div>
+        {dateConflicts.length > 0 && <div role="status" className="rounded-lg border border-amber-500/40 bg-amber-500/5 p-3 text-sm"><p className="font-medium">Check the academic calendar before scheduling this fixture.</p><ul className="mt-1 list-disc pl-5">{dateConflicts.map((event) => <li key={event.id}>{event.title}: {event.start_date} to {event.end_date} ({event.teaching_effect.replaceAll("_", " ")})</li>)}</ul><p className="mt-1 text-xs text-muted-foreground">Warning only; your fixture dates will not be changed automatically.</p></div>}
         <div>
           <p className="mb-1 text-sm font-medium">Eligible grades (none selected = all grades)</p>
           <div className="grid grid-cols-4 gap-1 text-xs">
