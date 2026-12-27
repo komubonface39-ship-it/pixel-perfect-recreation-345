@@ -94,6 +94,13 @@ function AuthPage() {
     <div className="grid min-h-screen md:grid-cols-2">
       <div className="bg-hero hidden flex-col justify-between p-10 text-primary-foreground md:flex">
         <Link to="/" aria-label={BRAND.product}><BrandIdentity provider /></Link>
+        <div className="flex min-h-0 flex-1 items-center justify-center py-8">
+          <img
+            src="/file_0000000016809211be8bde086545e1b4.png"
+            alt="Worshipper Edu school management platform promotional poster"
+            className="max-h-full max-w-full rounded-xl object-contain shadow-2xl"
+          />
+        </div>
         <p className="font-display text-3xl leading-snug">{BRAND.tagline}</p>
       </div>
       <div className="flex items-center justify-center p-6">
