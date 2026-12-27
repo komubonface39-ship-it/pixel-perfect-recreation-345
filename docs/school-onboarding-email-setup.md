@@ -15,7 +15,7 @@ Verify the sending domain in Resend before enabling real delivery. Do not commit
 
 ## Database
 
-Apply `drizzle/migrations/0058_school_onboarding_emails.sql` to the Supabase database before deploying the application code. The table is service-role only; no client policies or direct user writes are granted.
+Apply `drizzle/migrations/0058_school_onboarding_emails.sql` and `drizzle/migrations/0059_school_registration_duplicate_protection.sql` to the Supabase database before deploying the application code. The onboarding table is service-role only; no client policies or direct user writes are granted. The duplicate-protection migration adds a database trigger, so checks also apply to direct RPC calls and concurrent submissions—not only the registration form.
 
 ## Schedule
 
