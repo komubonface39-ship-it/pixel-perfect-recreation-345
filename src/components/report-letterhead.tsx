@@ -23,7 +23,7 @@ export function useSchoolLetterhead() {
     supabase
       .from("school_print_settings")
       .select(
-        "logo_path, headteacher_name, headteacher_signature_path, school_stamp_path, show_logo, show_signature, show_stamp"
+        "logo_path, headteacher_name, headteacher_signature_path, school_stamp_path, show_logo, show_signature, show_stamp, po_box, postal_code, town, physical_address, official_email, alternative_email, telephone, alternative_telephone, website, deputy_headteacher_name, deputy_headteacher_signature_path"
       )
       .eq("school_id", sid!)
       .maybeSingle(),
@@ -41,9 +41,9 @@ export function useSchoolLetterhead() {
 
   const logoPath = settings?.logo_path ?? null;
   const signaturePath = settings?.headteacher_signature_path ?? null;
-  const stampPath = settings?.school_stamp_path ?? null;
+  const stampPath = settings?.school_stamp_path ?? null;\n  const deputySignaturePath = settings?.deputy_headteacher_signature_path ?? null;
 
-  const [logo, signature, stamp] = await Promise.all([
+  const [logo, signature, stamp, deputySignature] = await Promise.all([
     settings?.show_logo && logoPath
       ? supabase.storage.from("school_assets").createSignedUrl(logoPath, 3600)
       : Promise.resolve({ data: null }),
@@ -71,11 +71,11 @@ export function useSchoolLetterhead() {
     return {
     name: school?.name ?? "",
     code: school?.school_code ?? "",
-    contacts: [school?.county, reportSchoolDetails(school?.profile ?? null).contacts].filter(Boolean).join(" · "),
+    contacts: [school?.county, data?.contacts || reportSchoolDetails(school?.profile ?? null).contacts].filter(Boolean).join(" · "),
     logoUrl: data?.logoUrl ?? null,
     signatureUrl: data?.signatureUrl ?? null,
     stampUrl: data?.stampUrl ?? null,
-    headteacherName: data?.headteacherName ?? "",
+    headteacherName: data?.headteacherName ?? "",\n    deputyHeadteacherName: data?.deputyHeadteacherName ?? "",\n    deputySignatureUrl: data?.deputySignatureUrl ?? null,
     term: data?.term ?? null,
   };
 }
@@ -158,7 +158,7 @@ export function ReportSignatures({
               </>
             ) : (
               <>
-                {isHeadteacher && id.headteacherName && (
+                {isDeputy && id.deputyHeadteacherName && (\n                  <p className="mt-2 font-semibold">{id.deputyHeadteacherName}</p>\n                )}\n                {isDeputy && id.deputySignatureUrl && (\n                  <img src={id.deputySignatureUrl} alt="Deputy headteacher signature" className="mt-1 h-12 max-w-full object-contain" />\n                )}\n                {isHeadteacher && id.headteacherName && (
                   <p className="mt-2 font-semibold">
                     {id.headteacherName}
                   </p>
