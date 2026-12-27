@@ -7,7 +7,8 @@ import {
   scheduledDates,
   specialBanner,
 } from "@/lib/scheme-calendar";
-import { useDocTeacher, type ClGenerated } from "./shared-data";
+import { useDocTeacher, usePrintIdentity, type ClGenerated } from "./shared-data";
+import { reportGenerationDate } from "@/lib/report-date";
 import { DocHeader } from "./print-view";
 
 export interface RecordsPrintProps {
@@ -20,6 +21,8 @@ export function RecordsPrint({ doc, content }: RecordsPrintProps) {
     { teacher_id: content.teacher_id, stream: content.class_name },
     content.teacher,
   );
+  const { data: identity } = usePrintIdentity(doc.school_id);
+  const generatedDate = reportGenerationDate();
   const timeline = recordTimeline(content);
   const planned = scheduledDates(timeline);
   const progress = coverageProgress(content.rows);
@@ -114,21 +117,23 @@ export function RecordsPrint({ doc, content }: RecordsPrintProps) {
         </tbody>
       </table>
       <footer className="mt-6 grid grid-cols-2 gap-6 text-xs break-inside-avoid">
-        <p>
-          Prepared by (Teacher)
-          <br />
-          <br />
-          Signature &amp; Date: __________________
-        </p>
-        <p>
-          Verified by (Headteacher / HOD)
-          <br />
-          <br />
-          Signature &amp; Date: __________________
-        </p>
-        <p className="col-span-2">
-          Institutional stamp / Approval remarks: ___________________________________________
-        </p>
+        <div>
+          <p className="font-semibold">Prepared by (Teacher)</p>
+          <p className="mt-6 border-t border-foreground pt-1">Name and signature</p>
+          <p>Date: {generatedDate}</p>
+        </div>
+        <div>
+          <p className="font-semibold">Verified / Approved by (Headteacher)</p>
+          {identity?.headteacherName && <p className="mt-1 font-semibold">{identity.headteacherName}</p>}
+          {identity?.signatureUrl && <img src={identity.signatureUrl} alt="Headteacher signature" className="mt-1 h-12 max-w-40 object-contain" />}
+          <p className="mt-1 border-t border-foreground pt-1">Headteacher signature</p>
+          <p>Date: {generatedDate}</p>
+        </div>
+        <div className="col-span-2">
+          <p className="font-semibold">Official school stamp</p>
+          {identity?.stampUrl && <img src={identity.stampUrl} alt="Official school stamp" className="mt-1 h-20 max-w-40 object-contain" />}
+          <p className="mt-1">Stamp date: {generatedDate}</p>
+        </div>
       </footer>
     </section>
   );
