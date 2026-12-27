@@ -146,7 +146,7 @@ function Dashboard() {
 
       for (const result of [
         learners, teachers, classes, attendance, marks,
-        activity, events, charges, payments, accounts,
+        activity, events, calendarEvents, charges, payments, accounts,
       ]) {
         if (result.error) throw result.error;
       }
@@ -1000,13 +1000,11 @@ function Dashboard() {
                     : "Date to be confirmed"}
                   {event.venue ? ` · ${event.venue}` : ""}
                 </p>
-                {event.level && (
-                  <div className="mt-2 flex flex-wrap gap-1">
+                <div className="mt-2 flex flex-wrap gap-1">
                   <Badge variant="secondary">{event.kind}</Badge>
                   {event.level && <Badge variant="outline">{event.level}</Badge>}
                   {event.teaching_effect && event.teaching_effect !== "no_block" && <Badge variant="outline">{event.teaching_effect.replaceAll("_", " ")}</Badge>}
                 </div>
-                )}
               </div>
             ))}
           </div>
