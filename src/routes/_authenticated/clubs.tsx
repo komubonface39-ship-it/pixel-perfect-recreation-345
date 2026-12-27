@@ -26,6 +26,7 @@ export const Route = createFileRoute("/_authenticated/clubs")({
 
 type Club = { id: string; name: string; category: string; patron_id: string | null; membership_rules: string | null; allow_requests: boolean; active: boolean };
 type Learner = { id: string; first_name: string; last_name: string; assessment_number: string; grade: string };
+type CalendarEvent = { id: string; title: string; start_date: string; end_date: string; teaching_effect: string };
 
 function Clubs() {
   const { school, canManage } = useSchool();
@@ -37,13 +38,15 @@ function Clubs() {
     queryKey: ["clubs-base", sid],
     enabled: !!sid,
     queryFn: async () => {
-      const [c, l, t, terms] = await Promise.all([
+      const [c, l, t, terms, calendar] = await Promise.all([
         supabase.from("clubs").select("*").eq("school_id", sid!).order("name"),
         supabase.from("learners").select("id, first_name, last_name, assessment_number, grade").eq("school_id", sid!).eq("status", "active").order("last_name"),
         supabase.from("teachers").select("id, first_name, last_name").eq("school_id", sid!),
         supabase.from("academic_terms").select("*").eq("school_id", sid!).order("year", { ascending: false }).order("term", { ascending: false }),
+        supabase.from("school_calendar_events").select("id, title, start_date, end_date, teaching_effect").eq("school_id", sid!).order("start_date"),
       ]);
-      return { clubs: (c.data ?? []) as Club[], learners: (l.data ?? []) as Learner[], teachers: t.data ?? [], terms: terms.data ?? [] };
+      if (calendar.error) throw calendar.error;
+      return { clubs: (c.data ?? []) as Club[], learners: (l.data ?? []) as Learner[], teachers: t.data ?? [], terms: terms.data ?? [], calendarEvents: (calendar.data ?? []) as CalendarEvent[] };
     },
   });
   const refresh = () => qc.invalidateQueries({ queryKey: ["clubs-base", sid] });
@@ -78,10 +81,10 @@ function Clubs() {
           <MembersTab sid={sid!} club={club} learners={base?.learners ?? []} patronName={patronName} />
         </TabsContent>
         <TabsContent value="meetings">
-          <MeetingsTab sid={sid!} club={club} />
+          <MeetingsTab sid={sid!} club={club} calendarEvents={base?.calendarEvents ?? []} />
         </TabsContent>
         <TabsContent value="activities">
-          <ActivitiesTab sid={sid!} club={club} terms={base?.terms ?? []} />
+          <ActivitiesTab sid={sid!} club={club} terms={base?.terms ?? []} calendarEvents={base?.calendarEvents ?? []} />
         </TabsContent>
         <TabsContent value="reports">
           <ReportsTab sid={sid!} schoolName={school.name} clubs={base?.clubs ?? []} club={club} terms={base?.terms ?? []} patronName={patronName} />
@@ -262,10 +265,11 @@ function MembersTab({ sid, club, learners, patronName }: { sid: string; club: Cl
 
 // ---------------- Meetings & Attendance ----------------
 
-function MeetingsTab({ sid, club }: { sid: string; club: Club | null }) {
+function MeetingsTab({ sid, club, calendarEvents }: { sid: string; club: Club | null; calendarEvents: CalendarEvent[] }) {
   const qc = useQueryClient();
   const [draft, setDraft] = useState({ meeting_date: "", topic: "", notes: "" });
   const [openMeeting, setOpenMeeting] = useState("");
+  const meetingConflicts = calendarEvents.filter((event) => draft.meeting_date && event.start_date <= draft.meeting_date && event.end_date >= draft.meeting_date && event.teaching_effect !== "no_block");
 
   const { data: meetings } = useQuery({
     queryKey: ["club-meetings", club?.id],
@@ -330,6 +334,7 @@ function MeetingsTab({ sid, club }: { sid: string; club: Club | null }) {
         <div className="space-y-2 rounded-xl border bg-card p-3">
           <h3 className="text-sm font-semibold">Schedule a meeting</h3>
           <Input type="date" value={draft.meeting_date} onChange={(e) => setDraft((d) => ({ ...d, meeting_date: e.target.value }))} />
+          {meetingConflicts.length > 0 && <div role="status" className="rounded-lg border border-amber-500/40 bg-amber-500/5 p-3 text-sm"><p className="font-medium">Check the academic calendar for this meeting date.</p><ul className="list-disc pl-5">{meetingConflicts.map((event) => <li key={event.id}>{event.title} ({event.teaching_effect.replaceAll("_", " ")})</li>)}</ul><p className="text-xs text-muted-foreground">Warning only; the meeting date is not changed.</p></div>}
           <Input placeholder="Topic / activity" value={draft.topic} onChange={(e) => setDraft((d) => ({ ...d, topic: e.target.value }))} />
           <Input placeholder="Notes (optional)" value={draft.notes} onChange={(e) => setDraft((d) => ({ ...d, notes: e.target.value }))} />
           <Button onClick={addMeeting} disabled={!draft.meeting_date || !draft.topic.trim()}>Schedule</Button>
@@ -361,9 +366,10 @@ function MeetingsTab({ sid, club }: { sid: string; club: Club | null }) {
 
 // ---------------- Activities ----------------
 
-function ActivitiesTab({ sid, club, terms }: { sid: string; club: Club | null; terms: { id: string; year: number; term: number }[] }) {
+function ActivitiesTab({ sid, club, terms, calendarEvents }: { sid: string; club: Club | null; terms: { id: string; year: number; term: number }[]; calendarEvents: CalendarEvent[] }) {
   const qc = useQueryClient();
   const [draft, setDraft] = useState({ kind: "participation", title: "", learner_id: "", term_id: "", activity_date: "", notes: "" });
+  const activityConflicts = calendarEvents.filter((event) => draft.activity_date && event.start_date <= draft.activity_date && event.end_date >= draft.activity_date && event.teaching_effect !== "no_block");
 
   const { data } = useQuery({
     queryKey: ["club-activities", club?.id],
@@ -428,6 +434,7 @@ function ActivitiesTab({ sid, club, terms }: { sid: string; club: Club | null; t
           </Select>
         </div>
         <Input placeholder="Title (e.g. Inter-house drama festival — 2nd place)" value={draft.title} onChange={(e) => setDraft((d) => ({ ...d, title: e.target.value }))} />
+        {activityConflicts.length > 0 && <div role="status" className="rounded-lg border border-amber-500/40 bg-amber-500/5 p-3 text-sm"><p className="font-medium">Check the academic calendar for this activity date.</p><ul className="list-disc pl-5">{activityConflicts.map((event) => <li key={event.id}>{event.title} ({event.teaching_effect.replaceAll("_", " ")})</li>)}</ul><p className="text-xs text-muted-foreground">Warning only; the activity date is not changed.</p></div>}
         <Input type="date" value={draft.activity_date} onChange={(e) => setDraft((d) => ({ ...d, activity_date: e.target.value }))} />
         <Textarea rows={2} placeholder="Notes (optional)" value={draft.notes} onChange={(e) => setDraft((d) => ({ ...d, notes: e.target.value }))} />
         <Button onClick={add} disabled={!draft.title.trim()}>Save activity</Button>

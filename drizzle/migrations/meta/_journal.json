@@ -386,6 +386,13 @@
       "when": 1797510304677,
       "tag": "0054_apply_pending_staff_attendance",
       "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1797359000000,
+      "tag": "0055_parent_upcoming_academic_calendar_events",
+      "breakpoints": true
     }
   ]
 }
