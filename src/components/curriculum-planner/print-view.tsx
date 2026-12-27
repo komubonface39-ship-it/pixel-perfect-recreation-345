@@ -1,4 +1,4 @@
-import type { LessonPlanContent, SchemeContent } from "@/lib/curriculum-planner";
+import type { LessonPlanContent, SchemeContent, LaboratoryManualContent } from "@/lib/curriculum-planner";
 import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -137,6 +137,55 @@ export function PrintView({
     doc.content as { teacher_id?: string; stream?: string },
     fallbackTeacher,
   );
+  if (doc.kind === "laboratory_manual") {
+    const m = doc.content as unknown as LaboratoryManualContent;
+    const sections: [string, string[]][] = [
+      ["Learning outcomes", m.learning_outcomes ?? []],
+      ["Apparatus", m.apparatus ?? []],
+      ["Materials", m.materials ?? []],
+      ["Identified hazards", m.hazards ?? []],
+      ["Safety precautions", m.safety_precautions ?? []],
+      ["Teacher preparation", m.teacher_preparation ?? []],
+      ["Procedure", m.procedure ?? []],
+      ["Expected observations", m.expected_observations ?? []],
+      ["Analysis questions", m.analysis_questions ?? []],
+      ["Assessment", m.assessment ?? []],
+      ["Disposal and clean-up", m.disposal ?? []],
+      ["Teacher notes", m.teacher_notes ?? []],
+    ];
+    return (
+      <div className="cl-print bg-background p-4 text-xs text-foreground">
+        <DocHeader doc={doc} teacher={teacher} heading="STEM Laboratory / Practical Manual" />
+        <div className="mb-3 grid grid-cols-2 gap-2 border p-3">
+          <p><b>Strand:</b> {m.strand}</p><p><b>Sub-strand:</b> {m.sub_strand}</p>
+          <p><b>Activity type:</b> {m.activity_type?.replaceAll("_", " ")}</p>
+          <p><b>Risk level:</b> {m.risk_level?.toUpperCase()}</p>
+        </div>
+        <h2 className="mb-2 text-lg font-bold">{m.title}</h2>
+        <p className="mb-2"><b>Purpose:</b> {m.purpose}</p>
+        <p className="mb-2"><b>Curriculum link:</b> {m.curriculum_link}</p>
+        <p className="mb-3"><b>Scientific background:</b> {m.background}</p>
+        {sections.map(([heading, items]) => items?.length ? (
+          <section key={heading} className="mb-3 break-inside-avoid">
+            <h3 className="border-b pb-1 font-bold">{heading}</h3>
+            <ol className="list-decimal space-y-1 py-2 pl-5">{items.map((item, i) => <li key={i}>{item}</li>)}</ol>
+          </section>
+        ) : null)}
+        {(m.observation_table ?? []).map((table, i) => (
+          <section key={i} className="mb-3">
+            <h3 className="font-bold">{table.heading || "Observation table"}</h3>
+            <table className="w-full border-collapse"><thead><tr>{table.columns.map((col, j) => <th key={j} className={cell}>{col}</th>)}</tr></thead>
+              <tbody>{Array.from({ length: Math.min(Math.max(table.rows, 1), 20) }, (_, row) => <tr key={row}>{table.columns.map((_, col) => <td key={col} className={cell}>&nbsp;</td>)}</tr>)}</tbody>
+            </table>
+          </section>
+        ))}
+        <p className="mb-3"><b>Conclusion:</b> {m.conclusion_prompt}</p>
+        <div className="mb-3 border p-3"><b>Supervision requirement:</b> {m.supervision}</div>
+        <p className="mb-3 text-[10px] text-muted-foreground">Safety reminder: A qualified teacher must verify hazards, equipment, school procedures and local requirements before the activity. AI-generated guidance is not a substitute for a formal risk assessment.</p>
+        <Signatures schoolId={doc.school_id} teacher={teacher} />
+      </div>
+    );
+  }
   if (doc.kind === "scheme") {
     const c = doc.content as unknown as SchemeContent;
     const dates = scheduledDates({ ...c, rows: c.rows ?? [] });
