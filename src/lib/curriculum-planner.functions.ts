@@ -775,8 +775,10 @@ export const generateCurriculumActivity = createServerFn({ method: "POST" })
     durationMinutes: z.number().int().min(10).max(240).default(40),
   }).parse(d))
   .handler(async ({ data, context }): Promise<{ ok: true; id: string; content: Record<string, unknown> } | { ok: false; error: string }> => {
-    if (!(await isSystemAdmin(context))) return DENIED;
     const sb = context.supabase;
+    const { data: staffRoles } = await sb.from("user_roles").select("role").eq("user_id", context.userId).eq("school_id", data.schoolId);
+    const allowedRoles = ["school_admin", "headteacher", "deputy_headteacher", "teacher", "class_teacher", "career_teacher", "sports_coordinator"];
+    if (!(await isSystemAdmin(context)) && !(staffRoles ?? []).some((r) => allowedRoles.includes(r.role))) return { ok: false, error: "A school staff account is required to generate this activity." };
     const { data: entry, error } = await sb.from("cl_curriculum_entries")
       .select("id, document_id, strand, sub_strand, specific_outcomes, key_inquiry_questions, learning_experiences, core_competencies, values_text, pcis, resources, assessment_methods, status")
       .eq("id", data.entryId).eq("status", "approved").maybeSingle();
