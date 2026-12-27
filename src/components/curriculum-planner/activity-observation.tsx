@@ -67,15 +67,24 @@ export function ActivityObservationTab(){
     </div>
     {learner&&<p className="rounded bg-muted p-2 text-sm font-semibold">Observing: {learner.first_name} {learner.last_name}</p>}
     <div className="space-y-3">
-     <h4 className="font-semibold">Quick observation checklist</h4>
-     {activity.criteria?.map((c,i)=><label key={i} className="flex cursor-pointer items-start gap-3 rounded-lg border p-3">
-      <Checkbox checked={ratings[String(i)]==="OBSERVED"} onCheckedChange={v=>setRatings(p=>({...p,[String(i)]:v===true?"OBSERVED":""}))} className="mt-0.5"/>
-      <span className="min-w-0 flex-1"><span className="block text-sm font-medium">{c.action}</span><span className="block text-sm text-muted-foreground">{c.indicator}</span><span className="mt-1 block text-xs text-muted-foreground">{ratings[String(i)]==="OBSERVED"?"✓ Observed":"Tick when the learner demonstrates this."}</span></span>
-     </label>)}
+     <div><h4 className="font-semibold">Learner performance observation</h4><p className="text-xs text-muted-foreground">For each indicator, tick ONE level that best matches what you observed. The four choices use the descriptors above.</p></div>
+     {activity.criteria?.map((c,i)=>{
+      const levels=[{key:"EE",label:"EE",description:c.ee},{key:"ME",label:"ME",description:c.me},{key:"AE",label:"AE",description:c.ae},{key:"BE",label:"BE",description:c.be}];
+      return <div key={i} className="space-y-3 rounded-lg border p-3">
+       <div><p className="text-sm font-semibold">{i+1}. {c.action}</p><p className="text-sm text-muted-foreground">{c.indicator}</p></div>
+       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {levels.map(level=><label key={level.key} className={`flex cursor-pointer items-start gap-2 rounded-md border p-2 text-sm ${ratings[String(i)]===level.key?"border-primary bg-primary/5 ring-1 ring-primary":"hover:bg-muted/60"}`}>
+         <Checkbox checked={ratings[String(i)]===level.key} onCheckedChange={v=>setRatings(p=>({...p,[String(i)]:v===true?level.key:""}))} className="mt-0.5"/>
+         <span className="min-w-0"><b className="block">{level.label}</b><span className="block text-xs text-muted-foreground">{level.description}</span></span>
+        </label>)}
+       </div>
+       <p className="text-xs text-muted-foreground">{ratings[String(i)]? `Selected level: ${ratings[String(i)]}`:"No level selected yet."}</p>
+      </div>;
+     })}
     </div>
     <FieldBlock label="Teacher's observation / evidence" htmlFor="act-comment"><Textarea id="act-comment" rows={2} value={comment} onChange={e=>setComment(e.target.value)} placeholder="Record a specific example of what the learner did or said."/></FieldBlock>
     <Button onClick={save} disabled={saving||!learner||!classId}>{saving?<Loader2 className="mr-2 h-4 w-4 animate-spin"/>:<Save className="mr-2 h-4 w-4"/>}{saving?"Saving…":"Update observation"}</Button>
-    <p className="text-xs text-muted-foreground">Tick only what you directly observe, then tap Update observation. You can switch to another learner by tapping their name.</p>
+    <p className="text-xs text-muted-foreground">For each criterion, tick one of EE, ME, AE or BE based on the learner’s demonstrated performance, then tap Update observation. Tap another learner’s name to assess them.</p>
    </div>}
   </>}
  </section>;
