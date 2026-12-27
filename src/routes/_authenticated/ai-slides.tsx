@@ -372,6 +372,8 @@ export function AiSlides() {
 
         const content = [
   ...slide.content.map((item) => `• ${item}`),
+  ...(slide.activity ? ["LEARNER ACTIVITY:", slide.activity] : []),
+  ...(slide.guiding_question ? ["THINK AND DISCUSS:", slide.guiding_question] : []),
   ...(slide.references?.length
     ? ["SOURCE REFERENCES:", ...slide.references.map((ref) => `• ${ref}`)]
     : []),
@@ -512,6 +514,7 @@ export function AiSlides() {
             objectives,
             duration: Number(duration),
             slide_count: slides.length,
+            theme: presentationTheme,
             slides,
             selected_entry_id: selectedEntryId || null,
           } as never,
