@@ -1,5 +1,5 @@
 
-import { ReportLetterhead } from "@/components/report-letterhead";
+import { ReportLetterhead, ReportSignatures } from "@/components/report-letterhead";
 import { brandTitle } from "@/lib/brand";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
@@ -1442,6 +1442,7 @@ function SummaryTab({
             </div>
           </>
         )}
+        <ReportSignatures roles={["Headteacher", "Official school stamp"]} />
       </div>
     </div>
   );
