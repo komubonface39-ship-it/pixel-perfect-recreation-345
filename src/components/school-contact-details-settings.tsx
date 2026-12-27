@@ -53,8 +53,12 @@ export function SchoolContactDetailsSettings({schoolId, editable}: Props) {
     if(!editable||busy)return;
     setBusy(true);
     try{
-      const {error}=await supabase.from("school_print_settings").upsert({school_id:schoolId,...details,updated_at:new Date().toISOString()},{onConflict:"school_id"});
+      const {data:updated,error}=await supabase.from("school_print_settings").update({...details,updated_at:new Date().toISOString()}).eq("school_id",schoolId).select("school_id");
       if(error)throw error;
+      if(!updated?.length){
+        const {error:insertError}=await supabase.from("school_print_settings").insert({school_id:schoolId,...details});
+        if(insertError)throw insertError;
+      }
       toast.success("School contact and deputy headteacher details saved.");
     }catch(e){toast.error(e instanceof Error?e.message:"Could not save school details.");}
     finally{setBusy(false);}
@@ -68,8 +72,12 @@ export function SchoolContactDetailsSettings({schoolId, editable}: Props) {
     try{
       const {error:uploadError}=await supabase.storage.from("school-official-assets").upload(path,file,{contentType:file.type,upsert:false});
       if(uploadError)throw uploadError;
-      const {error}=await supabase.from("school_print_settings").upsert({school_id:schoolId,deputy_headteacher_signature_path:path,updated_at:new Date().toISOString()},{onConflict:"school_id"});
+      const {data:updated,error}=await supabase.from("school_print_settings").update({deputy_headteacher_signature_path:path,updated_at:new Date().toISOString()}).eq("school_id",schoolId).select("school_id");
       if(error)throw error;
+      if(!updated?.length){
+        const {error:insertError}=await supabase.from("school_print_settings").insert({school_id:schoolId,deputy_headteacher_signature_path:path});
+        if(insertError)throw insertError;
+      }
       const {data:signed}=await supabase.storage.from("school-official-assets").createSignedUrl(path,3600);
       setDetails(d=>({...d,deputy_headteacher_signature_path:path}));
       setSignatureUrl(signed?.signedUrl??null);
