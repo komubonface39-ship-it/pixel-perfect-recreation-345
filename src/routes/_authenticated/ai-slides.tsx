@@ -8,6 +8,8 @@ import { useClDocuments } from "@/components/curriculum-planner/shared-data";
 import { toast } from "sonner";
 import {
   Sparkles,
+  Copy,
+  Plus,
   Loader2,
   Printer,
   Download,
@@ -48,6 +50,8 @@ import pptxgen from "pptxgenjs";
 export const Route = createFileRoute("/_authenticated/ai-slides")({
   component: AiSlides,
 });
+
+type PresentationTheme = "academic" | "vibrant" | "minimal";
 
 type VisualType =
   | "labelled_diagram"
@@ -111,6 +115,7 @@ export function AiSlides() {
   const [busy, setBusy] = useState(false);
   const [saving, setSaving] = useState(false);
   const [autoGenerateVisuals, setAutoGenerateVisuals] = useState(false);
+  const [presentationTheme, setPresentationTheme] = useState<PresentationTheme>("academic");
 
   const { data: curriculumDocs = [] } = useClDocuments();
   const [selectedDesignId, setSelectedDesignId] = useState("");
@@ -289,9 +294,15 @@ export function AiSlides() {
       pptx.company = "Worshipper Technologies";
       pptx.lang = "en-KE";
 
+      const palette = {
+        academic: { background: "F4F8FF", primary: "073B83", accent: "0879D1", title: "7825A8", highlight: "FFD928", text: "172554", success: "43A047" },
+        vibrant: { background: "FFF8F0", primary: "7C2D12", accent: "EA580C", title: "9D174D", highlight: "FDE68A", text: "292524", success: "15803D" },
+        minimal: { background: "FFFFFF", primary: "1F2937", accent: "64748B", title: "334155", highlight: "E2E8F0", text: "1E293B", success: "475569" },
+      }[presentationTheme];
+
       slides.forEach((slide, index) => {
         const page = pptx.addSlide();
-        page.background = { color: "F4F8FF" };
+        page.background = { color: palette.background };
 
         page.addShape(pptx.ShapeType.roundRect, {
           x: 0.25,
@@ -299,8 +310,8 @@ export function AiSlides() {
           w: 12.8,
           h: 0.7,
           rectRadius: 0.12,
-          fill: { color: "073B83" },
-          line: { color: "0879D1", width: 2 },
+          fill: { color: palette.primary },
+          line: { color: palette.accent, width: 2 },
         });
 
         page.addText(`${subject} — ${grade}`, {
@@ -321,7 +332,7 @@ export function AiSlides() {
           h: 0.25,
           fontSize: 14,
           bold: true,
-          color: "FFD928",
+          color: palette.highlight,
           align: "right",
           margin: 0,
         });
@@ -333,7 +344,7 @@ export function AiSlides() {
           h: 0.65,
           fontSize: 26,
           bold: true,
-          color: "7825A8",
+          color: palette.title,
           align: "center",
           margin: 0.05,
           fit: "shrink",
@@ -345,7 +356,7 @@ export function AiSlides() {
           w: 5.9,
           h: 4.7,
           fill: { color: "FFFFFF" },
-          line: { color: "0879D1", width: 2 },
+          line: { color: palette.accent, width: 2 },
         });
 
         page.addText("KEY LESSON POINTS", {
@@ -355,7 +366,7 @@ export function AiSlides() {
           h: 0.35,
           fontSize: 16,
           bold: true,
-          color: "073B83",
+          color: palette.primary,
           margin: 0,
         });
 
@@ -372,7 +383,7 @@ export function AiSlides() {
           w: 5.25,
           h: 3.65,
           fontSize: 17,
-          color: "172554",
+          color: palette.text,
           valign: "top",
           margin: 0.08,
           breakLine: false,
@@ -385,7 +396,7 @@ export function AiSlides() {
           w: 6.2,
           h: 4.7,
           fill: { color: "FFFFFF" },
-          line: { color: "43A047", width: 2 },
+          line: { color: palette.success, width: 2 },
         });
 
         if (slide.visual_image) {
@@ -404,7 +415,7 @@ export function AiSlides() {
             h: 0.5,
             fontSize: 12,
             bold: true,
-            color: "073B83",
+            color: palette.primary,
             align: "center",
             margin: 0.03,
             fit: "shrink",
@@ -439,7 +450,7 @@ export function AiSlides() {
             h: 0.2,
             fontSize: 12,
             bold: true,
-            color: "172554",
+            color: palette.text,
             margin: 0,
             fit: "shrink",
           });
@@ -452,7 +463,7 @@ export function AiSlides() {
           h: 0.15,
           fontSize: 8,
           bold: true,
-          color: "073B83",
+          color: palette.primary,
           align: "right",
           margin: 0,
         });
@@ -762,6 +773,18 @@ export function AiSlides() {
               onChange={(e) => setDuration(e.target.value)}
               required
             />
+          </div>
+
+          <div className="space-y-2">
+            <Label>Presentation theme</Label>
+            <Select value={presentationTheme} onValueChange={(value) => setPresentationTheme(value as PresentationTheme)}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="academic">Professional academic</SelectItem>
+                <SelectItem value="vibrant">Colourful classroom</SelectItem>
+                <SelectItem value="minimal">Clean minimal</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
 
           <div className="space-y-2">
