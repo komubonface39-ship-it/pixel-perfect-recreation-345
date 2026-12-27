@@ -112,7 +112,7 @@ export function useSchoolTeachers(schoolId: string | null | undefined) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("teachers")
-        .select("id, first_name, last_name, tsc_number")
+        .select("id, first_name, last_name, tsc_number, designation, staff_role, signature_path")
         .eq("school_id", schoolId!)
         .order("last_name")
         .limit(1000);
@@ -144,10 +144,22 @@ export function useDocTeacher(
   const teacherId = own.teacher_id ?? linked.data?.teacher_id ?? null;
   const { data: teachers = [] } = useSchoolTeachers(teacherId ? doc.school_id : null);
   const t = teachers.find((x) => x.id === teacherId);
+  const signature = useQuery({
+    queryKey: ["cl-teacher-signature", doc.school_id, teacherId, t?.signature_path],
+    enabled: !!teacherId && !!t?.signature_path?.startsWith(`${doc.school_id}/`),
+    queryFn: async () => {
+      const { data, error } = await supabase.storage
+        .from("school-official-assets")
+        .createSignedUrl(t!.signature_path!, 3600);
+      if (error) throw error;
+      return data.signedUrl;
+    },
+  });
   return {
     name: t ? `${t.first_name} ${t.last_name}`.trim() : fallbackName,
     tsc: t?.tsc_number?.trim() ?? "",
     stream: streamValue(own.stream) ?? streamValue(linked.data?.stream) ?? "",
+    signatureUrl: signature.data ?? null,
   };
 }
 export type DocTeacher = ReturnType<typeof useDocTeacher>;
