@@ -588,6 +588,20 @@ function FinancePage() {
       const { default: jsPDF } = await import("jspdf");
       const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
       const items = feeItems.filter((item) => item.fee_structure_id === structure.id);
+      const { data: official, error: officialError } = await db.from("school_print_settings").select("headteacher_name, headteacher_signature_path, school_stamp_path, show_signature, show_stamp").eq("school_id", schoolId).maybeSingle();
+      if (officialError) throw officialError;
+      const signedAsset = async (path: string | null | undefined, enabled: boolean) => {
+        if (!enabled || !path || !path.startsWith(`${schoolId}/`)) return null;
+        const { data, error } = await supabase.storage.from("school-official-assets").createSignedUrl(path, 3600);
+        if (error) return null;
+        return data.signedUrl;
+      };
+      const [signatureUrl, stampUrl] = await Promise.all([signedAsset(official?.headteacher_signature_path, !!official?.show_signature), signedAsset(official?.school_stamp_path, !!official?.show_stamp)]);
+      const loadOfficialImage = async (url: string | null) => {
+        if (!url) return null;
+        try { const image = new Image(); image.src = url; await image.decode(); const canvas = document.createElement("canvas"); canvas.width = image.naturalWidth; canvas.height = image.naturalHeight; const context = canvas.getContext("2d"); if (!context) return null; context.drawImage(image, 0, 0); return { data: canvas.toDataURL("image/png"), ratio: canvas.width / canvas.height }; } catch { return null; }
+      };
+      const [headSignature, schoolStamp] = await Promise.all([loadOfficialImage(signatureUrl), loadOfficialImage(stampUrl)]);
       const compulsory = items.filter((item) => !item.is_optional);
       const optional = items.filter((item) => item.is_optional);
       const compulsoryTotal = compulsory.reduce((sum, item) => sum + Number(item.amount || 0), 0);
@@ -639,6 +653,15 @@ function FinancePage() {
       doc.setFont("helvetica", "normal"); doc.setFontSize(9);
       doc.text("Note: Optional fee items are not compulsory and are listed separately.", 15, y);
       doc.text(`Generated: ${new Date().toLocaleDateString("en-KE")}`, 15, y + 8);
+      y += 22;
+      if (y > 255) { doc.addPage(); y = 25; }
+      doc.setFont("helvetica", "bold"); doc.setFontSize(9); doc.text("HEADTEACHER", 15, y);
+      if (official?.headteacher_name) { doc.setFont("helvetica", "normal"); doc.text(official.headteacher_name, 15, y + 6); }
+      if (headSignature) { const h = 12, w = Math.min(42, h * headSignature.ratio); doc.addImage(headSignature.data, "PNG", 15, y + 8, w, h); }
+      doc.setDrawColor(80); doc.line(15, y + 23, 80, y + 23); doc.setFont("helvetica", "normal"); doc.setFontSize(8); doc.text("Headteacher signature and date", 15, y + 28);
+      doc.setFont("helvetica", "bold"); doc.text("OFFICIAL SCHOOL STAMP", 120, y);
+      if (schoolStamp) { const h = 24, w = Math.min(42, h * schoolStamp.ratio); doc.addImage(schoolStamp.data, "PNG", 120, y + 2, w, h); }
+      doc.setDrawColor(80); doc.rect(120, y + 2, 65, 28);
       const safeName = String(structure.name || "fee-structure").replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase();
       doc.save(`${safeName || "fee-structure"}.pdf`);
     } catch (err) {
