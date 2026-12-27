@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useSchool } from "@/lib/school-context";
 import { reportSchoolDetails, schoolLogoPathAllowed } from "@/lib/final-report";
+import { reportGenerationDate } from "@/lib/report-date";
 
 /** Initials used when a school has not uploaded a logo. */
 export function schoolInitials(name: string) {
@@ -166,7 +167,7 @@ export function ReportSignatures({
                   />
                 )}
                 <p className="mt-2 border-t border-foreground pt-1">
-                  Stamp and date
+                  Stamp date: {reportGenerationDate()}
                 </p>
               </>
             ) : (
@@ -192,7 +193,7 @@ export function ReportSignatures({
                 )}
 
                 <p className="mt-8 border-t border-foreground pt-1">
-                  Name, signature and date
+                  Name, signature · Date: {reportGenerationDate()}
                 </p>
               </>
             )}
