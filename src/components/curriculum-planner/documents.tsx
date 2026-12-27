@@ -844,12 +844,10 @@ export function DocumentEditor({
                   <Textarea
                     id={`presentation-slide-${index}-content`}
                     rows={5}
-                    value={(slide.content ?? []).join("
-")}
+                    value={(slide.content ?? []).join("\n")}
                     onChange={(e) =>
                       updatePresentationSlide(index, {
-                        content: e.target.value.split("
-"),
+                        content: e.target.value.split("\n"),
                       })
                     }
                   />
