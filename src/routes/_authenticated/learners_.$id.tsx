@@ -15,6 +15,7 @@ import { PageHeader, EmptyState } from "@/components/page-header";
 import { ScanImageButton } from "@/components/scan-image-dialog";
 import { LearnerDocuments } from "@/components/learner-documents";
 import { LearnerBooks } from "@/components/learner-books";
+import { LearnerPhoto } from "@/components/learner-photo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -135,6 +136,10 @@ function LearnerProfile() {
         }
       />
       <div className="grid gap-6 lg:grid-cols-3">
+        <section className="flex flex-col items-center gap-4 rounded-xl border bg-card p-5">
+          <LearnerPhoto learnerId={learner.id} schoolId={learner.school_id} photoPath={learner.photo_path} learnerName={`${learner.first_name} ${learner.last_name}`} canEdit={editable} onUploaded={refresh} />
+          <div className="text-center"><p className="font-semibold">{learner.first_name} {learner.last_name}</p><p className="text-xs text-muted-foreground">{learner.assessment_number}</p></div>
+        </section>
         <form onSubmit={save} className="grid grid-cols-2 gap-3 rounded-xl border bg-card p-5 lg:col-span-2">
           {field("first_name", "First name")}
           {field("last_name", "Last name")}
