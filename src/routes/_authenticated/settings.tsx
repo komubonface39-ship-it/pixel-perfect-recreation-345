@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SchoolOfficialIdentitySettings } from "@/components/school-official-identity-settings";
+import { SchoolContactDetailsSettings } from "@/components/school-contact-details-settings";
 
 export const Route = createFileRoute("/_authenticated/settings")({
   head: () => ({ meta: [{ title: brandTitle("Performance Level Settings") }, { name: "description", content: "School-specific performance bands for primary, junior and senior learners." }, { property: "og:title", content: brandTitle("Performance Level Settings") }, { property: "og:description", content: "Manage school performance bands while preserving raw marks." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
@@ -70,5 +71,6 @@ function SettingsPage() {
       {editable && <div className="mt-4 flex flex-wrap gap-2"><Button variant="outline" disabled={busy} onClick={() => change([...bands, { label: "", code: "", min: 0, max: 0, points: 0, descriptor: "", color: defaultBands(level)[0]?.color ?? "" }])}><Plus className="mr-2 size-4" />Add band</Button><Button variant="outline" disabled={busy} onClick={() => { if (window.confirm(`Reset ${level} to defaults? Save to apply.`)) change(defaultBands(level)); }}><RotateCcw className="mr-2 size-4" />Reset to defaults</Button><Button disabled={busy || invalid} onClick={save}><Save className="mr-2 size-4" />{busy ? "Saving…" : "Save"}</Button></div>}
     </>}
         <SchoolOfficialIdentitySettings schoolId={school.id} editable={editable} />
+        <SchoolContactDetailsSettings schoolId={school.id} editable={editable} />
   </>;
 }
