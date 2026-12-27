@@ -17,7 +17,7 @@ import type { jsPDF } from "jspdf";
 type Assessment = { id: string; subject_id: string; max_score: number; kind: string };
 type Report = { learner_id: string; teacher_comment: string | null; head_comment: string | null };
 export interface CombinedReportCardsProps {
-  schoolId: string; schoolName: string; schoolCode: string;
+  schoolId: string; schoolName: string; schoolCode: string; schoolCounty?: string | null; schoolType?: string | null;
   klass: { id: string; grade: string; stream: string | null };
   term: { id: string; term: number; year: number; end_date?: string | null } | undefined;
   subjects: { id: string; name: string }[];
@@ -117,7 +117,10 @@ export function CombinedReportCards(p: CombinedReportCardsProps) {
           let y = M;
           if (logo) { const h = 16; doc.addImage(logo.data, "PNG", W / 2 - (h * logo.ratio) / 2, y, h * logo.ratio, h); y += h + 4; }
           doc.setFont("times", "bold"); doc.setFontSize(9);
-          for (const t of ["MINISTRY OF EDUCATION", "STATE DEPARTMENT OF MIDDLE LEARNING AND BASIC EDUCATION", "SUMMARY ASSESSMENT REPORT", p.schoolName.toUpperCase()]) { doc.text(t, W / 2, y, { align: "center" }); y += 4.5; }
+          for (const t of ["MINISTRY OF EDUCATION", "STATE DEPARTMENT OF MIDDLE LEARNING AND BASIC EDUCATION", "CBC LEARNER PROGRESS REPORT", p.schoolName.toUpperCase()]) { doc.text(t, W / 2, y, { align: "center" }); y += 4.5; }
+          doc.setFont("times", "normal"); doc.setFontSize(8);
+          const schoolDetails = [p.schoolCode ? "School Code: " + p.schoolCode : "", p.schoolCounty || "", p.schoolType || ""].filter(Boolean).join(" · ");
+          if (schoolDetails) { doc.text(schoolDetails, W / 2, y, { align: "center" }); y += 4; }
           y += 2;
           const field = (label: string, value: string, x: number, w: number) => {
             doc.setFont("times", "bold"); doc.text(label, x, y);
@@ -160,9 +163,9 @@ export function CombinedReportCards(p: CombinedReportCardsProps) {
             doc.rect(M, y + 1.5, W - 2 * M, lines.length * 4 + 3); doc.text(lines, M + 2, y + 5.5);
             y += lines.length * 4 + 9;
           };
-          block("Class Teacher's Remarks", rep?.teacher_comment?.trim() || "—");
+          block("Facilitator Remarks", rep?.teacher_comment?.trim() || "No facilitator remarks recorded.");
           const manual = rep?.head_comment?.trim();
-          block("Head Teacher's Remarks", manual || auto.text, manual ? "Edited by head teacher" : auto.code ? `Auto-generated from overall level ${auto.code} (school-configured wording)` : undefined);
+          block("Headteacher Remarks", manual || auto.text);
           if (y > 297 - 65) { doc.addPage(); y = M; }
           y += 3; doc.setFont("times", "bold"); doc.setFontSize(8);
           doc.text("CLASS TEACHER:", M, y); doc.line(M + 32, y + 1, M + 88, y + 1);
