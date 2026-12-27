@@ -179,12 +179,33 @@ export function PrintView({
             </table>
           </section>
         ))}
+        {(m.observation_checklist ?? []).length > 0 && <section className="mb-4 break-inside-avoid">
+          <h3 className="mb-2 border-b pb-1 font-bold">Learner performance observation checklist</h3>
+          <p className="mb-2 text-[10px]">Tick one performance level for each learner and record evidence. This is an editable classroom observation aid, not an official KICD rubric.</p>
+          <table className="w-full border-collapse"><thead><tr>{["Practical action", "Observable indicator", "EE", "ME", "AE", "BE", "Evidence / tick"].map((h) => <th key={h} className={cell}>{h}</th>)}</tr></thead>
+            <tbody>{m.observation_checklist.map((item, i) => <tr key={i}><td className={cell}>{item.action}</td><td className={cell}>{item.indicator}</td><td className={cell}>{item.ee}</td><td className={cell}>{item.me}</td><td className={cell}>{item.ae}</td><td className={cell}>{item.be}</td><td className={cell}>&nbsp;<br />&nbsp;</td></tr>)}</tbody>
+          </table>
+        </section>}
         <p className="mb-3"><b>Conclusion:</b> {m.conclusion_prompt}</p>
         <div className="mb-3 border p-3"><b>Supervision requirement:</b> {m.supervision}</div>
         <p className="mb-3 text-[10px] text-muted-foreground">Safety reminder: A qualified teacher must verify hazards, equipment, school procedures and local requirements before the activity. AI-generated guidance is not a substitute for a formal risk assessment.</p>
         <Signatures schoolId={doc.school_id} teacher={teacher} />
       </div>
     );
+  }
+  if (doc.kind === "curriculum_activity") {
+    const a = doc.content as unknown as { title: string; activity: string; purpose: string; materials: string[]; procedure: string[]; criteria: { action: string; indicator: string; ee: string; me: string; ae: string; be: string }[]; teacher_notes: string[]; strand?: string; sub_strand?: string };
+    return <div className="cl-print bg-background p-4 text-xs text-foreground">
+      <DocHeader doc={doc} teacher={teacher} heading="Curriculum Activity & Learner Observation Checklist" />
+      <div className="mb-3 grid grid-cols-2 gap-2 border p-3"><p><b>Strand:</b> {a.strand || "—"}</p><p><b>Sub-strand:</b> {a.sub_strand || "—"}</p></div>
+      <h2 className="mb-2 text-lg font-bold">{a.title}</h2><p className="mb-3"><b>Activity:</b> {a.activity}</p><p className="mb-3"><b>Purpose:</b> {a.purpose}</p>
+      {a.materials?.length > 0 && <section className="mb-3"><h3 className="font-bold">Materials</h3><ul className="list-disc pl-5">{a.materials.map((v,i)=><li key={i}>{v}</li>)}</ul></section>}
+      {a.procedure?.length > 0 && <section className="mb-3"><h3 className="font-bold">Procedure</h3><ol className="list-decimal pl-5">{a.procedure.map((v,i)=><li key={i}>{v}</li>)}</ol></section>}
+      <h3 className="mb-2 font-bold">Learner performance observation checklist</h3><p className="mb-2 text-[10px]">Teacher: observe each learner and tick one level for each criterion. This is an editable classroom observation aid, not an official KICD rubric.</p>
+      <table className="w-full border-collapse"><thead><tr>{["Action", "Observable indicator", "EE", "ME", "AE", "BE", "Learner / evidence"].map(h=><th key={h} className={cell}>{h}</th>)}</tr></thead><tbody>{(a.criteria ?? []).map((v,i)=><tr key={i}><td className={cell}>{v.action}</td><td className={cell}>{v.indicator}</td><td className={cell}>{v.ee}</td><td className={cell}>{v.me}</td><td className={cell}>{v.ae}</td><td className={cell}>{v.be}</td><td className={cell}>&nbsp;<br />&nbsp;</td></tr>)}</tbody></table>
+      {a.teacher_notes?.length > 0 && <section className="my-3"><h3 className="font-bold">Teacher notes</h3><ul className="list-disc pl-5">{a.teacher_notes.map((v,i)=><li key={i}>{v}</li>)}</ul></section>}
+      <Signatures schoolId={doc.school_id} teacher={teacher} />
+    </div>;
   }
   if (doc.kind === "scheme") {
     const c = doc.content as unknown as SchemeContent;
