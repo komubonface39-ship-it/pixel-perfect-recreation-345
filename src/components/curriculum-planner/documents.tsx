@@ -17,7 +17,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import {
   applySchemeRemarkSuggestions,
-  type LessonPlanContent,
+  type LessonPlanContent,\n  type LaboratoryManualContent,
   type SchemeContent,
   type SchemeRow,
 } from "@/lib/curriculum-planner";
@@ -172,7 +172,7 @@ export function DocumentsTab({ onOpen }: { onOpen: (id: string) => void }) {
             { value: "scheme", label: "Schemes of work" },
             { value: "lesson_plan", label: "Lesson plans" },
             { value: "records_of_work", label: "Records of Work" },
-            { value: "presentation", label: "Presentations" },
+            { value: "presentation", label: "Presentations" },\n            { value: "laboratory_manual", label: "STEM laboratory manuals" },
           ]}
         />
       </div>
