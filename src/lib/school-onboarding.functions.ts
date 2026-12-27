@@ -26,6 +26,13 @@ export const checkSchoolOnboarding = createServerFn({ method: "POST" })
     }, { onConflict: "user_id", ignoreDuplicates: true });
     if (insertError) throw insertError;
 
+    // A provider failure is retryable after configuration is corrected. Reset it on a later login/app visit.
+    const { error: retryError } = await admin.from("school_onboarding_emails")
+      .update({ welcome_status: "pending", welcome_error: null, updated_at: new Date().toISOString() })
+      .eq("user_id", userId)
+      .eq("welcome_status", "failed");
+    if (retryError) throw retryError;
+
     const { data: row, error: rowError } = await admin.from("school_onboarding_emails").select("*").eq("user_id", userId).single();
     if (rowError || !row) throw rowError ?? new Error("Unable to load onboarding state.");
     if (row.welcome_status === "pending") {
