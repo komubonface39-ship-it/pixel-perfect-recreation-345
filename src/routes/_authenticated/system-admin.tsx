@@ -1,6 +1,7 @@
 
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { useMemo, useState } from "react";
 import {
   School,
@@ -15,6 +16,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useSchool } from "@/lib/school-context";
 import { PageHeader, EmptyState } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
+import { listSystemAuditEvents } from "@/lib/system-admin.functions";
 
 export const Route = createFileRoute(
   "/_authenticated/system-admin"
@@ -37,6 +39,8 @@ function SystemAdmin() {
   const [selectedSchool, setSelectedSchool] = useState("all");
   const [selectedEntity, setSelectedEntity] = useState("all");
   const [selectedAction, setSelectedAction] = useState("all");
+  const [auditPage, setAuditPage] = useState(1);
+  const loadAudit = useServerFn(listSystemAuditEvents);
   const [selectedReportSchool, setSelectedReportSchool] =
     useState<string | null>(null);
 
@@ -92,17 +96,6 @@ function SystemAdmin() {
         })
       );
 
-      const { data: activity, error: activityError } =
-        await supabase
-          .from("audit_log")
-          .select(
-            "id, action, entity, entity_id, user_id, created_at, school_id"
-          )
-          .order("created_at", { ascending: false })
-          .limit(100);
-
-      if (activityError) throw activityError;
-
       const totals = schoolStats.reduce(
         (result, school) => ({
           learners: result.learners + school.learners,
@@ -115,37 +108,27 @@ function SystemAdmin() {
       return {
         schoolStats,
         totals,
-        activity: activity ?? [],
       };
     },
   });
 
-  const activities = data?.activity ?? [];
+  const auditQuery = useQuery({
+    queryKey: ["system-admin-audit", selectedSchool, selectedEntity, selectedAction, auditPage],
+    enabled: isSystemAdmin,
+    queryFn: () => loadAudit({
+      data: {
+        page: auditPage,
+        pageSize: 25,
+        schoolId: selectedSchool === "all" ? undefined : selectedSchool,
+        entity: selectedEntity === "all" ? undefined : selectedEntity,
+        action: selectedAction === "all" ? undefined : selectedAction,
+      },
+    }),
+  });
+  const activities = auditQuery.data?.rows ?? [];
+  const entityOptions = ["schools", "learners", "teachers", "classes", "school_subscriptions", "ai_subscriptions", "school_invoices", "ai_invoices"];
+  const filteredActivities = activities;
 
-  const entityOptions = useMemo(
-    () => [...new Set(activities.map((item) => item.entity))].sort(),
-    [activities]
-  );
-
-  const filteredActivities = useMemo(
-    () =>
-      activities.filter((item) => {
-        const matchesSchool =
-          selectedSchool === "all" ||
-          item.school_id === selectedSchool;
-
-        const matchesEntity =
-          selectedEntity === "all" ||
-          item.entity === selectedEntity;
-
-        const matchesAction =
-          selectedAction === "all" ||
-          item.action === selectedAction;
-
-        return matchesSchool && matchesEntity && matchesAction;
-      }),
-    [activities, selectedSchool, selectedEntity, selectedAction]
-  );
 
   if (loading) {
     return <p className="p-6">Loading system administration...</p>;
@@ -440,7 +423,7 @@ function SystemAdmin() {
               <select
                 className="w-full rounded-md border bg-background p-2 text-sm"
                 value={selectedSchool}
-                onChange={(e) => setSelectedSchool(e.target.value)}
+                onChange={(e) => { setSelectedSchool(e.target.value); setAuditPage(1); }}
               >
                 <option value="all">All Schools</option>
                 {schools.map((school) => (
@@ -458,7 +441,7 @@ function SystemAdmin() {
               <select
                 className="w-full rounded-md border bg-background p-2 text-sm"
                 value={selectedEntity}
-                onChange={(e) => setSelectedEntity(e.target.value)}
+                onChange={(e) => { setSelectedEntity(e.target.value); setAuditPage(1); }}
               >
                 <option value="all">All Activities</option>
                 {entityOptions.map((entity) => (
@@ -474,7 +457,7 @@ function SystemAdmin() {
               <select
                 className="w-full rounded-md border bg-background p-2 text-sm"
                 value={selectedAction}
-                onChange={(e) => setSelectedAction(e.target.value)}
+                onChange={(e) => { setSelectedAction(e.target.value); setAuditPage(1); }}
               >
                 <option value="all">All Actions</option>
                 <option value="insert">Created</option>
@@ -486,7 +469,7 @@ function SystemAdmin() {
 
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm text-muted-foreground">
-              Showing {filteredActivities.length} of {activities.length} loaded records
+              Showing {activities.length} of {auditQuery.data?.total ?? 0} matching records · Page {auditPage} of {auditQuery.data?.totalPages ?? 1}
             </p>
 
             <Button
@@ -496,6 +479,7 @@ function SystemAdmin() {
                 setSelectedSchool("all");
                 setSelectedEntity("all");
                 setSelectedAction("all");
+                setAuditPage(1);
               }}
             >
               Clear Filters
@@ -507,10 +491,6 @@ function SystemAdmin() {
           {filteredActivities.length > 0 ? (
             <div className="divide-y">
               {filteredActivities.map((item) => {
-                const schoolName =
-                  schools.find((s) => s.id === item.school_id)?.name ??
-                  "School not identified";
-
                 return (
                   <div key={item.id} className="space-y-2 p-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -523,11 +503,11 @@ function SystemAdmin() {
                     </div>
 
                     <p className="text-sm font-medium">
-                      {schoolName}
+                      {item.school_name}
                     </p>
 
                     <p className="text-xs text-muted-foreground">
-                      User ID: {item.user_id ?? "System / not recorded"}
+                      User: {item.user_name} {item.user_id ? `(${item.user_id})` : ""}
                     </p>
 
                     <p className="text-xs text-muted-foreground">
@@ -543,9 +523,14 @@ function SystemAdmin() {
             </div>
           ) : (
             <p className="p-5 text-sm text-muted-foreground">
-              No activity records match the selected filters.
+              {auditQuery.isLoading ? "Loading audit records..." : "No activity records match the selected filters."}
             </p>
           )}
+        </div>
+        <div className="flex items-center justify-between gap-3 border-t p-3">
+          <Button variant="outline" size="sm" disabled={auditPage <= 1 || auditQuery.isFetching} onClick={() => setAuditPage((page) => Math.max(1, page - 1))}>Previous</Button>
+          <span className="text-xs text-muted-foreground">Page {auditPage} / {auditQuery.data?.totalPages ?? 1}</span>
+          <Button variant="outline" size="sm" disabled={auditPage >= (auditQuery.data?.totalPages ?? 1) || auditQuery.isFetching} onClick={() => setAuditPage((page) => page + 1)}>Next</Button>
         </div>
       </section>
 
@@ -558,7 +543,7 @@ function SystemAdmin() {
           {[
             { name: "School registry", ok: !error && !loading },
             { name: "Learner and staff totals", ok: !error && !isLoading },
-            { name: "Audit activity", ok: !error && !isLoading && Array.isArray(data?.activity) },
+            { name: "Audit activity", ok: !auditQuery.error && !auditQuery.isLoading },
             { name: "School reporting", ok: !reportQuery.error },
           ].map((check) => (
             <div key={check.name} className="flex items-center justify-between gap-2 rounded-lg border bg-card p-3">
