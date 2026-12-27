@@ -2,8 +2,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useServerFn } from "@tanstack/react-start";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import {
   School,
   Users,
@@ -250,7 +249,7 @@ function SystemAdmin() {
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {[
             { title: "School Registry", detail: "Review applications, school profiles and school status.", href: "/schools", action: "Open schools" },
-            { title: "Users & Access", detail: "Manage school staff memberships and role assignments.", href: "/staff", action: "Manage staff" },
+            { title: "Users & Access", detail: "Search platform accounts and inspect their school-role assignments.", href: "#platform-users", action: "Open user directory" },
             { title: "Subscriptions & Billing", detail: "Manage school subscriptions and AI packages separately.", href: "/billing", action: "Open billing" },
             { title: "Platform Configuration", detail: "Review school grading, identity and official document settings.", href: "/settings", action: "Open settings" },
             { title: "Activity & Audit", detail: "Inspect recorded school activity and filter recent events.", href: "#school-activity-monitoring", action: "Review audit" },
