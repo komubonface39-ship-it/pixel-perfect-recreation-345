@@ -1,5 +1,6 @@
 import type { FinalReportModel } from "./final-report";
 import { BRAND } from "./brand";
+import { reportGenerationDate } from "./report-date";
 
 /** PDF geometry is in millimetres; colours are resolved from the shared report tokens. */
 export type ReportLogos=Map<string,{data:string;ratio:number}>;
@@ -42,6 +43,7 @@ export async function finalReportsZip(reports: FinalReportModel[], onProgress?: 
 export async function finalReportsPdf(reports: FinalReportModel[], options: {logos?:ReportLogos; onProgress?:(done:number,total:number)=>void; official?:ReportOfficialAssets}={}) {
   const [{jsPDF},{default:autoTable}]=await Promise.all([import("jspdf"),import("jspdf-autotable")]);
   const doc=new jsPDF({unit:"mm",format:"a4",orientation:"portrait"});
+  const generatedDate=reportGenerationDate();
   const css=getComputedStyle(document.documentElement);
   const color=(token:string):[number,number,number]=>{const v=css.getPropertyValue(token).trim();return [parseInt(v.slice(1,3),16),parseInt(v.slice(3,5),16),parseInt(v.slice(5,7),16)];};
   const ink=color("--report-ink"),paper=color("--report-paper"),rule=color("--report-rule"),green=color("--report-green"),blue=color("--report-blue"),gold=color("--report-gold");
@@ -81,7 +83,7 @@ export async function finalReportsPdf(reports: FinalReportModel[], options: {log
       if(row.index===r.rows.length+1){cell.styles.fillColor=color("--report-tint");cell.styles.fontStyle="bold";}
     }});
     y=end()+3;
-    autoTable(doc,{startY:y,margin:{left:M,right:M},theme:"grid",styles,body:[[{content:`CLASS TEACHER'S COMMENT\n${r.teacherComment || "—"}\nName: ${r.classTeacher || "________________"}\nSignature: ____________ Date: ____________`},{content:`HEAD TEACHER'S COMMENT\n${r.headComment || "—"}\nName: ${r.headTeacher || "________________"}\nSignature: ____________ Date: ____________\n${r.date ? `Approved: ${r.date}\n`:""}Term closes: ${r.closingDate || "___________"}`}],[{content:`ACHIEVEMENT LEVELS\n${r.bands.map(b=>`${b.code} · ${b.label} (${b.min}–${b.max}%)`).join("\n")}`},{content:"PARENT / GUARDIAN ACKNOWLEDGEMENT\nName: _______________________\nSignature: _____________________\nDate: _________________________"}]],columnStyles:{0:{cellWidth:W/2},1:{cellWidth:W/2}},rowPageBreak:"avoid",didParseCell:({cell,row,column})=>{cell.styles.fillColor=color(row.index===0 && column.index===0 ? "--report-tint":"--report-alt");}});
+    autoTable(doc,{startY:y,margin:{left:M,right:M},theme:"grid",styles,body:[[{content:`CLASS TEACHER'S COMMENT\n${r.teacherComment || "—"}\nName: ${r.classTeacher || "________________"}\nSignature: ____________ Date: ${generatedDate}`},{content:`HEAD TEACHER'S COMMENT\n${r.headComment || "—"}\nName: ${r.headTeacher || "________________"}\nSignature: ____________ Date: ____________\n${r.date ? `Approved: ${r.date}\n`:""}Term closes: ${r.closingDate || "___________"}`}],[{content:`ACHIEVEMENT LEVELS\n${r.bands.map(b=>`${b.code} · ${b.label} (${b.min}–${b.max}%)`).join("\n")}`},{content:"PARENT / GUARDIAN ACKNOWLEDGEMENT\nName: _______________________\nSignature: _____________________\nDate: _________________________"}]],columnStyles:{0:{cellWidth:W/2},1:{cellWidth:W/2}},rowPageBreak:"avoid",didParseCell:({cell,row,column})=>{cell.styles.fillColor=color(row.index===0 && column.index===0 ? "--report-tint":"--report-alt");}});
     y=end()+4;
     const remarks=r.rows.filter(row=>row.remark);
     if(remarks.length){autoTable(doc,{startY:y,margin:{left:M,right:M},theme:"grid",styles,head:[["Learning area","Teacher's remark"]],headStyles:{fillColor:ink,textColor:paper},body:remarks.map(row=>[row.subject,row.remark ?? ""]),rowPageBreak:"avoid"});y=end()+4;}
@@ -110,11 +112,11 @@ export async function finalReportsPdf(reports: FinalReportModel[], options: {log
       doc.setFont("helvetica","bold"); doc.setFontSize(10); doc.text("HEADTEACHER",22,75);
       if (options.official.headteacherName) { doc.setFont("helvetica","normal"); doc.text(options.official.headteacherName,22,84); }
       if (options.official.signature) { const h=18,w=Math.min(65,h*options.official.signature.ratio); doc.addImage(options.official.signature.data,"PNG",22,87,w,h); }
-      doc.setDrawColor(80); doc.line(22,110,95,110); doc.setFontSize(8); doc.text("Headteacher signature and date",22,116);
+      doc.setDrawColor(80); doc.line(22,110,95,110); doc.setFontSize(8); doc.text(`Headteacher signature · Date: ${generatedDate}`,22,116);
       doc.setFont("helvetica","bold"); doc.setFontSize(10); doc.text("OFFICIAL SCHOOL STAMP",125,75);
       if (options.official.stamp) { const h=38,w=Math.min(55,h*options.official.stamp.ratio); doc.addImage(options.official.stamp.data,"PNG",130,82,w,h); }
       doc.setDrawColor(80); doc.rect(125,80,62,45);
-      doc.setFont("helvetica","normal"); doc.setFontSize(9); doc.text(`Learner: ${r.learnerName}`,22,145); doc.text(`Grade: ${r.grade} · Term ${r.term} ${r.year}`,22,152);
+      doc.setFont("helvetica","normal"); doc.setFontSize(9); doc.text(`Learner: ${r.learnerName}`,22,145); doc.text(`Grade: ${r.grade} · Term ${r.term} ${r.year}`,22,152); doc.text(`Report generated: ${generatedDate}`,22,160);
     }
   }
   return doc.output("blob");
