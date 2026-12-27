@@ -41,7 +41,8 @@ export function useSchoolLetterhead() {
 
   const logoPath = settings?.logo_path ?? null;
   const signaturePath = settings?.headteacher_signature_path ?? null;
-  const stampPath = settings?.school_stamp_path ?? null;\n  const deputySignaturePath = settings?.deputy_headteacher_signature_path ?? null;
+  const stampPath = settings?.school_stamp_path ?? null;
+  const deputySignaturePath = settings?.deputy_headteacher_signature_path ?? null;
 
   const [logo, signature, stamp, deputySignature] = await Promise.all([
     settings?.show_logo && logoPath
@@ -55,6 +56,10 @@ export function useSchoolLetterhead() {
     settings?.show_stamp && stampPath
       ? supabase.storage.from("school-official-assets").createSignedUrl(stampPath, 3600)
       : Promise.resolve({ data: null }),
+
+    deputySignaturePath?.startsWith(`${sid}/`)
+      ? supabase.storage.from("school-official-assets").createSignedUrl(deputySignaturePath, 3600)
+      : Promise.resolve({ data: null }),
   ]);
 
   const term = terms.data?.find((t) => t.is_current) ?? terms.data?.[0] ?? null;
@@ -63,6 +68,9 @@ export function useSchoolLetterhead() {
     logoUrl: logo.data?.signedUrl ?? null,
     signatureUrl: signature.data?.signedUrl ?? null,
     stampUrl: stamp.data?.signedUrl ?? null,
+    deputySignatureUrl: deputySignature.data?.signedUrl ?? null,
+    deputyHeadteacherName: settings?.deputy_headteacher_name ?? "",
+    contacts: [settings?.po_box ? `P.O. Box ${settings.po_box}` : "", settings?.postal_code, settings?.town, settings?.physical_address, settings?.telephone, settings?.alternative_telephone, settings?.official_email, settings?.alternative_email, settings?.website].filter(Boolean).join(" · "),
     headteacherName: settings?.headteacher_name ?? "",
     term,
   };
@@ -75,7 +83,9 @@ export function useSchoolLetterhead() {
     logoUrl: data?.logoUrl ?? null,
     signatureUrl: data?.signatureUrl ?? null,
     stampUrl: data?.stampUrl ?? null,
-    headteacherName: data?.headteacherName ?? "",\n    deputyHeadteacherName: data?.deputyHeadteacherName ?? "",\n    deputySignatureUrl: data?.deputySignatureUrl ?? null,
+    headteacherName: data?.headteacherName ?? "",
+    deputyHeadteacherName: data?.deputyHeadteacherName ?? "",
+    deputySignatureUrl: data?.deputySignatureUrl ?? null,
     term: data?.term ?? null,
   };
 }
@@ -158,7 +168,19 @@ export function ReportSignatures({
               </>
             ) : (
               <>
-                {isDeputy && id.deputyHeadteacherName && (\n                  <p className="mt-2 font-semibold">{id.deputyHeadteacherName}</p>\n                )}\n                {isDeputy && id.deputySignatureUrl && (\n                  <img src={id.deputySignatureUrl} alt="Deputy headteacher signature" className="mt-1 h-12 max-w-full object-contain" />\n                )}\n                {isDeputy && id.deputyHeadteacherName && (\n                  <p className="mt-2 font-semibold">{id.deputyHeadteacherName}</p>\n                )}\n                {isDeputy && id.deputySignatureUrl && (\n                  <img src={id.deputySignatureUrl} alt="Deputy headteacher signature" className="mt-1 h-12 max-w-full object-contain" />\n                )}\n                {isHeadteacher && id.headteacherName && (
+                {isDeputy && id.deputyHeadteacherName && (
+                  <p className="mt-2 font-semibold">{id.deputyHeadteacherName}</p>
+                )}
+                {isDeputy && id.deputySignatureUrl && (
+                  <img src={id.deputySignatureUrl} alt="Deputy headteacher signature" className="mt-1 h-12 max-w-full object-contain" />
+                )}
+                {isDeputy && id.deputyHeadteacherName && (
+                  <p className="mt-2 font-semibold">{id.deputyHeadteacherName}</p>
+                )}
+                {isDeputy && id.deputySignatureUrl && (
+                  <img src={id.deputySignatureUrl} alt="Deputy headteacher signature" className="mt-1 h-12 max-w-full object-contain" />
+                )}
+                {isHeadteacher && id.headteacherName && (
                   <p className="mt-2 font-semibold">
                     {id.headteacherName}
                   </p>
