@@ -15,12 +15,24 @@ async function pages<T>(fetchPage:(from:number)=>PromiseLike<{data:T[]|null;erro
  const rows:T[]=[];for(let from=0;;from+=1000){const r=await fetchPage(from);if(r.error)throw new Error(r.error.message);rows.push(...(r.data ?? []));if(!r.data || r.data.length<1000)break;}return rows;
 }
 async function access(db:SupabaseClient<Database>,uid:string,sid:string){
- const [admin,manager,staff]=await Promise.all([db.rpc("is_system_admin",{_uid:uid}),db.rpc("can_manage_school",{_uid:uid,_school:sid}),db.rpc("is_school_staff",{_uid:uid,_school:sid})]);
- for(const r of [admin,manager,staff])if(r.error)throw r.error;
+ const [admin,manager,staff,teacher]=await Promise.all([
+  db.rpc("is_system_admin",{_uid:uid}),
+  db.rpc("can_manage_school",{_uid:uid,_school:sid}),
+  db.rpc("is_school_staff",{_uid:uid,_school:sid}),
+  db.from("teachers").select("id").eq("school_id",sid).eq("auth_user_id",uid).eq("status","active").maybeSingle(),
+  db.from("user_roles").select("role").eq("school_id",sid).eq("user_id",uid),
+ ]);
+ for(const r of [admin,manager,staff,teacher,roles])if(r.error)throw r.error;
  if(!admin.data && !staff.data)throw new Error("You are not authorized to access this school's end-term reports.");
- return {manage:!!admin.data || !!manager.data};
+ const manage=!!admin.data || !!manager.data;
+ if(manage)return {manage,classTeacherClassIds:null as string[]|null};
+ const isTeacher=(roles.data??[]).some(row=>row.role==="teacher" || row.role==="class_teacher");
+ if(!teacher.data)return {manage,classTeacherClassIds:isTeacher ? [] : null as string[]|null};
+ const assigned=await db.from("classes").select("id").eq("school_id",sid).eq("class_teacher_id",teacher.data.id);
+ if(assigned.error)throw assigned.error;
+ return {manage,classTeacherClassIds:(assigned.data??[]).map(row=>row.id)};
 }
-async function workspace(db:SupabaseClient<Database>,sid:string,termId?:string){
+async function workspace(db:SupabaseClient<Database>,sid:string,termId?:string,allowedClassIds?:string[]|null){
  const [school,terms,classes,subjects,teachers,assignments,learners,settings,logo]=await Promise.all([
   db.from("schools").select("*").eq("id",sid).single(),
   pages(from=>db.from("academic_terms").select("*").eq("school_id",sid).order("year",{ascending:false}).order("term",{ascending:false}).range(from,from+999)),
@@ -36,6 +48,9 @@ async function workspace(db:SupabaseClient<Database>,sid:string,termId?:string){
   .maybeSingle(),
  ]);
  if(school.error)throw school.error;if(settings.error)throw settings.error;if(logo.error)throw logo.error;
+ const scopedClasses=allowedClassIds ? classes.filter(row=>allowedClassIds.includes(row.id)) : classes;
+ const scopedLearners=allowedClassIds ? learners.filter(learner=>scopedClasses.some(row=>row.grade===learner.grade && streamMatches(learner.stream,row.stream))) : learners;
+ const scopedClassIds=new Set(scopedClasses.map(row=>row.id));
  const term=termId ? terms.find(t=>t.id===termId):terms.find(t=>t.is_current) ?? terms[0];
  if(termId && !term)throw new Error("The selected term is not in this school.");
  const assessments=term ? await pages(from=>db.from("assessments").select("*").eq("school_id",sid).eq("term_id",term.id).order("created_at").order("id").range(from,from+999)):[];
@@ -48,7 +63,8 @@ async function workspace(db:SupabaseClient<Database>,sid:string,termId?:string){
  if(logo.data?.logo_path && schoolLogoPathAllowed(sid,logo.data.logo_path)){const signed=await db.storage.from("school_assets").createSignedUrl(logo.data.logo_path,3600);if(signed.error)throw signed.error;logoUrl=signed.data.signedUrl;}
  const ps=logo.data;
  const schoolContacts=[ps?.po_box ? "P.O. Box "+ps.po_box : "",ps?.postal_code,ps?.town,ps?.physical_address,ps?.telephone,ps?.alternative_telephone,ps?.official_email,ps?.alternative_email,ps?.website].filter(Boolean).join(" · ");
- return {school:school.data,terms,term,classes,subjects,teachers,assignments,learners,settings: Object.fromEntries((settings.data ?? []).map(s=>[s.level,s.bands])) as PerformanceSettings,assessments,marks,rules,saved,logoUrl,schoolContacts};
+ const scopedLearnerIds=new Set(scopedLearners.map(row=>row.id));
+ return {school:school.data,terms,term,classes:scopedClasses,subjects,teachers,assignments:allowedClassIds ? assignments.filter(row=>scopedClassIds.has(row.class_id)) : assignments,learners:scopedLearners,settings: Object.fromEntries((settings.data ?? []).map(s=>[s.level,s.bands])) as PerformanceSettings,assessments:allowedClassIds ? assessments.filter(row=>scopedClassIds.has(row.class_id)) : assessments,marks,rules,saved:allowedClassIds ? saved.filter(row=>scopedLearnerIds.has(row.learner_id)) : saved,logoUrl,schoolContacts};
 }
 export type EndTermWorkspace=Awaited<ReturnType<typeof workspace>>;
 export type EndTermSnapshot=Omit<FinalReportModel,"rows"> & ReturnType<typeof consolidateEndTerm> & {sourceSignature:string};
@@ -77,7 +93,7 @@ export async function buildEndTermSnapshot(w:EndTermWorkspace,learnerId:string):
 
 export const getEndTermWorkspace=createServerFn({method:"POST"}).middleware([requireSupabaseAuth]).inputValidator(scope).handler(async({data,context})=>{
  const permission=await access(context.supabase,context.userId,data.schoolId);
- const w=await workspace(context.supabase,data.schoolId,data.termId);
+ const w=await workspace(context.supabase,data.schoolId,data.termId,permission.classTeacherClassIds);
  const previews: {learnerId:string;snapshot:EndTermSnapshot}[]=[];
  for(const l of w.learners){if(!w.term || !w.classes.some(c=>c.grade===l.grade && streamMatches(l.stream,c.stream)))continue;previews.push({learnerId:l.id,snapshot:await buildEndTermSnapshot(w,l.id)});}
  return {...w,previews,canManage:permission.manage};

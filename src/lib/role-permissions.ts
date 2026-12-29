@@ -52,14 +52,12 @@ export function canAccessWorkspaceArea(
 
   if (area === "life") {
     return roles.some((role) =>
-      [...TEACHING_ROLES, ...LEARNER_LIFE_ROLES].includes(role),
+      ["teacher", "class_teacher", "career_teacher", "sports_coordinator", "librarian", ...LEARNER_LIFE_ROLES].includes(role),
     );
   }
 
   if (area === "family") {
-    return roles.some((role) =>
-      [...TEACHING_ROLES, ...LEARNER_LIFE_ROLES].includes(role),
-    );
+    return roles.some((role) => LEARNER_LIFE_ROLES.includes(role));
   }
 
   if (area === "insights") {

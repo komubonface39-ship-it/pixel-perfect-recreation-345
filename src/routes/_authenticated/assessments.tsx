@@ -6,6 +6,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useSchool } from "@/lib/school-context";
+import { loadTeacherScope } from "@/lib/teacher-scope";
 import { autoEvaluate, nextComment } from "@/lib/cbc";
 import { streamMatches, streamLabel, learnersOutsideScope, normStream } from "@/lib/class-match";
 import { PageHeader, EmptyState } from "@/components/page-header";
@@ -26,7 +27,7 @@ export const Route = createFileRoute("/_authenticated/assessments")({
 });
 
 function Assessments() {
-  const { school, userId } = useSchool();
+  const { school, userId, roles } = useSchool();
   const qc = useQueryClient();
   const sid = school?.id;
   const [termId, setTermId] = useState("");
@@ -38,7 +39,7 @@ function Assessments() {
   const [form, setForm] = useState({ subject_id: "", title: "", kind: "Formative", max_score: "100" });
 
   const { data: base } = useQuery({
-    queryKey: ["assess-base", sid],
+    queryKey: ["assess-base", sid, userId, roles],
     enabled: !!sid,
     queryFn: async () => {
       if (!sid) throw new Error("Choose a school first.");
@@ -48,7 +49,18 @@ function Assessments() {
         supabase.from("subjects").select("*").eq("school_id", sid).eq("active", true).order("name"),
       ]);
       for (const result of [t, c, s]) if (result.error) throw result.error;
-      return { terms: t.data ?? [], classes: c.data ?? [], subjects: s.data ?? [] };
+      const restrictedTeacher = roles.includes("teacher") || roles.includes("class_teacher");
+      const scope = restrictedTeacher ? await loadTeacherScope(sid, userId) : null;
+      const classes = restrictedTeacher
+        ? (c.data ?? []).filter((row) => scope!.teachingClassIds.includes(row.id))
+        : c.data ?? [];
+      return {
+        terms: t.data ?? [],
+        classes,
+        subjects: s.data ?? [],
+        subjectAssignments: scope?.subjectAssignments ?? [],
+        restrictedTeacher,
+      };
     },
   });
   useEffect(() => {
@@ -82,7 +94,12 @@ function Assessments() {
   const gradeClasses = (base?.classes ?? []).filter((c) => c.grade.trim() === grade);
   const unstreamedOnly = gradeClasses.length > 0 && gradeClasses.every((c) => normStream(c.stream) === "");
   const subjectName = (id: string) => base?.subjects.find((s) => s.id === id)?.name ?? "—";
-  const classSubjects = base?.subjects.filter((s) => klass && s.grades.includes(klass.grade)) ?? [];
+  const classSubjects = base?.subjects.filter((s) =>
+    klass &&
+    s.grades.includes(klass.grade) &&
+    (!base?.restrictedTeacher ||
+      base.subjectAssignments.some((assignment) => assignment.class_id === klass.id && assignment.subject_id === s.id))
+  ) ?? [];
 
   return (
     <>

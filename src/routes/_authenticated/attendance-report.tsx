@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useSchool } from "@/lib/school-context";
+import { loadTeacherScope } from "@/lib/teacher-scope";
 import { summarizeAttendance } from "@/lib/attendance-summary";
 import { classLabel, streamMatches } from "@/lib/class-match";
 import { SESSIONS, SESSION_LABEL, pct, periodRange, summarizeRegister, totalAbsent, totalPresent, type RegRow, type Tally } from "@/lib/attendance-register";
@@ -24,7 +25,7 @@ const six = (t: Tally | null) => (t ? [t.boysPresent, t.boysAbsent, t.girlsPrese
 const rate = (v: number | null) => (v == null ? "—" : `${v}%`);
 
 function AttendanceReport() {
-  const { school } = useSchool();
+  const { school, userId, roles } = useSchool();
   const sid = school?.id;
   const [termId, setTermId] = useState("");
   const [classId, setClassId] = useState("");
@@ -39,7 +40,12 @@ function AttendanceReport() {
         supabase.from("classes").select("*").eq("school_id", sid!).order("grade"),
         supabase.from("teachers").select("id, first_name, last_name").eq("school_id", sid!),
       ]);
-      return { terms: t.data ?? [], classes: c.data ?? [], teachers: tr.data ?? [] };
+      const restrictedTeacher = roles.includes("teacher") || roles.includes("class_teacher");
+      const scope = restrictedTeacher ? await loadTeacherScope(sid!, userId) : null;
+      const classes = restrictedTeacher
+        ? (c.data ?? []).filter((row) => scope!.classTeacherClassIds.includes(row.id))
+        : c.data ?? [];
+      return { terms: t.data ?? [], classes, teachers: tr.data ?? [] };
     },
   });
   useEffect(() => { if (base && !termId) setTermId(base.terms.find((t) => t.is_current)?.id ?? base.terms[0]?.id ?? ""); }, [base, termId]);

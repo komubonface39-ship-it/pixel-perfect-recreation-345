@@ -135,6 +135,25 @@ function ExamTimetable() {
   if (!school) return <EmptyState>Select a school first.</EmptyState>;
   if (classes.isError || records.isError || teachers.isError) return <EmptyState>Examination timetables could not be loaded. Refresh to try again.</EmptyState>;
   if (!classes.data || !records.data || !teachers.data) return <p className="text-muted-foreground">Loading examination workspace…</p>;
+  if (!canManage) {
+    const published = records.data.filter((record) => record.status === "published");
+    return <div className="space-y-4">
+      <PageHeader title="Published Examination Timetables" subtitle="View and print examination schedules published by your school. Teachers cannot create or edit examination timetables." />
+      {published.length === 0 ? <EmptyState>No published examination timetables are available.</EmptyState> : published.map((record) => {
+        const entries = Array.isArray(record.entries) ? null : record.entries as TimetableData;
+        return <section key={record.id} className="space-y-3 rounded-xl border bg-card p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div><h2 className="font-semibold">{record.title}</h2><p className="text-sm text-muted-foreground">Term {record.term} · {record.academic_year}{record.start_date ? ` · ${record.start_date}` : ""}{record.end_date ? ` to ${record.end_date}` : ""}</p></div>
+            <Button variant="outline" onClick={() => { setActiveId(record.id); setTitle(record.title); setTerm(String(record.term)); setYear(String(record.academic_year)); setStartDate(record.start_date ?? ""); setEndDate(record.end_date ?? ""); setSelected(record.selected_grades ?? []); setData(entries ? { ...emptyData(), ...entries } : { ...emptyData(), legacySessions: record.entries as LegacySession[] }); window.setTimeout(() => window.print(), 100); }}><Printer className="mr-2 h-4 w-4"/>Print / Save PDF</Button>
+          </div>
+          <p className="text-sm text-muted-foreground">Grades: {record.selected_grades.join(", ") || "—"}</p>
+          {entries?.rows?.length ? <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr><th className="p-2 text-left">Day</th><th className="p-2 text-left">Level</th><th className="p-2 text-left">Morning</th><th className="p-2 text-left">Midmorning</th><th className="p-2 text-left">Afternoon</th></tr></thead><tbody>{entries.rows.map((row) => <tr key={row.id} className="border-t"><td className="p-2">{row.day}</td><td className="p-2">{row.band}</td><td className="p-2">{row.morning || "—"}</td><td className="p-2">{row.midmorning || "—"}</td><td className="p-2">{row.afternoon || "—"}</td></tr>)}</tbody></table></div> : null}
+          {entries?.paperPlacements?.length ? <div><h3 className="mb-2 text-sm font-semibold">Examination papers</h3><ul className="space-y-1 text-sm">{entries.paperPlacements.map((paper) => <li key={paper.id}>{paper.date} · {paper.grade} · {paper.paper} · {formatRange({start:paper.start,end:paper.end})}{paper.venue ? ` · ${paper.venue}` : ""}</li>)}</ul></div> : null}
+          {!entries && <p className="text-sm text-muted-foreground">Legacy schedule format. Use Print / Save PDF to view the published version.</p>}
+        </section>;
+      })}
+    </div>;
+  }
   return <div className="space-y-5">
     <PageHeader title="Examination Timetable" subtitle="Create one unified school examination schedule across Senior, Junior, Primary and Lower Primary." />
     <div className="flex flex-wrap items-center justify-between gap-2">
