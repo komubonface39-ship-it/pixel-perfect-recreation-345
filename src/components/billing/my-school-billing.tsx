@@ -135,7 +135,7 @@ export function MySchoolBilling({ school }: { school: School }) {
                     <div className="flex justify-between gap-4 px-3 py-2 font-bold"><dt>Total</dt><dd>{kes(active.invoice.total)}</dd></div>
                   </dl>
                 </div>
-              )}}
+              )}
               <DialogFooter>
                 {active.invoice && <Button asChild variant="outline"><Link to="/billing">Open in Billing to print or pay</Link></Button>}
                 <Button onClick={() => setOpen(null)}>Close</Button>
