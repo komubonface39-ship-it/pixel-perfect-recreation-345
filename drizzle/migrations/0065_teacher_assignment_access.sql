@@ -222,5 +222,49 @@ FOR SELECT TO authenticated USING (
   OR public.can_write_progress(auth.uid(), school_id, record_kind, class_id, subject_id)
 );
 
+-- Career guidance responses and comments are limited to the learner's class teacher.
+DROP POLICY IF EXISTS career_responses_select ON public.career_responses;
+DROP POLICY IF EXISTS career_responses_insert ON public.career_responses;
+DROP POLICY IF EXISTS career_responses_update ON public.career_responses;
+CREATE POLICY "career responses read assigned class" ON public.career_responses
+FOR SELECT TO authenticated USING (
+  public.can_manage_school(auth.uid(), school_id)
+  OR public.is_system_admin(auth.uid())
+  OR public.is_teacher_for_learner(auth.uid(), school_id, learner_id)
+);
+CREATE POLICY "career responses add assigned class" ON public.career_responses
+FOR INSERT TO authenticated WITH CHECK (
+  recorded_by = auth.uid()
+  AND (
+    public.can_manage_school(auth.uid(), school_id)
+    OR public.is_teacher_for_learner(auth.uid(), school_id, learner_id)
+  )
+);
+CREATE POLICY "career responses update assigned class" ON public.career_responses
+FOR UPDATE TO authenticated USING (
+  public.can_manage_school(auth.uid(), school_id)
+  OR public.is_teacher_for_learner(auth.uid(), school_id, learner_id)
+) WITH CHECK (
+  public.can_manage_school(auth.uid(), school_id)
+  OR public.is_teacher_for_learner(auth.uid(), school_id, learner_id)
+);
+
+DROP POLICY IF EXISTS career_comments_select ON public.career_comments;
+DROP POLICY IF EXISTS career_comments_insert ON public.career_comments;
+CREATE POLICY "career comments read assigned class" ON public.career_comments
+FOR SELECT TO authenticated USING (
+  public.can_manage_school(auth.uid(), school_id)
+  OR public.is_system_admin(auth.uid())
+  OR public.is_teacher_for_learner(auth.uid(), school_id, learner_id)
+);
+CREATE POLICY "career comments add assigned class" ON public.career_comments
+FOR INSERT TO authenticated WITH CHECK (
+  author_id = auth.uid()
+  AND (
+    public.can_manage_school(auth.uid(), school_id)
+    OR public.is_teacher_for_learner(auth.uid(), school_id, learner_id)
+  )
+);
+
 -- Weekly timetable rows already require a published parent timetable for non-managers.
 -- Examination timetable migration already exposes only published rows to school members.
