@@ -77,7 +77,7 @@ type Learner = {
 };
 
 function CareerGuidance() {
-  const { school, canManage, userId, email, roles } = useSchool();
+  const { school, canManage, userId, roles } = useSchool();
   const sid = school?.id;
   const qc = useQueryClient();
 
