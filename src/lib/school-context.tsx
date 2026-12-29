@@ -30,6 +30,7 @@ type Ctx = {
   isSystemAdmin: boolean;
   schools: School[];
   rolesBySchool: Record<string, AppRole[]>;
+  otherStaffPermissions: string[];
   school: School | null;
   roles: AppRole[];
   canManage: boolean;
@@ -46,12 +47,17 @@ export function SchoolProvider({ children }: { children: ReactNode }) {
     queryFn: async () => {
       const { data: u } = await supabase.auth.getUser();
       const user = u.user!;
-      const { data: roles, error } = await supabase.from("user_roles").select("role, school_id").eq("user_id", user.id);
+      const { data: roles, error } = await supabase.from("user_roles").select("id, role, school_id").eq("user_id", user.id);
       if (error) throw error;
       const isSystemAdmin = roles.some((r) => r.role === "system_admin");
       const { data: schools, error: e2 } = await supabase.from("schools").select("*").order("name");
       if (e2) throw e2;
-      return { user, roles, isSystemAdmin, schools };
+      const ownOtherStaffRoleIds = roles.filter((r) => r.role === "other_staff").map((r) => r.id);
+      const { data: permissionRows, error: permissionError } = ownOtherStaffRoleIds.length
+        ? await supabase.from("other_staff_permissions" as any).select("permission_key").in("user_role_id", ownOtherStaffRoleIds)
+        : { data: [], error: null };
+      if (permissionError) throw permissionError;
+      return { user, roles, isSystemAdmin, schools, otherStaffPermissions: ((permissionRows ?? []) as Array<{ permission_key: string }>).map((r) => r.permission_key) };
     },
   });
 
@@ -84,6 +90,7 @@ const school =
       isSystemAdmin: !!data?.isSystemAdmin,
       schools,
       rolesBySchool,
+      otherStaffPermissions: data?.otherStaffPermissions ?? [],
       school,
       roles,
       canManage: !!school && school.status === "active" && roles.some((r) => MANAGER_ROLES.includes(r)),
