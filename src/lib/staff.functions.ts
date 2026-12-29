@@ -9,7 +9,7 @@ type Role = Database["public"]["Enums"]["app_role"];
 export const grantSchoolRole = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(
-    (input: { email: string; role: Role; schoolId: string }) => {
+    (input: { email: string; role: Role; schoolId: string; customRoleTitle?: string }) => {
       if (!input.email || !input.schoolId || !input.role) {
         throw new Error("Missing fields.");
       }
@@ -18,8 +18,14 @@ export const grantSchoolRole = createServerFn({ method: "POST" })
         throw new Error("Not allowed.");
       }
 
+      const customRoleTitle = input.customRoleTitle?.trim() ?? "";
+      if (input.role === "other_staff" && !customRoleTitle) {
+        throw new Error("Enter the custom staff title.");
+      }
+      if (customRoleTitle.length > 80) throw new Error("Staff title must be 80 characters or fewer.");
       return {
         ...input,
+        customRoleTitle: input.role === "other_staff" ? customRoleTitle : null,
         email: input.email.trim().toLowerCase(),
       };
     }
@@ -80,6 +86,7 @@ export const grantSchoolRole = createServerFn({ method: "POST" })
       .insert({
         user_id: found,
         role: data.role,
+        custom_role_title: data.customRoleTitle,
         school_id: data.schoolId,
       });
 
@@ -256,7 +263,7 @@ export const listSchoolStaff = createServerFn({ method: "POST" })
 
     const { data: rows, error } = await supabaseAdmin
       .from("user_roles")
-      .select("id, user_id, role")
+      .select("id, user_id, role, custom_role_title")
       .eq("school_id", data.schoolId);
 
     if (error) {
