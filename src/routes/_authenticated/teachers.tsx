@@ -165,7 +165,7 @@ function Teachers() {
         <DialogContent>
           <DialogHeader><DialogTitle>Link existing teacher account</DialogTitle></DialogHeader>
           <p className="text-sm text-muted-foreground">
-            Enter the email of an existing account with the an eligible staff role (School Administrator, Headteacher, Deputy Headteacher, Teacher, Class Teacher, Sports Coordinator, Career Guidance Teacher, Librarian or Competition Official) at {school.name}. No account or teacher record will be created.
+            Enter the email of an existing account with the an eligible staff role (School Administrator, Headteacher, Deputy Headteacher, Teacher, Class Teacher, Sports Coordinator, Career Guidance Teacher, Librarian or Competition Official or a custom Other Staff title) at {school.name}. No account or teacher record will be created.
           </p>
           <form onSubmit={linkAccountToTeacher} className="space-y-3">
             <div className="space-y-1.5">
