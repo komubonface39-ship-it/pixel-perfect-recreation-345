@@ -32,7 +32,6 @@ export function ManagementBilling({ schools }: { schools: School[] }) {
   const q = useManagementBilling(true);
   const today = todayIso();
   const [rates, setRates] = useState<{ learner: string; teacher: string } | null>(null);
-  const [pkg, setPkg] = useState({ name: "", amount: "" });
   const [managing, setManaging] = useState<School | null>(null);
   const [form, setForm] = useState<ManageForm | null>(null);
   const [invoicing, setInvoicing] = useState<School | null>(null);
@@ -111,23 +110,6 @@ export function ManagementBilling({ schools }: { schools: School[] }) {
             const { error } = await supabase.from("billing_settings").update({ learner_rate: Number(rates.learner || 0), teacher_rate: Number(rates.teacher || 0), updated_at: new Date().toISOString() }).eq("id", true);
             if (done(error, "Standard rates saved.")) setRates(null);
           }}>Save rates</Button>
-        </div>
-        <div className="rounded-xl border bg-card p-4">
-          <h3 className="font-semibold">Fixed packages</h3>
-          <ul className="mt-2 space-y-1 text-sm">
-            {d.packages.length === 0 && <li className="text-muted-foreground">No fixed packages yet.</li>}
-            {d.packages.map((p) => (
-              <li key={p.id} className="flex flex-wrap items-center justify-between gap-2">
-                <span className={p.active ? "" : "text-muted-foreground line-through"}>{p.name} · {kes(p.amount)} per term</span>
-                <Button variant="ghost" size="sm" onClick={async () => { const { error } = await supabase.from("school_packages").update({ active: !p.active }).eq("id", p.id); done(error, p.active ? "Package retired." : "Package restored."); }}>{p.active ? "Retire" : "Restore"}</Button>
-              </li>
-            ))}
-          </ul>
-          <div className="mt-3 flex flex-wrap items-end gap-2">
-            <div className="min-w-0 flex-1"><Label htmlFor="pkg-name">Package name</Label><Input id="pkg-name" value={pkg.name} onChange={(e) => setPkg({ ...pkg, name: e.target.value })} /></div>
-            <div className="w-28"><Label htmlFor="pkg-amount">KES</Label><Input id="pkg-amount" type="number" min={0} value={pkg.amount} onChange={(e) => setPkg({ ...pkg, amount: e.target.value })} /></div>
-            <Button size="sm" disabled={!pkg.name.trim() || pkg.amount === ""} onClick={async () => { const { error } = await supabase.from("school_packages").insert({ name: pkg.name.trim(), amount: Number(pkg.amount) }); if (done(error, "Package added.")) setPkg({ name: "", amount: "" }); }}>Add</Button>
-          </div>
         </div>
       </section>
 
