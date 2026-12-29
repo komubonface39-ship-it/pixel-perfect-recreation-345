@@ -227,12 +227,34 @@ export const listSchoolStaff = createServerFn({ method: "POST" })
     );
 
     if (!allowed && !sys) {
-      throw new Error(
-        "Only the School Administrator or System Administrator can manage school accounts."
-      );
+      // Headteachers may view staff assigned to their own school, but cannot
+      // grant, move, or revoke school roles.
+      const { data: ownRoles, error: roleError } = await context.supabase
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", context.userId)
+        .eq("school_id", data.schoolId);
+
+      if (roleError) {
+        throw new Error(roleError.message);
+      }
+
+      const isHeadteacher = ownRoles?.some((row) => row.role === "headteacher");
+      if (!isHeadteacher) {
+        throw new Error(
+          "Only the School Administrator, Headteacher, or System Administrator can view school staff."
+        );
+      }
     }
 
-    const { data: rows, error } = await context.supabase
+    // Use the service client only after the caller's school-scoped role has
+    // been verified above. This avoids depending on user_roles read policies
+    // to expose other staff assignments.
+    const { supabaseAdmin } = await import(
+      "@/integrations/supabase/client.server"
+    );
+
+    const { data: rows, error } = await supabaseAdmin
       .from("user_roles")
       .select("id, user_id, role")
       .eq("school_id", data.schoolId);
@@ -242,10 +264,6 @@ export const listSchoolStaff = createServerFn({ method: "POST" })
     }
 
     if (!rows.length) return [];
-
-    const { supabaseAdmin } = await import(
-      "@/integrations/supabase/client.server"
-    );
 
     const emails: Record<string, string> = {};
 
