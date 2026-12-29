@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { School } from "@/lib/school-context";
-import { STATE_LABELS, aiState, combinedForInfo, currentAiSubscription, invoiceBalance, invoiceToShow, kes, managementState, outstanding, paymentStatus, todayIso, type PaymentStatus, type SubscriptionState } from "@/lib/billing";
+import { STATE_LABELS, aiState, combinedForInfo, currentAiSubscription, invoiceToShow, kes, managementState, outstanding, paymentStatus, todayIso, type PaymentStatus, type SubscriptionState } from "@/lib/billing";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -14,7 +14,7 @@ import { useAiBilling, useManagementBilling } from "./use-billing";
 
 type Quote = {
   unavailable?: boolean; plan?: string; package_name?: string | null; learners?: number; teachers?: number;
-  learner_rate?: number; teacher_rate?: number; subtotal?: number; discount_percent?: number; discount_amount?: number; total?: number; payment_instructions?: string;
+  learner_rate?: number; teacher_rate?: number; subtotal?: number; discount_percent?: number; discount_amount?: number; total?: number;
 };
 type Line = {
   key: "management" | "ai"; title: string; amount: number | null; basis: string; state: SubscriptionState; status: PaymentStatus;
@@ -38,7 +38,7 @@ export function MySchoolBilling({ school }: { school: School }) {
       return (data ?? {}) as Quote;
     },
   });
-  const [open, setOpen] = useState<{ line: Line; mode: "invoice" | "pay" } | null>(null);
+  const [open, setOpen] = useState<{ line: Line } | null>(null);
 
   if (m.isLoading || a.isLoading || quote.isLoading) return <section className="mb-6 rounded-xl border bg-card p-5 text-sm text-muted-foreground" aria-label="My School Billing">Loading billing…</section>;
   if (m.error || a.error || quote.error) return <section className="mb-6 rounded-xl border bg-card p-5 text-sm" aria-label="My School Billing">Billing could not be loaded. Please reload the page.</section>;
@@ -74,7 +74,6 @@ export function MySchoolBilling({ school }: { school: School }) {
   const [mLine, aLine] = lines as [Line, Line];
   const both = combinedForInfo({ amount: mLine.amount ?? 0, outstanding: mLine.balance }, { amount: aLine.amount ?? 0, outstanding: aLine.balance });
   const active = open?.line;
-  const activeBalance = active?.invoice ? invoiceBalance(active.invoice, active.payments) : null;
 
   return (
     <section className="mb-6 rounded-xl border-2 border-primary/30 bg-card p-4 md:p-5" aria-labelledby="my-billing">
@@ -101,8 +100,7 @@ export function MySchoolBilling({ school }: { school: School }) {
               <div className="col-span-2"><dt className="text-muted-foreground">Outstanding balance</dt><dd className="text-lg font-bold">{kes(l.balance)}</dd></div>
             </dl>
             <div className="mt-3 flex flex-wrap gap-2">
-              <Button variant="outline" size="sm" onClick={() => setOpen({ line: l, mode: "invoice" })}>View Invoice</Button>
-              <Button size="sm" onClick={() => setOpen({ line: l, mode: "pay" })}>Pay Now</Button>
+              <Button variant="outline" size="sm" onClick={() => setOpen({ line: l })}>View Invoice</Button>
             </div>
           </article>
         ))}
@@ -123,38 +121,23 @@ export function MySchoolBilling({ school }: { school: School }) {
           {active && open && (
             <>
               <DialogHeader>
-                <DialogTitle>{open.mode === "invoice" ? "Invoice" : "Pay Now"}</DialogTitle>
+                <DialogTitle>Invoice</DialogTitle>
                 <DialogDescription>{active.title} · {school.name}</DialogDescription>
               </DialogHeader>
-              {!active.invoice || !activeBalance ? (
+              {!active.invoice ? (
                 <p className="text-sm">No invoice has been issued for this subscription yet. {active.amount !== null ? `The current charge is ${kes(active.amount)} per term; ` : ""}you will see the invoice here once it is issued.</p>
               ) : (
                 <div className="space-y-3 text-sm">
                   <p className="font-semibold">Invoice {active.invoice.invoice_no}</p>
                   <p className="text-muted-foreground">{active.invoice.description} · issued {day(active.invoice.created_at)} · due {day(active.invoice.due_on)}</p>
-                  {open.mode === "invoice" && (
-                    <dl className="divide-y rounded-lg border">
-                      {active.invoice.lines.map(([k, v]) => <div key={k} className="flex justify-between gap-4 px-3 py-2"><dt>{k}</dt><dd className="text-right font-medium">{v}</dd></div>)}
-                      <div className="flex justify-between gap-4 px-3 py-2 font-bold"><dt>Total</dt><dd>{kes(active.invoice.total)}</dd></div>
-                      <div className="flex justify-between gap-4 px-3 py-2"><dt>Paid</dt><dd>{kes(activeBalance.paid)}</dd></div>
-                      <div className="flex justify-between gap-4 px-3 py-2 font-bold"><dt>Balance</dt><dd>{kes(activeBalance.balance)} ({activeBalance.state})</dd></div>
-                    </dl>
-                  )}
-                  {open.mode === "pay" && (activeBalance.balance > 0 ? (
-                    <>
-                      <p className="rounded-lg border p-3">Amount to pay: <span className="text-lg font-bold">{kes(activeBalance.balance)}</span><br />Payment reference: <span className="font-semibold">{active.invoice.invoice_no}</span></p>
-                      <div>
-                        <p className="font-semibold">How to pay</p>
-                        <p>Pay by M-Pesa Send Money.</p>
-                        <p className="whitespace-pre-line">{q.payment_instructions?.trim() || "The M-Pesa number has not been added yet. Please contact Worshipper Technologies for the number before sending money."}</p>
-                      </div>
-                      <p className="text-xs text-muted-foreground">Pay this subscription on its own, quoting the invoice number. The balance updates here once Worshipper Technologies confirms the payment.</p>
-                    </>
-                  ) : <p>This invoice is fully paid. Nothing is owing on this subscription.</p>)}
+                  <dl className="divide-y rounded-lg border">
+                    {active.invoice.lines.map(([k, v]) => <div key={k} className="flex justify-between gap-4 px-3 py-2"><dt>{k}</dt><dd className="text-right font-medium">{v}</dd></div>)}
+                    <div className="flex justify-between gap-4 px-3 py-2 font-bold"><dt>Total</dt><dd>{kes(active.invoice.total)}</dd></div>
+                  </dl>
                 </div>
-              )}
+              )}}
               <DialogFooter>
-                {active.invoice && <Button asChild variant="outline"><Link to="/billing">Open in Billing to print</Link></Button>}
+                {active.invoice && <Button asChild variant="outline"><Link to="/billing">Open in Billing to print or pay</Link></Button>}
                 <Button onClick={() => setOpen(null)}>Close</Button>
               </DialogFooter>
             </>
