@@ -90,7 +90,7 @@ function ExamTimetable() {
   async function save(publish = false) {
     if (!schoolId || !canManage) return;
     if (!title.trim() || !selected.length || !startDate || !endDate || endDate < startDate) return toast.error("Enter a title, select grades and provide a valid examination date range.");
-    if (!data.rows.length || data.rows.some(r => !r.morning.trim() && !r.midmorning.trim() && !r.afternoon.trim())) return toast.error("Add at least one session to the timetable.");
+    if (!data.rows.length || !data.rows.some(r => r.morning.trim() || r.midmorning.trim() || r.afternoon.trim())) return toast.error("Add at least one session to the timetable.");
     setBusy(true);
     const payload = { school_id: schoolId, title: title.trim(), term: Number(term), academic_year: Number(year), start_date: startDate, end_date: endDate, selected_grades: selected, entries: data, status: publish ? "published" : "draft", updated_at: new Date().toISOString() };
     const result = activeId
