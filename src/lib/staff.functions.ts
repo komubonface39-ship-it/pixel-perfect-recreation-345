@@ -292,3 +292,55 @@ export const listSchoolStaff = createServerFn({ method: "POST" })
       email: emails[r.user_id] ?? r.user_id,
     }));
   });
+
+
+// Replace the module permissions for one Other Staff role assignment.
+// Only a System Administrator may manage these individual permissions.
+export const setOtherStaffPermissions = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { roleId: string; permissionKeys: string[] }) => {
+    if (!input.roleId || !Array.isArray(input.permissionKeys)) {
+      throw new Error("Select a staff member and valid permissions.");
+    }
+    const allowed = new Set([
+      "dashboard","learners","teachers","classes","academics","attendance",
+      "assessments","reports","end_term_reports","progress","timetable",
+      "exam_timetable","career","sports","talents","clubs","trips",
+      "community_service","library","parent_portal","parents","learner_portal",
+      "learner_access","notifications","analytics","settings","billing","finance",
+    ]);
+    const permissionKeys = [...new Set(input.permissionKeys)];
+    if (permissionKeys.some((key) => !allowed.has(key))) {
+      throw new Error("One or more selected permissions are invalid.");
+    }
+    return { roleId: input.roleId, permissionKeys };
+  })
+  .handler(async ({ data, context }) => {
+    const { data: sys, error: permissionError } = await context.supabase.rpc(
+      "is_system_admin", { _uid: context.userId }
+    );
+    if (permissionError) throw new Error(permissionError.message);
+    if (!sys) throw new Error("Only a System Administrator can manage Other Staff permissions.");
+
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: assignment, error: assignmentError } = await supabaseAdmin
+      .from("user_roles").select("id, role").eq("id", data.roleId).maybeSingle();
+    if (assignmentError) throw new Error(assignmentError.message);
+    if (!assignment || assignment.role !== "other_staff") {
+      throw new Error("Permissions can only be assigned to an Other Staff account.");
+    }
+
+    const { error: deleteError } = await supabaseAdmin
+      .from("other_staff_permissions").delete().eq("user_role_id", data.roleId);
+    if (deleteError) throw new Error(deleteError.message);
+
+    if (data.permissionKeys.length) {
+      const { error: insertError } = await supabaseAdmin
+        .from("other_staff_permissions")
+        .insert(data.permissionKeys.map((permission_key) => ({
+          user_role_id: data.roleId, permission_key,
+        })));
+      if (insertError) throw new Error(insertError.message);
+    }
+    return { ok: true };
+  });
