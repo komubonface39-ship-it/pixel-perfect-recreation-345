@@ -51,7 +51,6 @@ const GRANTABLE = (Object.keys(ROLE_LABELS) as AppRole[]).filter(
 function Staff() {
   const {
     school,
-    canManage,
     isSystemAdmin,
     roles,
     schools,
