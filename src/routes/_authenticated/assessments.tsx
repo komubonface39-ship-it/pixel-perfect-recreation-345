@@ -39,7 +39,7 @@ function Assessments() {
   const [form, setForm] = useState({ subject_id: "", title: "", kind: "Formative", max_score: "100" });
 
   const { data: base } = useQuery({
-    queryKey: ["assess-base", sid, email, roles],
+    queryKey: ["assess-base", sid, userId, roles],
     enabled: !!sid,
     queryFn: async () => {
       if (!sid) throw new Error("Choose a school first.");
@@ -50,7 +50,7 @@ function Assessments() {
       ]);
       for (const result of [t, c, s]) if (result.error) throw result.error;
       const restrictedTeacher = roles.includes("teacher") || roles.includes("class_teacher");
-      const scope = restrictedTeacher ? await loadTeacherScope(sid, email) : null;
+      const scope = restrictedTeacher ? await loadTeacherScope(sid, userId) : null;
       const classes = restrictedTeacher
         ? (c.data ?? []).filter((row) => scope!.teachingClassIds.includes(row.id))
         : c.data ?? [];
