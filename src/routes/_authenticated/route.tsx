@@ -163,12 +163,14 @@ function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
   const groups = useMemo(() => {
     const isLearner = roles.includes("learner");
     const isLibrarianOnly = roles.includes("librarian") && !isSystemAdmin;
+    const isParentOnly = roles.includes("parent") && !isSystemAdmin;
     const available = navItems.filter(
       (item) =>
         // Learners do not see Student Life or school-managed parent/guardian
         // administration and learner-account provisioning links.
         (!isLearner || (!["/parent-portal", "/parents", "/learner-access"].includes(item.to) && item.group !== "life")) &&
         (!isLibrarianOnly || item.to === "/library") &&
+        (!isParentOnly || item.to === "/parent-portal") &&
         (!("adminOnly" in item) || isSystemAdmin) &&
         (!("teacherOnly" in item) || (school?.status === "active" && roles.some((role) => role === "teacher" || role === "class_teacher")) || isSystemAdmin) &&
         (!("staffOnly" in item) || hasStaffAttendanceRole || isSystemAdmin) &&
@@ -276,7 +278,7 @@ function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <div className="flex h-full flex-col overflow-y-auto bg-[#08264f] text-white">
       <Link
-        to={roles.includes("librarian") && !isSystemAdmin ? "/library" : "/dashboard"}
+        to={roles.includes("librarian") && !isSystemAdmin ? "/library" : roles.includes("parent") && !isSystemAdmin ? "/parent-portal" : "/dashboard"}
         onClick={onNavigate}
         className="shrink-0 border-b border-white/10 px-5 py-5"
       >
@@ -401,6 +403,14 @@ function Shell() {
 
   useEffect(() => {
     const librarianOnly = roles.includes("librarian") && !isSystemAdmin;
+    const parentOnly = roles.includes("parent") && !isSystemAdmin;
+    if (parentOnly) {
+      if (!isActivePath(pathname, "/parent-portal")) {
+        navigate({ to: "/parent-portal", replace: true });
+      }
+      return;
+    }
+
     if (librarianOnly) {
       if (!isActivePath(pathname, "/library")) {
         navigate({ to: "/library", replace: true });
@@ -554,7 +564,7 @@ function Shell() {
                 </Badge>
               )}
 
-              {!(roles.includes("librarian") && !isSystemAdmin) && (
+              {!(roles.includes("librarian") && !isSystemAdmin) && !(roles.includes("parent") && !isSystemAdmin) && (
                 <Button
                   asChild
                   variant="outline"
