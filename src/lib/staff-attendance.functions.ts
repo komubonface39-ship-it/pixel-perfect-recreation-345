@@ -50,9 +50,9 @@ export const linkTeacherAccount = createServerFn({ method: "POST" })
       .eq("school_id", data.schoolId);
     if (membershipError) throw new Error(membershipError.message);
     if (!memberships.some(({ role }) =>
-      role === "teacher" || role === "headteacher" || role === "deputy_headteacher",
+      role === "teacher" || role === "class_teacher" || role === "headteacher" || role === "deputy_headteacher",
     )) {
-      throw new Error("The account must have the teacher, headteacher or deputy headteacher role at this school.");
+      throw new Error("The account must have the teacher, class teacher, headteacher or deputy headteacher role at this school.");
     }
 
     const { data: existingLink, error: linkError } = await context.supabase
