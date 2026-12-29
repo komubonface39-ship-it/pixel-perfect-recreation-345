@@ -88,12 +88,8 @@ FOR INSERT TO authenticated WITH CHECK (
   recorded_by = auth.uid()
   AND (
     public.can_manage_school(auth.uid(), school_id)
-    OR public.is_assigned_class_teacher(
-      auth.uid(), school_id,
-      (SELECT c.id FROM public.classes c
-       JOIN public.learners l ON l.school_id = c.school_id AND l.grade = c.grade
-         AND lower(coalesce(l.stream, '')) = lower(coalesce(c.stream, ''))
-       WHERE l.id = learner_id AND l.school_id = school_id LIMIT 1)
+    OR public.is_teacher_for_learner(
+      auth.uid(), attendance.school_id, attendance.learner_id
     )
   )
 );
@@ -143,7 +139,7 @@ FOR SELECT TO authenticated USING (
   public.can_manage_school(auth.uid(), school_id) OR public.is_system_admin(auth.uid())
   OR EXISTS (
     SELECT 1 FROM public.assessments a
-    WHERE a.id = assessment_id AND a.school_id = school_id
+    WHERE a.id = assessment_marks.assessment_id AND a.school_id = assessment_marks.school_id
       AND (
         public.is_assigned_class_teacher(auth.uid(), a.school_id, a.class_id)
         OR public.is_assigned_subject_teacher(auth.uid(), a.school_id, a.class_id, a.subject_id)
@@ -154,10 +150,10 @@ CREATE POLICY "marks insert assigned teaching" ON public.assessment_marks
 FOR INSERT TO authenticated WITH CHECK (
   EXISTS (
     SELECT 1 FROM public.assessments a
-    JOIN public.learners l ON l.id = learner_id AND l.school_id = a.school_id
+    JOIN public.learners l ON l.id = assessment_marks.learner_id AND l.school_id = a.school_id
     JOIN public.classes c ON c.school_id = l.school_id AND c.grade = l.grade
       AND lower(coalesce(c.stream, '')) = lower(coalesce(l.stream, ''))
-    WHERE a.id = assessment_id AND a.school_id = school_id
+    WHERE a.id = assessment_marks.assessment_id AND a.school_id = assessment_marks.school_id
       AND (
         public.can_manage_school(auth.uid(), a.school_id)
         OR (
