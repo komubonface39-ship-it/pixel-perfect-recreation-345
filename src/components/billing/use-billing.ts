@@ -48,7 +48,7 @@ export function useAiBilling() {
   return useQuery({
     queryKey: AI_KEY,
     queryFn: async () => {
-      const [packages, subscriptions, invoices, payments, usage] = await Promise.all([
+      const [packages, subscriptions, invoices, payments, usage, apiCosts] = await Promise.all([
         supabase.from("ai_packages").select("*").order("position").limit(100),
         supabase.from("ai_subscriptions").select("*").order("created_at", { ascending: false }).limit(1000),
         supabase.from("ai_invoices").select("*").order("created_at", { ascending: false }).limit(500),
