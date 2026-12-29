@@ -86,7 +86,7 @@ function StatCard({
 }
 
 function Learners() {
-  const { school, canManageLearnersLearners } = useSchool();
+  const { school, canManageLearners } = useSchool();
   const qc = useQueryClient();
 
   const [q, setQ] = useState("");
