@@ -52,7 +52,7 @@ export function canAccessWorkspaceArea(
 
   if (area === "life") {
     return roles.some((role) =>
-      ["career_teacher", "sports_coordinator", "librarian", ...LEARNER_LIFE_ROLES].includes(role),
+      ["teacher", "class_teacher", "career_teacher", "sports_coordinator", "librarian", ...LEARNER_LIFE_ROLES].includes(role),
     );
   }
 
