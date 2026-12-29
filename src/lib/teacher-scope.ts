@@ -8,18 +8,18 @@ export type TeacherScope = {
 };
 
 /**
- * Resolve the current user's teacher record by the school-registered email.
+ * Resolve the current user's linked teacher record.
  * This is a UI scoping helper only; database RLS must enforce the same rules.
  */
 export async function loadTeacherScope(
   schoolId: string,
-  email: string,
+  userId: string,
 ): Promise<TeacherScope> {
   const { data: teacher, error } = await supabase
     .from("teachers")
     .select("id")
     .eq("school_id", schoolId)
-    .ilike("email", email)
+    .eq("auth_user_id", userId)
     .maybeSingle();
   if (error) throw error;
   if (!teacher) {
