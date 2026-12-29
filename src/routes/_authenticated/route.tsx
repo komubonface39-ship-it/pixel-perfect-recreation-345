@@ -11,25 +11,6 @@ import {
 } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
-function useTeacherLearnerWindow(schoolId?: string) {
-  return useQuery({
-    queryKey: ["teacher-learner-window", schoolId],
-    enabled: Boolean(schoolId),
-    queryFn: async () => {
-      if (!schoolId) return false;
-      const { data, error } = await supabase
-        .from("learner_registration_windows")
-        .select("opens_at, closes_at")
-        .eq("school_id", schoolId)
-        .maybeSingle();
-      if (error) throw error;
-      const now = Date.now();
-      return Boolean(data && now >= new Date(data.opens_at).getTime() && now < new Date(data.closes_at).getTime());
-    },
-    refetchInterval: 5_000,
-    staleTime: 0,
-  });
-}
 import { useEffect, useMemo, useState } from "react";
 import {
   Activity,
@@ -97,6 +78,26 @@ import {
   SheetContent,
   SheetTrigger,
 } from "@/components/ui/sheet";
+
+function useTeacherLearnerWindow(schoolId?: string) {
+  return useQuery({
+    queryKey: ["teacher-learner-window", schoolId],
+    enabled: Boolean(schoolId),
+    queryFn: async () => {
+      if (!schoolId) return false;
+      const { data, error } = await supabase
+        .from("learner_registration_windows")
+        .select("opens_at, closes_at")
+        .eq("school_id", schoolId)
+        .maybeSingle();
+      if (error) throw error;
+      const now = Date.now();
+      return Boolean(data && now >= new Date(data.opens_at).getTime() && now < new Date(data.closes_at).getTime());
+    },
+    refetchInterval: 5_000,
+    staleTime: 0,
+  });
+}
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
