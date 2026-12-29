@@ -27,7 +27,7 @@ export const Route = createFileRoute("/_authenticated/assessments")({
 });
 
 function Assessments() {
-  const { school, userId, email, roles } = useSchool();
+  const { school, userId, roles } = useSchool();
   const qc = useQueryClient();
   const sid = school?.id;
   const [termId, setTermId] = useState("");
