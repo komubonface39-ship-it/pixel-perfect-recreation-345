@@ -88,7 +88,7 @@ function CareerGuidance() {
     queryKey: ["career-base", sid, email, roles],
     enabled: !!sid,
     queryFn: async () => {
-      const [s, q, t, l, c] = await Promise.all([
+      const [s, q, t, l, c, classes] = await Promise.all([
         supabase
           .from("career_settings")
           .select("*")
