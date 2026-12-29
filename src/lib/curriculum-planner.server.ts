@@ -145,7 +145,12 @@ export async function aiJson<T>(opts: {
     }
   }
 
-  if (providerUsage) {\n    const { recordOpenAiUsage } = await import("./ai-api-usage.server");\n    await recordOpenAiUsage({ usage: providerUsage, model: "gpt-6.3-astra", requestId: providerResponseId, operation: opts.schemaName });\n  }\n\n  if (failed) {
+  if (providerUsage) {
+    const { recordOpenAiUsage } = await import("./ai-api-usage.server");
+    await recordOpenAiUsage({ usage: providerUsage, model: "gpt-6.3-astra", requestId: providerResponseId, operation: opts.schemaName });
+  }
+
+  if (failed) {
     return {
       ok: false,
       error: failed,
