@@ -62,10 +62,17 @@ function Dashboard() {
   } = useSchool();
 
   const sid = school?.id;
+  const canViewSchoolDashboard =
+    isSystemAdmin ||
+    roles.some((role) =>
+      ["school_admin", "headteacher", "deputy_headteacher"].includes(role),
+    );
+  const canViewFinance =
+    isSystemAdmin || roles.includes("school_admin");
 
   const { data, isLoading, error } = useQuery({
-    queryKey: ["professional-dashboard", sid],
-    enabled: !!sid,
+    queryKey: ["professional-dashboard", sid, roles, isSystemAdmin],
+    enabled: !!sid && canViewSchoolDashboard,
     queryFn: async () => {
       if (!sid) throw new Error("Choose a school first.");
 
@@ -126,17 +133,23 @@ function Dashboard() {
           .order("start_date", { ascending: true })
           .limit(10),
 
-        db.from("finance_fee_charges")
-          .select("account_id,amount")
-          .eq("school_id", sid),
+        canViewFinance
+          ? db.from("finance_fee_charges")
+              .select("account_id,amount")
+              .eq("school_id", sid)
+          : Promise.resolve({ data: [], error: null }),
 
-        db.from("finance_payments")
-          .select("account_id,amount")
-          .eq("school_id", sid),
+        canViewFinance
+          ? db.from("finance_payments")
+              .select("account_id,amount")
+              .eq("school_id", sid)
+          : Promise.resolve({ data: [], error: null }),
 
-        db.from("finance_learner_fee_accounts")
-          .select("id,account_status")
-          .eq("school_id", sid),
+        canViewFinance
+          ? db.from("finance_learner_fee_accounts")
+              .select("id,account_status")
+              .eq("school_id", sid)
+          : Promise.resolve({ data: [], error: null }),
       ]);
 
       const [
@@ -378,6 +391,45 @@ function Dashboard() {
     .map((role) => ROLE_LABELS[role])
     .join(", ") ||
     (isSystemAdmin ? "System Administrator" : "School Administrator");
+
+  // Non-management roles must never trigger school-wide dashboard queries.
+  // Their dashboard is a safe workspace launchpad until assignment-scoped
+  // metrics are backed by dedicated, verified server-side access rules.
+  if (!canViewSchoolDashboard) {
+    const isLearner = roles.includes("learner");
+    const isParent = roles.includes("parent");
+    const workspaceLink = isLearner
+      ? { to: "/learner-portal" as const, label: "Open Learner Portal", detail: "Your learning, attendance and school activities" }
+      : isParent
+        ? { to: "/parent-portal" as const, label: "Open Parent Portal", detail: "Your linked children's school records" }
+        : { to: "/curriculum-planner" as const, label: "Open Teaching Workspace", detail: "Prepare schemes, lessons and teaching resources" };
+
+    return (
+      <div className="space-y-6">
+        <PageHeader
+          title={`Welcome, ${welcomeRole}`}
+          subtitle={`${roleLabel} workspace · ${school.name}`}
+        />
+        <section className="max-w-2xl rounded-xl border bg-card p-5 shadow-sm">
+          <div className="flex items-start gap-3">
+            <div className="rounded-xl bg-primary/10 p-3">
+              <BookOpen className="h-6 w-6 text-primary" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <h2 className="font-semibold text-[#08264f]">{workspaceLink.label}</h2>
+              <p className="mt-1 text-sm text-muted-foreground">{workspaceLink.detail}</p>
+              <Button asChild className="mt-4">
+                <Link to={workspaceLink.to}>Continue <ArrowUpRight className="ml-2 h-4 w-4" /></Link>
+              </Button>
+            </div>
+          </div>
+          <p className="mt-5 border-t pt-4 text-xs text-muted-foreground">
+            This dashboard only shows information permitted for your account. School-wide statistics and financial records are restricted to authorised school management.
+          </p>
+        </section>
+      </div>
+    );
+  }
 
   const cards = [
     {
