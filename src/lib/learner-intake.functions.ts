@@ -5,9 +5,9 @@ import { z } from "zod";
 const BUCKET = "learner-intake";
 const pathFor = (school: string) => z.string().min(3).max(300).refine((p) => p.startsWith(`${school}/`) && !p.includes(".."), "Invalid file");
 
-async function assertManager(supabase: { rpc: (fn: "can_manage_school", args: { _uid: string; _school: string }) => PromiseLike<{ data: boolean | null }> }, userId: string, schoolId: string) {
-  const { data } = await supabase.rpc("can_manage_school", { _uid: userId, _school: schoolId });
-  if (!data) throw new Error("You do not have permission to register learners for this school.");
+async function assertRegistrationAccess(supabase: { rpc: (fn: "can_register_learners", args: { _uid: string; _school: string }) => PromiseLike<{ data: boolean | null }> }, userId: string, schoolId: string) {
+  const { data } = await supabase.rpc("can_register_learners", { _uid: userId, _school: schoolId });
+  if (!data) throw new Error("Learner registration is closed or you do not have permission to register for this school.");
 }
 
 function toBase64(buf: ArrayBuffer): string {
@@ -21,7 +21,7 @@ export const extractIntakeDocument = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: { schoolId: string; path: string }) => z.object({ schoolId: z.string().uuid(), path: z.string() }).parse(d))
   .handler(async ({ data, context }) => {
-    await assertManager(context.supabase, context.userId, data.schoolId);
+    await assertRegistrationAccess(context.supabase, context.userId, data.schoolId);
     pathFor(data.schoolId).parse(data.path);
     const { data: blob, error } = await context.supabase.storage.from(BUCKET).download(data.path);
     if (error || !blob) return { ok: false as const, error: "The uploaded file could not be opened." };
