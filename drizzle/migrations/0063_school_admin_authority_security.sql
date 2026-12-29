@@ -93,3 +93,13 @@ BEGIN
     );
   END LOOP;
 END $$;
+
+-- Staff account listings are restricted to the School Administrator and System Administrator.
+DROP POLICY IF EXISTS "roles read" ON public.user_roles;
+CREATE POLICY "roles read" ON public.user_roles
+FOR SELECT TO authenticated
+USING (
+  user_id = auth.uid()
+  OR public.is_system_admin(auth.uid())
+  OR (school_id IS NOT NULL AND public.is_school_admin(auth.uid(), school_id))
+);
