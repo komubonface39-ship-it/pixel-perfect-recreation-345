@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import { supabase } from "@/integrations/supabase/client";
 import { useSchool } from "@/lib/school-context";
+import { loadTeacherScope } from "@/lib/teacher-scope";
 import { streamMatches, streamLabel } from "@/lib/class-match";
 import { PageHeader, EmptyState } from "@/components/page-header";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -34,19 +35,26 @@ type Learner = { id: string; first_name: string; last_name: string; assessment_n
 type Assessment = { id: string; title: string; kind: string; created_at: string; max_score: number; subjects: { name: string } | null };
 
 function Progress() {
-  const { school } = useSchool();
+  const { school, email, roles } = useSchool();
   const sid = school?.id;
   const [classId, setClassId] = useState("");
   const [termId, setTermId] = useState("");
   const base = useQuery({
-    queryKey: ["progress-base", sid],
+    queryKey: ["progress-base", sid, email, roles],
     enabled: !!sid,
     queryFn: async () => {
       const [c, t] = await Promise.all([
         supabase.from("classes").select("id, grade, stream, class_teacher_id").eq("school_id", sid!).order("grade"),
         supabase.from("academic_terms").select("id, term, year, is_current").eq("school_id", sid!).order("year", { ascending: false }).order("term", { ascending: false }),
       ]);
-      return { classes: c.data ?? [], terms: t.data ?? [] };
+      if (c.error) throw c.error;
+      if (t.error) throw t.error;
+      const restrictedTeacher = roles.includes("teacher") || roles.includes("class_teacher");
+      const scope = restrictedTeacher ? await loadTeacherScope(sid!, email) : null;
+      const classes = restrictedTeacher
+        ? (c.data ?? []).filter((row) => scope!.teachingClassIds.includes(row.id))
+        : c.data ?? [];
+      return { classes, terms: t.data ?? [], restrictedTeacher };
     },
   });
   const logo = useLogo(sid);
