@@ -96,18 +96,6 @@ function Staff() {
   const [movingId, setMovingId] = useState<string | null>(null);
   const [permissionEdits, setPermissionEdits] = useState<Record<string, string[]>>({});
   const [savingPermissionId, setSavingPermissionId] = useState<string | null>(null);
-  const otherStaffIds = staff.filter((item) => item.role === "other_staff").map((item) => item.id);
-  const { data: savedPermissionRows = [] } = useQuery({
-    queryKey: ["other-staff-permissions", sid, otherStaffIds],
-    enabled: isSystemAdmin && otherStaffIds.length > 0,
-    queryFn: async () => {
-      const { data, error } = await supabase.from("other_staff_permissions" as any)
-        .select("user_role_id, permission_key").in("user_role_id", otherStaffIds);
-      if (error) throw error;
-      return (data ?? []) as Array<{ user_role_id: string; permission_key: string }>;
-    },
-  });
-
   const {
     data: staff = [],
     isLoading: staffLoading,
@@ -118,6 +106,18 @@ function Staff() {
     queryKey: ["staff", sid],
     enabled: !!sid && canViewStaff,
     queryFn: () => list({ data: { schoolId: sid! } }),
+  });
+
+  const otherStaffIds = staff.filter((item) => item.role === "other_staff").map((item) => item.id);
+  const { data: savedPermissionRows = [] } = useQuery({
+    queryKey: ["other-staff-permissions", sid, otherStaffIds],
+    enabled: isSystemAdmin && otherStaffIds.length > 0,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("other_staff_permissions" as any)
+        .select("user_role_id, permission_key").in("user_role_id", otherStaffIds);
+      if (error) throw error;
+      return (data ?? []) as Array<{ user_role_id: string; permission_key: string }>;
+    },
   });
 
   async function add(e: React.FormEvent) {
