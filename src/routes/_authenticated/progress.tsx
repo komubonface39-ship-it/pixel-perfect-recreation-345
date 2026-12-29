@@ -35,7 +35,7 @@ type Learner = { id: string; first_name: string; last_name: string; assessment_n
 type Assessment = { id: string; title: string; kind: string; created_at: string; max_score: number; subjects: { name: string } | null };
 
 function Progress() {
-  const { school, email, roles } = useSchool();
+  const { school, roles } = useSchool();
   const sid = school?.id;
   const [classId, setClassId] = useState("");
   const [termId, setTermId] = useState("");
