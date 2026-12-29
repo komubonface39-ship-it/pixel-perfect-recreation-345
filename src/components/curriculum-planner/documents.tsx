@@ -15,6 +15,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { useSchool } from "@/lib/school-context";
 import {
   applySchemeRemarkSuggestions,
   type LessonPlanContent,
@@ -302,6 +303,7 @@ export function DocumentEditor({
   onLessonFromScheme: (schemeId: string) => void;
 }) {
   const qc = useQueryClient();
+  const { isSystemAdmin } = useSchool();
   const { data: settings } = useClSettings();
 
   const q = useQuery({
@@ -705,13 +707,15 @@ export function DocumentEditor({
           Save draft
         </Button>
 
-        <Button
-          variant="outline"
-          onClick={() => save("approved")}
-          disabled={original.status === "approved" && !dirty}
-        >
-          Approve
-        </Button>
+        {isSystemAdmin && (
+          <Button
+            variant="outline"
+            onClick={() => save("approved")}
+            disabled={original.status === "approved" && !dirty}
+          >
+            Approve
+          </Button>
+        )}
 
         <Button variant="outline" onClick={() => setPreview(true)}>
           <Eye className="mr-1 h-4 w-4" />
@@ -723,7 +727,7 @@ export function DocumentEditor({
           History
         </Button>
 
-        {scheme && (
+        {scheme && isSystemAdmin && (
           <Button
             variant="outline"
             onClick={suggestRemarks}
