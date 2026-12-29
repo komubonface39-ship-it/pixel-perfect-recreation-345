@@ -99,3 +99,17 @@ export async function fetchPromotionIds(
     if (rows.length < LEARNERS_PAGE_SIZE) return [...ids];
   }
 }
+
+
+export async function fetchPromotionRoster(client: SupabaseClient<Database>, schoolId: string) {
+  const roster: { id: string; grade: string }[] = [];
+  for (let start = 0; ; start += LEARNERS_PAGE_SIZE) {
+    const { data, error } = await client.from("learners").select("id,grade")
+      .eq("school_id", schoolId).eq("status", "active").order("id")
+      .range(start, start + LEARNERS_PAGE_SIZE - 1);
+    if (error) throw error;
+    const rows = (data ?? []) as { id: string; grade: string }[];
+    roster.push(...rows);
+    if (rows.length < LEARNERS_PAGE_SIZE) return roster;
+  }
+}

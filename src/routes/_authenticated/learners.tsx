@@ -297,6 +297,53 @@ function Learners() {
     }
   }
 
+
+  // Snapshot every active learner before updates so nobody can be promoted twice.
+  async function promoteAllLearners() {
+    if (!sid || !canManage || promoting || isFetching) return;
+    setPromoting(true);
+    try {
+      const roster = await fetchPromotionRoster(supabase, sid);
+      if (!roster.length) { toast.info("There are no active learners to promote."); return; }
+      const destinations = new Map<string, string | null>();
+      const counts = new Map<string, number>();
+      for (const learner of roster) {
+        destinations.set(learner.grade, nextGrade(learner.grade));
+        counts.set(learner.grade, (counts.get(learner.grade) ?? 0) + 1);
+      }
+      const summary = [...counts.entries()]
+        .sort(([a], [b]) => GRADES.indexOf(a) - GRADES.indexOf(b))
+        .map(([from, count]) => `• ${from}: ${count} → ${destinations.get(from) ?? "Graduated"}`)
+        .join("\\n");
+      const graduating = roster.filter((learner) => !destinations.get(learner.grade)).length;
+      const confirmed = confirm(
+        `YEAR-END PROMOTION\\n\\nThis will update all ${roster.length} active learners in every stream at ${school?.name}.\\n\\n${summary}\\n\\n${graduating} learner(s) in the final grade will be marked as Graduated.\\n\\nContinue?`,
+      );
+      if (!confirmed) return;
+      let updated = 0;
+      for (const [from, destination] of destinations) {
+        const ids = roster.filter((learner) => learner.grade === from).map((learner) => learner.id);
+        for (let i = 0; i < ids.length; i += LEARNERS_PAGE_SIZE) {
+          const batch = ids.slice(i, i + LEARNERS_PAGE_SIZE);
+          const { data: changed, error } = await supabase.from("learners")
+            .update(destination ? { grade: destination } : { status: "graduated" })
+            .eq("school_id", sid).eq("grade", from).eq("status", "active")
+            .in("id", batch).select("id");
+          if (error) throw error;
+          updated += changed?.length ?? 0;
+        }
+      }
+      if (updated !== roster.length) toast.warning(`Updated ${updated} of ${roster.length} learners. Please review the learner register.`);
+      else toast.success(`Year-end promotion completed for ${updated} learners.`);
+    } catch (error) {
+      toast.error(error instanceof Error ? `Promotion stopped: ${error.message}` : "Year-end promotion could not be completed.");
+    } finally {
+      setPromoting(false);
+      qc.invalidateQueries({ queryKey: ["learners", sid] });
+      qc.invalidateQueries({ queryKey: ["learner-summary", sid] });
+    }
+  }
+
   if (!school) return <EmptyState>Choose or register a school first.</EmptyState>;
 
   const f = (key: keyof typeof empty) => ({
@@ -482,6 +529,19 @@ function Learners() {
               </Select>
             </div>
           </div>
+
+          {canManage && (
+            <div className="flex flex-wrap items-center gap-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3">
+              <div className="flex flex-1 items-center gap-2 text-sm text-emerald-950">
+                <ArrowUpCircle className="h-5 w-5 shrink-0 text-emerald-700" />
+                <span><strong>End-of-year promotion:</strong> move all active learners to the next grade across every class and stream.</span>
+              </div>
+              <Button disabled={promoting || isFetching || searchPending} onClick={promoteAllLearners} className="bg-emerald-700 hover:bg-emerald-800">
+                <ArrowUpCircle className="mr-2 h-4 w-4" />
+                {promoting ? "Promoting all learners..." : "Promote All Learners"}
+              </Button>
+            </div>
+          )}
 
           {canManage && grade !== "all" && (
             <div className="flex flex-wrap items-center gap-3 rounded-lg border border-blue-100 bg-blue-50 p-3">
