@@ -162,11 +162,13 @@ function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
 
   const groups = useMemo(() => {
     const isLearner = roles.includes("learner");
+    const isLibrarianOnly = roles.includes("librarian") && !isSystemAdmin;
     const available = navItems.filter(
       (item) =>
         // Learners do not see Student Life or school-managed parent/guardian
         // administration and learner-account provisioning links.
         (!isLearner || (!["/parent-portal", "/parents", "/learner-access"].includes(item.to) && item.group !== "life")) &&
+        (!isLibrarianOnly || item.to === "/library") &&
         (!("adminOnly" in item) || isSystemAdmin) &&
         (!("teacherOnly" in item) || (school?.status === "active" && roles.some((role) => role === "teacher" || role === "class_teacher")) || isSystemAdmin) &&
         (!("staffOnly" in item) || hasStaffAttendanceRole || isSystemAdmin) &&
@@ -274,7 +276,7 @@ function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <div className="flex h-full flex-col overflow-y-auto bg-[#08264f] text-white">
       <Link
-        to="/dashboard"
+        to={roles.includes("librarian") && !isSystemAdmin ? "/library" : "/dashboard"}
         onClick={onNavigate}
         className="shrink-0 border-b border-white/10 px-5 py-5"
       >
@@ -398,6 +400,14 @@ function Shell() {
   });
 
   useEffect(() => {
+    const librarianOnly = roles.includes("librarian") && !isSystemAdmin;
+    if (librarianOnly) {
+      if (!isActivePath(pathname, "/library")) {
+        navigate({ to: "/library", replace: true });
+      }
+      return;
+    }
+
     const restrictedTeacher = roles.includes("teacher") || roles.includes("class_teacher");
     if (!restrictedTeacher || isSystemAdmin) return;
     const allowed = [
@@ -544,6 +554,7 @@ function Shell() {
                 </Badge>
               )}
 
+              {!(roles.includes("librarian") && !isSystemAdmin) && (
               <Button
                 asChild
                 variant="outline"
@@ -551,6 +562,7 @@ function Shell() {
                 className="h-9 w-9 shrink-0"
                 aria-label="Open notifications"
               >
+              )}
                 <Link to="/notifications">
                   <Bell className="h-4 w-4" />
                 </Link>
