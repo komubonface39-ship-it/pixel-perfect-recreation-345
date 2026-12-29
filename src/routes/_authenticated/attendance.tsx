@@ -31,7 +31,7 @@ type Mark = { status: Status; reason: string };
 type Marks = Record<string, Record<Session, Mark>>;
 
 function Attendance() {
-  const { school, userId, canManage, email, roles } = useSchool();
+  const { school, userId, canManage, roles } = useSchool();
   const qc = useQueryClient();
   const sid = school?.id;
   const [cls, setCls] = useState("");
