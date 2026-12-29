@@ -40,13 +40,13 @@ function Attendance() {
   const [busy, setBusy] = useState(false);
 
   const { data: classes = [] } = useQuery({
-    queryKey: ["classes-list", sid, email, roles],
+    queryKey: ["classes-list", sid, userId, roles],
     enabled: !!sid,
     queryFn: async () => {
       const { data, error } = await supabase.from("classes").select("*").eq("school_id", sid!).order("grade");
       if (error) throw error;
       if (roles.includes("teacher") || roles.includes("class_teacher")) {
-        const scope = await loadTeacherScope(sid!, email);
+        const scope = await loadTeacherScope(sid!, userId);
         return (data ?? []).filter((row) => scope.classTeacherClassIds.includes(row.id));
       }
       return data ?? [];
