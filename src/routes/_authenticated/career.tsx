@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { Printer, Plus, Trash2, Download } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useSchool } from "@/lib/school-context";
+import { loadTeacherScope } from "@/lib/teacher-scope";
 import { GRADES } from "@/lib/grades";
 import { summarizeSubjects } from "@/lib/report-summary";
 import {
@@ -76,7 +77,7 @@ type Learner = {
 };
 
 function CareerGuidance() {
-  const { school, canManage, userId } = useSchool();
+  const { school, canManage, userId, email, roles } = useSchool();
   const sid = school?.id;
   const qc = useQueryClient();
 
@@ -84,7 +85,7 @@ function CareerGuidance() {
   const [learnerId, setLearnerId] = useState("");
 
   const { data: base } = useQuery({
-    queryKey: ["career-base", sid],
+    queryKey: ["career-base", sid, email, roles],
     enabled: !!sid,
     queryFn: async () => {
       const [s, q, t, l, c] = await Promise.all([
@@ -117,16 +118,33 @@ function CareerGuidance() {
           .select("*")
           .eq("school_id", sid!)
           .order("title"),
+        supabase
+          .from("classes")
+          .select("id, grade, stream")
+          .eq("school_id", sid!),
       ]);
 
+      const restrictedTeacher = roles.includes("teacher") || roles.includes("class_teacher");
+      const scope = restrictedTeacher ? await loadTeacherScope(sid!, email) : null;
+      const allowedClassIds = new Set(scope?.classTeacherClassIds ?? []);
+      const teacherClasses = (classes.data ?? []).filter((row) => allowedClassIds.has(row.id));
+      const scopedLearners = restrictedTeacher
+        ? ((l.data ?? []) as Learner[]).filter((learner) =>
+            teacherClasses.some((row) =>
+              row.grade.trim() === learner.grade.trim() &&
+              (row.stream ?? "").trim().toLowerCase() === (learner.stream ?? "").trim().toLowerCase()
+            )
+          )
+        : (l.data ?? []) as Learner[];
       return {
         settings: s.data,
         questions: (q.data ?? []) as (CareerQuestion & {
           school_id: string;
         })[],
         terms: t.data ?? [],
-        learners: (l.data ?? []) as Learner[],
+        learners: scopedLearners,
         catalog: c.data ?? [],
+        restrictedTeacher,
       };
     },
   });
