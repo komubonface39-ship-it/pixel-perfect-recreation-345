@@ -168,6 +168,24 @@ function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
         (!("staffOnly" in item) || hasStaffAttendanceRole || isSystemAdmin) &&
         (!("staffManagerOnly" in item) || isStaffManager || isSystemAdmin) &&
         (!("staffManagerOrAdminOnly" in item) || isStaffManager || isSystemAdmin) &&
+        (!(roles.includes("teacher") || roles.includes("class_teacher")) ||
+          isSystemAdmin ||
+          [
+            "/dashboard",
+            "/attendance",
+            "/staff-attendance",
+            "/staff-attendance-corrections",
+            "/attendance-report",
+            "/assessments",
+            "/reports",
+            "/end-term-reports",
+            "/curriculum-planner",
+            "/progress",
+            "/timetable",
+            "/exam-timetable",
+            "/career",
+            "/notifications",
+          ].includes(item.to)) &&
         (item.group === "schools"
           ? isSystemAdmin || roles.some((role) => ["school_admin", "headteacher", "deputy_headteacher"].includes(role))
           : canAccessWorkspaceArea(roles, item.group, isSystemAdmin))
