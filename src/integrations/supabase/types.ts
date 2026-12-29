@@ -5648,6 +5648,7 @@ export type Database = {
         Row: {
           id: string
           role: Database["public"]["Enums"]["app_role"]
+          custom_role_title: string | null
           school_id: string | null
           user_id: string
         }
@@ -5655,12 +5656,14 @@ export type Database = {
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
+          custom_role_title?: string | null
           school_id?: string | null
           user_id: string
         }
         Update: {
           id?: string
           role?: Database["public"]["Enums"]["app_role"]
+          custom_role_title?: string | null
           school_id?: string | null
           user_id?: string
         }
@@ -6167,6 +6170,7 @@ export type Database = {
         | "parent"
         | "learner"
         | "competition_official"
+        | "other_staff"
       attendance_status: "present" | "absent" | "late" | "authorized"
       school_status: "pending" | "active" | "suspended" | "archived"
     }
@@ -6309,6 +6313,7 @@ export const Constants = {
         "parent",
         "learner",
         "competition_official",
+        "other_staff",
       ],
       attendance_status: ["present", "absent", "late", "authorized"],
       school_status: ["pending", "active", "suspended", "archived"],
