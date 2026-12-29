@@ -86,7 +86,18 @@ function StatCard({
 }
 
 function Learners() {
-  const { school, canManageLearners } = useSchool();
+  const { school, canManageLearners, roles, userId } = useSchool();
+  const { data: registrationAllowed = false } = useQuery({
+    queryKey: ["learner-registration-access", school?.id, userId],
+    enabled: !!school?.id && !!userId,
+    queryFn: async () => {
+      const { data, error } = await (supabase as any).rpc("can_register_learners", { _uid: userId, _school: school!.id });
+      if (error) throw error;
+      return !!data;
+    },
+    refetchInterval: 30_000,
+  });
+  const canRegisterLearners = canManageLearners || (registrationAllowed && roles.some((role) => role === "teacher" || role === "class_teacher"));
   const qc = useQueryClient();
 
   const [q, setQ] = useState("");
@@ -173,7 +184,7 @@ function Learners() {
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
-    if (!sid || !canManageLearners) return;
+    if (!sid || !canRegisterLearners) return;
 
     const cleaned = Object.fromEntries(
       Object.entries(form).map(([key, value]) => [key, value.trim()]),
@@ -358,7 +369,7 @@ function Learners() {
         title="Learners Module"
         subtitle={`Manage learner records, admissions, assessment numbers, class placement and performance at ${school.name}.`}
         action={
-          canManageLearners ? (
+          canRegisterLearners ? (
             <div className="flex flex-wrap gap-2">
               <BulkRegister
                 schoolId={school.id}
