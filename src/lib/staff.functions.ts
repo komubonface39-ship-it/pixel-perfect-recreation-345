@@ -26,7 +26,7 @@ export const grantSchoolRole = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const { data: allowed } = await context.supabase.rpc(
-      "can_manage_school",
+      "is_school_admin",
       {
         _uid: context.userId,
         _school: data.schoolId,
@@ -42,7 +42,7 @@ export const grantSchoolRole = createServerFn({ method: "POST" })
 
     if (!allowed && !sys) {
       throw new Error(
-        "Only authorised school administrators can grant access."
+        "Only the School Administrator or System Administrator can grant school roles."
       );
     }
 
@@ -212,7 +212,7 @@ export const listSchoolStaff = createServerFn({ method: "POST" })
   })
   .handler(async ({ data, context }) => {
     const { data: allowed } = await context.supabase.rpc(
-      "can_manage_school",
+      "is_school_admin",
       {
         _uid: context.userId,
         _school: data.schoolId,
@@ -228,7 +228,7 @@ export const listSchoolStaff = createServerFn({ method: "POST" })
 
     if (!allowed && !sys) {
       throw new Error(
-        "You are not authorised to view this school's staff."
+        "Only the School Administrator or System Administrator can manage school accounts."
       );
     }
 
