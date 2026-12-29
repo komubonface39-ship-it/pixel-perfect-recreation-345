@@ -12,6 +12,7 @@ import {
   grantSchoolRole,
   listSchoolStaff,
   moveSchoolRole,
+  setOtherStaffPermissions,
 } from "@/lib/staff.functions";
 import { PageHeader, EmptyState } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
@@ -44,6 +45,18 @@ export const Route = createFileRoute("/_authenticated/staff")({
   component: Staff,
 });
 
+const OTHER_STAFF_MODULES = [
+  ["dashboard", "Dashboard"], ["learners", "Learners"], ["teachers", "Teachers"],
+  ["classes", "Classes & Streams"], ["academics", "Subjects & Terms"], ["attendance", "Attendance"],
+  ["assessments", "Assessments & Marks"], ["reports", "Report Cards"], ["end_term_reports", "End-Term Reports"],
+  ["progress", "Progress Matrix"], ["timetable", "Timetable"], ["exam_timetable", "Examination Timetable"],
+  ["career", "Career Guidance"], ["sports", "Sports & Competitions"], ["talents", "Sports Talents"],
+  ["clubs", "Clubs & Societies"], ["trips", "Trips & Visits"], ["community_service", "Community Service"],
+  ["library", "Library"], ["parent_portal", "Parent Portal"], ["parents", "Parents & Guardians"],
+  ["learner_portal", "Learner Portal"], ["learner_access", "Learner Access"], ["notifications", "Notifications"],
+  ["analytics", "Reports & Analytics"], ["settings", "Settings"], ["billing", "Billing"], ["finance", "Finance Management"],
+] as const;
+
 const GRANTABLE = (Object.keys(ROLE_LABELS) as AppRole[]).filter(
   (r) => r !== "system_admin"
 );
@@ -69,6 +82,7 @@ function Staff() {
   const grant = useServerFn(grantSchoolRole);
   const list = useServerFn(listSchoolStaff);
   const move = useServerFn(moveSchoolRole);
+  const savePermissions = useServerFn(setOtherStaffPermissions);
 
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<AppRole>("teacher");
@@ -80,6 +94,19 @@ function Staff() {
   >({});
 
   const [movingId, setMovingId] = useState<string | null>(null);
+  const [permissionEdits, setPermissionEdits] = useState<Record<string, string[]>>({});
+  const [savingPermissionId, setSavingPermissionId] = useState<string | null>(null);
+  const otherStaffIds = staff.filter((item) => item.role === "other_staff").map((item) => item.id);
+  const { data: savedPermissionRows = [] } = useQuery({
+    queryKey: ["other-staff-permissions", sid, otherStaffIds],
+    enabled: isSystemAdmin && otherStaffIds.length > 0,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("other_staff_permissions" as any)
+        .select("user_role_id, permission_key").in("user_role_id", otherStaffIds);
+      if (error) throw error;
+      return (data ?? []) as Array<{ user_role_id: string; permission_key: string }>;
+    },
+  });
 
   const {
     data: staff = [],
@@ -324,6 +351,53 @@ function Staff() {
                   </Button>
                 )}
               </div>
+
+
+              {isSystemAdmin && s.role === "other_staff" && (
+                <div className="space-y-3 rounded-lg border bg-muted/20 p-3">
+                  <div>
+                    <p className="text-sm font-semibold">Individual module permissions</p>
+                    <p className="text-xs text-muted-foreground">Tick only the modules this staff member is allowed to access.</p>
+                  </div>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                    {OTHER_STAFF_MODULES.map(([key, label]) => {
+                      const selected = permissionEdits[s.id] ?? savedPermissionRows
+                        .filter((row) => row.user_role_id === s.id).map((row) => row.permission_key);
+                      return (
+                        <label key={key} className="flex items-center gap-2 text-sm">
+                          <input type="checkbox" className="h-4 w-4 accent-primary"
+                            checked={selected.includes(key)}
+                            onChange={(event) => setPermissionEdits((previous) => ({
+                              ...previous,
+                              [s.id]: event.target.checked
+                                ? [...selected, key]
+                                : selected.filter((value) => value !== key),
+                            }))} />
+                          {label}
+                        </label>
+                      );
+                    })}
+                  </div>
+                  <Button type="button" size="sm" disabled={savingPermissionId === s.id}
+                    onClick={async () => {
+                      setSavingPermissionId(s.id);
+                      try {
+                        const permissionKeys = permissionEdits[s.id] ?? savedPermissionRows
+                          .filter((row) => row.user_role_id === s.id).map((row) => row.permission_key);
+                        await savePermissions({ data: { roleId: s.id, permissionKeys } });
+                        setPermissionEdits((previous) => { const next = { ...previous }; delete next[s.id]; return next; });
+                        await qc.invalidateQueries({ queryKey: ["other-staff-permissions"] });
+                        toast.success("Other Staff permissions saved.");
+                      } catch (err) {
+                        toast.error((err as Error).message);
+                      } finally {
+                        setSavingPermissionId(null);
+                      }
+                    }}>
+                    {savingPermissionId === s.id ? "Saving..." : "Save permissions"}
+                  </Button>
+                </div>
+              )}
 
               {isSystemAdmin && (
                 <div className="flex flex-wrap items-center gap-2 border-t pt-3">
