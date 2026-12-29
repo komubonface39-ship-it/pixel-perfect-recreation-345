@@ -414,6 +414,13 @@
       "when": 1798500000000,
       "tag": "0064_examination_timetables",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1798500001000,
+      "tag": "0065_teacher_assignment_access",
+      "breakpoints": true
     }
   ]
 }
