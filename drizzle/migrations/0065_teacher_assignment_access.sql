@@ -172,20 +172,20 @@ FOR UPDATE TO authenticated USING (
   OR EXISTS (
     SELECT 1 FROM public.assessments a
     WHERE a.id = assessment_marks.assessment_id AND a.school_id = assessment_marks.school_id
-      AND (
-        public.is_assigned_class_teacher(auth.uid(), a.school_id, a.class_id)
-        OR public.is_assigned_subject_teacher(auth.uid(), a.school_id, a.class_id, a.subject_id)
-      )
+      AND public.is_assigned_subject_teacher(auth.uid(), a.school_id, a.class_id, a.subject_id)
   )
 ) WITH CHECK (
-  public.can_manage_school(auth.uid(), school_id)
+  public.can_manage_school(auth.uid(), assessment_marks.school_id)
   OR EXISTS (
-    SELECT 1 FROM public.assessments a
-    WHERE a.id = assessment_id AND a.school_id = school_id
-      AND (
-        public.is_assigned_class_teacher(auth.uid(), a.school_id, a.class_id)
-        OR public.is_assigned_subject_teacher(auth.uid(), a.school_id, a.class_id, a.subject_id)
-      )
+    SELECT 1
+    FROM public.assessments a
+    JOIN public.learners l ON l.id = assessment_marks.learner_id AND l.school_id = a.school_id
+    JOIN public.classes c ON c.school_id = l.school_id AND c.grade = l.grade
+      AND lower(coalesce(c.stream, '')) = lower(coalesce(l.stream, ''))
+    WHERE a.id = assessment_marks.assessment_id
+      AND a.school_id = assessment_marks.school_id
+      AND c.id = a.class_id
+      AND public.is_assigned_subject_teacher(auth.uid(), a.school_id, a.class_id, a.subject_id)
   )
 );
 
