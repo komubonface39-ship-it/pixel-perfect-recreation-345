@@ -171,7 +171,7 @@ FOR UPDATE TO authenticated USING (
   public.can_manage_school(auth.uid(), school_id)
   OR EXISTS (
     SELECT 1 FROM public.assessments a
-    WHERE a.id = assessment_id AND a.school_id = school_id
+    WHERE a.id = assessment_marks.assessment_id AND a.school_id = assessment_marks.school_id
       AND (
         public.is_assigned_class_teacher(auth.uid(), a.school_id, a.class_id)
         OR public.is_assigned_subject_teacher(auth.uid(), a.school_id, a.class_id, a.subject_id)
