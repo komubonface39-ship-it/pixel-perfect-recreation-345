@@ -79,10 +79,10 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 
-function useTeacherLearnerWindow(schoolId?: string) {
+function useTeacherLearnerWindow(schoolId?: string, enabled = false) {
   return useQuery({
     queryKey: ["teacher-learner-window", schoolId],
-    enabled: Boolean(schoolId),
+    enabled: Boolean(schoolId) && enabled,
     queryFn: async () => {
       if (!schoolId) return false;
       const { data, error } = await supabase
@@ -94,8 +94,10 @@ function useTeacherLearnerWindow(schoolId?: string) {
       const now = Date.now();
       return Boolean(data && now >= new Date(data.opens_at).getTime() && now < new Date(data.closes_at).getTime());
     },
-    refetchInterval: 5_000,
-    staleTime: 0,
+    // Only teacher accounts need this live window check. A 15-second refresh
+    // keeps access changes responsive without polling every signed-in role.
+    refetchInterval: enabled ? 15_000 : false,
+    staleTime: 10_000,
   });
 }
 
@@ -159,7 +161,8 @@ function isActivePath(pathname: string, to: string) {
 
 function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
   const { isSystemAdmin, roles, school } = useSchool();
-  const learnerWindow = useTeacherLearnerWindow(school?.id);
+  const needsLearnerWindow = roles.some((role) => role === "teacher" || role === "class_teacher");
+  const learnerWindow = useTeacherLearnerWindow(school?.id, needsLearnerWindow);
   const canTeacherSeeLearners = learnerWindow.data === true;
 
   const isStaffManager = roles.some(
