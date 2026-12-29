@@ -88,6 +88,21 @@ export function AiBilling({ schools }: { schools: School[] }) {
         <Tile label="Payments confirmed" value={kes(collected)} />
       </div>
 
+      <section className="space-y-3 rounded-xl border bg-card p-4" aria-label="AI API usage costs">
+        <div>
+          <h3 className="font-semibold">OpenAI API usage (recorded from deployment)</h3>
+          <p className="text-sm text-muted-foreground">Provider-reported tokens with an estimated USD cost using the saved model rates. This tracker currently records Curriculum Planner structured-generation calls; historical usage is unavailable.</p>
+        </div>
+        {d.apiCosts ? (
+          <div className="grid gap-3 sm:grid-cols-3">
+            <Tile label="Estimated API spend" value={`${Number(d.apiCosts.estimated_cost_usd ?? 0).toFixed(4)} USD`} />
+            <Tile label="API requests recorded" value={String(d.apiCosts.request_count ?? 0)} />
+            <Tile label="Input / output tokens" value={`${Number(d.apiCosts.input_tokens ?? 0).toLocaleString()} / ${Number(d.apiCosts.output_tokens ?? 0).toLocaleString()}`} />
+          </div>
+        ) : <p className="text-sm text-muted-foreground">No provider usage has been recorded yet.</p>}
+        <p className="text-xs text-muted-foreground">School-level cost attribution and KES profit calculations are not shown until each AI integration supplies a verified school ID and a configured exchange rate. Do not treat this partial total as the full OpenAI invoice.</p>
+      </section>
+
       <section className="rounded-xl border bg-card p-4 print:hidden" aria-label="AI Planner packages">
         <h3 className="font-semibold">Termly AI packages</h3>
         <p className="text-sm text-muted-foreground">Price and what each package allows in one term.</p>
