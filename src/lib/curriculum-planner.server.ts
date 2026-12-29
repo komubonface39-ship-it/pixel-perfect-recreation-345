@@ -97,6 +97,8 @@ export async function aiJson<T>(opts: {
   let buffer = "";
   let outputText = "";
   let failed = "";
+  let providerUsage: { input_tokens?: number; output_tokens?: number; input_tokens_details?: { cached_tokens?: number }; output_tokens_details?: { reasoning_tokens?: number } } | undefined;
+  let providerResponseId: string | null = res.headers.get("x-request-id");
 
   for (;;) {
     const { done, value } = await reader.read();
@@ -143,7 +145,7 @@ export async function aiJson<T>(opts: {
     }
   }
 
-  if (failed) {
+  if (providerUsage) {\n    const { recordOpenAiUsage } = await import("./ai-api-usage.server");\n    await recordOpenAiUsage({ usage: providerUsage, model: "gpt-6.3-astra", requestId: providerResponseId, operation: opts.schemaName });\n  }\n\n  if (failed) {
     return {
       ok: false,
       error: failed,
