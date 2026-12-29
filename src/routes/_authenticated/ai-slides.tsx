@@ -99,7 +99,8 @@ const visualTypeLabels: Record<VisualType, string> = {
 };
 
 export function AiSlides() {
-  const { school, isSystemAdmin } = useSchool();
+  const { school, isSystemAdmin, roles } = useSchool();
+  const canSavePresentation = isSystemAdmin || (!!school && school.status === "active" && roles.some((role) => role === "teacher" || role === "class_teacher"));
   const generate = useServerFn(generateAiSlides);
   const generateVisual = useServerFn(generateSlideVisual);
 
@@ -483,10 +484,8 @@ export function AiSlides() {
   }
 
   async function saveToMyDocuments() {
-    if (!isSystemAdmin) {
-      toast.error(
-        "Only the System Administrator can save presentations to My Documents.",
-      );
+    if (!canSavePresentation || !school?.id) {
+      toast.error("Saving presentations is available to staff linked to an active school.");
       return;
     }
 
@@ -837,7 +836,7 @@ export function AiSlides() {
             <div className="flex flex-wrap gap-2">
               <Button variant="outline" onClick={addSlide}><Plus className="mr-2 h-4 w-4" /> Add slide</Button>
               <Button variant="outline" onClick={() => generateAllVisuals(slides)} disabled={busy || slides.every((s) => s.visual_type === "none" || !s.visual_prompt.trim())}><ImagePlus className="mr-2 h-4 w-4" /> Generate all visuals</Button>
-              {isSystemAdmin && (
+              {canSavePresentation && (
                 <Button onClick={saveToMyDocuments} disabled={saving}>
                   {saving ? (
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
