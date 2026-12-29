@@ -23,4 +23,4 @@ USING (EXISTS (
   SELECT 1 FROM public.user_roles ur
   WHERE ur.id = user_role_id AND ur.user_id = auth.uid()
     AND ur.role = 'other_staff'
-));
+) OR public.is_system_admin(auth.uid()));
