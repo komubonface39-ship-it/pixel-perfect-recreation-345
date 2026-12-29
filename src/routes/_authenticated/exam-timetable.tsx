@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Printer, Save, Send } from "lucide-react";
+import { Download, Printer, Save, Send } from "lucide-react";
+import * as XLSX from "xlsx";
 import { toast } from "sonner";
 import { PageHeader, EmptyState } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
@@ -64,6 +65,25 @@ function ExamTimetable() {
   function addPaperPlacement() { const grade = selected[0]; if (!grade) return toast.error("Select a grade before adding an examination paper."); setData(v => ({ ...v, paperPlacements: [...(v.paperPlacements ?? []), { id: crypto.randomUUID(), day: DAYS[0], grade, paper: "", date: startDate, start: "08:30", end: "10:30", venue: "", teacher_ids: [] }] })); }
   function updatePaperPlacement(id: string, patch: Partial<PaperPlacement>) { setData(v => ({ ...v, paperPlacements: (v.paperPlacements ?? []).map(p => p.id === id ? { ...p, ...patch } : p) })); }
   function removePaperPlacement(id: string) { setData(v => ({ ...v, paperPlacements: (v.paperPlacements ?? []).filter(p => p.id !== id) })); }
+  function downloadEditableWorkbook() {
+    const teacherName = (id: string) => { const t = teachers.data?.find(x => x.id === id); return t ? t.first_name + " " + t.last_name : ""; };
+    const papers = (data.paperPlacements ?? []).map(p => ({ Day: p.day, Date: p.date, Grade: p.grade, Paper: p.paper, "Start Time": p.start, "End Time": p.end, Venue: p.venue, "Invigilating Teachers": p.teacher_ids.map(teacherName).filter(Boolean).join("; ") }));
+    const grid = data.rows.map(r => ({ Day: r.day, Level: r.band, Morning: r.morning, Midmorning: r.midmorning, Afternoon: r.afternoon }));
+    const settings = [
+      { Setting: "School", Value: school?.name ?? "" }, { Setting: "Timetable title", Value: title }, { Setting: "Term", Value: term }, { Setting: "Academic year", Value: year },
+      { Setting: "Start date", Value: startDate }, { Setting: "End date", Value: endDate },
+      ...Object.entries(data.sessionTimes).flatMap(([key, slot]) => [{ Setting: key + " start", Value: slot.start }, { Setting: key + " end", Value: slot.end }]),
+      { Setting: "Examination Officer", Value: data.examinationOfficer }, { Setting: "Deputy Head / Principal", Value: data.deputyPrincipal }, { Setting: "Date issued", Value: data.dateIssued },
+      { Setting: "Lower Primary notes", Value: data.lowerPrimaryNotes }, { Setting: "SNE notes", Value: data.sneNotes }, { Setting: "Candidate briefing", Value: data.rehearsalNotes },
+    ];
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(papers), "Paper Schedule");
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(grid), "Daily Timetable");
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(settings), "Settings");
+    const safeName = (title || "examination-timetable").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    XLSX.writeFile(wb, safeName + ".xlsx");
+    toast.success("Editable Excel timetable downloaded.");
+  }
   function toggleGrade(grade: string, checked: boolean) {
     const next = checked ? [...selected, grade] : selected.filter(g => g !== grade);
     setSelected(next);
@@ -118,7 +138,7 @@ function ExamTimetable() {
   return <div className="space-y-5">
     <PageHeader title="Examination Timetable" subtitle="Create one unified school examination schedule across Senior, Junior, Primary and Lower Primary." />
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <div className="flex flex-wrap gap-2"><Button variant="outline" onClick={startNew}>New timetable</Button><Button variant="outline" onClick={() => window.print()}><Printer className="mr-2 h-4 w-4"/>Print timetable</Button></div>
+      <div className="flex flex-wrap gap-2"><Button variant="outline" onClick={startNew}>New timetable</Button><Button variant="outline" onClick={downloadEditableWorkbook}><Download className="mr-2 h-4 w-4"/>Download editable Excel</Button><Button variant="outline" onClick={() => window.print()}><Printer className="mr-2 h-4 w-4"/>Print / Save PDF</Button></div>
       {activeId && <Badge variant="secondary">Editing saved timetable</Badge>}
     </div>
     <section className="rounded-xl border bg-card p-4 space-y-4">
