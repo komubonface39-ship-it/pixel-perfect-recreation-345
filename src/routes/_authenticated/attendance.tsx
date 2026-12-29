@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useSchool } from "@/lib/school-context";
+import { loadTeacherScope } from "@/lib/teacher-scope";
 import { classLabel, streamMatches } from "@/lib/class-match";
 import { SESSIONS, SESSION_LABEL, SESSION_OPTIONS, leftAfterMorning, statusLabel, summarizeRegister, totalAbsent, totalPresent, type Session } from "@/lib/attendance-register";
 import { ReportLetterhead, ReportSignatures } from "@/components/report-letterhead";
@@ -30,7 +31,7 @@ type Mark = { status: Status; reason: string };
 type Marks = Record<string, Record<Session, Mark>>;
 
 function Attendance() {
-  const { school, userId, canManage } = useSchool();
+  const { school, userId, canManage, email, roles } = useSchool();
   const qc = useQueryClient();
   const sid = school?.id;
   const [cls, setCls] = useState("");
@@ -39,9 +40,17 @@ function Attendance() {
   const [busy, setBusy] = useState(false);
 
   const { data: classes = [] } = useQuery({
-    queryKey: ["classes-list", sid],
+    queryKey: ["classes-list", sid, email, roles],
     enabled: !!sid,
-    queryFn: async () => (await supabase.from("classes").select("*").eq("school_id", sid!).order("grade")).data ?? [],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("classes").select("*").eq("school_id", sid!).order("grade");
+      if (error) throw error;
+      if (roles.includes("teacher") || roles.includes("class_teacher")) {
+        const scope = await loadTeacherScope(sid!, email);
+        return (data ?? []).filter((row) => scope.classTeacherClassIds.includes(row.id));
+      }
+      return data ?? [];
+    },
   });
   const klass = classes.find((c) => c.id === cls);
 
