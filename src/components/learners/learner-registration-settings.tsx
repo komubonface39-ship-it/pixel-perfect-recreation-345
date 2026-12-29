@@ -56,12 +56,14 @@ export function LearnerRegistrationSettings({ schoolId }: { schoolId: string }) 
     try {
       const { data: auth } = await supabase.auth.getUser();
       if (!auth.user) throw new Error("Please sign in again.");
-      const now = new Date().toISOString();
+      const now = new Date();
+      const closesAt = now.toISOString();
+      const opensAt = new Date(now.getTime() - 60_000).toISOString();
       const { error } = await (supabase as any).from("learner_registration_windows").upsert({
-        school_id: schoolId, opens_at: now, closes_at: now, updated_by: auth.user.id, updated_at: now,
+        school_id: schoolId, opens_at: opensAt, closes_at: closesAt, updated_by: auth.user.id, updated_at: closesAt,
       }, { onConflict: "school_id" });
       if (error) throw error;
-      setOpens(nairobiInput(now)); setCloses(nairobiInput(now)); setSaved(true);
+      setOpens(nairobiInput(opensAt)); setCloses(nairobiInput(closesAt)); setSaved(true);
       toast.success("Teacher learner registration is now closed.");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not close registration.");
