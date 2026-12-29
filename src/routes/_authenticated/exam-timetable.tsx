@@ -19,7 +19,8 @@ type DayKey = "Day 1 (Mon)" | "Day 2 (Tue)" | "Day 3 (Wed)" | "Day 4 (Thu)" | "D
 type TimetableRow = { id: string; day: DayKey; band: Band; morning: string; midmorning: string; afternoon: string };
 type LegacySession = { id: string; grade: string; date: string; subject_id: string; start: string; end: string; venue: string; instructions: string };
 type ExamTimeSlot = { start: string; end: string };
-type TimetableData = { rows: TimetableRow[]; sessionTimes: { morning: ExamTimeSlot; midmorning: ExamTimeSlot; afternoon: ExamTimeSlot; break: ExamTimeSlot; lunch: ExamTimeSlot }; lowerPrimaryNotes: string; sneNotes: string; rehearsalNotes: string; examinationOfficer: string; deputyPrincipal: string; dateIssued: string; legacySessions?: LegacySession[] };
+type PaperPlacement = { id: string; day: DayKey; grade: string; paper: string; date: string; start: string; end: string; venue: string; teacher_ids: string[] };
+type TimetableData = { rows: TimetableRow[]; paperPlacements: PaperPlacement[]; sessionTimes: { morning: ExamTimeSlot; midmorning: ExamTimeSlot; afternoon: ExamTimeSlot; break: ExamTimeSlot; lunch: ExamTimeSlot }; lowerPrimaryNotes: string; sneNotes: string; rehearsalNotes: string; examinationOfficer: string; deputyPrincipal: string; dateIssued: string; legacySessions?: LegacySession[] };
 type ExamRow = { id: string; title: string; term: number; academic_year: number; start_date: string | null; end_date: string | null; selected_grades: string[]; entries: TimetableData | LegacySession[]; status: "draft" | "published" };
 const DAYS: DayKey[] = ["Day 1 (Mon)", "Day 2 (Tue)", "Day 3 (Wed)", "Day 4 (Thu)", "Day 5 (Fri)"];
 const BANDS: Band[] = ["Senior", "Junior", "Primary", "Lower Primary"];
@@ -33,7 +34,7 @@ const bandFor = (grade: string): Band | null => {
 };
 const blankRows = (bands: Band[]): TimetableRow[] => DAYS.flatMap(day => bands.map(band => ({ id: crypto.randomUUID(), day, band, morning: "", midmorning: "", afternoon: "" })));
 const DEFAULT_SESSION_TIMES = { morning: { start: "08:30", end: "10:30" }, midmorning: { start: "11:00", end: "13:00" }, afternoon: { start: "14:00", end: "16:00" }, break: { start: "10:30", end: "11:00" }, lunch: { start: "13:00", end: "14:00" } };
-const emptyData = (): TimetableData => ({ rows: [], sessionTimes: DEFAULT_SESSION_TIMES, lowerPrimaryNotes: "Conduct short oral and observation tasks during Day 1–3 morning and midmorning sessions in English, Kiswahili/KSL, Indigenous Languages, Mathematics, Environmental Activities, CRE/IRE/HRE and Creative Activities.", sneNotes: "Grant 10–30 extra minutes per paper for learners requiring approved SNE time extensions, including Hearing Impaired and Braille candidates.", rehearsalNotes: "Hold a 60–90 minute candidate briefing on the Friday before Day 1 to confirm seating and examination room rules.", examinationOfficer: "", deputyPrincipal: "", dateIssued: "" });
+const emptyData = (): TimetableData => ({ rows: [], paperPlacements: [], sessionTimes: DEFAULT_SESSION_TIMES, lowerPrimaryNotes: "Conduct short oral and observation tasks during Day 1–3 morning and midmorning sessions in English, Kiswahili/KSL, Indigenous Languages, Mathematics, Environmental Activities, CRE/IRE/HRE and Creative Activities.", sneNotes: "Grant 10–30 extra minutes per paper for learners requiring approved SNE time extensions, including Hearing Impaired and Braille candidates.", rehearsalNotes: "Hold a 60–90 minute candidate briefing on the Friday before Day 1 to confirm seating and examination room rules.", examinationOfficer: "", deputyPrincipal: "", dateIssued: "" });
 const formatTime = (value: string) => { const [hour, minute] = value.split(":").map(Number); const suffix = hour >= 12 ? "p.m." : "a.m."; const displayHour = hour % 12 || 12; return `${displayHour}:${String(minute).padStart(2, "0")} ${suffix}`; };
 const formatRange = (slot: ExamTimeSlot) => `${formatTime(slot.start)}–${formatTime(slot.end)}`;
 export const Route = createFileRoute("/_authenticated/exam-timetable")({
@@ -55,10 +56,14 @@ function ExamTimetable() {
   const [activeId, setActiveId] = useState("");
   const [busy, setBusy] = useState(false);
   const classes = useQuery({ queryKey: ["exam-classes", schoolId], enabled: !!schoolId, queryFn: async () => { const { data, error } = await supabase.from("classes").select("id,grade").eq("school_id", schoolId!).order("grade"); if (error) throw error; return data ?? []; } });
+  const teachers = useQuery({ queryKey: ["exam-officials", schoolId], enabled: !!schoolId, queryFn: async () => { const { data, error } = await supabase.from("teachers").select("id,first_name,last_name,status").eq("school_id", schoolId!).order("last_name"); if (error) throw error; return (data ?? []).filter(t => !t.status || t.status === "active"); } });
   const records = useQuery({ queryKey: ["exam-timetables", schoolId], enabled: !!schoolId, queryFn: async () => { const { data, error } = await db.from("exam_timetables").select("*").eq("school_id", schoolId).order("academic_year", { ascending: false }).order("term", { ascending: false }); if (error) throw error; return (data ?? []) as ExamRow[]; } });
   const available = useMemo(() => ALL_GRADES.filter(g => (classes.data ?? []).some(c => c.grade.trim() === g)), [classes.data]);
   const selectedBands = useMemo(() => BANDS.filter(b => selected.some(g => bandFor(g) === b)), [selected]);
   const legacySessions = data.legacySessions ?? [];
+  function addPaperPlacement() { const grade = selected[0]; if (!grade) return toast.error("Select a grade before adding an examination paper."); setData(v => ({ ...v, paperPlacements: [...(v.paperPlacements ?? []), { id: crypto.randomUUID(), day: DAYS[0], grade, paper: "", date: startDate, start: "08:30", end: "10:30", venue: "", teacher_ids: [] }] })); }
+  function updatePaperPlacement(id: string, patch: Partial<PaperPlacement>) { setData(v => ({ ...v, paperPlacements: (v.paperPlacements ?? []).map(p => p.id === id ? { ...p, ...patch } : p) })); }
+  function removePaperPlacement(id: string) { setData(v => ({ ...v, paperPlacements: (v.paperPlacements ?? []).filter(p => p.id !== id) })); }
   function toggleGrade(grade: string, checked: boolean) {
     const next = checked ? [...selected, grade] : selected.filter(g => g !== grade);
     setSelected(next);
@@ -93,7 +98,8 @@ function ExamTimetable() {
   async function save(publish = false) {
     if (!schoolId || !canManage) return;
     if (!title.trim() || !selected.length || !startDate || !endDate || endDate < startDate) return toast.error("Enter a title, select grades and provide a valid examination date range.");
-    if (!data.rows.length || !data.rows.some(r => r.morning.trim() || r.midmorning.trim() || r.afternoon.trim())) return toast.error("Add at least one session to the timetable.");
+    if (!data.rows.length || !data.rows.some(r => r.morning.trim() || r.midmorning.trim() || r.afternoon.trim()) && !(data.paperPlacements ?? []).length) return toast.error("Add timetable sessions or at least one examination paper.");
+    if ((data.paperPlacements ?? []).some(p => !p.grade || !selected.includes(p.grade) || !p.paper.trim() || !p.date || !p.start || !p.end || p.start >= p.end)) return toast.error("Complete every paper placement and ensure its end time is after its start time.");
     setBusy(true);
     const payload = { school_id: schoolId, title: title.trim(), term: Number(term), academic_year: Number(year), start_date: startDate, end_date: endDate, selected_grades: selected, entries: data, status: publish ? "published" : "draft", updated_at: new Date().toISOString() };
     const result = activeId
@@ -105,8 +111,8 @@ function ExamTimetable() {
     toast.success(publish ? "Unified examination timetable published." : "Unified examination timetable saved as draft.");
   }
   if (!school) return <EmptyState>Select a school first.</EmptyState>;
-  if (classes.isError || records.isError) return <EmptyState>Examination timetables could not be loaded. Refresh to try again.</EmptyState>;
-  if (!classes.data || !records.data) return <p className="text-muted-foreground">Loading examination workspace…</p>;
+  if (classes.isError || records.isError || teachers.isError) return <EmptyState>Examination timetables could not be loaded. Refresh to try again.</EmptyState>;
+  if (!classes.data || !records.data || !teachers.data) return <p className="text-muted-foreground">Loading examination workspace…</p>;
   return <div className="space-y-5">
     <PageHeader title="Examination Timetable" subtitle="Create one unified school examination schedule across Senior, Junior, Primary and Lower Primary." />
     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -129,7 +135,22 @@ function ExamTimetable() {
         <p className="text-xs text-muted-foreground">Senior: Grades 10–12 · Junior: Grades 7–9 · Primary: Grades 4–6 · Lower Primary: Grades 1–3 and PP1–PP2.</p>
       </div>
     </section>
+    <section className="rounded-xl border bg-card p-4 space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="font-semibold">Examination papers &amp; invigilation</h2><p className="text-sm text-muted-foreground">Set the exact date and time for each paper and assign the teachers officiating it.</p></div><Button size="sm" onClick={addPaperPlacement} disabled={!canManage || !selected.length}>Add paper placement</Button></div>
+      {(data.paperPlacements ?? []).length === 0 ? <p className="rounded-lg border border-dashed p-5 text-center text-sm text-muted-foreground">No individual papers added yet. Add a paper to set its exact sitting time and invigilators.</p> :
+      <div className="space-y-3">{data.paperPlacements.map(p => <div key={p.id} className="grid gap-3 rounded-lg border p-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="space-y-1"><Label>Examination day</Label><Select value={p.day} disabled={!canManage} onValueChange={v=>updatePaperPlacement(p.id,{day:v as DayKey})}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent>{DAYS.map(d=><SelectItem key={d} value={d}>{d}</SelectItem>)}</SelectContent></Select></div>
+        <div className="space-y-1"><Label>Grade</Label><Select value={p.grade} disabled={!canManage} onValueChange={v=>updatePaperPlacement(p.id,{grade:v})}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent>{selected.map(g=><SelectItem key={g} value={g}>{g}</SelectItem>)}</SelectContent></Select></div>
+        <div className="space-y-1"><Label>Paper / Subject</Label><Input value={p.paper} disabled={!canManage} placeholder="e.g. Mathematics Paper 1" onChange={e=>updatePaperPlacement(p.id,{paper:e.target.value})}/></div>
+        <div className="space-y-1"><Label>Examination date</Label><Input type="date" value={p.date} min={startDate || undefined} max={endDate || undefined} disabled={!canManage} onChange={e=>updatePaperPlacement(p.id,{date:e.target.value})}/></div>
+        <div className="grid grid-cols-2 gap-2"><div className="space-y-1"><Label>Paper starts</Label><Input type="time" value={p.start} disabled={!canManage} onChange={e=>updatePaperPlacement(p.id,{start:e.target.value})}/></div><div className="space-y-1"><Label>Paper ends</Label><Input type="time" value={p.end} disabled={!canManage} onChange={e=>updatePaperPlacement(p.id,{end:e.target.value})}/></div></div>
+        <div className="space-y-1"><Label>Room / Venue</Label><Input value={p.venue} disabled={!canManage} placeholder="Exam room" onChange={e=>updatePaperPlacement(p.id,{venue:e.target.value})}/></div>
+        <div className="space-y-1 sm:col-span-2"><Label>Invigilating teachers</Label><div className="grid max-h-36 grid-cols-1 gap-2 overflow-y-auto rounded-md border p-2 sm:grid-cols-2">{teachers.data.map(t=><label key={t.id} className="flex items-center gap-2 text-sm"><Checkbox checked={p.teacher_ids.includes(t.id)} disabled={!canManage} onCheckedChange={checked=>updatePaperPlacement(p.id,{teacher_ids:checked===true?[...p.teacher_ids,t.id]:p.teacher_ids.filter(id=>id!==t.id)})}/>{t.first_name} {t.last_name}</label>)}</div></div>
+        <div className="flex items-end justify-end"><Button variant="ghost" size="sm" disabled={!canManage} onClick={()=>removePaperPlacement(p.id)}>Remove paper</Button></div>
+      </div>)}</div>}
+    </section>
     <div id="exam-print" className="space-y-4">
+      {(data.paperPlacements ?? []).length > 0 && <section className="rounded-xl border bg-card p-4"><h3 className="font-semibold mb-2">Paper Schedule &amp; Invigilation</h3><div className="overflow-x-auto"><table className="w-full border-collapse text-sm"><thead><tr><th className="border p-2 text-left">Day / Date</th><th className="border p-2 text-left">Grade</th><th className="border p-2 text-left">Paper</th><th className="border p-2 text-left">Time</th><th className="border p-2 text-left">Venue</th><th className="border p-2 text-left">Invigilators</th></tr></thead><tbody>{data.paperPlacements.slice().sort((a,b)=>a.date.localeCompare(b.date)||a.start.localeCompare(b.start)).map(p=><tr key={p.id}><td className="border p-2">{p.day}<br/>{p.date}</td><td className="border p-2">{p.grade}</td><td className="border p-2">{p.paper}</td><td className="border p-2">{formatTime(p.start)}–{formatTime(p.end)}</td><td className="border p-2">{p.venue}</td><td className="border p-2">{p.teacher_ids.map(id=>{const t=teachers.data.find(x=>x.id===id);return t?\x60${t.first_name} ${t.last_name}\x60:null;}).filter(Boolean).join(", ") || "Not assigned"}</td></tr>)}</tbody></table></div></section>}
       <section className="rounded-xl border bg-card p-4 space-y-3">
         <div className="text-center space-y-1"><h1 className="text-xl font-bold tracking-wide text-primary uppercase">{school.name}</h1><h2 className="text-lg font-bold uppercase">{title}</h2><p className="text-sm text-muted-foreground">Senior School (Grades 10–12) · Junior School (Grades 7–9) · Primary School (Grades 4–6), with Lower Primary Notes</p><p className="text-sm font-medium">Term {term} / {year} · {startDate || "Exam start"} to {endDate || "Exam end"}</p></div>
         <div className="flex items-center justify-between gap-2"><h3 className="font-semibold">Unified examination programme</h3><span className="text-xs text-muted-foreground">{selected.length} grades selected</span></div>
