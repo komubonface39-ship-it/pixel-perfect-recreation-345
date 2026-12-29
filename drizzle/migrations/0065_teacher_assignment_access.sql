@@ -158,10 +158,7 @@ FOR INSERT TO authenticated WITH CHECK (
         public.can_manage_school(auth.uid(), a.school_id)
         OR (
           c.id = a.class_id
-          AND (
-            c.class_teacher_id = public.teacher_record_id(auth.uid(), a.school_id)
-            OR public.is_assigned_subject_teacher(auth.uid(), a.school_id, a.class_id, a.subject_id)
-          )
+          AND public.is_assigned_subject_teacher(auth.uid(), a.school_id, a.class_id, a.subject_id)
         )
       )
   )
