@@ -35,7 +35,7 @@ export async function recordOpenAiUsage(args: {
   const cost = (uncached * rate.input + cached * rate.cached + output * rate.output) / 1_000_000;
   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { error } = await supabaseAdmin.from("ai_api_usage").insert({
+    const { error } = await (supabaseAdmin as any).from("ai_api_usage").insert({
       school_id: args.schoolId ?? null,
       operation: args.operation,
       model: args.model,
