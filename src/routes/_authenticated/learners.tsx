@@ -86,7 +86,7 @@ function StatCard({
 }
 
 function Learners() {
-  const { school, canManage } = useSchool();
+  const { school, canManageLearnersLearners } = useSchool();
   const qc = useQueryClient();
 
   const [q, setQ] = useState("");
@@ -173,7 +173,7 @@ function Learners() {
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
-    if (!sid || !canManage) return;
+    if (!sid || !canManageLearners) return;
 
     const cleaned = Object.fromEntries(
       Object.entries(form).map(([key, value]) => [key, value.trim()]),
@@ -229,7 +229,7 @@ function Learners() {
   // Promote every active learner in the selected grade.
   // Search, current page, stream and status filters do not restrict this operation.
   async function promoteWholeClass() {
-    if (!sid || !canManage || grade === "all" || promoting || isFetching) return;
+    if (!sid || !canManageLearners || grade === "all" || promoting || isFetching) return;
 
     const next = nextGrade(grade);
     setPromoting(true);
@@ -300,7 +300,7 @@ function Learners() {
 
   // Snapshot every active learner before updates so nobody can be promoted twice.
   async function promoteAllLearners() {
-    if (!sid || !canManage || promoting || isFetching) return;
+    if (!sid || !canManageLearners || promoting || isFetching) return;
     setPromoting(true);
     try {
       const roster = await fetchPromotionRoster(supabase, sid);
@@ -358,7 +358,7 @@ function Learners() {
         title="Learners Module"
         subtitle={`Manage learner records, admissions, assessment numbers, class placement and performance at ${school.name}.`}
         action={
-          canManage ? (
+          canManageLearners ? (
             <div className="flex flex-wrap gap-2">
               <BulkRegister
                 schoolId={school.id}
@@ -530,7 +530,7 @@ function Learners() {
             </div>
           </div>
 
-          {canManage && (
+          {canManageLearners && (
             <div className="flex flex-wrap items-center gap-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3">
               <div className="flex flex-1 items-center gap-2 text-sm text-emerald-950">
                 <ArrowUpCircle className="h-5 w-5 shrink-0 text-emerald-700" />
@@ -543,7 +543,7 @@ function Learners() {
             </div>
           )}
 
-          {canManage && grade !== "all" && (
+          {canManageLearners && grade !== "all" && (
             <div className="flex flex-wrap items-center gap-3 rounded-lg border border-blue-100 bg-blue-50 p-3">
               <div className="flex flex-1 items-center gap-2 text-sm text-blue-900">
                 <ArrowUpCircle className="h-5 w-5 shrink-0 text-blue-600" />
