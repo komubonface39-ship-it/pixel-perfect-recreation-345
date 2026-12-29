@@ -134,7 +134,7 @@ function isActivePath(pathname: string, to: string) {
 }
 
 function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
-  const { isSystemAdmin, roles } = useSchool();
+  const { isSystemAdmin, roles, school } = useSchool();
 
   const isStaffManager = roles.some(
     (role) => role === "headteacher" || role === "deputy_headteacher"
@@ -161,7 +161,7 @@ function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
     const available = navItems.filter(
       (item) =>
         (!("adminOnly" in item) || isSystemAdmin) &&
-        (!("teacherOnly" in item) || roles.some((role) => role === "teacher" || role === "class_teacher") || isSystemAdmin) &&
+        (!("teacherOnly" in item) || (school?.status === "active" && roles.some((role) => role === "teacher" || role === "class_teacher")) || isSystemAdmin) &&
         (!("staffOnly" in item) || hasStaffAttendanceRole || isSystemAdmin) &&
         (!("staffManagerOnly" in item) || isStaffManager || isSystemAdmin) &&
         (!("staffManagerOrAdminOnly" in item) || isStaffManager || isSystemAdmin)
@@ -229,7 +229,7 @@ function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
         items: itemsFor("insights"),
       },
     ].filter((group) => group.items.length > 0);
-  }, [hasStaffAttendanceRole, isStaffManager, isSystemAdmin]);
+  }, [hasStaffAttendanceRole, isStaffManager, isSystemAdmin, roles, school?.status]);
 
   useEffect(() => {
     const current = groups.find((group) =>
