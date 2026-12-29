@@ -10,6 +10,26 @@ import {
   useRouterState,
 } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+
+function useTeacherLearnerWindow(schoolId?: string) {
+  return useQuery({
+    queryKey: ["teacher-learner-window", schoolId],
+    enabled: Boolean(schoolId),
+    queryFn: async () => {
+      if (!schoolId) return false;
+      const { data, error } = await supabase
+        .from("learner_registration_windows")
+        .select("opens_at, closes_at")
+        .eq("school_id", schoolId)
+        .maybeSingle();
+      if (error) throw error;
+      const now = Date.now();
+      return Boolean(data && now >= new Date(data.opens_at).getTime() && now < new Date(data.closes_at).getTime());
+    },
+    refetchInterval: 5_000,
+    staleTime: 0,
+  });
+}
 import { useEffect, useMemo, useState } from "react";
 import {
   Activity,
@@ -138,6 +158,8 @@ function isActivePath(pathname: string, to: string) {
 
 function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
   const { isSystemAdmin, roles, school } = useSchool();
+  const learnerWindow = useTeacherLearnerWindow(school?.id);
+  const canTeacherSeeLearners = learnerWindow.data === true;
 
   const isStaffManager = roles.some(
     (role) => role === "headteacher" || role === "deputy_headteacher"
@@ -172,6 +194,7 @@ function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
         (!isLibrarianOnly || item.to === "/library") &&
         (!isParentOnly || item.to === "/parent-portal") &&
         (!("adminOnly" in item) || isSystemAdmin) &&
+        (item.to !== "/learners" || isSystemAdmin || !roles.some((role) => role === "teacher" || role === "class_teacher") || canTeacherSeeLearners) &&
         (!("teacherOnly" in item) || (school?.status === "active" && roles.some((role) => role === "teacher" || role === "class_teacher")) || isSystemAdmin) &&
         (!("staffOnly" in item) || hasStaffAttendanceRole || isSystemAdmin) &&
         (!("staffManagerOnly" in item) || isStaffManager || isSystemAdmin) &&
@@ -262,7 +285,7 @@ function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
         items: itemsFor("insights"),
       },
     ].filter((group) => group.items.length > 0);
-  }, [hasStaffAttendanceRole, isStaffManager, isSystemAdmin, roles, school?.status]);
+  }, [canTeacherSeeLearners, hasStaffAttendanceRole, isStaffManager, isSystemAdmin, roles, school?.status]);
 
   useEffect(() => {
     const current = groups.find((group) =>
@@ -401,6 +424,7 @@ function Shell() {
   const pathname = useRouterState({
     select: (state) => state.location.pathname,
   });
+  const learnerWindow = useTeacherLearnerWindow(school?.id);
 
   useEffect(() => {
     const librarianOnly = roles.includes("librarian") && !isSystemAdmin;
@@ -423,7 +447,7 @@ function Shell() {
     if (!restrictedTeacher || isSystemAdmin) return;
     const allowed = [
       "/dashboard",
-      "/learners",
+      ...(learnerWindow.data === true ? ["/learners"] : []),
       "/attendance",
       "/staff-attendance",
       "/staff-attendance-corrections",
@@ -438,10 +462,11 @@ function Shell() {
       "/career",
       "/notifications",
     ];
+    if (learnerWindow.isPending && isActivePath(pathname, "/learners")) return;
     if (!allowed.some((path) => isActivePath(pathname, path))) {
       navigate({ to: "/dashboard", replace: true });
     }
-  }, [isSystemAdmin, navigate, pathname, roles]);
+  }, [isSystemAdmin, learnerWindow.data, learnerWindow.isPending, navigate, pathname, roles]);
 
   const applications = useSchoolApplications();
   const notices = unseenDecisions(applications.data ?? [], userId);
