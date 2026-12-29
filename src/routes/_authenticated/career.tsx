@@ -85,7 +85,7 @@ function CareerGuidance() {
   const [learnerId, setLearnerId] = useState("");
 
   const { data: base } = useQuery({
-    queryKey: ["career-base", sid, email, roles],
+    queryKey: ["career-base", sid, userId, roles],
     enabled: !!sid,
     queryFn: async () => {
       const [s, q, t, l, c, classes] = await Promise.all([
@@ -125,7 +125,7 @@ function CareerGuidance() {
       ]);
 
       const restrictedTeacher = roles.includes("teacher") || roles.includes("class_teacher");
-      const scope = restrictedTeacher ? await loadTeacherScope(sid!, email) : null;
+      const scope = restrictedTeacher ? await loadTeacherScope(sid!, userId) : null;
       const allowedClassIds = new Set(scope?.classTeacherClassIds ?? []);
       const teacherClasses = (classes.data ?? []).filter((row) => allowedClassIds.has(row.id));
       const scopedLearners = restrictedTeacher
