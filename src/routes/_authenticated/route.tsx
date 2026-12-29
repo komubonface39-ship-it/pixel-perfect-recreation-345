@@ -52,6 +52,7 @@ import { checkSchoolOnboarding } from "@/lib/school-onboarding.functions";
 import { ROLE_LABELS, SchoolProvider, useSchool } from "@/lib/school-context";
 import { APPROVED_STAFF_ATTENDANCE_ROLES } from "@/lib/staff-attendance";
 import { billingBlocked } from "@/lib/billing";
+import { canAccessWorkspaceArea } from "@/lib/role-permissions";
 import {
   decisionMessage,
   moduleBlocked,
@@ -164,7 +165,10 @@ function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
         (!("teacherOnly" in item) || (school?.status === "active" && roles.some((role) => role === "teacher" || role === "class_teacher")) || isSystemAdmin) &&
         (!("staffOnly" in item) || hasStaffAttendanceRole || isSystemAdmin) &&
         (!("staffManagerOnly" in item) || isStaffManager || isSystemAdmin) &&
-        (!("staffManagerOrAdminOnly" in item) || isStaffManager || isSystemAdmin)
+        (!("staffManagerOrAdminOnly" in item) || isStaffManager || isSystemAdmin) &&
+        (item.group === "schools"
+          ? isSystemAdmin || roles.some((role) => ["school_admin", "headteacher", "deputy_headteacher"].includes(role))
+          : canAccessWorkspaceArea(roles, item.group, isSystemAdmin))
     );
 
     const itemsFor = (id: string) =>
