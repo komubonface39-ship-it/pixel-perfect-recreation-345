@@ -32,7 +32,7 @@ export const Route = createFileRoute("/_authenticated/curriculum-planner")({
 
 function CurriculumPlanner() {
   const { isSystemAdmin, roles, school, loading } = useSchool();
-  const { tab = "dashboard", doc, scheme } = Route.useSearch();
+  const { tab: requestedTab, doc, scheme } = Route.useSearch();
   const navigate = Route.useNavigate();
   const go = (s: { tab?: Tab; doc?: string; scheme?: string }) => navigate({ to: ".", search: s });
   const open = (id: string) => go({ tab: isSystemAdmin ? "documents" : "saved", doc: id });
@@ -40,6 +40,7 @@ function CurriculumPlanner() {
   if (loading) return <p className="text-sm text-muted-foreground">Loading…</p>;
   const canUseActivities = isSystemAdmin || roles.some((role) => ["school_admin", "headteacher", "deputy_headteacher", "teacher", "class_teacher", "career_teacher", "sports_coordinator"].includes(role));
   const isActiveSchoolTeacher = !!school && school.status === "active" && roles.some((role) => role === "teacher" || role === "class_teacher");
+  const tab: Tab = requestedTab ?? (isActiveSchoolTeacher && !isSystemAdmin ? "scheme" : "dashboard");
   const teacherTabs: Tab[] = ["scheme", "lesson", "saved"];
   const canUseTeacherPlanner = isSystemAdmin || isActiveSchoolTeacher;
   if (!isSystemAdmin && !canUseActivities && !isActiveSchoolTeacher) return (
