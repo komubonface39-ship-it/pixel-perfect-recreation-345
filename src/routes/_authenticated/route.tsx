@@ -555,18 +555,18 @@ function Shell() {
               )}
 
               {!(roles.includes("librarian") && !isSystemAdmin) && (
-              <Button
-                asChild
-                variant="outline"
-                size="icon"
-                className="h-9 w-9 shrink-0"
-                aria-label="Open notifications"
-              >
+                <Button
+                  asChild
+                  variant="outline"
+                  size="icon"
+                  className="h-9 w-9 shrink-0"
+                  aria-label="Open notifications"
+                >
+                  <Link to="/notifications">
+                    <Bell className="h-4 w-4" />
+                  </Link>
+                </Button>
               )}
-                <Link to="/notifications">
-                  <Bell className="h-4 w-4" />
-                </Link>
-              </Button>
 
               <div className="hidden min-w-0 flex-col items-end lg:flex">
                 <span className="max-w-52 truncate text-xs font-medium text-foreground">
