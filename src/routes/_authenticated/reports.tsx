@@ -11,6 +11,7 @@ import { Printer, Save, Send, CheckCheck, Download, Sparkles } from "lucide-reac
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useSchool } from "@/lib/school-context";
+import { loadTeacherScope } from "@/lib/teacher-scope";
 import { summarizeSubjects } from "@/lib/report-summary";
 import { abbrFor, bandFor, bandForAvpl, buildMerit, headRemarkFor } from "@/lib/kjsea";
 import { streamMatches } from "@/lib/class-match";
@@ -41,7 +42,7 @@ export const Route = createFileRoute("/_authenticated/reports")({
 });
 
 function Reports() {
-  const { school, canManage } = useSchool();
+  const { school, canManage, userId, roles } = useSchool();
   const qc = useQueryClient();
   const sid = school?.id;
   const schoolContactsQuery = useQuery({
@@ -107,7 +108,12 @@ function Reports() {
         supabase.from("subjects").select("*").eq("school_id", sid).order("name"),
       ]);
       for (const result of [t, c, s]) if (result.error) throw result.error;
-      return { terms: t.data ?? [], classes: c.data ?? [], subjects: s.data ?? [] };
+      const restrictedTeacher = roles.includes("teacher") || roles.includes("class_teacher");
+      const scope = restrictedTeacher ? await loadTeacherScope(sid, userId) : null;
+      const classes = restrictedTeacher
+        ? (c.data ?? []).filter((row) => scope!.classTeacherClassIds.includes(row.id))
+        : c.data ?? [];
+      return { terms: t.data ?? [], classes, subjects: s.data ?? [] };
     },
   });
   useEffect(() => { if (base && !termId) setTermId(base.terms.find((t) => t.is_current)?.id ?? base.terms[0]?.id ?? ""); }, [base, termId]);
