@@ -20,11 +20,14 @@ async function access(db:SupabaseClient<Database>,uid:string,sid:string){
   db.rpc("can_manage_school",{_uid:uid,_school:sid}),
   db.rpc("is_school_staff",{_uid:uid,_school:sid}),
   db.from("teachers").select("id").eq("school_id",sid).eq("auth_user_id",uid).eq("status","active").maybeSingle(),
+  db.from("user_roles").select("role").eq("school_id",sid).eq("user_id",uid),
  ]);
- for(const r of [admin,manager,staff,teacher])if(r.error)throw r.error;
+ for(const r of [admin,manager,staff,teacher,roles])if(r.error)throw r.error;
  if(!admin.data && !staff.data)throw new Error("You are not authorized to access this school's end-term reports.");
  const manage=!!admin.data || !!manager.data;
- if(manage || !teacher.data)return {manage,classTeacherClassIds:null as string[]|null};
+ if(manage)return {manage,classTeacherClassIds:null as string[]|null};
+ const isTeacher=(roles.data??[]).some(row=>row.role==="teacher" || row.role==="class_teacher");
+ if(!teacher.data)return {manage,classTeacherClassIds:isTeacher ? [] : null as string[]|null};
  const assigned=await db.from("classes").select("id").eq("school_id",sid).eq("class_teacher_id",teacher.data.id);
  if(assigned.error)throw assigned.error;
  return {manage,classTeacherClassIds:(assigned.data??[]).map(row=>row.id)};
