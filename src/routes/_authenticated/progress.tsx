@@ -40,7 +40,7 @@ function Progress() {
   const [classId, setClassId] = useState("");
   const [termId, setTermId] = useState("");
   const base = useQuery({
-    queryKey: ["progress-base", sid, email, roles],
+    queryKey: ["progress-base", sid, userId, roles],
     enabled: !!sid,
     queryFn: async () => {
       const [c, t] = await Promise.all([
@@ -50,7 +50,7 @@ function Progress() {
       if (c.error) throw c.error;
       if (t.error) throw t.error;
       const restrictedTeacher = roles.includes("teacher") || roles.includes("class_teacher");
-      const scope = restrictedTeacher ? await loadTeacherScope(sid!, email) : null;
+      const scope = restrictedTeacher ? await loadTeacherScope(sid!, userId) : null;
       const classes = restrictedTeacher
         ? (c.data ?? []).filter((row) => scope!.teachingClassIds.includes(row.id))
         : c.data ?? [];
