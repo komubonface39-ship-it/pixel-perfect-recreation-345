@@ -393,6 +393,30 @@ function Shell() {
     select: (state) => state.location.pathname,
   });
 
+  useEffect(() => {
+    const restrictedTeacher = roles.includes("teacher") || roles.includes("class_teacher");
+    if (!restrictedTeacher || isSystemAdmin) return;
+    const allowed = [
+      "/dashboard",
+      "/attendance",
+      "/staff-attendance",
+      "/staff-attendance-corrections",
+      "/attendance-report",
+      "/assessments",
+      "/reports",
+      "/end-term-reports",
+      "/curriculum-planner",
+      "/progress",
+      "/timetable",
+      "/exam-timetable",
+      "/career",
+      "/notifications",
+    ];
+    if (!allowed.some((path) => isActivePath(pathname, path))) {
+      navigate({ to: "/dashboard", replace: true });
+    }
+  }, [isSystemAdmin, navigate, pathname, roles]);
+
   const applications = useSchoolApplications();
   const notices = unseenDecisions(applications.data ?? [], userId);
   const blocked = moduleBlocked(pathname, school?.status, isSystemAdmin);
