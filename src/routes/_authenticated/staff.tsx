@@ -72,6 +72,7 @@ function Staff() {
 
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<AppRole>("teacher");
+  const [customRoleTitle, setCustomRoleTitle] = useState("");
   const [busy, setBusy] = useState(false);
 
   const [destinations, setDestinations] = useState<
@@ -107,12 +108,14 @@ function Staff() {
         data: {
           email,
           role,
+          customRoleTitle: role === "other_staff" ? customRoleTitle : "",
           schoolId: sid,
         },
       });
 
       toast.success("Access granted successfully.");
       setEmail("");
+      setCustomRoleTitle("");
       qc.invalidateQueries({ queryKey: ["staff", sid] });
     } catch (err) {
       toast.error((err as Error).message);
@@ -253,7 +256,18 @@ function Staff() {
           </SelectContent>
         </Select>
 
-        <Button type="submit" disabled={busy || !sid}>
+        {role === "other_staff" && (
+          <Input
+            required
+            maxLength={80}
+            placeholder="Enter staff title (e.g. Bursar, Nurse, ICT Officer)"
+            value={customRoleTitle}
+            onChange={(e) => setCustomRoleTitle(e.target.value)}
+            className="w-64"
+          />
+        )}
+
+        <Button type="submit" disabled={busy || !sid || (role === "other_staff" && !customRoleTitle.trim())}>
           {busy ? "Granting..." : "Grant access"}
         </Button>
       </form>
@@ -295,7 +309,7 @@ function Staff() {
                   </p>
 
                   <p className="text-sm text-muted-foreground">
-                    {ROLE_LABELS[s.role]}
+                    {s.role === "other_staff" ? (s.custom_role_title || "Other Staff") : ROLE_LABELS[s.role]}
                   </p>
                 </div>
 
