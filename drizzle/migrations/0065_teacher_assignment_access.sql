@@ -214,6 +214,25 @@ FOR UPDATE TO authenticated USING (
   OR public.is_teacher_for_learner(auth.uid(), school_id, learner_id)
 );
 
+CREATE OR REPLACE FUNCTION public.can_write_progress(_uid uuid, _school uuid, _kind text, _class uuid, _subject uuid)
+RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path = pg_catalog, public, pg_temp
+AS $
+  SELECT public.can_manage_school(_uid, _school) OR (
+    public.is_school_staff(_uid, _school)
+    AND _class IS NOT NULL
+    AND (
+      (_kind = 'subject' AND _subject IS NOT NULL
+        AND public.is_assigned_subject_teacher(_uid, _school, _class, _subject))
+      OR (_kind = 'class'
+        AND public.is_assigned_class_teacher(_uid, _school, _class))
+    )
+  )
+$;
+REVOKE ALL ON FUNCTION public.can_write_progress(uuid, uuid, text, uuid, uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.can_write_progress(uuid, uuid, text, uuid, uuid) TO authenticated;
+
 -- Progress entries: class teachers for class records, subject teachers for subject records.
 DROP POLICY IF EXISTS "Staff read school progress entries" ON public.learner_progress_entries;
 CREATE POLICY "Assigned teachers read progress entries" ON public.learner_progress_entries
