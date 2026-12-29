@@ -21,7 +21,7 @@ export const extractIntakeDocument = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: { schoolId: string; path: string }) => z.object({ schoolId: z.string().uuid(), path: z.string() }).parse(d))
   .handler(async ({ data, context }) => {
-    await assertRegistrationAccess(context.supabase, context.userId, data.schoolId);
+    await assertRegistrationAccess(context.supabase as unknown as Parameters<typeof assertRegistrationAccess>[0], context.userId, data.schoolId);
     pathFor(data.schoolId).parse(data.path);
     const { data: blob, error } = await context.supabase.storage.from(BUCKET).download(data.path);
     if (error || !blob) return { ok: false as const, error: "The uploaded file could not be opened." };
