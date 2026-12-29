@@ -423,6 +423,7 @@ function Shell() {
     if (!restrictedTeacher || isSystemAdmin) return;
     const allowed = [
       "/dashboard",
+      "/learners",
       "/attendance",
       "/staff-attendance",
       "/staff-attendance-corrections",
