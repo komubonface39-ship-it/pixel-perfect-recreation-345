@@ -19,6 +19,7 @@ export const ROLE_LABELS: Record<AppRole, string> = {
   parent: "Parent / Guardian",
   learner: "Learner",
   competition_official: "Competition Official",
+  other_staff: "Other Staff",
 };
 
 export const MANAGER_ROLES: AppRole[] = ["school_admin", "headteacher", "deputy_headteacher"];

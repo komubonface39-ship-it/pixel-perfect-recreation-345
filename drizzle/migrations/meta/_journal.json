@@ -421,6 +421,27 @@
       "when": 1798500001000,
       "tag": "0065_teacher_assignment_access",
       "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1798500002000,
+      "tag": "0067_link_all_staff_roles",
+      "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1798500003000,
+      "tag": "0068_custom_staff_titles",
+      "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1798500004000,
+      "tag": "0069_custom_staff_role_linking",
+      "breakpoints": true
     }
   ]
 }
