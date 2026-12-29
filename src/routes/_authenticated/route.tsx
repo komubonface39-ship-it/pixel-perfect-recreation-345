@@ -161,8 +161,12 @@ function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
     : 0;
 
   const groups = useMemo(() => {
+    const isLearner = roles.includes("learner");
     const available = navItems.filter(
       (item) =>
+        // Learners keep Student life and Notifications, but not school-managed
+        // parent/guardian administration or learner-account provisioning links.
+        (!isLearner || !["/parent-portal", "/parents", "/learner-access"].includes(item.to)) &&
         (!("adminOnly" in item) || isSystemAdmin) &&
         (!("teacherOnly" in item) || (school?.status === "active" && roles.some((role) => role === "teacher" || role === "class_teacher")) || isSystemAdmin) &&
         (!("staffOnly" in item) || hasStaffAttendanceRole || isSystemAdmin) &&
