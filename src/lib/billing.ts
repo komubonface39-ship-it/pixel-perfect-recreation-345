@@ -78,8 +78,8 @@ export function billingBlocked(pathname: string, managementSuspended: boolean, i
   return !BILLING_OPEN_PATHS.some((p) => pathname === p || pathname.startsWith(p + "/"));
 }
 
-export const BILLING_VIEW_ROLES = ["school_admin", "headteacher", "deputy_headteacher"] as const;
-/** Billing is confidential: only the System Administrator and a school's administrator or head teachers see it. The database enforces the same rule. */
+export const BILLING_VIEW_ROLES = ["school_admin"] as const;
+/** Billing is confidential: only the System Administrator and the School Administrator see it. The database enforces the same rule. */
 export function canViewBilling(roles: readonly string[], isSystemAdmin: boolean): boolean {
   return isSystemAdmin || roles.some((r) => (BILLING_VIEW_ROLES as readonly string[]).includes(r));
 }
