@@ -54,3 +54,34 @@ CREATE POLICY "authorized learner intake upload" ON storage.objects FOR INSERT T
 WITH CHECK (bucket_id = 'learner-intake' AND public.can_register_learners(auth.uid(), ((storage.foldername(name))[1])::uuid));
 CREATE POLICY "authorized learner intake delete" ON storage.objects FOR DELETE TO authenticated
 USING (bucket_id = 'learner-intake' AND public.can_register_learners(auth.uid(), ((storage.foldername(name))[1])::uuid));
+
+CREATE TABLE public.learner_registration_window_audit (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id uuid NOT NULL REFERENCES public.schools(id) ON DELETE CASCADE,
+  opens_at timestamptz NOT NULL,
+  closes_at timestamptz NOT NULL,
+  changed_by uuid NOT NULL,
+  changed_at timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE public.learner_registration_window_audit ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "school admins read learner registration audit"
+ON public.learner_registration_window_audit FOR SELECT TO authenticated
+USING (public.is_system_admin(auth.uid()) OR EXISTS (
+  SELECT 1 FROM public.user_roles ur WHERE ur.user_id = auth.uid()
+    AND ur.school_id = learner_registration_window_audit.school_id AND ur.role = 'school_admin'
+));
+
+CREATE OR REPLACE FUNCTION public.audit_learner_registration_window()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = pg_catalog, public, pg_temp
+AS $$
+BEGIN
+  INSERT INTO public.learner_registration_window_audit
+    (school_id, opens_at, closes_at, changed_by)
+  VALUES (NEW.school_id, NEW.opens_at, NEW.closes_at, NEW.updated_by);
+  RETURN NEW;
+END
+$$;
+CREATE TRIGGER learner_registration_window_audit_trigger
+AFTER INSERT OR UPDATE ON public.learner_registration_windows
+FOR EACH ROW EXECUTE FUNCTION public.audit_learner_registration_window();
