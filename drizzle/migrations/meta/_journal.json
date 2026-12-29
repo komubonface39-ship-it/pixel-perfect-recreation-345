@@ -456,6 +456,13 @@
       "when": 1798500006000,
       "tag": "0071_other_staff_individual_permissions",
       "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "7",
+      "when": 1798500007000,
+      "tag": "0072_school_admin_teacher_account_linking",
+      "breakpoints": true
     }
   ]
 }
