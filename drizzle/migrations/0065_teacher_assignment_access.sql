@@ -215,7 +215,7 @@ CREATE OR REPLACE FUNCTION public.can_write_progress(_uid uuid, _school uuid, _k
 RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER
 SET search_path = pg_catalog, public, pg_temp
-AS $
+AS $$
   SELECT public.can_manage_school(_uid, _school) OR (
     public.is_school_staff(_uid, _school)
     AND _class IS NOT NULL
@@ -226,7 +226,7 @@ AS $
         AND public.is_assigned_class_teacher(_uid, _school, _class))
     )
   )
-$;
+$$;
 REVOKE ALL ON FUNCTION public.can_write_progress(uuid, uuid, text, uuid, uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.can_write_progress(uuid, uuid, text, uuid, uuid) TO authenticated;
 
