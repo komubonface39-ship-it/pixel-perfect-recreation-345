@@ -512,6 +512,16 @@ export const generateSlideVisual = createServerFn({ method: "POST" })
       throw new Error("You are not authorised to generate lesson visuals.");
     }
 
+    const { data: school, error: schoolError } = await context.supabase
+      .from("schools")
+      .select("id, status")
+      .eq("id", data.schoolId)
+      .maybeSingle();
+
+    if (schoolError || !school || school.status !== "active") {
+      throw new Error("The selected school is unavailable or inactive.");
+    }
+
     const apiKey = process.env.OPENAI_API_KEY;
 
     if (!apiKey) {

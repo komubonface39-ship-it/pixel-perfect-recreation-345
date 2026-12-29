@@ -41,13 +41,13 @@ function CurriculumPlanner() {
   const canUseActivities = isSystemAdmin || roles.some((role) => ["school_admin", "headteacher", "deputy_headteacher", "teacher", "class_teacher", "career_teacher", "sports_coordinator"].includes(role));
   const isActiveSchoolTeacher = !!school && school.status === "active" && roles.some((role) => role === "teacher" || role === "class_teacher");
   const tab: Tab = requestedTab ?? (isActiveSchoolTeacher && !isSystemAdmin ? "scheme" : "dashboard");
-  const teacherTabs: Tab[] = ["scheme", "lesson", "saved"];
+  const teacherTabs: Tab[] = ["scheme", "lesson", "activity", "laboratory", "slides", "records", "saved"];
   const canUseTeacherPlanner = isSystemAdmin || isActiveSchoolTeacher;
   if (!isSystemAdmin && !canUseActivities && !isActiveSchoolTeacher) return (
     <EmptyState><ShieldAlert className="mx-auto mb-2 h-6 w-6" />The AI Planner is available only to staff linked to an active, registered school.</EmptyState>
   );
   if (!isSystemAdmin && isActiveSchoolTeacher && !teacherTabs.includes(tab) && !(["activity", "laboratory", "saved"].includes(tab) && canUseActivities)) {
-    return <EmptyState><ShieldAlert className="mx-auto mb-2 h-6 w-6" />This section is reserved for the System Administrator. Teachers can generate schemes of work and lesson plans and manage their own saved drafts.</EmptyState>;
+    return <EmptyState><ShieldAlert className="mx-auto mb-2 h-6 w-6" />This section is not available to this account. Teachers linked to an active school can prepare schemes, lesson plans, activities, laboratory manuals, slides, records of work and their own saved documents.</EmptyState>;
   }
   if (!isSystemAdmin && !canUseTeacherPlanner && !(["activity", "laboratory", "saved"].includes(tab) && canUseActivities)) return (
     <EmptyState><ShieldAlert className="mx-auto mb-2 h-6 w-6" />The Curriculum Library &amp; AI Planner is available only to authorised school staff.</EmptyState>
@@ -73,7 +73,11 @@ function CurriculumPlanner() {
           </> : isActiveSchoolTeacher ? <>
             <TabsTrigger value="scheme">Generate Scheme of Work</TabsTrigger>
             <TabsTrigger value="lesson">Generate Lesson Plan</TabsTrigger>
-            <TabsTrigger value="saved">My Planning Documents</TabsTrigger>
+            <TabsTrigger value="activity">Activities &amp; Observation</TabsTrigger>
+            <TabsTrigger value="laboratory">Science Laboratory Manual</TabsTrigger>
+            <TabsTrigger value="slides">AI Slide Generator</TabsTrigger>
+            <TabsTrigger value="records">Records of Work</TabsTrigger>
+            <TabsTrigger value="saved">My Teaching Documents</TabsTrigger>
           </> : <>
             <TabsTrigger value="activity">Activities &amp; Observation</TabsTrigger>
             <TabsTrigger value="laboratory">Science Laboratory Manual</TabsTrigger>
