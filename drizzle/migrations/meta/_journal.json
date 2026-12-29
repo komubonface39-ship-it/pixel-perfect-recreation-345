@@ -442,6 +442,13 @@
       "when": 1798500004000,
       "tag": "0069_custom_staff_role_linking",
       "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1798500005000,
+      "tag": "0070_teacher_learner_visibility_window",
+      "breakpoints": true
     }
   ]
 }
