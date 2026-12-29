@@ -2,7 +2,7 @@ import { createElement, type ReactNode } from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const state = vi.hoisted(() => ({ isSystemAdmin: false, roles: ["teacher"], destinations: [] as string[] }));
+const state = vi.hoisted(() => ({ isSystemAdmin: false, roles: ["teacher"], school: { status: "active" } as { status: string } | null, destinations: [] as string[] }));
 
 vi.mock("@tanstack/react-router", () => ({
   createFileRoute: () => (options: object) => ({ options }),
@@ -15,7 +15,7 @@ vi.mock("@tanstack/react-router", () => ({
 vi.mock("@tanstack/react-query", () => ({ useQueryClient: () => ({}), useQuery: () => ({ data: [] }) }));
 vi.mock("@/lib/school-context", () => ({
   SchoolProvider: ({ children }: { children: ReactNode }) => children,
-  useSchool: () => ({ schools: [], school: null, email: "", roles: state.roles, isSystemAdmin: state.isSystemAdmin }),
+  useSchool: () => ({ schools: [], school: state.school, email: "", roles: state.roles, isSystemAdmin: state.isSystemAdmin }),
   ROLE_LABELS: {
     system_admin: "System Administrator",
     school_admin: "School Administrator",
@@ -48,14 +48,26 @@ function navigationDestinations() {
 }
 
 describe("School planning navigation", () => {
-  beforeEach(() => { state.destinations = []; state.isSystemAdmin = false; state.roles = ["teacher"]; });
+  beforeEach(() => { state.destinations = []; state.isSystemAdmin = false; state.roles = ["teacher"]; state.school = { status: "active" }; });
   afterEach(() => { cleanup(); });
 
-  it.each(["teacher", "school_admin"])("omits standalone planning links without widening AI access for %s", (role) => {
-    state.roles = [role];
+  it("shows the Curriculum AI Planner to teachers linked to an active school", () => {
+    state.roles = ["teacher"];
+    state.school = { status: "active" };
     const destinations = navigationDestinations();
     expect(destinations).not.toContain("/planning");
     expect(destinations).not.toContain("/records-of-work");
+    expect(destinations).toContain("/curriculum-planner");
+  });
+
+  it.each([
+    ["school_admin", { status: "active" }],
+    ["teacher", { status: "pending" }],
+    ["teacher", null],
+  ] as const)("hides the teacher planner for %s without an active school link", (role, school) => {
+    state.roles = [role];
+    state.school = school;
+    const destinations = navigationDestinations();
     expect(destinations).not.toContain("/curriculum-planner");
   });
 

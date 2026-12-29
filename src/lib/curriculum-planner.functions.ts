@@ -37,9 +37,29 @@ async function isSystemAdmin(ctx: Ctx) {
     .limit(1);
   return (data ?? []).length > 0;
 }
+
+async function isActiveSchoolTeacher(ctx: Ctx, schoolId: string) {
+  const { data: role } = await ctx.supabase
+    .from("user_roles")
+    .select("role")
+    .eq("user_id", ctx.userId)
+    .eq("school_id", schoolId)
+    .in("role", ["teacher", "class_teacher"])
+    .limit(1)
+    .maybeSingle();
+  if (!role) return false;
+  const { data: school } = await ctx.supabase
+    .from("schools")
+    .select("id")
+    .eq("id", schoolId)
+    .eq("status", "active")
+    .maybeSingle();
+  return !!school;
+}
+
 const DENIED = {
   ok: false as const,
-  error: "Only the System Administrator can use the curriculum planner.",
+  error: "This feature is available to teachers linked to an active, registered school.",
 };
 
 /** Reads a stored curriculum design PDF (including scanned pages) and saves the entries as drafts for review. */
@@ -184,7 +204,9 @@ export const generateScheme = createServerFn({ method: "POST" })
     }): Promise<
       { ok: true; id: string; unscheduledCount: number } | { ok: false; error: string }
     > => {
-      if (!(await isSystemAdmin(context))) return DENIED;
+      const admin = await isSystemAdmin(context);
+      if (!admin && (!data.schoolId || !(await isActiveSchoolTeacher(context, data.schoolId)))) return DENIED;
+      if (!admin && data.supportingDocumentIds.length) return { ok: false, error: "Teacher accounts can use approved curriculum designs; supporting library PDFs are managed by the System Administrator." };
       const sb = context.supabase;
       const { data: doc } = await sb
         .from("cl_documents")
@@ -470,7 +492,7 @@ export const generateLessonPlan = createServerFn({ method: "POST" })
   )
   .handler(
     async ({ data, context }): Promise<{ ok: true; id: string } | { ok: false; error: string }> => {
-      if (!(await isSystemAdmin(context))) return DENIED;
+      const admin = await isSystemAdmin(context);
       const sb = context.supabase;
       const { data: scheme } = await sb
         .from("cl_generated_docs")
@@ -479,6 +501,7 @@ export const generateLessonPlan = createServerFn({ method: "POST" })
         .eq("kind", "scheme")
         .maybeSingle();
       if (!scheme) return { ok: false, error: "Scheme of work not found." };
+      if (!admin && (!scheme.school_id || !(await isActiveSchoolTeacher(context, scheme.school_id)))) return DENIED;
       const source = scheme.content as unknown as SchemeContent;
       const rowIndex = (source.rows ?? []).findIndex(
         (r) => r.week === data.week && r.lesson === data.lesson,
@@ -620,13 +643,14 @@ export const suggestSchemeRemarks = createServerFn({ method: "POST" })
       | { ok: true; items: { index: number; remark: string }[]; total: number }
       | { ok: false; error: string }
     > => {
-      if (!(await isSystemAdmin(context))) return DENIED;
+      const admin = await isSystemAdmin(context);
       const { data: doc } = await context.supabase
         .from("cl_generated_docs")
-        .select("kind, version, content")
+        .select("kind, version, content, school_id, created_by")
         .eq("id", data.id)
         .maybeSingle();
       if (!doc || doc.kind !== "scheme") return { ok: false, error: "Scheme not found." };
+      if (!admin && (!doc.school_id || doc.created_by !== context.userId || !(await isActiveSchoolTeacher(context, doc.school_id)))) return DENIED;
       if (doc.version !== data.version)
         return { ok: false, error: "Save or reload this scheme before suggesting remarks." };
       const rows = (doc.content as unknown as SchemeContent).rows ?? [];

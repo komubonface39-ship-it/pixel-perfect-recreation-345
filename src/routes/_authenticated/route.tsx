@@ -104,7 +104,7 @@ const navItems = [
   { to: "/assessments", label: "Assessments & Marks", icon: ClipboardList, group: "teaching" },
   { to: "/reports", label: "Report Cards", icon: FileText, group: "teaching" },
   { to: "/end-term-reports", label: "End-Term Final Report", icon: FileText, group: "teaching" },
-  { to: "/curriculum-planner", label: "Curriculum AI Planner", icon: Sparkles, group: "platform", adminOnly: true },
+  { to: "/curriculum-planner", label: "Curriculum AI Planner", icon: Sparkles, group: "teaching", teacherOnly: true },
   { to: "/document-studio", label: "Document Studio", icon: FileText, group: "platform", adminOnly: true },
   { to: "/system-admin", label: "System Administration", icon: ShieldCheck, group: "platform", adminOnly: true },
   { to: "/staff-attendance-correction-review", label: "Attendance Correction Review", icon: ClipboardList, group: "teaching", staffManagerOrAdminOnly: true },
@@ -134,7 +134,7 @@ function isActivePath(pathname: string, to: string) {
 }
 
 function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
-  const { isSystemAdmin, roles } = useSchool();
+  const { isSystemAdmin, roles, school } = useSchool();
 
   const isStaffManager = roles.some(
     (role) => role === "headteacher" || role === "deputy_headteacher"
@@ -161,6 +161,7 @@ function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
     const available = navItems.filter(
       (item) =>
         (!("adminOnly" in item) || isSystemAdmin) &&
+        (!("teacherOnly" in item) || (school?.status === "active" && roles.some((role) => role === "teacher" || role === "class_teacher")) || isSystemAdmin) &&
         (!("staffOnly" in item) || hasStaffAttendanceRole || isSystemAdmin) &&
         (!("staffManagerOnly" in item) || isStaffManager || isSystemAdmin) &&
         (!("staffManagerOrAdminOnly" in item) || isStaffManager || isSystemAdmin)
@@ -228,7 +229,7 @@ function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
         items: itemsFor("insights"),
       },
     ].filter((group) => group.items.length > 0);
-  }, [hasStaffAttendanceRole, isStaffManager, isSystemAdmin]);
+  }, [hasStaffAttendanceRole, isStaffManager, isSystemAdmin, roles, school?.status]);
 
   useEffect(() => {
     const current = groups.find((group) =>
