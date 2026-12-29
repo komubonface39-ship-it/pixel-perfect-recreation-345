@@ -51,14 +51,20 @@ const GRANTABLE = (Object.keys(ROLE_LABELS) as AppRole[]).filter(
 function Staff() {
   const {
     school,
-    canManage,
     isSystemAdmin,
+    roles,
     schools,
     setSchoolId,
   } = useSchool();
 
   const qc = useQueryClient();
   const sid = school?.id;
+  const canViewStaff =
+    isSystemAdmin ||
+    roles.includes("school_admin") ||
+    roles.includes("headteacher");
+  const canManageStaffAccounts =
+    isSystemAdmin || roles.includes("school_admin");
 
   const grant = useServerFn(grantSchoolRole);
   const list = useServerFn(listSchoolStaff);
@@ -74,9 +80,15 @@ function Staff() {
 
   const [movingId, setMovingId] = useState<string | null>(null);
 
-  const { data: staff = [] } = useQuery({
+  const {
+    data: staff = [],
+    isLoading: staffLoading,
+    isError: staffError,
+    error: staffQueryError,
+    refetch: refetchStaff,
+  } = useQuery({
     queryKey: ["staff", sid],
-    enabled: !!sid && (canManage || isSystemAdmin),
+    enabled: !!sid && canViewStaff,
     queryFn: () => list({ data: { schoolId: sid! } }),
   });
 
@@ -179,10 +191,10 @@ function Staff() {
     return <EmptyState>Choose or register a school first.</EmptyState>;
   }
 
-  if (!canManage && !isSystemAdmin) {
+  if (!canViewStaff) {
     return (
       <EmptyState>
-        Only school administrators and headteachers can manage staff access.
+        Staff Access is available to School Administrators and Headteachers.
       </EmptyState>
     );
   }
@@ -194,6 +206,7 @@ function Staff() {
         subtitle="Manage staff roles and access at the selected school."
       />
 
+      {canManageStaffAccounts && (
       <form
         onSubmit={add}
         className="mb-6 flex flex-wrap gap-3 rounded-xl border bg-card p-4"
@@ -244,14 +257,29 @@ function Staff() {
           {busy ? "Granting..." : "Grant access"}
         </Button>
       </form>
+      )}
 
       <h3 className="mb-4 font-semibold">
         Staff at {school.name}
       </h3>
 
-      {staff.length === 0 ? (
+      {staffLoading ? (
+        <EmptyState>Loading staff access...</EmptyState>
+      ) : staffError ? (
+        <div className="rounded-xl border border-destructive/30 bg-card p-4">
+          <p className="font-medium">Unable to load staff access.</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {staffQueryError instanceof Error
+              ? staffQueryError.message
+              : "Please try again. Your staff records have not been confirmed as empty."}
+          </p>
+          <Button type="button" variant="outline" className="mt-3" onClick={() => refetchStaff()}>
+            Retry
+          </Button>
+        </div>
+      ) : staff.length === 0 ? (
         <EmptyState>
-          No one has access to this school yet.
+          No staff accounts have been granted access to this school yet.
         </EmptyState>
       ) : (
         <div className="divide-y rounded-xl border bg-card">
@@ -271,14 +299,16 @@ function Staff() {
                   </p>
                 </div>
 
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label="Revoke access"
-                  onClick={() => revoke(s.id)}
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
+                {canManageStaffAccounts && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label="Revoke access"
+                    onClick={() => revoke(s.id)}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                )}
               </div>
 
               {isSystemAdmin && (
