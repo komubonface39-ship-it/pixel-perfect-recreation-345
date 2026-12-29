@@ -32,6 +32,7 @@ type Ctx = {
   school: School | null;
   roles: AppRole[];
   canManage: boolean;
+  canManageLearners: boolean;
   setSchoolId: (id: string) => void;
   loading: boolean;
 };
@@ -85,6 +86,7 @@ const school =
       school,
       roles,
       canManage: !!school && school.status === "active" && roles.some((r) => MANAGER_ROLES.includes(r)),
+      canManageLearners: !!school && school.status === "active" && roles.some((r) => r === "school_admin" || r === "headteacher"),
       setSchoolId,
       loading: isLoading,
     };

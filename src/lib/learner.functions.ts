@@ -7,16 +7,23 @@ async function canManage(
   userId: string,
   schoolId: string,
 ): Promise<boolean> {
-  const { data: allowed } = await supabase.rpc("can_manage_school", {
+  const { data: role, error } = await supabase
+    .from("user_roles")
+    .select("role")
+    .eq("user_id", userId)
+    .eq("school_id", schoolId)
+    .in("role", ["school_admin", "headteacher"])
+    .limit(1)
+    .maybeSingle();
+
+  if (error) throw new Error(error.message);
+
+  const { data: sys, error: systemError } = await supabase.rpc("is_system_admin", {
     _uid: userId,
-    _school: schoolId,
   });
 
-  const { data: sys } = await supabase.rpc("is_system_admin", {
-    _uid: userId,
-  });
-
-  return !!(allowed || sys);
+  if (systemError) throw new Error(systemError.message);
+  return !!(role || sys);
 }
 
 // Transfer a learner to another active school by school code.
