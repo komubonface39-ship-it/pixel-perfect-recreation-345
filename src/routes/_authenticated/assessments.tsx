@@ -97,7 +97,7 @@ function Assessments() {
   const classSubjects = base?.subjects.filter((s) =>
     klass &&
     s.grades.includes(klass.grade) &&
-    (!base.restrictedTeacher ||
+    (!base?.restrictedTeacher ||
       base.subjectAssignments.some((assignment) => assignment.class_id === klass.id && assignment.subject_id === s.id))
   ) ?? [];
 
