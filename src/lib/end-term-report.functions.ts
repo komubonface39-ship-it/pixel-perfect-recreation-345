@@ -63,7 +63,8 @@ async function workspace(db:SupabaseClient<Database>,sid:string,termId?:string,a
  if(logo.data?.logo_path && schoolLogoPathAllowed(sid,logo.data.logo_path)){const signed=await db.storage.from("school_assets").createSignedUrl(logo.data.logo_path,3600);if(signed.error)throw signed.error;logoUrl=signed.data.signedUrl;}
  const ps=logo.data;
  const schoolContacts=[ps?.po_box ? "P.O. Box "+ps.po_box : "",ps?.postal_code,ps?.town,ps?.physical_address,ps?.telephone,ps?.alternative_telephone,ps?.official_email,ps?.alternative_email,ps?.website].filter(Boolean).join(" · ");
- return {school:school.data,terms,term,classes:scopedClasses,subjects,teachers,assignments:allowedClassIds ? assignments.filter(row=>scopedClassIds.has(row.class_id)) : assignments,learners:scopedLearners,settings: Object.fromEntries((settings.data ?? []).map(s=>[s.level,s.bands])) as PerformanceSettings,assessments,marks,rules,saved,logoUrl,schoolContacts};
+ const scopedLearnerIds=new Set(scopedLearners.map(row=>row.id));
+ return {school:school.data,terms,term,classes:scopedClasses,subjects,teachers,assignments:allowedClassIds ? assignments.filter(row=>scopedClassIds.has(row.class_id)) : assignments,learners:scopedLearners,settings: Object.fromEntries((settings.data ?? []).map(s=>[s.level,s.bands])) as PerformanceSettings,assessments:allowedClassIds ? assessments.filter(row=>scopedClassIds.has(row.class_id)) : assessments,marks,rules,saved:allowedClassIds ? saved.filter(row=>scopedLearnerIds.has(row.learner_id)) : saved,logoUrl,schoolContacts};
 }
 export type EndTermWorkspace=Awaited<ReturnType<typeof workspace>>;
 export type EndTermSnapshot=Omit<FinalReportModel,"rows"> & ReturnType<typeof consolidateEndTerm> & {sourceSignature:string};
