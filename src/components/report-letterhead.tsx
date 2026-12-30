@@ -120,6 +120,7 @@ export function ReportLetterhead({ title, showTerm, termLabel, printOnly, childr
           <p className="text-xs font-semibold uppercase tracking-wide">Republic of Kenya</p>
           <p className="text-sm font-bold uppercase tracking-wide">Ministry of Education</p>
           <p className="break-words text-lg font-bold uppercase leading-tight">{id.name}</p>
+          {id.code && <p className="text-xs font-semibold">School Code: {id.code}</p>}
           {id.contacts && <p className="text-xs">{id.contacts}</p>}
         </div>
       </div>
