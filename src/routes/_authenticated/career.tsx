@@ -7,6 +7,7 @@ import { WeightedGuidanceTable } from "@/components/weighted-guidance-table";
 import { ActivityEvidence } from "@/components/progress/activity-evidence";
 import { CareerConversationTab, CareerConversationEvidence } from "@/components/career-guidance-conversations";
 import { CareerLearnerContributionEvidence } from "@/components/career-learner-contribution-evidence";
+import { CareerHolisticPathwayRecommendation } from "@/components/career-holistic-pathway-recommendation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Printer, Plus, Trash2, Download } from "lucide-react";
@@ -1359,35 +1360,7 @@ function SummaryTab({
           </>
         )}
 
-        <h3 className="mt-6 font-semibold">
-          Pathway guidance ({academicWeight}% academic +{" "}
-          {interestWeight}% interests)
-        </h3>
-
-        <div className="mt-2">
-          <WeightedGuidanceTable
-            g={weighted}
-            meta={`${termLabel}${
-              latestResponse
-                ? ` · assessment last answered ${new Date(
-                    latestResponse,
-                  ).toLocaleDateString()}`
-                : ""
-            }`}
-          />
-        </div>
-
-        <p className="mt-3 rounded-lg bg-secondary p-3 text-xs text-muted-foreground">
-          {disclaimer
-            ? `${disclaimer} `
-            : ""}
-          The blend used here is a school-configured guidance
-          model ({interestWeight}% interests + {academicWeight}%
-          academic performance). It is not an official government
-          placement formula. A learner's interests, demonstrated
-          competencies, strengths and aspirations should all be
-          considered during guidance discussions.
-        </p>
+        <p className="mt-3 text-xs text-muted-foreground">Pathway scores above show academic and career-interest assessment results. The final recommendation appears at the end after all participation and teacher evidence.</p>
         <h3 className="mt-6 font-semibold">
           How Academic Performance Contributes to Career Pathways
         </h3>
@@ -1493,6 +1466,16 @@ function SummaryTab({
             </div>
           </>
         )}
+        <CareerHolisticPathwayRecommendation
+          schoolId={sid}
+          learnerId={learner.id}
+          termId={termId}
+          termStartDate={termStartDate}
+          termEndDate={termEndDate}
+          baseRows={weighted.rows}
+          academicWeight={academicWeight}
+          interestWeight={interestWeight}
+        />
         <ReportSignatures roles={["Headteacher", "Official school stamp"]} />
       </div>
     </div>
