@@ -1,4 +1,5 @@
 import { useState } from "react";
+import type { ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -22,7 +23,7 @@ type Development = {
 
 const PATHWAYS = ["STEM", "Social Sciences", "Arts and Sports Science", "Cross-pathway / further exploration"];
 
-function Panel({ title, children }: { title: string; children: React.ReactNode }) {
+function Panel({ title, children }: { title: string; children: ReactNode }) {
   return <Card><CardHeader className="pb-2"><CardTitle className="text-base">{title}</CardTitle></CardHeader><CardContent className="space-y-2 text-sm">{children}</CardContent></Card>;
 }
 
@@ -54,8 +55,12 @@ export function ParentLearnerDevelopment({ learner, career = [] }: {
   });
 
   async function submitSuggestion() {
-    if (reason.trim().length < 20) {
-      toast.error("Please explain your reason in at least 20 characters.");
+    if (reason.trim().length < 30) {
+      toast.error("Please provide a clear reason of at least 30 characters.");
+      return;
+    }
+    if (![interests, strengths, examples].some((value) => value.trim().length > 0)) {
+      toast.error("Add at least one supporting detail: your child’s interests, observed strengths or a real example.");
       return;
     }
     setSaving(true);
@@ -157,11 +162,11 @@ export function ParentLearnerDevelopment({ learner, career = [] }: {
       <p className="text-xs text-muted-foreground">Parents can share a suggested pathway and explain the evidence behind it. The school’s career guidance team will review it alongside the learner’s interests, assessment, demonstrated competencies and teacher observations. A parent suggestion does not automatically change the school recommendation or pathway placement.</p>
       <div className="space-y-3">
         <div><Label>Suggested pathway</Label><select className="mt-1 h-10 w-full rounded-md border bg-background px-3 text-sm" value={pathway} onChange={(e) => setPathway(e.target.value)}>{PATHWAYS.map((p) => <option key={p} value={p}>{p}</option>)}</select></div>
-        <div><Label>Why do you suggest this pathway? (required)</Label><Textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={3} placeholder="Give valid reasons based on your child's interests, demonstrated strengths, activities or aspirations." /></div>
+        <div><Label>Why do you suggest this pathway? (required)</Label><Textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={3} placeholder="Explain the reasons in at least 30 characters and add at least one supporting interest, strength or real example." /></div>
         <div><Label>What interests has your child shown?</Label><Textarea value={interests} onChange={(e) => setInterests(e.target.value)} rows={2} placeholder="For example: science, helping people, farming, business, music, design or sport." /></div>
         <div><Label>What strengths have you observed?</Label><Textarea value={strengths} onChange={(e) => setStrengths(e.target.value)} rows={2} placeholder="Describe abilities, habits or competencies you have personally observed." /></div>
         <div><Label>Supporting examples</Label><Textarea value={examples} onChange={(e) => setExamples(e.target.value)} rows={2} placeholder="Give examples from home, projects, sports, leadership, hobbies or community activities." /></div>
-        <Button onClick={submitSuggestion} disabled={saving || reason.trim().length < 20}>{saving ? "Sending suggestion…" : "Send pathway suggestion to school"}</Button>
+        <Button onClick={submitSuggestion} disabled={saving || reason.trim().length < 30 || ![interests, strengths, examples].some((value) => value.trim().length > 0)}>{saving ? "Sending suggestion…" : "Send pathway suggestion to school"}</Button>
       </div>
       <div className="space-y-2 border-t pt-3">
         <p className="font-medium">Your submitted suggestions</p>
