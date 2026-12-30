@@ -278,6 +278,7 @@ function DocumentStudio() {
   const [reconstructedSourceName, setReconstructedSourceName] = useState("");
   const [busy, setBusy] = useState(false);
   const [loadingFiles, setLoadingFiles] = useState(false);
+  const [imagePreview, setImagePreview] = useState<{ name: string; url: string } | null>(null);
 
   const [pdfDoc, setPdfDoc] = useState<PDFDocument | null>(null);
   const [pdfName, setPdfName] = useState("");
@@ -479,6 +480,24 @@ function DocumentStudio() {
   }
 
   async function openDocument(name: string) {
+    const isImage = /\.(jpe?g|png|webp)$/i.test(name);
+
+    if (isImage) {
+      const { data, error } = await supabase.storage
+        .from(BUCKET)
+        .download(`documents/${name}`);
+
+      if (error || !data) {
+        toast.error("Could not open this image.");
+        return;
+      }
+
+      if (imagePreview?.url) URL.revokeObjectURL(imagePreview.url);
+      const url = URL.createObjectURL(data);
+      setImagePreview({ name, url });
+      return;
+    }
+
     const { data, error } = await supabase.storage
       .from(BUCKET)
       .createSignedUrl(`documents/${name}`, 300);
@@ -489,6 +508,11 @@ function DocumentStudio() {
     }
 
     window.open(data.signedUrl, "_blank", "noopener,noreferrer");
+  }
+
+  function closeImagePreview() {
+    if (imagePreview?.url) URL.revokeObjectURL(imagePreview.url);
+    setImagePreview(null);
   }
 
   async function downloadDocument(name: string) {
@@ -1276,6 +1300,49 @@ function DocumentStudio() {
           )}
         </CardContent>
       </Card>
+
+      {imagePreview && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 sm:p-6"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Image preview: ${imagePreview.name}`}
+          onClick={closeImagePreview}
+        >
+          <div
+            className="flex max-h-full w-full max-w-5xl flex-col overflow-hidden rounded-xl bg-background shadow-2xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-3 border-b p-3">
+              <p className="min-w-0 break-all text-sm font-medium">{imagePreview.name}</p>
+              <Button size="sm" variant="outline" onClick={closeImagePreview}>
+                Close
+              </Button>
+            </div>
+            <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto bg-muted/30 p-3">
+              <img
+                src={imagePreview.url}
+                alt={imagePreview.name}
+                className="max-h-[75vh] max-w-full object-contain"
+              />
+            </div>
+            <div className="flex justify-end border-t p-3">
+              <Button
+                size="sm"
+                onClick={() => {
+                  const anchor = document.createElement("a");
+                  anchor.href = imagePreview.url;
+                  anchor.download = imagePreview.name;
+                  anchor.click();
+                }}
+              >
+                <Download className="mr-2 h-4 w-4" />
+                Download image
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <Card>
         <CardHeader>
