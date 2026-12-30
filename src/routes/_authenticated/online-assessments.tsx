@@ -59,6 +59,18 @@ function OnlineAssessments() {
     },
   });
 
+  const { data: attempts = [] } = useQuery({
+    queryKey: ["online-exam-attempts", currentExamId],
+    enabled: !!currentExamId,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("online_exam_attempts")
+        .select("id,status,score,max_score,started_at,submitted_at,learners(first_name,last_name,assessment_number)")
+        .eq("exam_id", currentExamId).order("started_at", { ascending: false });
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+
   async function createExam() {
     if (!sid || !assessmentId) return;
     setBusy(true);
@@ -148,6 +160,10 @@ function OnlineAssessments() {
               {exam.status!=="draft" && <p className="text-xs text-muted-foreground">Unpublish the examination before editing its questions.</p>}
             </div>
             <div className="space-y-2">{questions.map((q,i)=><div key={q.id} className="flex items-start gap-3 rounded-lg border p-3"><div className="min-w-0 flex-1"><p className="text-sm font-medium">{i+1}. {q.question_text}</p><p className="mt-1 text-xs text-muted-foreground">{(q.options as {label:string}[]).map(o=>o.label).join(" · ")} · {q.points} point(s)</p></div><Button size="sm" variant="ghost" onClick={()=>removeQuestion(q.id)} disabled={exam.status!=="draft"}>Remove</Button></div>)}</div>
+            <div className="space-y-2 border-t pt-4">
+              <h3 className="font-semibold">Learner submissions</h3>
+              {!attempts.length ? <p className="text-sm text-muted-foreground">No learner has started this examination yet.</p> : attempts.map((a) => <div key={a.id} className="flex flex-wrap items-center gap-3 rounded-lg border p-3 text-sm"><div className="min-w-0 flex-1"><p className="font-medium">{(a.learners as any)?.first_name} {(a.learners as any)?.last_name}</p><p className="text-xs text-muted-foreground">Assessment No. {(a.learners as any)?.assessment_number} · {a.submitted_at ? new Date(a.submitted_at).toLocaleString() : "In progress"}</p></div><Badge variant={a.status==="submitted"?"default":"secondary"}>{a.status}</Badge><span className="font-semibold tabular-nums">{a.score==null ? "—" : `${a.score} / ${a.max_score}`}</span></div>)}
+            </div>
           </> : <EmptyState>Select an examination to manage its questions.</EmptyState>}
         </CardContent>
       </Card>
