@@ -1435,8 +1435,8 @@ function SummaryTab({
         <p className="text-xs text-muted-foreground">These teacher-recorded EE/ME/AE/BE observations provide additional pathway evidence alongside academic performance and learner interests. Learning areas are grouped as indicative pathway links; they do not make an automatic placement decision.</p>
         <ActivityEvidence schoolId={sid} learnerId={learner.id} termId={termId} />
 
-        <h3 className="mt-6 font-semibold">Teacher–Learner Career Discovery Conversations</h3>
-        <p className="text-xs text-muted-foreground">Recorded discussion evidence, learner reflections, observed competencies and career interests to support professional guidance.</p>
+        <h3 className="mt-6 font-semibold">Learner activities and pathway contribution</h3>
+        <p className="text-xs text-muted-foreground">Evidence consolidated from Learner Administration, Sports, Community Service Learning, Leadership & Duties, and Attendance.
         <CareerLearnerContributionEvidence
           schoolId={sid}
           learner={learner}
@@ -1444,6 +1444,8 @@ function SummaryTab({
           termEndDate={termEndDate}
         />
 
+        <h3 className="mt-6 font-semibold">Teacher–Learner Career Discovery Conversations</h3>
+        <p className="text-xs text-muted-foreground">Recorded discussion evidence, learner reflections, observed competencies and career interests to support professional guidance.</p>
         <CareerConversationEvidence schoolId={sid} learnerId={learner.id} termId={termId} />
 
         <h3 className="mt-6 font-semibold">
