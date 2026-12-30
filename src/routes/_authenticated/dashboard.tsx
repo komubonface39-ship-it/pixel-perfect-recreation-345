@@ -18,6 +18,7 @@ import { useSchool, ROLE_LABELS } from "@/lib/school-context";
 import { PageHeader, EmptyState } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { educationLevelForGrade } from "@/lib/performance-settings";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
@@ -37,6 +38,7 @@ type FinanceRow = {
 };
 
 type MarkRow = {
+  learner_id: string;
   score: number | null;
   assessments: {
     title: string;
@@ -108,10 +110,18 @@ function Dashboard() {
           .lte("date", todayKey),
 
         supabase.from("assessment_marks")
-          .select("score,assessments(title,max_score,subjects(name))")
+          .select("learner_id,score,assessments(title,max_score,subjects(name))")
           .eq("school_id", sid)
           .not("score", "is", null)
           .limit(1000),
+
+        supabase.from("learners")
+          .select("id,grade")
+          .eq("school_id", sid),
+
+        supabase.from("performance_level_settings")
+          .select("level,bands")
+          .eq("school_id", sid),
 
         supabase.from("audit_log")
           .select("id,action,entity,created_at")
@@ -154,12 +164,12 @@ function Dashboard() {
 
       const [
         learners, teachers, classes, attendance, marks,
-        activity, events, calendarEvents, charges, payments, accounts,
+        learnerGrades, performanceSettings, activity, events, calendarEvents, charges, payments, accounts,
       ] = results;
 
       for (const result of [
         learners, teachers, classes, attendance, marks,
-        activity, events, calendarEvents, charges, payments, accounts,
+        learnerGrades, performanceSettings, activity, events, calendarEvents, charges, payments, accounts,
       ]) {
         if (result.error) throw result.error;
       }
@@ -233,6 +243,13 @@ function Dashboard() {
 
       let scoreTotal = 0;
       let scoreCount = 0;
+      const gradeByLearner = new Map((learnerGrades.data ?? []).map((learner) => [learner.id, learner.grade]));
+      const stageTotals = new Map<string, { total: number; count: number }>([
+        ["Primary", { total: 0, count: 0 }],
+        ["Junior", { total: 0, count: 0 }],
+        ["Senior", { total: 0, count: 0 }],
+      ]);
+      const configuredLevels = new Set((performanceSettings.data ?? []).map((row) => row.level));
 
       for (const mark of (marks.data ?? []) as unknown as MarkRow[]) {
         const assessment = mark.assessments;
@@ -252,6 +269,15 @@ function Dashboard() {
 
         scoreTotal += percentage;
         scoreCount += 1;
+        const educationLevel = educationLevelForGrade(gradeByLearner.get(mark.learner_id) ?? "");
+        const stage = educationLevel === "Lower Primary" || educationLevel === "Upper Primary"
+          ? "Primary"
+          : educationLevel;
+        if (stage && stageTotals.has(stage)) {
+          const currentStage = stageTotals.get(stage)!;
+          currentStage.total += percentage;
+          currentStage.count += 1;
+        }
 
         const subject =
           assessment.subjects?.name || "Other learning areas";
@@ -270,6 +296,14 @@ function Dashboard() {
 
         scoreBands[bandIndex].value += 1;
       }
+
+      const stagePerformance = ["Primary", "Junior", "Senior"].map((stage) => {
+        const values = stageTotals.get(stage)!;
+        const configured = stage === "Primary"
+          ? configuredLevels.has("Lower Primary") || configuredLevels.has("Upper Primary")
+          : configuredLevels.has(stage);
+        return { stage, average: values.count ? Math.round(values.total / values.count) : null, count: values.count, configured };
+      });
 
       const performanceChart = Array.from(subjectMap.entries())
         .map(([subject, values]) => ({
@@ -325,6 +359,7 @@ function Dashboard() {
           : null,
         scoreBands,
         performanceChart,
+        stagePerformance,
         scoreCount,
 
         totalCharges,
@@ -838,6 +873,20 @@ function Dashboard() {
               <p className="mb-3 text-center text-xs text-muted-foreground">
                 Based on {data.scoreCount} recorded assessment marks.
               </p>
+
+              <div className="mb-5 grid grid-cols-1 gap-2 sm:grid-cols-3">
+                {data.stagePerformance.map((stage) => (
+                  <div key={stage.stage} className="rounded-lg border bg-slate-50 p-3">
+                    <p className="text-xs font-semibold text-muted-foreground">{stage.stage}</p>
+                    <p className="mt-1 text-xl font-extrabold text-[#08264f]">
+                      {stage.average == null ? "—" : `${stage.average}%`}
+                    </p>
+                    <p className="mt-1 text-[10px] text-muted-foreground">
+                      {stage.count} marks · {stage.configured ? "School settings applied" : "Default settings"}
+                    </p>
+                  </div>
+                ))}
+              </div>
 
               <div className="space-y-2">
                 {data.scoreBands.map((band, index) => {
