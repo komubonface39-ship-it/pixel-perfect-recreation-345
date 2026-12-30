@@ -117,7 +117,7 @@ export const Route = createFileRoute("/_authenticated")({
 const navItems = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard, group: "overview" },
   { to: "/schools", label: "Schools", icon: School, group: "schools" },
-  { to: "/learners", label: "Learners", icon: GraduationCap, group: "teaching" },
+  { to: "/learners", label: "Learner Administration", icon: GraduationCap, group: "teaching" },
   { to: "/teachers", label: "Teachers", icon: Users, group: "school" },
   { to: "/classes", label: "Classes & Streams", icon: Layers, group: "school" },
   { to: "/academics", label: "Subjects & Terms", icon: BookOpen, group: "school" },
