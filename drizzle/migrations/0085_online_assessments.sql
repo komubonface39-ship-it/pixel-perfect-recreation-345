@@ -108,6 +108,40 @@ CREATE POLICY online_answers_staff_read ON public.online_exam_answers FOR SELECT
 CREATE POLICY online_answers_learner_read ON public.online_exam_answers FOR SELECT TO authenticated
  USING (EXISTS (SELECT 1 FROM public.online_exam_attempts a WHERE a.id=attempt_id AND public.is_linked_learner(auth.uid(),a.learner_id)));
 
+
+CREATE OR REPLACE FUNCTION public.start_online_exam(_exam uuid)
+RETURNS TABLE(attempt_id uuid,started_at timestamptz)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=public
+AS $
+DECLARE learner uuid; exam public.online_exams%ROWTYPE; attempt public.online_exam_attempts%ROWTYPE;
+BEGIN
+ SELECT k.learner_id INTO learner FROM public.learner_links k
+ WHERE k.learner_user_id=auth.uid() AND k.status='approved' LIMIT 1;
+ IF learner IS NULL THEN RAISE EXCEPTION 'An approved learner account is required'; END IF;
+ SELECT * INTO exam FROM public.online_exams WHERE id=_exam AND status='published';
+ IF NOT FOUND THEN RAISE EXCEPTION 'This examination is not available'; END IF;
+ IF exam.opens_at IS NOT NULL AND now()<exam.opens_at THEN RAISE EXCEPTION 'This examination has not opened'; END IF;
+ IF exam.closes_at IS NOT NULL AND now()>exam.closes_at THEN RAISE EXCEPTION 'The examination has closed'; END IF;
+ IF NOT EXISTS (
+  SELECT 1 FROM public.learners l JOIN public.assessments a ON a.school_id=l.school_id
+  JOIN public.classes cl ON cl.id=a.class_id
+  WHERE l.id=learner AND l.school_id=exam.school_id AND l.status='active'
+  AND a.id=exam.assessment_id AND l.grade=cl.grade AND l.stream IS NOT DISTINCT FROM cl.stream
+ ) THEN RAISE EXCEPTION 'This examination is not assigned to your class'; END IF;
+ INSERT INTO public.online_exam_attempts(exam_id,learner_id,school_id)
+ VALUES(_exam,learner,exam.school_id) ON CONFLICT(exam_id,learner_id) DO NOTHING;
+ SELECT * INTO attempt FROM public.online_exam_attempts WHERE exam_id=_exam AND learner_id=learner;
+ IF attempt.status<>'in_progress' THEN RAISE EXCEPTION 'This examination has already been submitted'; END IF;
+ IF now()>attempt.started_at+make_interval(mins=>exam.duration_minutes) THEN
+  UPDATE public.online_exam_attempts SET status='expired',submitted_at=now() WHERE id=attempt.id;
+  RAISE EXCEPTION 'The examination time has expired';
+ END IF;
+ RETURN QUERY SELECT attempt.id,attempt.started_at;
+END;
+$;
+REVOKE ALL ON FUNCTION public.start_online_exam(uuid) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.start_online_exam(uuid) TO authenticated;
+
 CREATE OR REPLACE FUNCTION public.submit_online_exam(_exam uuid,_answers jsonb)
 RETURNS TABLE(attempt_id uuid,score numeric,max_score numeric,submitted_at timestamptz)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=public
