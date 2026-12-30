@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import type { ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Badge } from "@/components/ui/badge";
 
@@ -17,7 +18,7 @@ function dateLabel(value?: string | null) {
   return new Date(`${value}T00:00:00`).toLocaleDateString("en-GB");
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({ title, children }: { title: string; children: ReactNode }) {
   return <section className="rounded-xl border p-4">
     <h3 className="mb-3 font-semibold">{title}</h3>
     {children}
