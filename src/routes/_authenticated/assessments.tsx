@@ -20,6 +20,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Grade2PromotionAssessmentEditor } from "@/components/grade2-promotion-assessment-editor";
 
 export const Route = createFileRoute("/_authenticated/assessments")({
   head: () => ({ meta: [{ title: brandTitle("Assessments & Marks") }, { name: "description", content: "Create school assessments and record whole-class CBC marks." }, { property: "og:title", content: brandTitle("Assessments & Marks") }, { property: "og:description", content: "Create school assessments and record whole-class CBC marks." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
@@ -177,6 +178,7 @@ function Assessments() {
           </div>
           <div className="min-w-0 lg:col-span-2">
             {active && sid ? <MarksGrid key={active} assessmentId={active} classId={klass.id} grade={klass.grade} stream={klass.stream} schoolId={sid} /> : <EmptyState>Select an assessment to enter marks.</EmptyState>}
+            {klass.grade === "Grade 3" && <Grade2PromotionAssessmentEditor schoolId={sid} />}
           </div>
         </div>
         </>
