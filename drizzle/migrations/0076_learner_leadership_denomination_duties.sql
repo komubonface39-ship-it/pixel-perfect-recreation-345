@@ -14,7 +14,7 @@ CREATE INDEX learner_admin_profiles_school_role_idx ON public.learner_admin_prof
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.learner_admin_profiles TO authenticated;
 GRANT ALL ON public.learner_admin_profiles TO service_role;
 ALTER TABLE public.learner_admin_profiles ENABLE ROW LEVEL SECURITY;
-CREATE POLICY learner_admin_profiles_select ON public.learner_admin_profiles FOR SELECT TO authenticated USING (public.is_school_staff(auth.uid(), school_id));
+CREATE POLICY learner_admin_profiles_select ON public.learner_admin_profiles FOR SELECT TO authenticated USING (public.can_manage_school(auth.uid(), school_id));
 CREATE POLICY learner_admin_profiles_insert ON public.learner_admin_profiles FOR INSERT TO authenticated WITH CHECK (public.can_manage_school(auth.uid(), school_id));
 CREATE POLICY learner_admin_profiles_update ON public.learner_admin_profiles FOR UPDATE TO authenticated USING (public.can_manage_school(auth.uid(), school_id)) WITH CHECK (public.can_manage_school(auth.uid(), school_id));
 CREATE POLICY learner_admin_profiles_delete ON public.learner_admin_profiles FOR DELETE TO authenticated USING (public.can_manage_school(auth.uid(), school_id));
