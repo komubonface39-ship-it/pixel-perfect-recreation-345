@@ -28,7 +28,7 @@ export function CareerHolisticPathwayRecommendation({
     queryFn: async () => {
       const [
         teams, registrations, results, projects, appointments, assignedDuties,
-        roster, attendance, memberships, conversations,
+        roster, attendance, memberships, conversations, activityEvidence,
       ] = await Promise.all([
         (supabase as any).from("team_rosters").select("id,joined_at").eq("school_id", schoolId).eq("learner_id", learnerId),
         (supabase as any).from("event_registrations").select("id,created_at,status").eq("school_id", schoolId).eq("learner_id", learnerId),
@@ -40,8 +40,9 @@ export function CareerHolisticPathwayRecommendation({
         (supabase as any).from("attendance").select("date,status").eq("school_id", schoolId).eq("learner_id", learnerId),
         (supabase as any).from("club_memberships").select("id,role,status,joined_at,clubs(name)").eq("school_id", schoolId).eq("learner_id", learnerId),
         (supabase as any).from("career_guidance_conversations").select("conversation_date,observed_competencies,strengths,career_interests,possible_pathways,learner_aspirations,teacher_evidence").eq("school_id", schoolId).eq("learner_id", learnerId).eq("term_id", termId),
+        (supabase as any).from("activity_observations").select("criterion_results,teacher_comment,activity_observation_sessions!inner(activity_title,learning_area,activity_date,term_id)").eq("school_id", schoolId).eq("learner_id", learnerId).eq("activity_observation_sessions.term_id", termId),
       ]);
-      const all = [teams, registrations, results, projects, appointments, assignedDuties, roster, attendance, memberships, conversations];
+      const all = [teams, registrations, results, projects, appointments, assignedDuties, roster, attendance, memberships, conversations, activityEvidence];
       const failed = all.find((x) => x.error);
       if (failed?.error) throw failed.error;
       const filterDate = (row: any, key: string) => inTerm(row[key], termStartDate, termEndDate);
@@ -69,6 +70,7 @@ export function CareerHolisticPathwayRecommendation({
         conversationText,
         suggested,
         conversations: conversationRows.length,
+        activityObservations: activityEvidence.data ?? [],
       };
     },
   });
@@ -97,6 +99,26 @@ export function CareerHolisticPathwayRecommendation({
   if (data.leadership) add("Social Sciences", Math.min(2, data.leadership * 0.75), `${data.leadership} leadership appointment(s)`);
   if (data.duties) add("Social Sciences", Math.min(1.5, data.duties * 0.25), `${data.duties} assigned or rostered duty record(s)`);
   if (data.clubs) add("Arts and Sports Science", Math.min(1, data.clubs * 0.25), `${data.clubs} active club membership(s)`);
+
+  const curriculumCounts: Record<Pathway, number> = { STEM: 0, "Social Sciences": 0, "Arts and Sports Science": 0 };
+  for (const observation of data.activityObservations as any[]) {
+    const session = observation.activity_observation_sessions;
+    if (!session) continue;
+    const area = String(session.learning_area ?? "").toLowerCase();
+    const pathway: Pathway | null = /math|science|stem|technology|comput|agricultur|environment|engineering/.test(area)
+      ? "STEM"
+      : /english|kiswahili|language|social studies|history|geography|religious|cre|ire|business/.test(area)
+        ? "Social Sciences"
+        : /creative|art|music|sport|physical|health|perform/.test(area)
+          ? "Arts and Sports Science" : null;
+    if (!pathway) continue;
+    const levels = Object.values(observation.criterion_results ?? {});
+    const quality = levels.reduce((sum: number, level: unknown) => sum + (level === "EE" ? 1 : level === "ME" ? 0.75 : level === "AE" ? 0.5 : level === "BE" ? 0.25 : 0), 0);
+    if (quality > 0) curriculumCounts[pathway] += Math.min(1, quality / Math.max(1, levels.length));
+  }
+  for (const p of pathways) {
+    if (curriculumCounts[p] > 0) add(p, Math.min(3, curriculumCounts[p]), `${data.activityObservations.length} teacher-recorded curriculum activity observation(s) included; ${curriculumCounts[p].toFixed(1)} pathway-linked evidence points`);
+  }
 
   const explicit = new Set(data.suggested.map((x: string) => x.toLowerCase()));
   for (const p of pathways) {
@@ -129,7 +151,7 @@ export function CareerHolisticPathwayRecommendation({
 
   return <section className="mt-6 rounded-xl border-2 p-4 print:break-inside-avoid">
     <h3 className="text-base font-bold">Overall Pathway Recommendation</h3>
-    <p className="mt-1 text-xs text-muted-foreground">Placed at the end of the report. This recommendation brings together academic performance, career-interest assessment, practical curriculum competencies, teacher conversation evidence, sports, community service, leadership, duties, clubs and attendance context.</p>
+    <p className="mt-1 text-xs text-muted-foreground">Placed at the end of the report. This recommendation brings together academic performance, career-interest assessment, practical curriculum competencies, teacher conversation evidence, practical curriculum observations, sports, community service, leadership, duties, clubs and attendance context.</p>
     {!validBase ? <p className="mt-3 text-sm">A final pathway recommendation is not yet available. Complete the learner interest assessment and ensure academic evidence is available across the pathways. Co-curricular participation is considered as supporting evidence, not a substitute for missing assessment information.</p> : winner ? <>
       <p className="mt-3 text-lg font-semibold">{close ? "Pathways to explore" : "Suggested pathway"}: {winner.pathway}{close ? ` and ${runnerUp.pathway}` : ""}</p>
       <p className="mt-2 text-sm">The suggestion is based on the learner’s academic score ({winner.academicPercent}%), recorded career interests ({winner.interestPercent}%), and relevant participation evidence. The activity evidence adds a small supporting adjustment ({winner.evidenceAdjustment.toFixed(1)} points) to the school-configured academic/interest score ({winner.finalScore}%).</p>
