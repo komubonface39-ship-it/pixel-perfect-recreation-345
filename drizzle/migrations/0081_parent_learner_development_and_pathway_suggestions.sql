@@ -129,6 +129,17 @@ BEGIN
       WHERE cp.learner_id = _learner AND cp.school_id = _school
         AND p.status IN ('approved','active','completed')
     ), '[]'::jsonb),
+    'career_assessments', COALESCE((
+      SELECT jsonb_agg(jsonb_build_object(
+        'term', CASE WHEN t.id IS NULL THEN 'Term not recorded' ELSE ('Year ' || t.year::text || ' · Term ' || t.term::text) END,
+        'stem_pct', r.stem_pct, 'social_pct', r.social_pct, 'arts_pct', r.arts_pct,
+        'recommended_pathway', r.recommended_pathway, 'secondary_pathway', r.secondary_pathway,
+        'guidance_note', r.guidance_note, 'completed_at', r.completed_at
+      ) ORDER BY r.completed_at DESC NULLS LAST)
+      FROM public.career_assessment_results r
+      LEFT JOIN public.academic_terms t ON t.id = r.term_id
+      WHERE r.learner_id = _learner AND r.school_id = _school
+    ), '[]'::jsonb),
     'career_conversations', COALESCE((
       SELECT jsonb_agg(jsonb_build_object(
         'date', c.conversation_date, 'summary', c.discussion_summary,
