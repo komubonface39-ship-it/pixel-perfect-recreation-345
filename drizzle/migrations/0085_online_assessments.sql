@@ -105,8 +105,6 @@ CREATE POLICY online_attempts_learner_read ON public.online_exam_attempts FOR SE
  USING (public.is_linked_learner(auth.uid(),learner_id));
 CREATE POLICY online_answers_staff_read ON public.online_exam_answers FOR SELECT TO authenticated
  USING (EXISTS (SELECT 1 FROM public.online_exam_attempts a WHERE a.id=attempt_id AND (public.is_school_staff(auth.uid(),a.school_id) OR public.is_system_admin(auth.uid()))));
-CREATE POLICY online_answers_learner_read ON public.online_exam_answers FOR SELECT TO authenticated
- USING (EXISTS (SELECT 1 FROM public.online_exam_attempts a WHERE a.id=attempt_id AND public.is_linked_learner(auth.uid(),a.learner_id)));
 
 
 CREATE OR REPLACE FUNCTION public.start_online_exam(_exam uuid)
