@@ -27,7 +27,7 @@ export function TeacherHolidayRosterDownload() {
       ]);
       if (rosterResult.error) throw rosterResult.error;
       if (teacherResult.error) throw teacherResult.error;
-      const teachers = new Map((teacherResult.data ?? []).map((teacher) => [teacher.id, teacher as Teacher]));
+      const teachers = new Map<string, Teacher>((teacherResult.data ?? []).map((teacher) => [teacher.id, teacher as Teacher] as const));
       return ((rosterResult.data ?? []) as RosterRow[]).map((row) => ({ ...row, teacher: teachers.get(row.teacher_id) })).filter((row) => !!row.teacher);
     },
   });
