@@ -533,6 +533,20 @@
       "when": 1798641000000,
       "tag": "0085_online_assessments",
       "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1798642000000,
+      "tag": "0086_online_exam_history_security",
+      "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1798643000000,
+      "tag": "0087_ai_exam_short_answers",
+      "breakpoints": true
     }
   ]
 }
