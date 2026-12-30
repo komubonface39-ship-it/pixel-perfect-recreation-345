@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 
 type Learner = { id: string; first_name: string; last_name: string; assessment_number: string; grade: string; stream: string | null };
-type Resource = { id: string; title: string; subject: string | null; grades: string[] };
+type Resource = { id: string; title: string; author: string | null; subject: string | null; isbn: string | null; grades: string[] };
 type Copy = { id: string; resource_id: string; accession_number: string; condition: string; status: string };
 type Loan = { id: string; copy_id: string; learner_id: string | null; borrower_name: string; assessment_number: string | null; issued_at: string; due_date: string; returned_at: string | null; return_condition: string | null };
 
@@ -34,7 +34,7 @@ export function LearnerTextbookManagement() {
     queryFn: async () => {
       const [learnersResult, resourcesResult, copiesResult, loansResult] = await Promise.all([
         supabase.from("learners").select("id,first_name,last_name,assessment_number,grade,stream").eq("school_id", sid!).eq("status", "active").order("last_name"),
-        supabase.from("library_resources").select("id,title,subject,grades,isbn").eq("school_id", sid!).eq("category", "textbook").order("title"),
+        supabase.from("library_resources").select("id,title,author,subject,grades,isbn").eq("school_id", sid!).eq("category", "textbook").order("title"),
         supabase.from("library_copies").select("id,resource_id,accession_number,condition,status").eq("school_id", sid!).order("accession_number"),
         supabase.from("library_loans").select("id,copy_id,learner_id,borrower_name,assessment_number,issued_at,due_date,returned_at,return_condition").eq("school_id", sid!).eq("borrower_type", "learner").order("issued_at", { ascending: false }),
       ]);
@@ -70,8 +70,9 @@ export function LearnerTextbookManagement() {
     if (!Number.isInteger(copyCount) || copyCount < 0 || copyCount > 500) return toast.error("Enter a valid copy count between 0 and 500.");
     const normalized = (value: string | null | undefined) => (value ?? "").trim().toLocaleLowerCase();
     const duplicate = resources.find((resource) =>
-      (book.isbn.trim() && normalized((resource as Resource & { isbn?: string | null }).isbn) === normalized(book.isbn)) ||
+      (book.isbn.trim() && normalized(resource.isbn) === normalized(book.isbn)) ||
       (normalized(resource.title) === normalized(title) &&
+        normalized(resource.author) === normalized(book.author) &&
         normalized(resource.subject) === normalized(book.subject))
     );
     if (duplicate) {
