@@ -39,6 +39,8 @@ export function HolidayDutyRoster() {
   const [assignments, setAssignments] = useState<Assignment[]>([]);
   const [teacherAssignments, setTeacherAssignments] = useState<TeacherAssignment[]>([]);
   const [saved, setSaved] = useState(false);
+  const [learnerSaved, setLearnerSaved] = useState(false);
+  const [teacherSaved, setTeacherSaved] = useState(false);
   const days = useMemo(() => dateRange(startDate, endDate), [startDate, endDate]);
   const { data: learners = [], isFetching, refetch } = useQuery({
     queryKey: ["holiday-duty-learners", school?.id, grades],
@@ -65,11 +67,13 @@ export function HolidayDutyRoster() {
   const toggleGrade = (grade: string, checked: boolean) => {
     setGrades((current) => checked ? [...current, grade] : current.filter((g) => g !== grade));
     setAssignments([]);
+    setLearnerSaved(false);
     setSaved(false);
   };
   const toggleTeacher = (id: string, checked: boolean) => {
     setSelectedTeacherIds((current) => checked ? [...current, id] : current.filter((value) => value !== id));
     setTeacherAssignments([]);
+    setTeacherSaved(false);
     setSaved(false);
   };
   function distribute() {
@@ -77,6 +81,7 @@ export function HolidayDutyRoster() {
     if (days.length > 120) { toast.error("Choose a holiday period of 120 days or fewer."); return; }
     if (!grades.length || !learners.length) { toast.error("Select at least one grade with active learners."); return; }
     setAssignments(learners.map((learner, index) => ({ learner, date: days[index % days.length] })));
+    setLearnerSaved(false);
     setSaved(false);
     toast.success(`Distributed ${learners.length} learners across ${days.length} holiday days.`);
   }
@@ -85,12 +90,13 @@ export function HolidayDutyRoster() {
     if (!selectedTeacherIds.length) { toast.error("Select at least one teacher."); return; }
     const selected = teachers.filter((teacher) => selectedTeacherIds.includes(teacher.id));
     setTeacherAssignments(selected.map((teacher, index) => ({ teacher, date: days[index % days.length] })));
+    setTeacherSaved(false);
     setSaved(false);
     toast.success(`Distributed ${selected.length} teachers across ${days.length} holiday days.`);
   }
   async function saveRoster() {
     if (!school?.id || (!assignments.length && !teacherAssignments.length)) return;
-    if (assignments.length) {
+    if (assignments.length && !learnerSaved) {
       const rows = assignments.map(({ learner, date }) => ({
         school_id: school.id, learner_id: learner.id, duty_type: "holiday",
         duty_title: dutyTitle.trim() || "Holiday duty", duty_date: date,
@@ -98,14 +104,16 @@ export function HolidayDutyRoster() {
       }));
       const { error } = await (supabase as any).from("learner_duty_roster").insert(rows);
       if (error) { toast.error(`Could not save learner holiday roster: ${error.message}`); return; }
+      setLearnerSaved(true);
     }
-    if (teacherAssignments.length) {
+    if (teacherAssignments.length && !teacherSaved) {
       const rows = teacherAssignments.map(({ teacher, date }) => ({
         school_id: school.id, teacher_id: teacher.id, duty_date: date,
         duty_title: dutyTitle.trim() || "Holiday duty", notes: instructions.trim() || null, status: "scheduled",
       }));
       const { error } = await (supabase as any).from("teacher_holiday_duty_roster").insert(rows);
-      if (error) { toast.error(`Learner roster saved, but teacher roster failed: ${error.message}`); return; }
+      if (error) { toast.error(`Teacher roster could not be saved: ${error.message}`); return; }
+      setTeacherSaved(true);
     }
     setSaved(true);
     toast.success("Holiday duty rosters saved.");
@@ -133,7 +141,7 @@ export function HolidayDutyRoster() {
       <div className="grid gap-4 lg:grid-cols-2 print:hidden">
         <div className="space-y-3 rounded-xl border p-3">
           <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1"><Label>Holiday starts</Label><Input type="date" value={startDate} onChange={(e) => { setStartDate(e.target.value); setAssignments([]); setTeacherAssignments([]); setSaved(false); }} /></div>
+            <div className="space-y-1"><Label>Holiday starts</Label><Input type="date" value={startDate} onChange={(e) => { setStartDate(e.target.value); setAssignments([]); setTeacherAssignments([]); setLearnerSaved(false); setTeacherSaved(false); setSaved(false); }} /></div>
             <div className="space-y-1"><Label>Holiday ends</Label><Input type="date" min={startDate || undefined} value={endDate} onChange={(e) => { setEndDate(e.target.value); setAssignments([]); setTeacherAssignments([]); setSaved(false); }} /></div>
           </div>
           <div className="space-y-2"><Label>Select learner grades</Label><div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{GRADES.map((grade) => <label key={grade} className="flex items-center gap-2 text-sm"><Checkbox checked={grades.includes(grade)} onCheckedChange={(value) => toggleGrade(grade, value === true)} />{grade}</label>)}</div><p className="text-xs text-muted-foreground">{grades.length} grade(s) selected · {learners.length} active learner(s) loaded {isFetching ? "…" : ""}</p></div>
