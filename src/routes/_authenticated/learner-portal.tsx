@@ -713,6 +713,18 @@ function CareerQuestionnaire({ me }: { me: MyLearner }) {
     return questionsFor(rows, me.grade, term?.term ?? null);
   }, [data?.questions, me.grade, term?.term]);
 
+  const academicSubjectAverages = Object.entries(
+    (data?.academicEvidence ?? []).reduce((groups, item) => {
+      if (item.percentage == null) return groups;
+      (groups[item.subject] ??= []).push(item.percentage);
+      return groups;
+    }, {} as Record<string, number[]>),
+  ).map(([subject, values]) => ({
+    subject,
+    average: values.reduce((sum, value) => sum + value, 0) / values.length,
+    count: values.length,
+  }));
+
   const stages = [
     {
       title: "Discover your interests",
@@ -900,6 +912,7 @@ function CareerQuestionnaire({ me }: { me: MyLearner }) {
       <Card>
         <CardHeader className="pb-2"><CardTitle className="text-base">Academic evidence for career exploration</CardTitle><p className="text-xs text-muted-foreground">Recorded school assessments and published online examination results are considered together as evidence of learning progress. This supports guidance; it does not decide a pathway on its own.</p></CardHeader>
         <CardContent className="space-y-2 text-sm">
+          {!!academicSubjectAverages.length && <div className="grid gap-2 sm:grid-cols-2">{academicSubjectAverages.map((item) => <div key={item.subject} className="rounded-lg bg-muted p-3"><p className="font-medium">{item.subject}</p><p className="text-lg font-semibold tabular-nums">{item.average.toFixed(1)}% average</p><p className="text-xs text-muted-foreground">Across {item.count} scored record(s)</p></div>)}</div>}
           {!data.academicEvidence.length ? <p className="text-muted-foreground">No scored academic records are available yet.</p> : data.academicEvidence.map((item, index) => (
             <div key={`${item.source}-${index}`} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-2">
               <div><p className="font-medium">{item.subject} · {item.title}</p><p className="text-xs text-muted-foreground">{item.source}</p></div>
