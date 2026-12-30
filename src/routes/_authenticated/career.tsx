@@ -1436,7 +1436,7 @@ function SummaryTab({
         <ActivityEvidence schoolId={sid} learnerId={learner.id} termId={termId} />
 
         <h3 className="mt-6 font-semibold">Learner activities and pathway contribution</h3>
-        <p className="text-xs text-muted-foreground">Evidence consolidated from Learner Administration, Sports, Community Service Learning, Leadership & Duties, and Attendance.
+        <p className="text-xs text-muted-foreground">Evidence consolidated from Learner Administration, Sports, Community Service Learning, Leadership & Duties, and Attendance.</p>
         <CareerLearnerContributionEvidence
           schoolId={sid}
           learner={learner}
