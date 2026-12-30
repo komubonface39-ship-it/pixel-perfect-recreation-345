@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { WeightedGuidanceTable } from "@/components/weighted-guidance-table";
 import { ActivityEvidence } from "@/components/progress/activity-evidence";
 import { CareerConversationTab, CareerConversationEvidence } from "@/components/career-guidance-conversations";
+import { CareerLearnerContributionEvidence } from "@/components/career-learner-contribution-evidence";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Printer, Plus, Trash2, Download } from "lucide-react";
@@ -301,6 +302,8 @@ function CareerGuidance() {
             applicable={applicable}
             settings={settings}
             schoolName={school.name}
+            termStartDate={term?.start_date ?? null}
+            termEndDate={term?.end_date ?? null}
           />
         </TabsContent>
 
@@ -1035,6 +1038,8 @@ function SummaryTab({
   applicable,
   settings,
   schoolName,
+  termStartDate,
+  termEndDate,
 }: {
   sid: string;
   learner: Learner | null;
@@ -1048,6 +1053,8 @@ function SummaryTab({
     disclaimer: string;
   } | null;
   schoolName: string;
+  termStartDate?: string | null;
+  termEndDate?: string | null;
 }) {
   const academicWeight = settings?.academic_weight ?? 40;
   const interestWeight = settings?.interest_weight ?? 60;
@@ -1430,6 +1437,13 @@ function SummaryTab({
 
         <h3 className="mt-6 font-semibold">Teacher–Learner Career Discovery Conversations</h3>
         <p className="text-xs text-muted-foreground">Recorded discussion evidence, learner reflections, observed competencies and career interests to support professional guidance.</p>
+        <CareerLearnerContributionEvidence
+          schoolId={sid}
+          learner={learner}
+          termStartDate={termStartDate}
+          termEndDate={termEndDate}
+        />
+
         <CareerConversationEvidence schoolId={sid} learnerId={learner.id} termId={termId} />
 
         <h3 className="mt-6 font-semibold">
