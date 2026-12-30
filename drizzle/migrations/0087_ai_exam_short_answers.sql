@@ -1,6 +1,7 @@
 -- Short-answer submissions are stored for teacher review and are not auto-marked.
-CREATE OR REPLACE FUNCTION public.submit_online_exam(_exam uuid,_answers jsonb)
-RETURNS TABLE(attempt_id uuid,score numeric,max_score numeric,submitted_at timestamptz)
+DROP FUNCTION IF EXISTS public.submit_online_exam(uuid,jsonb);
+CREATE FUNCTION public.submit_online_exam(_exam uuid,_answers jsonb)
+RETURNS TABLE(attempt_id uuid,score numeric,max_score numeric,submitted_at timestamptz,expired boolean)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=public
 AS $$
 DECLARE learner uuid; exam public.online_exams%ROWTYPE; attempt public.online_exam_attempts%ROWTYPE;
@@ -22,7 +23,7 @@ BEGIN
  IF attempt.status<>'in_progress' THEN RAISE EXCEPTION 'This examination has already been submitted'; END IF;
  IF now()>attempt.started_at+make_interval(mins=>exam.duration_minutes) THEN
   UPDATE public.online_exam_attempts SET status='expired',submitted_at=now() WHERE id=attempt.id;
-  RETURN QUERY SELECT attempt.id,NULL::numeric,NULL::numeric,now(); RETURN;
+  RETURN QUERY SELECT attempt.id,NULL::numeric,NULL::numeric,now(),true; RETURN;
  END IF;
  FOR q IN SELECT id,points,question_type FROM public.online_exam_questions WHERE exam_id=_exam LOOP
   total:=total+q.points; supplied:=_answers->(q.id::text);
@@ -39,7 +40,7 @@ BEGIN
  END LOOP;
  IF total=0 THEN RAISE EXCEPTION 'This examination has no questions'; END IF;
  UPDATE public.online_exam_attempts SET status='submitted',submitted_at=now(),score=awarded,max_score=total WHERE id=attempt.id;
- RETURN QUERY SELECT attempt.id,awarded,total,now();
+ RETURN QUERY SELECT attempt.id,awarded,total,now(),false;
 END; $$;
 REVOKE ALL ON FUNCTION public.submit_online_exam(uuid,jsonb) FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.submit_online_exam(uuid,jsonb) TO authenticated;
