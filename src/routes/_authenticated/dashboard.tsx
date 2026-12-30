@@ -578,7 +578,7 @@ function Dashboard() {
     {
       title: "Online Assessments",
       icon: ClipboardList,
-      link: "/assessments",
+      link: "/online-assessments",
       color: "bg-emerald-100 text-emerald-700",
     },
     {
