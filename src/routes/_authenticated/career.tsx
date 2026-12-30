@@ -267,7 +267,7 @@ function CareerGuidance() {
         </TabsContent>
 
         <TabsContent value="conversation">
-          <CareerConversationTab sid={sid!} schoolId={sid!} learner={learner} termId={termId} userId={userId} />
+          <CareerConversationTab schoolId={sid!} learner={learner} termId={termId} userId={userId} />
         </TabsContent>
 
         <TabsContent value="review">
