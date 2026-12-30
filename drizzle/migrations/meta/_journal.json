@@ -505,6 +505,13 @@
       "when": 1798635600000,
       "tag": "0081_parent_learner_development_and_pathway_suggestions",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1798635679575,
+      "tag": "0082_optional_holiday_duty_roster",
+      "breakpoints": true
     }
   ]
 }
