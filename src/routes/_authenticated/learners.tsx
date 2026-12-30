@@ -86,7 +86,7 @@ function StatCard({
 }
 
 function Learners() {
-  const { school, canManageLearners, roles, userId } = useSchool();
+  const { school, canManageLearners, isSystemAdmin, roles, userId } = useSchool();
   const { data: registrationAllowed = false } = useQuery({
     queryKey: ["learner-registration-access", school?.id, userId],
     enabled: !!school?.id && !!userId,
@@ -97,7 +97,7 @@ function Learners() {
     },
     refetchInterval: 30_000,
   });
-  const canRegisterLearners = canManageLearners || (registrationAllowed && roles.some((role) => role === "teacher" || role === "class_teacher"));
+  const canRegisterLearners = isSystemAdmin || canManageLearners || (registrationAllowed && roles.some((role) => role === "teacher" || role === "class_teacher"));
   const qc = useQueryClient();
 
   const [q, setQ] = useState("");
@@ -367,7 +367,9 @@ function Learners() {
     <div className="space-y-6">
       <PageHeader
         title="Learners Module"
-        subtitle={`Manage learner records, admissions, assessment numbers, class placement and performance at ${school.name}.`}
+        subtitle={isSystemAdmin
+          ? `Manage learner records and admissions for ${school.name}. As System Administrator, you can register learners across schools.`
+          : `Manage learner records, admissions, assessment numbers, class placement and performance at ${school.name}.`}
         action={
           canRegisterLearners ? (
             <div className="flex flex-wrap gap-2">
