@@ -51,6 +51,15 @@ export function LearnerDutyRoster() {
   const learnerById = useMemo(() => new Map(learners.map((l) => [l.id, l])), [learners]);
   const areaById = useMemo(() => new Map(areas.map((a) => [a.id, a])), [areas]);
   const selectedDay = roster.filter((r) => r.duty_date === dutyDate).sort((a, b) => a.duty_type.localeCompare(b.duty_type) || (areaById.get(a.area_id ?? "")?.name ?? "").localeCompare(areaById.get(b.area_id ?? "")?.name ?? ""));
+  // A learner assigned to any duty on the selected date is removed from the available list.
+  const assignedLearnerIds = new Set(selectedDay.map((item) => item.learner_id));
+  const availableLearners = learners.filter((learner) => !assignedLearnerIds.has(learner.id));
+  const learnersByGrade = availableLearners.reduce<Record<string, Learner[]>>((groups, learner) => {
+    const grade = learner.grade?.trim() || "Class not set";
+    (groups[grade] ??= []).push(learner);
+    return groups;
+  }, {});
+  const gradeGroups = Object.entries(learnersByGrade).sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true }));
   const refresh = () => qc.invalidateQueries({ queryKey: ["learner-duty-roster", sid] });
   const nameOf = (id: string | null) => id ? [learnerById.get(id)?.first_name, learnerById.get(id)?.last_name].filter(Boolean).join(" ") : "Not assigned";
 
@@ -102,12 +111,12 @@ export function LearnerDutyRoster() {
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1"><Label>Duty date</Label><Input type="date" value={dutyDate} onChange={(e) => setDutyDate(e.target.value)} /></div>
             <div className="space-y-1"><Label>Duty category</Label><Select value={dutyType} onValueChange={setDutyType}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="cleaning">Cleaning / sweeping</SelectItem><SelectItem value="prefect">Prefect on duty</SelectItem></SelectContent></Select></div>
-            <div className="space-y-2 sm:col-span-2"><Label>Learners / prefects (select one or more)</Label><div className="max-h-56 space-y-1 overflow-y-auto rounded-md border p-2">{learners.map((l) => <label key={l.id} className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm hover:bg-muted"><input type="checkbox" checked={selectedLearnerIds.includes(l.id)} onChange={() => toggleLearner(l.id)} /><span>{l.last_name} {l.first_name} · {l.grade} · {l.assessment_number}</span></label>)}</div><p className="text-xs text-muted-foreground">{selectedLearnerIds.length} learner(s) selected. The same duty will be assigned to everyone selected.</p></div>
+            <div className="space-y-2 sm:col-span-2"><Label>Learners / prefects (select one or more)</Label><div className="max-h-64 space-y-3 overflow-y-auto rounded-md border p-2">{gradeGroups.map(([grade, gradeLearners]) => <div key={grade} className="space-y-1"><div className="sticky top-0 flex items-center justify-between rounded bg-muted px-2 py-1 text-xs font-semibold"><span>{grade}</span><span>{gradeLearners.length} unassigned</span></div>{gradeLearners.map((l) => <label key={l.id} className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm hover:bg-muted"><input type="checkbox" checked={selectedLearnerIds.includes(l.id)} onChange={() => toggleLearner(l.id)} /><span>{l.last_name} {l.first_name} · {l.assessment_number}</span></label>)}</div>)}{!availableLearners.length && <p className="p-2 text-sm text-muted-foreground">All learners have already been assigned a duty for this date.</p>}</div><p className="text-xs text-muted-foreground">{selectedLearnerIds.length} learner(s) selected. Learners already assigned on {dutyDate} are hidden from this list. After saving, assigned learners disappear automatically, leaving only those still unassigned in each class.</p></div>
             {dutyType === "cleaning" && <div className="space-y-1 sm:col-span-2"><Label>Exact cleaning location</Label><Select value={areaId} onValueChange={setAreaId}><SelectTrigger><SelectValue placeholder="Select location" /></SelectTrigger><SelectContent>{areas.map((a) => <SelectItem key={a.id} value={a.id}>{a.name}{a.location_details ? ` — ${a.location_details}` : ""}</SelectItem>)}</SelectContent></Select></div>}
             <div className="space-y-1 sm:col-span-2"><Label>Duty / responsibility</Label><Input value={dutyTitle} onChange={(e) => setDutyTitle(e.target.value)} placeholder={dutyType === "cleaning" ? "e.g. Sweep and collect litter" : "e.g. Morning assembly supervision"} /></div>
             <div className="space-y-1"><Label>Start time</Label><Input type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} /></div>
             <div className="space-y-1"><Label>End time</Label><Input type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} /></div>
-            <div className="space-y-1 sm:col-span-2"><Label>Supervising prefect (optional)</Label><Select value={supervisorId} onValueChange={setSupervisorId}><SelectTrigger><SelectValue placeholder="No supervising prefect" /></SelectTrigger><SelectContent><SelectItem value="none">No supervising prefect</SelectItem>{learners.filter((l) => !selectedLearnerIds.includes(l.id)).map((l) => <SelectItem key={l.id} value={l.id}>{l.last_name} {l.first_name} · {l.grade}</SelectItem>)}</SelectContent></Select></div>
+            <div className="space-y-1 sm:col-span-2"><Label>Supervising prefect (optional)</Label><Select value={supervisorId} onValueChange={setSupervisorId}><SelectTrigger><SelectValue placeholder="No supervising prefect" /></SelectTrigger><SelectContent><SelectItem value="none">No supervising prefect</SelectItem>{availableLearners.filter((l) => !selectedLearnerIds.includes(l.id)).map((l) => <SelectItem key={l.id} value={l.id}>{l.last_name} {l.first_name} · {l.grade}</SelectItem>)}</SelectContent></Select></div>
             <div className="space-y-1 sm:col-span-2"><Label>Instructions</Label><Textarea rows={2} value={dutyNotes} onChange={(e) => setDutyNotes(e.target.value)} /></div>
             <div className="sm:col-span-2"><Button onClick={addRosterItem}>Save duty assignment</Button></div>
           </div>
