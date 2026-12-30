@@ -3,9 +3,10 @@ import { ReportLetterhead, ReportSignatures } from "@/components/report-letterhe
 import { brandTitle } from "@/lib/brand";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { WeightedGuidanceTable } from "@/components/weighted-guidance-table";
 import { ActivityEvidence } from "@/components/progress/activity-evidence";
 import { CareerConversationTab, CareerConversationEvidence } from "@/components/career-guidance-conversations";
+import { CareerLearnerContributionEvidence } from "@/components/career-learner-contribution-evidence";
+import { CareerHolisticPathwayRecommendation } from "@/components/career-holistic-pathway-recommendation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Printer, Plus, Trash2, Download } from "lucide-react";
@@ -301,6 +302,8 @@ function CareerGuidance() {
             applicable={applicable}
             settings={settings}
             schoolName={school.name}
+            termStartDate={term?.start_date ?? null}
+            termEndDate={term?.end_date ?? null}
           />
         </TabsContent>
 
@@ -1035,6 +1038,8 @@ function SummaryTab({
   applicable,
   settings,
   schoolName,
+  termStartDate,
+  termEndDate,
 }: {
   sid: string;
   learner: Learner | null;
@@ -1048,6 +1053,8 @@ function SummaryTab({
     disclaimer: string;
   } | null;
   schoolName: string;
+  termStartDate?: string | null;
+  termEndDate?: string | null;
 }) {
   const academicWeight = settings?.academic_weight ?? 40;
   const interestWeight = settings?.interest_weight ?? 60;
@@ -1352,35 +1359,7 @@ function SummaryTab({
           </>
         )}
 
-        <h3 className="mt-6 font-semibold">
-          Pathway guidance ({academicWeight}% academic +{" "}
-          {interestWeight}% interests)
-        </h3>
-
-        <div className="mt-2">
-          <WeightedGuidanceTable
-            g={weighted}
-            meta={`${termLabel}${
-              latestResponse
-                ? ` · assessment last answered ${new Date(
-                    latestResponse,
-                  ).toLocaleDateString()}`
-                : ""
-            }`}
-          />
-        </div>
-
-        <p className="mt-3 rounded-lg bg-secondary p-3 text-xs text-muted-foreground">
-          {disclaimer
-            ? `${disclaimer} `
-            : ""}
-          The blend used here is a school-configured guidance
-          model ({interestWeight}% interests + {academicWeight}%
-          academic performance). It is not an official government
-          placement formula. A learner's interests, demonstrated
-          competencies, strengths and aspirations should all be
-          considered during guidance discussions.
-        </p>
+        <p className="mt-3 text-xs text-muted-foreground">Pathway scores above show academic and career-interest assessment results. The final recommendation appears at the end after all participation and teacher evidence.</p>
         <h3 className="mt-6 font-semibold">
           How Academic Performance Contributes to Career Pathways
         </h3>
@@ -1427,6 +1406,15 @@ function SummaryTab({
         <h3 className="mt-6 font-semibold">Practical competencies from assessed curriculum activities</h3>
         <p className="text-xs text-muted-foreground">These teacher-recorded EE/ME/AE/BE observations provide additional pathway evidence alongside academic performance and learner interests. Learning areas are grouped as indicative pathway links; they do not make an automatic placement decision.</p>
         <ActivityEvidence schoolId={sid} learnerId={learner.id} termId={termId} />
+
+        <h3 className="mt-6 font-semibold">Learner activities and pathway contribution</h3>
+        <p className="text-xs text-muted-foreground">Evidence consolidated from Learner Administration, Sports, Community Service Learning, Leadership & Duties, and Attendance.</p>
+        <CareerLearnerContributionEvidence
+          schoolId={sid}
+          learner={learner}
+          termStartDate={termStartDate}
+          termEndDate={termEndDate}
+        />
 
         <h3 className="mt-6 font-semibold">Teacher–Learner Career Discovery Conversations</h3>
         <p className="text-xs text-muted-foreground">Recorded discussion evidence, learner reflections, observed competencies and career interests to support professional guidance.</p>
@@ -1477,6 +1465,16 @@ function SummaryTab({
             </div>
           </>
         )}
+        <CareerHolisticPathwayRecommendation
+          schoolId={sid}
+          learnerId={learner.id}
+          termId={termId}
+          termStartDate={termStartDate}
+          termEndDate={termEndDate}
+          baseRows={weighted.rows}
+          academicWeight={academicWeight}
+          interestWeight={interestWeight}
+        />
         <ReportSignatures roles={["Headteacher", "Official school stamp"]} />
       </div>
     </div>
