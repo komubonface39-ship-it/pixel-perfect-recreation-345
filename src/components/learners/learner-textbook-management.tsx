@@ -32,17 +32,19 @@ export function LearnerTextbookManagement() {
     queryKey: ["learner-textbook-management", sid],
     enabled: Boolean(sid),
     queryFn: async () => {
-      const [learnersResult, resourcesResult, copiesResult, loansResult] = await Promise.all([
+      const [learnersResult, resourcesResult, catalogueResult, copiesResult, loansResult] = await Promise.all([
         supabase.from("learners").select("id,first_name,last_name,assessment_number,grade,stream").eq("school_id", sid!).eq("status", "active").order("last_name"),
         supabase.from("library_resources").select("id,title,author,subject,grades,isbn").eq("school_id", sid!).eq("category", "textbook").order("title"),
+        supabase.from("library_resources").select("id,title,author,subject,isbn").eq("school_id", sid!),
         supabase.from("library_copies").select("id,resource_id,accession_number,condition,status").eq("school_id", sid!).order("accession_number"),
         supabase.from("library_loans").select("id,copy_id,learner_id,borrower_name,assessment_number,issued_at,due_date,returned_at,return_condition").eq("school_id", sid!).eq("borrower_type", "learner").order("issued_at", { ascending: false }),
       ]);
-      const failure = [learnersResult, resourcesResult, copiesResult, loansResult].find((result) => result.error);
+      const failure = [learnersResult, resourcesResult, catalogueResult, copiesResult, loansResult].find((result) => result.error);
       if (failure?.error) throw failure.error;
       return {
         learners: (learnersResult.data ?? []) as Learner[],
         resources: (resourcesResult.data ?? []) as Resource[],
+        catalogue: catalogueResult.data ?? [],
         copies: (copiesResult.data ?? []) as Copy[],
         loans: (loansResult.data ?? []) as Loan[],
       };
@@ -51,6 +53,7 @@ export function LearnerTextbookManagement() {
 
   const learners = data?.learners ?? [];
   const resources = data?.resources ?? [];
+  const catalogue = data?.catalogue ?? [];
   const copies = data?.copies ?? [];
   const loans = data?.loans ?? [];
   const selectedLearner = learners.find((learner) => learner.id === learnerId);
@@ -69,7 +72,7 @@ export function LearnerTextbookManagement() {
     if (!title) return toast.error("Enter the textbook title.");
     if (!Number.isInteger(copyCount) || copyCount < 0 || copyCount > 500) return toast.error("Enter a valid copy count between 0 and 500.");
     const normalized = (value: string | null | undefined) => (value ?? "").trim().toLocaleLowerCase();
-    const duplicate = resources.find((resource) =>
+    const duplicate = catalogue.find((resource) =>
       (book.isbn.trim() && normalized(resource.isbn) === normalized(book.isbn)) ||
       (normalized(resource.title) === normalized(title) &&
         normalized(resource.author) === normalized(book.author) &&
