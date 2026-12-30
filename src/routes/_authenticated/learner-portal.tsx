@@ -652,6 +652,8 @@ function CareerQuestionnaire({ me }: { me: MyLearner }) {
           .from("career_responses")
           .select("id, question_id, answer")
           .eq("learner_id", me.id),
+        supabase.from("assessment_marks").select("score, assessments(title, max_score, subjects(name))").eq("learner_id", me.id),
+        supabase.rpc("learner_online_exam_history", { _learner: me.id }),
       ]);
 
       for (const r of [terms, questions, responses]) {
@@ -668,6 +670,21 @@ function CareerQuestionnaire({ me }: { me: MyLearner }) {
         term,
         questions: (questions.data ?? []) as QuestionRow[],
         responses: (responses.data ?? []) as ResponseRow[],
+        academicEvidence: [
+          ...(academicMarks.data ?? []).map((m: any) => ({
+            title: m.assessments?.title ?? "Assessment",
+            subject: m.assessments?.subjects?.name ?? "Learning area",
+            percentage: m.score == null || !m.assessments?.max_score || Number(m.assessments.max_score) <= 0
+              ? null : (Number(m.score) / Number(m.assessments.max_score)) * 100,
+            source: "School assessment",
+          })),
+          ...(onlineHistory.data ?? []).filter((m: any) => m.status === "submitted" && m.percentage != null).map((m: any) => ({
+            title: m.assessment_title,
+            subject: m.subject_name ?? "Learning area",
+            percentage: Number(m.percentage),
+            source: "Online examination",
+          })),
+        ] as { title: string; subject: string; percentage: number | null; source: string }[],
       };
     },
   });
@@ -878,6 +895,18 @@ function CareerQuestionnaire({ me }: { me: MyLearner }) {
             </p>
           </div>
         </div>
+      </Card>
+
+      <Card>
+        <CardHeader className="pb-2"><CardTitle className="text-base">Academic evidence for career exploration</CardTitle><p className="text-xs text-muted-foreground">Recorded school assessments and published online examination results are considered together as evidence of learning progress. This supports guidance; it does not decide a pathway on its own.</p></CardHeader>
+        <CardContent className="space-y-2 text-sm">
+          {!data.academicEvidence.length ? <p className="text-muted-foreground">No scored academic records are available yet.</p> : data.academicEvidence.map((item, index) => (
+            <div key={`${item.source}-${index}`} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-2">
+              <div><p className="font-medium">{item.subject} · {item.title}</p><p className="text-xs text-muted-foreground">{item.source}</p></div>
+              <span className="font-semibold tabular-nums">{item.percentage == null ? "Not scored" : `${item.percentage.toFixed(1)}%`}</span>
+            </div>
+          ))}
+        </CardContent>
       </Card>
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
