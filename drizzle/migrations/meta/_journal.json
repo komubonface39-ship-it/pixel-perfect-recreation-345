@@ -484,6 +484,13 @@
       "when": 1798612040000,
       "tag": "0075_system_admin_learner_registration",
       "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1798620000000,
+      "tag": "0079_career_guidance_conversations",
+      "breakpoints": true
     }
   ]
 }

@@ -5,6 +5,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { WeightedGuidanceTable } from "@/components/weighted-guidance-table";
 import { ActivityEvidence } from "@/components/progress/activity-evidence";
+import { CareerConversationTab, CareerConversationEvidence } from "@/components/career-guidance-conversations";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Printer, Plus, Trash2, Download } from "lucide-react";
@@ -208,6 +209,9 @@ function CareerGuidance() {
           <TabsTrigger value="questionnaire">
             Questionnaires
           </TabsTrigger>
+          <TabsTrigger value="conversation">
+            Teacher Conversation
+          </TabsTrigger>
           <TabsTrigger value="review">
             Review & Comments
           </TabsTrigger>
@@ -260,6 +264,10 @@ function CareerGuidance() {
             termId={termId}
             questions={applicable}
           />
+        </TabsContent>
+
+        <TabsContent value="conversation">
+          <CareerConversationTab schoolId={sid!} learner={learner} termId={termId} userId={userId} />
         </TabsContent>
 
         <TabsContent value="review">
@@ -1419,6 +1427,10 @@ function SummaryTab({
         <h3 className="mt-6 font-semibold">Practical competencies from assessed curriculum activities</h3>
         <p className="text-xs text-muted-foreground">These teacher-recorded EE/ME/AE/BE observations provide additional pathway evidence alongside academic performance and learner interests. Learning areas are grouped as indicative pathway links; they do not make an automatic placement decision.</p>
         <ActivityEvidence schoolId={sid} learnerId={learner.id} termId={termId} />
+
+        <h3 className="mt-6 font-semibold">Teacher–Learner Career Discovery Conversations</h3>
+        <p className="text-xs text-muted-foreground">Recorded discussion evidence, learner reflections, observed competencies and career interests to support professional guidance.</p>
+        <CareerConversationEvidence schoolId={sid} learnerId={learner.id} termId={termId} />
 
         <h3 className="mt-6 font-semibold">
           Interests & reflections
