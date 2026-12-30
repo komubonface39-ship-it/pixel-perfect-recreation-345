@@ -7,6 +7,7 @@ import { ActivityEvidence } from "@/components/progress/activity-evidence";
 import { CareerConversationTab, CareerConversationEvidence } from "@/components/career-guidance-conversations";
 import { CareerLearnerContributionEvidence } from "@/components/career-learner-contribution-evidence";
 import { CareerHolisticPathwayRecommendation } from "@/components/career-holistic-pathway-recommendation";
+import { ParentPathwaySuggestionsInbox } from "@/components/parent-pathway-suggestions-inbox";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Printer, Plus, Trash2, Download } from "lucide-react";
@@ -213,6 +214,9 @@ function CareerGuidance() {
           <TabsTrigger value="conversation">
             Teacher Conversation
           </TabsTrigger>
+          <TabsTrigger value="parent-suggestions">
+            Parent Suggestions
+          </TabsTrigger>
           <TabsTrigger value="review">
             Review & Comments
           </TabsTrigger>
@@ -269,6 +273,10 @@ function CareerGuidance() {
 
         <TabsContent value="conversation">
           <CareerConversationTab schoolId={sid!} learner={learner} termId={termId} userId={userId} />
+        </TabsContent>
+
+        <TabsContent value="parent-suggestions">
+          <ParentPathwaySuggestionsInbox schoolId={sid!} canManage={canManage} userId={userId} />
         </TabsContent>
 
         <TabsContent value="review">
