@@ -24,7 +24,7 @@ export function LearnerDutyRoster() {
   const [areaDetails, setAreaDetails] = useState("");
   const [dutyDate, setDutyDate] = useState(today);
   const [dutyType, setDutyType] = useState("cleaning");
-  const [learnerId, setLearnerId] = useState("");
+  const [selectedLearnerIds, setSelectedLearnerIds] = useState<string[]>([]);
   const [areaId, setAreaId] = useState("none");
   const [dutyTitle, setDutyTitle] = useState("");
   const [startTime, setStartTime] = useState("");
@@ -50,7 +50,7 @@ export function LearnerDutyRoster() {
   const roster = data?.roster ?? [];
   const learnerById = useMemo(() => new Map(learners.map((l) => [l.id, l])), [learners]);
   const areaById = useMemo(() => new Map(areas.map((a) => [a.id, a])), [areas]);
-  const selectedDay = roster.filter((r) => r.duty_date === dutyDate);
+  const selectedDay = roster.filter((r) => r.duty_date === dutyDate).sort((a, b) => a.duty_type.localeCompare(b.duty_type) || (areaById.get(a.area_id ?? "")?.name ?? "").localeCompare(areaById.get(b.area_id ?? "")?.name ?? ""));
   const refresh = () => qc.invalidateQueries({ queryKey: ["learner-duty-roster", sid] });
   const nameOf = (id: string | null) => id ? [learnerById.get(id)?.first_name, learnerById.get(id)?.last_name].filter(Boolean).join(" ") : "Not assigned";
 
@@ -100,12 +100,12 @@ export function LearnerDutyRoster() {
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1"><Label>Duty date</Label><Input type="date" value={dutyDate} onChange={(e) => setDutyDate(e.target.value)} /></div>
             <div className="space-y-1"><Label>Duty category</Label><Select value={dutyType} onValueChange={setDutyType}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="cleaning">Cleaning / sweeping</SelectItem><SelectItem value="prefect">Prefect on duty</SelectItem></SelectContent></Select></div>
-            <div className="space-y-1 sm:col-span-2"><Label>Learner / prefect</Label><Select value={learnerId} onValueChange={setLearnerId}><SelectTrigger><SelectValue placeholder="Select learner" /></SelectTrigger><SelectContent>{learners.map((l) => <SelectItem key={l.id} value={l.id}>{l.last_name} {l.first_name} · {l.grade} · {l.assessment_number}</SelectItem>)}</SelectContent></Select></div>
+            <div className="space-y-2 sm:col-span-2"><Label>Learners / prefects (select one or more)</Label><div className="max-h-56 space-y-1 overflow-y-auto rounded-md border p-2">{learners.map((l) => <label key={l.id} className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm hover:bg-muted"><input type="checkbox" checked={selectedLearnerIds.includes(l.id)} onChange={() => toggleLearner(l.id)} /><span>{l.last_name} {l.first_name} · {l.grade} · {l.assessment_number}</span></label>)}</div><p className="text-xs text-muted-foreground">{selectedLearnerIds.length} learner(s) selected. The same duty will be assigned to everyone selected.</p></div>
             {dutyType === "cleaning" && <div className="space-y-1 sm:col-span-2"><Label>Exact cleaning location</Label><Select value={areaId} onValueChange={setAreaId}><SelectTrigger><SelectValue placeholder="Select location" /></SelectTrigger><SelectContent>{areas.map((a) => <SelectItem key={a.id} value={a.id}>{a.name}{a.location_details ? ` — ${a.location_details}` : ""}</SelectItem>)}</SelectContent></Select></div>}
             <div className="space-y-1 sm:col-span-2"><Label>Duty / responsibility</Label><Input value={dutyTitle} onChange={(e) => setDutyTitle(e.target.value)} placeholder={dutyType === "cleaning" ? "e.g. Sweep and collect litter" : "e.g. Morning assembly supervision"} /></div>
             <div className="space-y-1"><Label>Start time</Label><Input type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} /></div>
             <div className="space-y-1"><Label>End time</Label><Input type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} /></div>
-            <div className="space-y-1 sm:col-span-2"><Label>Supervising prefect (optional)</Label><Select value={supervisorId} onValueChange={setSupervisorId}><SelectTrigger><SelectValue placeholder="No supervising prefect" /></SelectTrigger><SelectContent><SelectItem value="none">No supervising prefect</SelectItem>{learners.filter((l) => l.id !== learnerId).map((l) => <SelectItem key={l.id} value={l.id}>{l.last_name} {l.first_name} · {l.grade}</SelectItem>)}</SelectContent></Select></div>
+            <div className="space-y-1 sm:col-span-2"><Label>Supervising prefect (optional)</Label><Select value={supervisorId} onValueChange={setSupervisorId}><SelectTrigger><SelectValue placeholder="No supervising prefect" /></SelectTrigger><SelectContent><SelectItem value="none">No supervising prefect</SelectItem>{learners.filter((l) => !selectedLearnerIds.includes(l.id)).map((l) => <SelectItem key={l.id} value={l.id}>{l.last_name} {l.first_name} · {l.grade}</SelectItem>)}</SelectContent></Select></div>
             <div className="space-y-1 sm:col-span-2"><Label>Instructions</Label><Textarea rows={2} value={dutyNotes} onChange={(e) => setDutyNotes(e.target.value)} /></div>
             <div className="sm:col-span-2"><Button onClick={addRosterItem}>Save duty assignment</Button></div>
           </div>
