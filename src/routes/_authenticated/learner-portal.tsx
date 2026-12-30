@@ -12,7 +12,7 @@ import {
 import { classLabel } from "@/lib/class-match";
 import { brandTitle } from "@/lib/brand";
 import { createFileRoute } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -243,6 +243,7 @@ function LearnerPortal() {
         <Tabs defaultValue="learning">
           <TabsList className="mb-4 flex-wrap">
             <TabsTrigger value="learning">My Learning</TabsTrigger>
+            <TabsTrigger value="exams">Online Exams</TabsTrigger>
             <TabsTrigger value="career">Career Adventure</TabsTrigger>
             <TabsTrigger value="activities">Clubs & Sports</TabsTrigger>
             <TabsTrigger value="announcements">Announcements</TabsTrigger>
@@ -251,6 +252,8 @@ function LearnerPortal() {
           <TabsContent value="learning">
             <MyLearning me={me} />
           </TabsContent>
+
+          <TabsContent value="exams"><LearnerOnlineExams me={me} /></TabsContent>
 
           <TabsContent value="career">
             <CareerQuestionnaire me={me} />
@@ -504,6 +507,95 @@ function MyLearning({ me }: { me: MyLearner }) {
       </div>
     </div>
   );
+}
+
+
+function LearnerOnlineExams({ me }: { me: MyLearner }) {
+  const qc = useQueryClient();
+  const [examId, setExamId] = useState("");
+  const [attemptStarted, setAttemptStarted] = useState<string | null>(null);
+  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [secondsLeft, setSecondsLeft] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<{ score: number; max_score: number } | null>(null);
+
+  const { data: exams = [], isLoading } = useQuery({
+    queryKey: ["learner-online-exams", me.id],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("online_exams")
+        .select("id,duration_minutes,instructions,opens_at,closes_at,show_result,assessments(title,kind,max_score,subjects(name))")
+        .eq("status", "published").eq("school_id", me.school_id);
+      if (error) throw error;
+      const { data: attempts, error: attemptError } = await supabase.from("online_exam_attempts").select("exam_id,status,score,max_score").eq("learner_id", me.id);
+      if (attemptError) throw attemptError;
+      return (data ?? []).map((e) => ({ ...e, attempt: (attempts ?? []).find((a) => a.exam_id === e.id) ?? null }));
+    },
+  });
+  const exam = exams.find((e) => e.id === examId) ?? null;
+  const { data: questions = [] } = useQuery({
+    queryKey: ["learner-online-exam-questions", examId],
+    enabled: !!examId && !!attemptStarted,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("online_exam_questions").select("id,question_text,options,points,sort_order").eq("exam_id", examId).order("sort_order");
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+
+  useEffect(() => {
+    if (!attemptStarted || !exam) return;
+    const deadline = new Date(attemptStarted).getTime() + exam.duration_minutes * 60_000;
+    const tick = () => setSecondsLeft(Math.max(0, Math.ceil((deadline - Date.now()) / 1000)));
+    tick();
+    const timer = window.setInterval(tick, 1000);
+    return () => window.clearInterval(timer);
+  }, [attemptStarted, exam]);
+
+  async function start(id: string) {
+    setBusy(true);
+    const { data, error } = await supabase.rpc("start_online_exam", { _exam: id });
+    setBusy(false);
+    if (error) { toast.error(error.message); return; }
+    const row = Array.isArray(data) ? data[0] : data;
+    setExamId(id);
+    setAttemptStarted(row.started_at);
+    setAnswers({});
+    setResult(null);
+  }
+
+  async function submit() {
+    if (!exam) return;
+    setBusy(true);
+    const { data, error } = await supabase.rpc("submit_online_exam", { _exam: exam.id, _answers: answers });
+    setBusy(false);
+    if (error) { toast.error(error.message); return; }
+    const row = Array.isArray(data) ? data[0] : data;
+    if (exam.show_result) setResult({ score: Number(row.score), max_score: Number(row.max_score) });
+    setAttemptStarted(null);
+    setExamId("");
+    await qc.invalidateQueries({ queryKey: ["learner-online-exams", me.id] });
+    toast.success("Your examination has been submitted.");
+  }
+
+  if (attemptStarted && exam) return (
+    <Card>
+      <CardHeader><CardTitle className="flex flex-wrap items-center justify-between gap-2">{(exam.assessments as any)?.title ?? "Online examination"} <Badge variant={secondsLeft < 60 ? "destructive" : "secondary"}>{Math.floor(secondsLeft/60)}:{String(secondsLeft%60).padStart(2,"0")} remaining</Badge></CardTitle><p className="text-sm text-muted-foreground">{exam.instructions}</p></CardHeader>
+      <CardContent className="space-y-5">
+        {questions.map((q,i)=><div key={q.id} className="space-y-3 rounded-lg border p-4"><p className="font-medium">{i+1}. {q.question_text} <span className="text-xs text-muted-foreground">({q.points} points)</span></p><div className="space-y-2">{(q.options as {value:string;label:string}[]).map((o)=><label key={o.value} className="flex cursor-pointer items-center gap-2 rounded-md border p-2 text-sm"><input type="radio" name={q.id} checked={answers[q.id]===o.value} onChange={()=>setAnswers((v)=>({...v,[q.id]:o.value}))}/>{o.label}</label>)}</div></div>)}
+        <Button className="w-full" onClick={submit} disabled={busy || !questions.length}>{busy ? "Submitting…" : "Submit examination"}</Button>
+        {secondsLeft===0 && <p className="text-sm text-destructive">Your time has expired. Submit now to record your answers.</p>}
+      </CardContent>
+    </Card>
+  );
+
+  return <div className="space-y-4">
+    <Card><CardHeader><CardTitle className="text-base">Online examinations</CardTitle><p className="text-sm text-muted-foreground">Examinations assigned to your class appear here. Your answers are marked automatically when you submit.</p></CardHeader>
+      <CardContent className="space-y-3">
+        {isLoading ? <p className="text-sm text-muted-foreground">Loading examinations…</p> : !exams.length ? <p className="text-sm text-muted-foreground">There are no published online examinations for your class.</p> : exams.map((e)=><div key={e.id} className="flex flex-wrap items-center gap-3 rounded-lg border p-3"><div className="min-w-0 flex-1"><p className="font-medium">{(e.assessments as any)?.title ?? "Online examination"}</p><p className="text-xs text-muted-foreground">{(e.assessments as any)?.subjects?.name ?? "Learning area"} · {e.duration_minutes} minutes</p></div>{e.attempt?.status==="submitted" ? <Badge variant="secondary">Submitted</Badge> : <Button size="sm" onClick={()=>start(e.id)} disabled={busy || (e.closes_at && Date.now()>new Date(e.closes_at).getTime())}> {e.attempt?.status==="in_progress" ? "Resume exam" : "Start exam"} </Button>}</div>)}
+      </CardContent>
+    </Card>
+    {result && <Card><CardHeader><CardTitle>Examination result</CardTitle></CardHeader><CardContent><p className="text-xl font-semibold">{result.score} / {result.max_score}</p></CardContent></Card>}
+  </div>;
 }
 
 function CareerQuestionnaire({ me }: { me: MyLearner }) {
