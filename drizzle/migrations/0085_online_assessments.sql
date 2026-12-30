@@ -75,8 +75,13 @@ CREATE POLICY online_exams_staff_write ON public.online_exams FOR ALL TO authent
  WITH CHECK (public.is_school_staff(auth.uid(),school_id) OR public.is_system_admin(auth.uid()));
 CREATE POLICY online_exams_learner_read ON public.online_exams FOR SELECT TO authenticated
  USING (status='published' AND EXISTS (
-   SELECT 1 FROM public.learner_links k WHERE k.school_id=online_exams.school_id
-   AND k.learner_user_id=auth.uid() AND k.status='approved'
+   SELECT 1 FROM public.learner_links k
+   JOIN public.learners l ON l.id=k.learner_id
+   JOIN public.assessments a ON a.id=online_exams.assessment_id
+   JOIN public.classes cl ON cl.id=a.class_id
+   WHERE k.school_id=online_exams.school_id AND k.learner_user_id=auth.uid()
+   AND k.status='approved' AND l.school_id=online_exams.school_id AND l.status='active'
+   AND l.grade=cl.grade AND l.stream IS NOT DISTINCT FROM cl.stream
  ));
 
 CREATE POLICY online_questions_staff ON public.online_exam_questions FOR ALL TO authenticated
@@ -84,7 +89,9 @@ CREATE POLICY online_questions_staff ON public.online_exam_questions FOR ALL TO 
  WITH CHECK (EXISTS (SELECT 1 FROM public.online_exams e WHERE e.id=exam_id AND (public.is_school_staff(auth.uid(),e.school_id) OR public.is_system_admin(auth.uid()))));
 CREATE POLICY online_questions_learner_read ON public.online_exam_questions FOR SELECT TO authenticated
  USING (EXISTS (SELECT 1 FROM public.online_exams e JOIN public.learner_links k ON k.school_id=e.school_id
-   WHERE e.id=exam_id AND e.status='published' AND k.learner_user_id=auth.uid() AND k.status='approved'));
+   JOIN public.learners l ON l.id=k.learner_id JOIN public.assessments a ON a.id=e.assessment_id JOIN public.classes cl ON cl.id=a.class_id
+   WHERE e.id=exam_id AND e.status='published' AND k.learner_user_id=auth.uid() AND k.status='approved'
+   AND l.school_id=e.school_id AND l.status='active' AND l.grade=cl.grade AND l.stream IS NOT DISTINCT FROM cl.stream));
 
 CREATE POLICY online_answer_keys_staff ON public.online_exam_answer_keys FOR ALL TO authenticated
  USING (EXISTS (SELECT 1 FROM public.online_exam_questions q JOIN public.online_exams e ON e.id=q.exam_id
@@ -124,7 +131,8 @@ BEGIN
   IF exam.opens_at IS NOT NULL AND now()<exam.opens_at THEN RAISE EXCEPTION 'This examination has not opened'; END IF;
   IF exam.closes_at IS NOT NULL AND now()>exam.closes_at THEN RAISE EXCEPTION 'The examination has closed'; END IF;
   IF NOT EXISTS (SELECT 1 FROM public.learners l WHERE l.id=learner AND l.school_id=exam.school_id AND l.status='active'
-    AND l.grade=(SELECT c.grade FROM public.assessments a JOIN public.classes c ON c.id=a.class_id WHERE a.id=exam.assessment_id)) THEN
+    AND l.grade=(SELECT c.grade FROM public.assessments a JOIN public.classes c ON c.id=a.class_id WHERE a.id=exam.assessment_id)
+    AND l.stream IS NOT DISTINCT FROM (SELECT c.stream FROM public.assessments a JOIN public.classes c ON c.id=a.class_id WHERE a.id=exam.assessment_id)) THEN
     RAISE EXCEPTION 'This examination is not assigned to your class';
   END IF;
   INSERT INTO public.online_exam_attempts(exam_id,learner_id,school_id)
