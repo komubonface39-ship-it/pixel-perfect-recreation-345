@@ -31,6 +31,7 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger,
 } from "@/components/ui/dialog";
 import { BulkRegister } from "@/components/learners/bulk-register";
+import { LearnerTextbookManagement } from "@/components/learners/learner-textbook-management";
 import { LearnerPhoto } from "@/components/learner-photo";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
@@ -479,6 +480,8 @@ function Learners() {
           ) : undefined
         }
       />
+
+      <LearnerTextbookManagement />
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
         <StatCard title="Total Learners" value={stats?.total ?? 0} icon={Users} loading={statsPending} tone="bg-blue-100/80 text-blue-600" />
