@@ -18,7 +18,7 @@ import { useSchool, ROLE_LABELS } from "@/lib/school-context";
 import { PageHeader, EmptyState } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { educationLevelForGrade } from "@/lib/performance-settings";
+import { defaultBands, educationLevelForGrade, type EducationLevel, type PerformanceBand } from "@/lib/performance-settings";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
@@ -234,12 +234,14 @@ function Dashboard() {
         { total: number; count: number }
       >();
 
-      const scoreBands = [
-        { name: "Exceeding (85–100%)", value: 0 },
-        { name: "Meeting (70–84%)", value: 0 },
-        { name: "Approaching (50–69%)", value: 0 },
-        { name: "Below (0–49%)", value: 0 },
-      ];
+      // Build the grading bands from this school's saved settings. Each mark
+      // is classified using the bands for the learner's own education level.
+      const configuredBands = new Map<EducationLevel, PerformanceBand[]>();
+      for (const row of performanceSettings.data ?? []) {
+        if (!row.level || !Array.isArray(row.bands)) continue;
+        configuredBands.set(row.level as EducationLevel, row.bands as PerformanceBand[]);
+      }
+      const bandCounts = new Map<string, { name: string; value: number; color: string }>();
 
       let scoreTotal = 0;
       let scoreCount = 0;
@@ -289,12 +291,24 @@ function Dashboard() {
         current.count += 1;
         subjectMap.set(subject, current);
 
-        const bandIndex =
-          percentage >= 85 ? 0 :
-          percentage >= 70 ? 1 :
-          percentage >= 50 ? 2 : 3;
-
-        scoreBands[bandIndex].value += 1;
+        const learnerLevel = educationLevelForGrade(gradeByLearner.get(mark.learner_id) ?? "");
+        if (learnerLevel) {
+          const bands = configuredBands.get(learnerLevel) ?? defaultBands(learnerLevel);
+          const matchedBand = bands.find((band) => {
+            const wholePercentage = Math.floor(percentage);
+            return wholePercentage >= band.min && wholePercentage <= band.max;
+          });
+          if (matchedBand) {
+            const key = `${matchedBand.label}|${matchedBand.min}|${matchedBand.max}|${matchedBand.color}`;
+            const currentBand = bandCounts.get(key) ?? {
+              name: `${matchedBand.label} (${matchedBand.min}–${matchedBand.max}%)`,
+              value: 0,
+              color: matchedBand.color,
+            };
+            currentBand.value += 1;
+            bandCounts.set(key, currentBand);
+          }
+        }
       }
 
       const stagePerformance = ["Primary", "Junior", "Senior"].map((stage) => {
@@ -357,7 +371,7 @@ function Dashboard() {
         averageScore: scoreCount
           ? Math.round(scoreTotal / scoreCount)
           : null,
-        scoreBands,
+        scoreBands: Array.from(bandCounts.values()),
         performanceChart,
         stagePerformance,
         scoreCount,
@@ -889,7 +903,7 @@ function Dashboard() {
               </div>
 
               <div className="space-y-2">
-                {data.scoreBands.map((band, index) => {
+                {data.scoreBands.map((band) => {
                   const total = data.scoreBands.reduce(
                     (sum, item) => sum + item.value,
                     0,
@@ -903,7 +917,7 @@ function Dashboard() {
                     <div key={band.name} className="flex items-center gap-2 text-xs">
                       <span
                         className="h-2.5 w-2.5 shrink-0 rounded-full"
-                        style={{ backgroundColor: COLORS[index] }}
+                        style={{ backgroundColor: band.color }}
                       />
                       <span className="min-w-0 flex-1 text-muted-foreground">
                         {band.name}
