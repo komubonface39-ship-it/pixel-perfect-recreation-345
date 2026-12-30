@@ -34,7 +34,7 @@ export function LearnerTextbookManagement() {
     queryFn: async () => {
       const [learnersResult, resourcesResult, copiesResult, loansResult] = await Promise.all([
         supabase.from("learners").select("id,first_name,last_name,assessment_number,grade,stream").eq("school_id", sid!).eq("status", "active").order("last_name"),
-        supabase.from("library_resources").select("id,title,subject,grades").eq("school_id", sid!).eq("category", "textbook").order("title"),
+        supabase.from("library_resources").select("id,title,subject,grades,isbn").eq("school_id", sid!).eq("category", "textbook").order("title"),
         supabase.from("library_copies").select("id,resource_id,accession_number,condition,status").eq("school_id", sid!).order("accession_number"),
         supabase.from("library_loans").select("id,copy_id,learner_id,borrower_name,assessment_number,issued_at,due_date,returned_at,return_condition").eq("school_id", sid!).eq("borrower_type", "learner").order("issued_at", { ascending: false }),
       ]);
@@ -68,6 +68,16 @@ export function LearnerTextbookManagement() {
     const copyCount = Number(book.copies);
     if (!title) return toast.error("Enter the textbook title.");
     if (!Number.isInteger(copyCount) || copyCount < 0 || copyCount > 500) return toast.error("Enter a valid copy count between 0 and 500.");
+    const normalized = (value: string | null | undefined) => (value ?? "").trim().toLocaleLowerCase();
+    const duplicate = resources.find((resource) =>
+      (book.isbn.trim() && normalized((resource as Resource & { isbn?: string | null }).isbn) === normalized(book.isbn)) ||
+      (normalized(resource.title) === normalized(title) &&
+        normalized(resource.subject) === normalized(book.subject))
+    );
+    if (duplicate) {
+      toast.warning(`This textbook is already in the shared Library catalogue: “${duplicate.title}”. Use the existing title and add copies in Library Management.`);
+      return;
+    }
     setBusy(true);
     try {
       const { data: created, error } = await supabase.from("library_resources").insert({
