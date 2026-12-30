@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { useSchool } from "@/lib/school-context";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -29,11 +30,11 @@ function Empty({ children }: { children: React.ReactNode }) {
   return <p className="text-sm text-muted-foreground">{children}</p>;
 }
 
-export function ParentLearnerDevelopment({ learner, userId, career = [] }: {
+export function ParentLearnerDevelopment({ learner, career = [] }: {
   learner: { id: string; school_id: string; first_name: string; last_name: string };
-  userId: string;
   career?: CareerItem[];
 }) {
+  const { userId } = useSchool();
   const qc = useQueryClient();
   const [pathway, setPathway] = useState(PATHWAYS[0]);
   const [reason, setReason] = useState("");
