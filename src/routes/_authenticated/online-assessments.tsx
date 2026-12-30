@@ -34,6 +34,7 @@ function OnlineAssessments() {
   const [correct, setCorrect] = useState("0");
   const [points, setPoints] = useState("1");
   const [busy, setBusy] = useState(false);
+  const [markInputs, setMarkInputs] = useState<Record<string, string>>({});
   const [curriculumEntryId, setCurriculumEntryId] = useState("");
   const [aiQuestionCount, setAiQuestionCount] = useState("10");
   const [aiDifficulty, setAiDifficulty] = useState("mixed");
@@ -89,6 +90,23 @@ function OnlineAssessments() {
       return data ?? [];
     },
   });
+
+  const { data: shortAnswers = [] } = useQuery({
+    queryKey: ["online-exam-short-answers", currentExamId], enabled: !!currentExamId,
+    queryFn: async () => {
+      const { data, error } = await (supabase as any).from("online_exam_answers")
+        .select("id,answer,points_awarded,online_exam_questions!inner(question_text,question_type,points),online_exam_attempts!inner(exam_id,learners(first_name,last_name,assessment_number))")
+        .eq("online_exam_attempts.exam_id", currentExamId).eq("online_exam_questions.question_type", "short_answer");
+      if (error) throw error; return data ?? [];
+    },
+  });
+  async function markShortAnswer(answerId: string, maximum: number) {
+    const value = Number(markInputs[answerId]);
+    if (!Number.isFinite(value) || value < 0 || value > maximum) { toast.error(`Enter a mark from 0 to ${maximum}.`); return; }
+    const { error } = await (supabase as any).rpc("mark_online_exam_answer", { _answer: answerId, _points: value });
+    if (error) toast.error(error.message);
+    else { toast.success("Short answer marked and examination score updated."); await qc.invalidateQueries({ queryKey: ["online-exam-short-answers", currentExamId] }); await qc.invalidateQueries({ queryKey: ["online-exam-attempts", currentExamId] }); }
+  }
 
   async function createExam() {
     if (!sid || !assessmentId) return;
@@ -203,6 +221,10 @@ function OnlineAssessments() {
               {exam.status!=="draft" && <p className="text-xs text-muted-foreground">Unpublish the examination before editing its questions.</p>}
             </div>
             <div className="space-y-2">{questions.map((q,i)=><div key={q.id} className="flex items-start gap-3 rounded-lg border p-3"><div className="min-w-0 flex-1"><p className="text-sm font-medium">{i+1}. {q.question_text}</p><p className="mt-1 text-xs text-muted-foreground">{(q.options as {label:string}[]).map(o=>o.label).join(" · ")} · {q.points} point(s)</p></div><Button size="sm" variant="ghost" onClick={()=>removeQuestion(q.id)} disabled={exam.status!=="draft"}>Remove</Button></div>)}</div>
+            <div className="space-y-2 border-t pt-4">
+              <h3 className="font-semibold">Short-answer marking</h3>
+              {!shortAnswers.length ? <p className="text-sm text-muted-foreground">No short-answer responses submitted yet.</p> : shortAnswers.map((item: any) => { const q=item.online_exam_questions; const learner=item.online_exam_attempts?.learners; return <div key={item.id} className="space-y-2 rounded-lg border p-3"><p className="text-xs text-muted-foreground">{learner?.first_name} {learner?.last_name} · {learner?.assessment_number}</p><p className="text-sm font-medium">{q?.question_text}</p><p className="whitespace-pre-wrap rounded bg-muted/40 p-2 text-sm">{typeof item.answer==="string" ? item.answer : JSON.stringify(item.answer)}</p><div className="flex flex-wrap items-end gap-2"><div className="w-28 space-y-1"><Label className="text-xs">Mark / {q?.points}</Label><Input type="number" min="0" max={q?.points} step="0.5" value={markInputs[item.id] ?? String(item.points_awarded ?? 0)} onChange={(e)=>setMarkInputs(v=>({...v,[item.id]:e.target.value}))}/></div><Button size="sm" onClick={()=>markShortAnswer(item.id,Number(q?.points??0))}>Save mark</Button><span className="text-xs text-muted-foreground">Current: {item.points_awarded}/{q?.points}</span></div></div>; })}
+            </div>
             <div className="space-y-2 border-t pt-4">
               <h3 className="font-semibold">Learner submissions</h3>
               {!attempts.length ? <p className="text-sm text-muted-foreground">No learner has started this examination yet.</p> : attempts.map((a) => <div key={a.id} className="flex flex-wrap items-center gap-3 rounded-lg border p-3 text-sm"><div className="min-w-0 flex-1"><p className="font-medium">{(a.learners as any)?.first_name} {(a.learners as any)?.last_name}</p><p className="text-xs text-muted-foreground">Assessment No. {(a.learners as any)?.assessment_number} · {a.submitted_at ? new Date(a.submitted_at).toLocaleString() : "In progress"}</p></div><Badge variant={a.status==="submitted"?"default":"secondary"}>{a.status}</Badge><span className="font-semibold tabular-nums">{a.score==null ? "—" : `${a.score} / ${a.max_score}`}</span></div>)}
