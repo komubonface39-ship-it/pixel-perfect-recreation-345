@@ -81,7 +81,7 @@ BEGIN
         FROM public.event_registrations r
         JOIN public.competition_events e ON e.id = r.event_id AND e.school_id = _school
         JOIN public.sports s ON s.id = e.sport_id AND s.school_id = _school
-        WHERE r.learner_id = _learner AND r.school_id = _school AND r.completed_at IS NOT NULL AND r.status IN ('registered','approved','flagged')
+        WHERE r.learner_id = _learner AND r.school_id = _school AND r.status IN ('registered','approved','flagged')
         UNION ALL
         SELECT jsonb_build_object('kind','Competition result','name',e.name,'team',s.name,'position',CASE WHEN er.medal IS NOT NULL THEN initcap(er.medal) || ' medal' WHEN er.position IS NOT NULL THEN 'Position ' || er.position::text ELSE NULL END,'date',e.start_date,'detail',er.achievement) AS item, e.start_date AS sort_date
         FROM public.event_results er
