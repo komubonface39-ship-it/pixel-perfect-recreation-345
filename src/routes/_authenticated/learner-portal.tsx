@@ -317,7 +317,7 @@ function MyLearning({ me }: { me: MyLearner }) {
               "score, comment, assessments(title, kind, max_score, subjects(name))",
             )
             .eq("learner_id", me.id),
-          supabase.rpc("learner_online_exam_history", { _learner: me.id }),
+          (supabase as any).rpc("learner_online_exam_history", { _learner: me.id }),
         ]);
 
       for (const r of [reports, attendance, events, terms, subjects, marks, onlineExamHistory]) {
@@ -544,7 +544,7 @@ function LearnerOnlineExams({ me }: { me: MyLearner }) {
         .select("id,duration_minutes,instructions,opens_at,closes_at,show_result,assessments(title,kind,max_score,subjects(name))")
         .eq("status", "published").eq("school_id", me.school_id);
       if (error) throw error;
-      const { data: attempts, error: attemptError } = await supabase.rpc("learner_online_exam_history", { _learner: me.id });
+      const { data: attempts, error: attemptError } = await (supabase as any).rpc("learner_online_exam_history", { _learner: me.id });
       if (attemptError) throw attemptError;
       return (data ?? []).map((e) => ({ ...e, attempt: (attempts ?? []).find((a) => a.exam_id === e.id) ?? null }));
     },
@@ -653,7 +653,7 @@ function CareerQuestionnaire({ me }: { me: MyLearner }) {
           .select("id, question_id, answer")
           .eq("learner_id", me.id),
         supabase.from("assessment_marks").select("score, assessments(title, max_score, subjects(name))").eq("learner_id", me.id),
-        supabase.rpc("learner_online_exam_history", { _learner: me.id }),
+        (supabase as any).rpc("learner_online_exam_history", { _learner: me.id }),
       ]);
 
       for (const r of [terms, questions, responses, academicMarks, onlineHistory]) {
