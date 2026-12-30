@@ -98,7 +98,6 @@ export function CareerHolisticPathwayRecommendation({
   if (data.community) add("Social Sciences", Math.min(2, data.community * 0.75), `${data.community} community service project record(s)`);
   if (data.leadership) add("Social Sciences", Math.min(2, data.leadership * 0.75), `${data.leadership} leadership appointment(s)`);
   if (data.duties) add("Social Sciences", Math.min(1.5, data.duties * 0.25), `${data.duties} assigned or rostered duty record(s)`);
-  if (data.clubs) add("Arts and Sports Science", Math.min(1, data.clubs * 0.25), `${data.clubs} active club membership(s)`);
 
   const curriculumCounts: Record<Pathway, number> = { STEM: 0, "Social Sciences": 0, "Arts and Sports Science": 0 };
   for (const observation of data.activityObservations as any[]) {
@@ -145,8 +144,9 @@ export function CareerHolisticPathwayRecommendation({
   const winner = ranked[0];
   const runnerUp = ranked[1];
   const attendanceCount = data.attendance.length;
-  const presentCount = data.attendance.filter((x: any) => x.status === "present" || x.status === "late").length;
-  const attendanceRate = attendanceCount ? Math.round((presentCount / attendanceCount) * 100) : null;
+  const attendanceEligible = data.attendance.filter((x: any) => x.status !== "authorized");
+  const presentCount = attendanceEligible.filter((x: any) => x.status === "present" || x.status === "late").length;
+  const attendanceRate = attendanceEligible.length ? Math.round((presentCount / attendanceEligible.length) * 100) : null;
   const close = !!winner && !!runnerUp && winner.combinedScore - runnerUp.combinedScore <= 2;
 
   return <section className="mt-6 rounded-xl border-2 p-4 print:break-inside-avoid">
@@ -169,6 +169,6 @@ export function CareerHolisticPathwayRecommendation({
         </div>)}
       </div>
     </> : null}
-    <p className="mt-3 text-xs text-muted-foreground">Attendance is considered as an engagement and consistency indicator ({attendanceRate == null ? "no attendance records" : `${attendanceRate}% present/late across ${attendanceCount} recorded days`}); it does not independently favour a career pathway. Learner administration details identify the learner and class but do not determine career suitability. Missing activity records are not treated as lack of ability. This is guidance for discussion with the learner and family, not an automatic placement decision.</p>
+    <p className="mt-3 text-xs text-muted-foreground">Attendance is considered as an engagement and consistency indicator ({attendanceRate == null ? "no attendance records" : `${attendanceRate}% present/late across ${attendanceCount} recorded days`}); it does not independently favour a career pathway. Club participation is considered alongside the recorded club name and role, without automatically assigning every club to one pathway. Learner administration details identify the learner and class but do not determine career suitability. Missing activity records are not treated as lack of ability. This is guidance for discussion with the learner and family, not an automatic placement decision.</p>
   </section>;
 }
