@@ -512,6 +512,13 @@
       "when": 1798635679575,
       "tag": "0082_optional_holiday_duty_roster",
       "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1798639200000,
+      "tag": "0083_teacher_holiday_duty_roster",
+      "breakpoints": true
     }
   ]
 }
