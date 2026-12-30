@@ -115,11 +115,17 @@ export function CareerLearnerContributionEvidence({
         registrations: registrations.filter((r: any) => {
           const event = eventMap.get(r.event_id) as any;
           return event && inTerm(event.start_date ?? r.created_at?.slice(0, 10));
-        }).map((r: any) => ({ ...r, event: eventMap.get(r.event_id) })),
+        }).map((r: any) => {
+          const event = eventMap.get(r.event_id) as any;
+          return { ...r, event, sportName: sportMap.get(event?.sport_id) ?? "Sport" };
+        }),
         sportsResults: (resultsResult.data ?? []).filter((r: any) => {
           const event = eventMap.get(r.event_id) as any;
           return event && inTerm(event.start_date ?? r.created_at?.slice(0, 10));
-        }).map((r: any) => ({ ...r, event: eventMap.get(r.event_id) })),
+        }).map((r: any) => {
+          const event = eventMap.get(r.event_id) as any;
+          return { ...r, event, sportName: sportMap.get(event?.sport_id) ?? "Sport" };
+        }),
         communityProjects: (participantsResult.data ?? []).filter((p: any) => projectMap.has(p.project_id)).map((p: any) => ({
           ...p, project: projectMap.get(p.project_id), groupName: groupMap.get(p.group_id),
           sessions: sessions.filter((s: any) => s.project_id === p.project_id),
@@ -140,7 +146,8 @@ export function CareerLearnerContributionEvidence({
   if (error) return <p role="alert" className="text-sm text-destructive">Could not load learner contribution evidence: {(error as Error).message}</p>;
   if (!data) return null;
 
-  const attendanceRate = data.attendanceTotal ? Math.round(((data.present + data.late) / data.attendanceTotal) * 100) : null;
+  const attendanceDenominator = data.attendanceTotal - data.authorized;
+  const attendanceRate = attendanceDenominator > 0 ? Math.round(((data.present + data.late) / attendanceDenominator) * 100) : null;
   const period = termStartDate || termEndDate
     ? `Selected term${termStartDate ? ` · ${dateLabel(termStartDate)}` : ""}${termEndDate ? ` to ${dateLabel(termEndDate)}` : ""}`
     : "Available school records";
@@ -233,7 +240,7 @@ export function CareerLearnerContributionEvidence({
     </Section>
 
     <Section title="6. Clubs & Other Co-curricular Participation">
-      {!data.memberships.length ? <p className="text-sm text-muted-foreground">No active club or society memberships found.</p> : <div className="flex flex-wrap gap-2">{data.memberships.map((m: any) => <Badge key={m.id} variant="secondary">{m.clubs?.name ?? "Club"} · {m.role || "Member"}</Badge>)}</div>}
+      {!data.memberships.length ? <p className="text-sm text-muted-foreground">No active club or society memberships found.</p> : <div className="flex flex-wrap gap-2">{data.memberships.map((m: any) => <Badge key={m.id} variant="secondary">{m.clubs?.name ?? "Club"} · {m.role || "Member"} · {m.status}</Badge>)}</div>}
       <p className="mt-2 text-xs text-muted-foreground">Use this evidence to identify interests, collaboration, initiative and emerging talents.</p>
     </Section>
 
@@ -243,6 +250,3 @@ export function CareerLearnerContributionEvidence({
   </div>;
 }
 
-function sportMapLabel(_sportId: string | undefined, _teams: any[], fallback: string | undefined) {
-  return fallback ? "Sport event" : "Sport";
-}
