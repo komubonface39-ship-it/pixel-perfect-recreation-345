@@ -83,7 +83,6 @@ function StatCard({
           {loading ? "…" : Number(value).toLocaleString()}
         </p>
       </div>
-      <LearnerLeadershipAndDuties />
     </div>
   );
 }
@@ -699,6 +698,7 @@ function Learners() {
           )}
         </div>
       </div>
+      <LearnerLeadershipAndDuties />
     </div>
   );
 }
