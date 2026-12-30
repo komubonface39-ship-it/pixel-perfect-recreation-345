@@ -45,7 +45,7 @@ CREATE TRIGGER audit_parent_pathway_suggestions
 
 CREATE OR REPLACE FUNCTION public.parent_learner_development(_learner uuid)
 RETURNS jsonb
-LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = public AS $
+LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = public AS $parent$
 DECLARE
   _school uuid;
   _result jsonb;
@@ -165,7 +165,7 @@ BEGIN
   ) INTO _result;
 
   RETURN COALESCE(_result, '{}'::jsonb);
-END $$;
+END $parent$;
 
 REVOKE ALL ON FUNCTION public.parent_learner_development(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.parent_learner_development(uuid) TO authenticated;
