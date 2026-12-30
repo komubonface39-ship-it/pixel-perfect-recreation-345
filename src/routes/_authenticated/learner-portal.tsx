@@ -554,7 +554,7 @@ function LearnerOnlineExams({ me }: { me: MyLearner }) {
     queryKey: ["learner-online-exam-questions", examId],
     enabled: !!examId && !!attemptStarted,
     queryFn: async () => {
-      const { data, error } = await supabase.from("online_exam_questions").select("id,question_text,options,points,sort_order").eq("exam_id", examId).order("sort_order");
+      const { data, error } = await supabase.from("online_exam_questions").select("id,question_text,question_type,options,points,sort_order").eq("exam_id", examId).order("sort_order");
       if (error) throw error;
       return data ?? [];
     },
@@ -605,7 +605,7 @@ function LearnerOnlineExams({ me }: { me: MyLearner }) {
     <Card>
       <CardHeader><CardTitle className="flex flex-wrap items-center justify-between gap-2">{(exam.assessments as any)?.title ?? "Online examination"} <Badge variant={secondsLeft < 60 ? "destructive" : "secondary"}>{Math.floor(secondsLeft/60)}:{String(secondsLeft%60).padStart(2,"0")} remaining</Badge></CardTitle><p className="text-sm text-muted-foreground">{exam.instructions}</p></CardHeader>
       <CardContent className="space-y-5">
-        {questions.map((q,i)=><div key={q.id} className="space-y-3 rounded-lg border p-4"><p className="font-medium">{i+1}. {q.question_text} <span className="text-xs text-muted-foreground">({q.points} points)</span></p><div className="space-y-2">{(q.options as {value:string;label:string}[]).map((o)=><label key={o.value} className="flex cursor-pointer items-center gap-2 rounded-md border p-2 text-sm"><input type="radio" name={q.id} checked={answers[q.id]===o.value} onChange={()=>setAnswers((v)=>({...v,[q.id]:o.value}))}/>{o.label}</label>)}</div></div>)}
+        {questions.map((q,i)=><div key={q.id} className="space-y-3 rounded-lg border p-4"><p className="font-medium">{i+1}. {q.question_text} <span className="text-xs text-muted-foreground">({q.points} points)</span></p><div className="space-y-2">{q.question_type === "short_answer" ? <textarea className="min-h-28 w-full rounded-md border bg-background p-3 text-sm" value={answers[q.id] ?? ""} onChange={(e)=>setAnswers((v)=>({...v,[q.id]:e.target.value}))} placeholder="Type your answer here…" /> : (q.options as {value:string;label:string}[]).map((o)=><label key={o.value} className="flex cursor-pointer items-center gap-2 rounded-md border p-2 text-sm"><input type="radio" name={q.id} checked={answers[q.id]===o.value} onChange={()=>setAnswers((v)=>({...v,[q.id]:o.value}))}/>{o.label}</label>)}</div></div>)}
         <Button className="w-full" onClick={submit} disabled={busy || !questions.length}>{busy ? "Submitting…" : "Submit examination"}</Button>
         {secondsLeft===0 && <p className="text-sm text-destructive">Your time has expired. Submit now to record your answers.</p>}
       </CardContent>
