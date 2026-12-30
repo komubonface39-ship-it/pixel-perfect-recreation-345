@@ -18,7 +18,7 @@ function dateRange(start: string, end: string) {
   const dates: string[] = [];
   const cursor = new Date(start + "T12:00:00");
   const last = new Date(end + "T12:00:00");
-  while (cursor <= last && dates.length < 120) {
+  while (cursor <= last) {
     dates.push(cursor.toISOString().slice(0, 10));
     cursor.setDate(cursor.getDate() + 1);
   }
@@ -87,12 +87,12 @@ export function HolidayDutyRoster() {
   if (!school || !canManage) return null;
   const grouped = days.map((date) => ({ date, rows: assignments.filter((item) => item.date === date) }));
   return (
-    <section className="space-y-4 rounded-2xl border bg-card p-4 sm:p-6">
-      <div className="flex items-start gap-3">
+    <section className="holiday-print-root space-y-4 rounded-2xl border bg-card p-4 sm:p-6">
+      <div className="flex items-start gap-3 print:hidden">
         <CalendarRange className="mt-1 h-6 w-6 text-primary" />
         <div><h2 className="text-lg font-semibold">Optional Holiday Duty Roster</h2><p className="text-sm text-muted-foreground">Select a holiday period and grades. Active learners are shared as evenly as possible across every calendar day in the period. Participation remains optional.</p></div>
       </div>
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2 print:hidden">
         <div className="space-y-3 rounded-xl border p-3">
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1"><Label>Holiday starts</Label><Input type="date" value={startDate} onChange={(e) => { setStartDate(e.target.value); setAssignments([]); setSaved(false); }} /></div>
@@ -111,7 +111,7 @@ export function HolidayDutyRoster() {
       </div>
       {assignments.length > 0 && <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2 print:hidden"><div><h3 className="font-semibold">Distribution preview</h3><p className="text-sm text-muted-foreground">{assignments.length} learners across {days.length} days</p></div><div className="flex flex-wrap gap-2"><Button variant="outline" onClick={downloadCsv}><Download className="mr-2 h-4 w-4" />Download CSV</Button><Button variant="outline" onClick={() => window.print()}><Printer className="mr-2 h-4 w-4" />Print roster</Button><Button onClick={saveRoster} disabled={saved}> {saved ? "Roster saved" : "Save roster"} </Button></div></div>
-        <div className="hidden print:block"><h1 className="text-xl font-bold">{school.name}</h1><h2 className="text-lg font-semibold">Optional Holiday Duty Roster</h2><p className="mb-3 text-sm">{startDate} to {endDate} · Grades: {grades.join(", ")}</p><p className="mb-3 text-sm">{dutyTitle} — {instructions}</p></div>
+        <div className="hidden print:block"><style>{`@media print { body * { visibility: hidden !important; } .holiday-print-root, .holiday-print-root * { visibility: visible !important; } .holiday-print-root { position: absolute !important; inset: 0 !important; width: 100% !important; border: 0 !important; padding: 0 !important; } }`}</style><h1 className="text-xl font-bold">{school.name}</h1><h2 className="text-lg font-semibold">Optional Holiday Duty Roster</h2><p className="mb-3 text-sm">{startDate} to {endDate} · Grades: {grades.join(", ")}</p><p className="mb-3 text-sm">{dutyTitle} — {instructions}</p></div>
         <div className="overflow-x-auto rounded-lg border"><table className="w-full border-collapse text-sm"><thead><tr className="bg-muted"><th className="border p-2 text-left">Date</th><th className="border p-2 text-left">Grade</th><th className="border p-2 text-left">Learner</th><th className="border p-2 text-left">Assessment No.</th><th className="border p-2 text-left">Duty</th></tr></thead><tbody>{grouped.flatMap(({ date, rows }) => rows.map(({ learner }) => <tr key={`${date}-${learner.id}`}><td className="border p-2">{date}</td><td className="border p-2">{learner.grade}</td><td className="border p-2">{learner.first_name} {learner.last_name}</td><td className="border p-2">{learner.assessment_number || "—"}</td><td className="border p-2">{dutyTitle}</td></tr>))}</tbody></table></div>
         <p className="hidden print:block mt-8 text-sm">Prepared by: ____________________________   Approved by: ____________________________</p>
       </div>}
