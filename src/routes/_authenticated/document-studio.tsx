@@ -378,7 +378,7 @@ function DocumentStudio() {
     const pdf = buildReconstructedPdf();
     if (!pdf) return;
     const url = pdf.output("bloburl");
-    const printWindow = window.open(url, "_blank", "noopener,noreferrer");
+    const printWindow = window.open(url, "_blank");
     if (!printWindow) {
       toast.error("Allow pop-ups to open the print-ready document.");
       return;
