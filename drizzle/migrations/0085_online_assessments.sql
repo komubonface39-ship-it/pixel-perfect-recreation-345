@@ -112,7 +112,7 @@ CREATE POLICY online_answers_learner_read ON public.online_exam_answers FOR SELE
 CREATE OR REPLACE FUNCTION public.start_online_exam(_exam uuid)
 RETURNS TABLE(attempt_id uuid,started_at timestamptz)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=public
-AS $
+AS $start$
 DECLARE learner uuid; exam public.online_exams%ROWTYPE; attempt public.online_exam_attempts%ROWTYPE;
 BEGIN
  SELECT k.learner_id INTO learner FROM public.learner_links k
@@ -138,7 +138,7 @@ BEGIN
  END IF;
  RETURN QUERY SELECT attempt.id,attempt.started_at;
 END;
-$;
+$start$;
 REVOKE ALL ON FUNCTION public.start_online_exam(uuid) FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.start_online_exam(uuid) TO authenticated;
 
