@@ -112,7 +112,7 @@ export function LearnerDutyRoster() {
         </div>
       </div>
       <div className="space-y-3">
-        <div className="flex flex-wrap items-end justify-between gap-3"><div><h3 className="font-semibold">Daily duty roster</h3><p className="text-sm text-muted-foreground">View who is cleaning each location and which prefects are on duty.</p></div><div className="w-44 space-y-1"><Label>Roster date</Label><Input type="date" value={dutyDate} onChange={(e) => setDutyDate(e.target.value)} /></div></div>
+        <div className="flex flex-wrap items-end justify-between gap-3"><div><h3 className="font-semibold">Daily duty roster</h3><p className="text-sm text-muted-foreground">View who is cleaning each location and which prefects are on duty.</p></div><div className="flex items-end gap-2"><div className="w-44 space-y-1"><Label>Roster date</Label><Input type="date" value={dutyDate} onChange={(e) => setDutyDate(e.target.value)} /></div><Button variant="outline" onClick={() => window.print()} disabled={!selectedDay.length}>Print whole-school roster</Button></div></div>
         {isPending && <p className="text-sm text-muted-foreground">Loading duty roster…</p>}
         {error && <p role="alert" className="text-sm text-destructive">Could not load duty roster: {(error as Error).message}</p>}
         {!isPending && !selectedDay.length && <EmptyState>No duties have been assigned for this date.</EmptyState>}
