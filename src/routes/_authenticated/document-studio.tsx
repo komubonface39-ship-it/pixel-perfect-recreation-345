@@ -42,6 +42,8 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { reconstructDocumentImage } from "@/lib/document-reconstruction.functions";
+import { jsPDF } from "jspdf";
 
 export const Route = createFileRoute("/_authenticated/document-studio")({
   component: DocumentStudio,
@@ -270,6 +272,10 @@ function DocumentStudio() {
 
   const [files, setFiles] = useState<StudioFile[]>([]);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [reconstructedTitle, setReconstructedTitle] = useState("");
+  const [reconstructedParagraphs, setReconstructedParagraphs] = useState<string[]>([]);
+  const [reconstructingImage, setReconstructingImage] = useState(false);
+  const [reconstructedSourceName, setReconstructedSourceName] = useState("");
   const [busy, setBusy] = useState(false);
   const [loadingFiles, setLoadingFiles] = useState(false);
 
@@ -285,6 +291,100 @@ function DocumentStudio() {
 
   const [detectedText, setDetectedText] = useState<DetectedTextElement[]>([]);
   const [extractingElements, setExtractingElements] = useState(false);
+
+  async function recreateImageAsEditableDocument(file: File) {
+    if (!/^image\/(jpeg|png|webp)$/i.test(file.type) &&
+        !/\.(jpe?g|png|webp)$/i.test(file.name)) {
+      return;
+    }
+
+    setReconstructingImage(true);
+    setReconstructedParagraphs([]);
+    setReconstructedTitle("");
+    setReconstructedSourceName(file.name);
+
+    try {
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("Could not read the selected image."));
+        reader.onload = () => typeof reader.result === "string"
+          ? resolve(reader.result)
+          : reject(new Error("Could not prepare the image for scanning."));
+        reader.readAsDataURL(file);
+      });
+
+      const result = await reconstructDocumentImage({ data: { dataUrl } });
+      if (!result.ok) throw new Error(result.error);
+      setReconstructedTitle(result.title || file.name.replace(/\.[^.]+$/, ""));
+      setReconstructedParagraphs(result.paragraphs);
+      if (!result.paragraphs.length) {
+        toast.error("No readable paragraphs were found in this image.");
+      } else {
+        toast.success(`Recreated ${result.paragraphs.length} editable paragraph(s). Review them before printing.`);
+      }
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not recreate the document image.");
+    } finally {
+      setReconstructingImage(false);
+    }
+  }
+
+  function buildReconstructedPdf() {
+    if (!reconstructedParagraphs.length) {
+      toast.error("Recreate an image before exporting.");
+      return null;
+    }
+
+    const pdf = new jsPDF({ unit: "pt", format: "a4" });
+    const margin = 54;
+    const pageWidth = pdf.internal.pageSize.getWidth();
+    const pageHeight = pdf.internal.pageSize.getHeight();
+    const maxWidth = pageWidth - margin * 2;
+    let y = margin;
+
+    pdf.setFont("helvetica", "bold");
+    pdf.setFontSize(16);
+    const titleLines = pdf.splitTextToSize(reconstructedTitle || "Recreated document", maxWidth);
+    for (const line of titleLines) {
+      if (y > pageHeight - margin) { pdf.addPage(); y = margin; }
+      pdf.text(line, margin, y);
+      y += 22;
+    }
+    y += 8;
+
+    pdf.setFont("times", "normal");
+    pdf.setFontSize(11);
+    for (const paragraph of reconstructedParagraphs) {
+      const lines = pdf.splitTextToSize(paragraph, maxWidth);
+      for (const line of lines) {
+        if (y > pageHeight - margin) { pdf.addPage(); y = margin; }
+        pdf.text(line, margin, y);
+        y += 15;
+      }
+      y += 9;
+    }
+    return pdf;
+  }
+
+  function downloadReconstructedPdf() {
+    const pdf = buildReconstructedPdf();
+    if (!pdf) return;
+    const safeTitle = (reconstructedTitle || "recreated-document").replace(/[^a-z0-9-_]+/gi, "-");
+    pdf.save(`${safeTitle}.pdf`);
+    toast.success("Recreated document PDF downloaded.");
+  }
+
+  function printReconstructedDocument() {
+    const pdf = buildReconstructedPdf();
+    if (!pdf) return;
+    const url = pdf.output("bloburl");
+    const printWindow = window.open(url, "_blank", "noopener,noreferrer");
+    if (!printWindow) {
+      toast.error("Allow pop-ups to open the print-ready document.");
+      return;
+    }
+    toast.success("Print-ready document opened. Use the PDF viewer's Print command.");
+  }
 
   async function loadFiles() {
     setLoadingFiles(true);
@@ -362,6 +462,11 @@ function DocumentStudio() {
     }
 
     toast.success("Document uploaded successfully.");
+
+    if (/\.(jpe?g|png|webp)$/i.test(selectedFile.name)) {
+      await recreateImageAsEditableDocument(selectedFile);
+    }
+
     setSelectedFile(null);
 
     const input = document.getElementById(
@@ -840,6 +945,67 @@ function DocumentStudio() {
           </Button>
         </CardContent>
       </Card>
+
+      {reconstructedParagraphs.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Recreated editable document</CardTitle>
+            <CardDescription>
+              Text has been extracted from the uploaded image. Edit each paragraph below, then download or print the reconstructed document. Check names, dates and figures against the original image.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <label className="block space-y-1 text-sm font-medium">
+              Document title
+              <input
+                value={reconstructedTitle}
+                onChange={(event) => setReconstructedTitle(event.target.value)}
+                className="w-full rounded-md border bg-background p-2 font-normal"
+              />
+            </label>
+            <p className="text-xs text-muted-foreground">
+              Source image: {reconstructedSourceName} · {reconstructedParagraphs.length} editable paragraphs
+            </p>
+            <div className="space-y-3">
+              {reconstructedParagraphs.map((paragraph, index) => (
+                <label key={index} className="block space-y-1 text-sm">
+                  <span className="font-medium">Paragraph {index + 1}</span>
+                  <textarea
+                    value={paragraph}
+                    onChange={(event) => setReconstructedParagraphs((current) =>
+                      current.map((item, itemIndex) => itemIndex === index ? event.target.value : item)
+                    )}
+                    rows={Math.min(8, Math.max(2, Math.ceil(paragraph.length / 90)))}
+                    className="w-full rounded-md border bg-background p-3 text-sm leading-6"
+                  />
+                </label>
+              ))}
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button onClick={downloadReconstructedPdf}>
+                <Download className="mr-2 h-4 w-4" />
+                Download edited PDF
+              </Button>
+              <Button variant="outline" onClick={printReconstructedDocument}>
+                <Printer className="mr-2 h-4 w-4" />
+                Print edited document
+              </Button>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              OCR rebuilds the text and paragraph order. Exact original fonts, colors, tables, signatures and page layout are not guaranteed; this export uses a clean print layout.
+            </p>
+          </CardContent>
+        </Card>
+      )}
+
+      {reconstructingImage && (
+        <Card>
+          <CardContent className="flex items-center gap-3 py-5 text-sm">
+            <RefreshCw className="h-4 w-4 animate-spin" />
+            Reading the uploaded image and rebuilding editable paragraphs...
+          </CardContent>
+        </Card>
+      )}
 
       <Card>
         <CardHeader>
