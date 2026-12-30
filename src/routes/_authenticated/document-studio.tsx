@@ -279,6 +279,10 @@ function DocumentStudio() {
   const [busy, setBusy] = useState(false);
   const [loadingFiles, setLoadingFiles] = useState(false);
   const [imagePreview, setImagePreview] = useState<{ name: string; url: string } | null>(null);
+  const [imageEditTitle, setImageEditTitle] = useState("");
+  const [imageEditParagraphs, setImageEditParagraphs] = useState<string[]>([]);
+  const [imageReconstructing, setImageReconstructing] = useState(false);
+  const [imageSaving, setImageSaving] = useState(false);
 
   const [pdfDoc, setPdfDoc] = useState<PDFDocument | null>(null);
   const [pdfName, setPdfName] = useState("");
@@ -513,6 +517,87 @@ function DocumentStudio() {
   function closeImagePreview() {
     if (imagePreview?.url) URL.revokeObjectURL(imagePreview.url);
     setImagePreview(null);
+    setImageEditTitle("");
+    setImageEditParagraphs([]);
+  }
+
+  async function recreateOpenedImage() {
+    if (!imagePreview) return;
+    setImageReconstructing(true);
+    try {
+      const { data, error } = await supabase.storage
+        .from(BUCKET)
+        .download(`documents/${imagePreview.name}`);
+      if (error || !data) throw new Error(error?.message || "Could not read this image.");
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("Could not prepare the image."));
+        reader.onload = () => typeof reader.result === "string"
+          ? resolve(reader.result)
+          : reject(new Error("Could not prepare the image."));
+        reader.readAsDataURL(data);
+      });
+      const result = await reconstructDocumentImage({ data: { dataUrl } });
+      if (!result.ok) throw new Error(result.error);
+      setImageEditTitle(result.title || imagePreview.name.replace(/\.[^.]+$/, ""));
+      setImageEditParagraphs(result.paragraphs);
+      if (!result.paragraphs.length) toast.error("No readable text was found in this image.");
+      else toast.success(`Recreated ${result.paragraphs.length} editable paragraph(s).`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not recreate image details.");
+    } finally {
+      setImageReconstructing(false);
+    }
+  }
+
+  async function saveImageEdits() {
+    if (!imagePreview || !imageEditParagraphs.length) {
+      toast.error("Recreate the image details before saving.");
+      return;
+    }
+    setImageSaving(true);
+    try {
+      const pdf = new jsPDF({ unit: "pt", format: "a4" });
+      const margin = 54;
+      const pageWidth = pdf.internal.pageSize.getWidth();
+      const pageHeight = pdf.internal.pageSize.getHeight();
+      const maxWidth = pageWidth - margin * 2;
+      let y = margin;
+      pdf.setFont("helvetica", "bold");
+      pdf.setFontSize(16);
+      for (const line of pdf.splitTextToSize(imageEditTitle || "Recreated document", maxWidth)) {
+        if (y > pageHeight - margin) { pdf.addPage(); y = margin; }
+        pdf.text(line, margin, y);
+        y += 22;
+      }
+      y += 8;
+      pdf.setFont("times", "normal");
+      pdf.setFontSize(11);
+      for (const paragraph of imageEditParagraphs) {
+        for (const line of pdf.splitTextToSize(paragraph, maxWidth)) {
+          if (y > pageHeight - margin) { pdf.addPage(); y = margin; }
+          pdf.text(line, margin, y);
+          y += 15;
+        }
+        y += 9;
+      }
+      const blob = pdf.output("blob");
+      const baseName = imagePreview.name.replace(/\.[^.]+$/, "").replace(/[^\w.-]/g, "_");
+      const saveName = `${baseName}-edited-${Date.now()}.pdf`;
+      const { error } = await supabase.storage
+        .from(BUCKET)
+        .upload(`documents/${saveName}`, blob, {
+          contentType: "application/pdf",
+          upsert: false,
+        });
+      if (error) throw new Error(error.message);
+      toast.success("Edited details saved as a new PDF in Saved documents.");
+      await loadFiles();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not save image changes.");
+    } finally {
+      setImageSaving(false);
+    }
   }
 
   async function downloadDocument(name: string) {
@@ -1319,12 +1404,79 @@ function DocumentStudio() {
                 Close
               </Button>
             </div>
-            <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto bg-muted/30 p-3">
-              <img
-                src={imagePreview.url}
-                alt={imagePreview.name}
-                className="max-h-[75vh] max-w-full object-contain"
-              />
+            <div className="grid min-h-0 flex-1 gap-4 overflow-y-auto p-3 md:grid-cols-[minmax(0,1fr)_minmax(280px,0.9fr)]">
+              <div className="flex min-h-56 items-center justify-center rounded-lg bg-muted/30 p-3">
+                <img
+                  src={imagePreview.url}
+                  alt={imagePreview.name}
+                  className="max-h-[65vh] max-w-full object-contain"
+                />
+              </div>
+              <div className="space-y-3">
+                <div>
+                  <h3 className="text-sm font-semibold">Editable image details</h3>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Recreate the text, edit every paragraph, add extra details, then save an editable PDF. The original image stays unchanged.
+                  </p>
+                </div>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={recreateOpenedImage}
+                  disabled={imageReconstructing || imageSaving}
+                >
+                  <ScanLine className="mr-2 h-4 w-4" />
+                  {imageReconstructing ? "Reading image..." : "Write image details afresh"}
+                </Button>
+                {imageEditParagraphs.length > 0 && (
+                  <div className="space-y-3">
+                    <label className="block space-y-1 text-sm font-medium">
+                      Document title
+                      <input
+                        value={imageEditTitle}
+                        onChange={(event) => setImageEditTitle(event.target.value)}
+                        className="w-full rounded-md border bg-background p-2 font-normal"
+                      />
+                    </label>
+                    {imageEditParagraphs.map((paragraph, index) => (
+                      <label key={index} className="block space-y-1 text-sm">
+                        <span className="font-medium">Paragraph {index + 1}</span>
+                        <textarea
+                          value={paragraph}
+                          onChange={(event) => setImageEditParagraphs((current) =>
+                            current.map((item, itemIndex) => itemIndex === index ? event.target.value : item)
+                          )}
+                          rows={Math.min(7, Math.max(2, Math.ceil(paragraph.length / 70)))}
+                          className="w-full rounded-md border bg-background p-2 text-sm"
+                        />
+                        <button
+                          type="button"
+                          className="text-xs text-destructive underline"
+                          onClick={() => setImageEditParagraphs((current) => current.filter((_, itemIndex) => itemIndex !== index))}
+                        >
+                          Remove paragraph
+                        </button>
+                      </label>
+                    ))}
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setImageEditParagraphs((current) => [...current, ""])}
+                    >
+                      <Plus className="mr-2 h-4 w-4" />
+                      Add details / paragraph
+                    </Button>
+                    <Button
+                      size="sm"
+                      onClick={saveImageEdits}
+                      disabled={imageSaving || imageReconstructing}
+                    >
+                      <Save className="mr-2 h-4 w-4" />
+                      {imageSaving ? "Saving..." : "Save changes"}
+                    </Button>
+                  </div>
+                )}
+              </div>
             </div>
             <div className="flex justify-end border-t p-3">
               <Button
