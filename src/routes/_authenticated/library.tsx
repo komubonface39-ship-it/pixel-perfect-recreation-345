@@ -116,9 +116,21 @@ function CatalogueTab({ sid, resources, copies, canManage, refresh }: {
   const [search, setSearch] = useState("");
 
   async function add() {
-    if (!draft.title.trim()) return;
+    const title = draft.title.trim();
+    if (!title) return;
+    const normalized = (value: string | null | undefined) => (value ?? "").trim().toLocaleLowerCase();
+    const duplicate = resources.find((resource) =>
+      (draft.isbn.trim() && normalized(resource.isbn) === normalized(draft.isbn)) ||
+      (normalized(resource.title) === normalized(title) &&
+        normalized(resource.author) === normalized(draft.author) &&
+        normalized(resource.subject) === normalized(draft.subject))
+    );
+    if (duplicate) {
+      toast.warning(`This title is already in the Library catalogue: “${duplicate.title}”. Open the existing record and add copies there instead of registering it again.`);
+      return;
+    }
     const { error } = await supabase.from("library_resources").insert({
-      school_id: sid, title: draft.title.trim(), author: draft.author.trim() || null,
+      school_id: sid, title, author: draft.author.trim() || null,
       subject: draft.subject.trim() || null, publisher: draft.publisher.trim() || null,
       edition: draft.edition.trim() || null, isbn: draft.isbn.trim() || null,
       category: draft.category, shelf_location: draft.shelf_location.trim() || null, grades: draft.grades,
