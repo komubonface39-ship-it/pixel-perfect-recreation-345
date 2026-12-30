@@ -26,7 +26,7 @@ type Profile = { id: string; learner_id: string; leadership_role: string | null;
 type Duty = { id: string; learner_id: string; title: string; description: string | null; due_date: string | null; status: string };
 
 export function LearnerLeadershipAndDuties() {
-  const { school } = useSchool();
+  const { school, canManage } = useSchool();
   const sid = school?.id;
   const qc = useQueryClient();
   const [learnerId, setLearnerId] = useState("");
@@ -96,7 +96,7 @@ export function LearnerLeadershipAndDuties() {
     if (error) toast.error(error.message); else refresh();
   }
 
-  if (!school) return null;
+  if (!school || !canManage) return null;
   const selectedDuties = (data?.duties ?? []).filter((d) => d.learner_id === learnerId);
   const selectedMemberships = (data?.memberships ?? []).filter((m: any) => m.learner_id === learnerId);
 
