@@ -632,7 +632,7 @@ function CareerQuestionnaire({ me }: { me: MyLearner }) {
   const { data } = useQuery({
     queryKey: ["learner-career", me.id, me.school_id],
     queryFn: async () => {
-      const [settings, terms, questions, responses] = await Promise.all([
+      const [settings, terms, questions, responses, academicMarks, onlineHistory] = await Promise.all([
         supabase
           .from("career_settings")
           .select("eligible_grades, disclaimer")
@@ -656,7 +656,7 @@ function CareerQuestionnaire({ me }: { me: MyLearner }) {
         supabase.rpc("learner_online_exam_history", { _learner: me.id }),
       ]);
 
-      for (const r of [terms, questions, responses]) {
+      for (const r of [terms, questions, responses, academicMarks, onlineHistory]) {
         if (r.error) toast.error(r.error.message);
       }
 
