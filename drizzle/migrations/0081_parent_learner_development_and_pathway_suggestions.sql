@@ -29,7 +29,8 @@ CREATE POLICY parent_pathway_suggestions_parent_insert ON public.parent_pathway_
   FOR INSERT TO authenticated WITH CHECK (
     parent_user_id = auth.uid()
     AND public.is_linked_parent(auth.uid(), learner_id)
-    AND EXISTS (SELECT 1 FROM public.learners l WHERE l.id = learner_id AND l.school_id = school_id)
+    AND EXISTS (SELECT 1 FROM public.learners l WHERE l.id = parent_pathway_suggestions.learner_id AND l.school_id = parent_pathway_suggestions.school_id)
+    AND (NULLIF(trim(learner_interests), '') IS NOT NULL OR NULLIF(trim(observed_strengths), '') IS NOT NULL OR NULLIF(trim(supporting_examples), '') IS NOT NULL)
     AND status = 'pending' AND reviewed_by IS NULL AND reviewed_at IS NULL
   );
 CREATE POLICY parent_pathway_suggestions_staff_read ON public.parent_pathway_suggestions
