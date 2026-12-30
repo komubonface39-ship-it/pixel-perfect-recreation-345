@@ -28,7 +28,7 @@ CREATE POLICY teacher_holiday_duty_update ON public.teacher_holiday_duty_roster
   FOR UPDATE TO authenticated USING (public.can_manage_school(auth.uid(), school_id))
   WITH CHECK (
     public.can_manage_school(auth.uid(), school_id)
-    AND EXISTS (SELECT 1 FROM public.teachers t WHERE t.id = teacher_id AND t.school_id = school_id)
+    AND EXISTS (SELECT 1 FROM public.teachers t WHERE t.id = teacher_id AND t.school_id = teacher_holiday_duty_roster.school_id)
   );
 CREATE POLICY teacher_holiday_duty_delete ON public.teacher_holiday_duty_roster
   FOR DELETE TO authenticated USING (public.can_manage_school(auth.uid(), school_id));
