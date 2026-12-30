@@ -470,6 +470,13 @@
       "when": 1798612020000,
       "tag": "0073_system_admin_staff_attendance_control",
       "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1798612030000,
+      "tag": "0074_document_studio_system_admin_only",
+      "breakpoints": true
     }
   ]
 }
