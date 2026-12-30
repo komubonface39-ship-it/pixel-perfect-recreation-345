@@ -12,7 +12,7 @@ import {
 import { classLabel } from "@/lib/class-match";
 import { brandTitle } from "@/lib/brand";
 import { createFileRoute } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -243,6 +243,7 @@ function LearnerPortal() {
         <Tabs defaultValue="learning">
           <TabsList className="mb-4 flex-wrap">
             <TabsTrigger value="learning">My Learning</TabsTrigger>
+            <TabsTrigger value="exams">Online Exams</TabsTrigger>
             <TabsTrigger value="career">Career Adventure</TabsTrigger>
             <TabsTrigger value="activities">Clubs & Sports</TabsTrigger>
             <TabsTrigger value="announcements">Announcements</TabsTrigger>
@@ -251,6 +252,8 @@ function LearnerPortal() {
           <TabsContent value="learning">
             <MyLearning me={me} />
           </TabsContent>
+
+          <TabsContent value="exams"><LearnerOnlineExams me={me} /></TabsContent>
 
           <TabsContent value="career">
             <CareerQuestionnaire me={me} />
@@ -293,7 +296,7 @@ function MyLearning({ me }: { me: MyLearner }) {
   const { data } = useQuery({
     queryKey: ["learner-learning", me.id],
     queryFn: async () => {
-      const [reports, attendance, events, terms, subjects, marks] =
+      const [reports, attendance, events, terms, subjects, marks, onlineExamHistory] =
         await Promise.all([
           supabase.rpc("parent_report_cards", { _learner: me.id }),
           supabase.rpc("parent_attendance_summary", { _learner: me.id }),
@@ -314,9 +317,10 @@ function MyLearning({ me }: { me: MyLearner }) {
               "score, comment, assessments(title, kind, max_score, subjects(name))",
             )
             .eq("learner_id", me.id),
+          (supabase as any).rpc("learner_online_exam_history", { _learner: me.id }),
         ]);
 
-      for (const r of [reports, attendance, events, terms, subjects, marks]) {
+      for (const r of [reports, attendance, events, terms, subjects, marks, onlineExamHistory]) {
         if (r.error) toast.error(r.error.message);
       }
 
@@ -339,6 +343,11 @@ function MyLearning({ me }: { me: MyLearner }) {
             max_score: number;
             subjects: { name: string } | null;
           } | null;
+        }[],
+        onlineExamHistory: (onlineExamHistory.data ?? []) as {
+          exam_id: string; assessment_title: string; subject_name: string | null;
+          status: string; submitted_at: string | null; score: number | null;
+          max_score: number | null; percentage: number | null;
         }[],
       };
     },
@@ -442,6 +451,18 @@ function MyLearning({ me }: { me: MyLearner }) {
         </CardContent>
       </Card>
 
+      <Card>
+        <CardHeader className="pb-2"><CardTitle className="text-base">Online Examination History</CardTitle></CardHeader>
+        <CardContent className="space-y-2 text-sm">
+          {!data?.onlineExamHistory.length ? <p className="text-muted-foreground">No online examination records yet.</p> : data.onlineExamHistory.map((item) => (
+            <div key={item.exam_id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-2">
+              <div><p className="font-medium">{item.assessment_title}</p><p className="text-xs text-muted-foreground">{item.subject_name ?? "Learning area"} · {item.submitted_at ? new Date(item.submitted_at).toLocaleDateString() : "Not submitted"}</p></div>
+              <div className="text-right"><Badge variant={item.status === "submitted" ? "secondary" : "outline"}>{item.status}</Badge><p className="text-xs">{item.score == null ? "Score withheld" : `${item.score}/${item.max_score} (${item.percentage}%)`}</p></div>
+            </div>
+          ))}
+        </CardContent>
+      </Card>
+
       <div className="grid gap-4 md:grid-cols-2">
         <Card>
           <CardHeader className="pb-2">
@@ -506,6 +527,101 @@ function MyLearning({ me }: { me: MyLearner }) {
   );
 }
 
+
+function LearnerOnlineExams({ me }: { me: MyLearner }) {
+  const qc = useQueryClient();
+  const [examId, setExamId] = useState("");
+  const [attemptStarted, setAttemptStarted] = useState<string | null>(null);
+  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [secondsLeft, setSecondsLeft] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<{ score: number; max_score: number } | null>(null);
+
+  const { data: exams = [], isLoading } = useQuery({
+    queryKey: ["learner-online-exams", me.id],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("online_exams")
+        .select("id,duration_minutes,instructions,opens_at,closes_at,show_result,assessments(title,kind,max_score,subjects(name))")
+        .eq("status", "published").eq("school_id", me.school_id);
+      if (error) throw error;
+      const { data: attempts, error: attemptError } = await (supabase as any).rpc("learner_online_exam_history", { _learner: me.id });
+      if (attemptError) throw attemptError;
+      return (data ?? []).map((e) => ({ ...e, attempt: (attempts ?? []).find((a) => a.exam_id === e.id) ?? null }));
+    },
+  });
+  const exam = exams.find((e) => e.id === examId) ?? null;
+  const { data: questions = [] } = useQuery({
+    queryKey: ["learner-online-exam-questions", examId],
+    enabled: !!examId && !!attemptStarted,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("online_exam_questions").select("id,question_text,options,points,sort_order").eq("exam_id", examId).order("sort_order");
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+
+  useEffect(() => {
+    if (!attemptStarted || !exam) return;
+    const deadline = new Date(attemptStarted).getTime() + exam.duration_minutes * 60_000;
+    const tick = () => setSecondsLeft(Math.max(0, Math.ceil((deadline - Date.now()) / 1000)));
+    tick();
+    const timer = window.setInterval(tick, 1000);
+    return () => window.clearInterval(timer);
+  }, [attemptStarted, exam]);
+
+  async function start(id: string) {
+    setBusy(true);
+    const { data, error } = await supabase.rpc("start_online_exam", { _exam: id });
+    setBusy(false);
+    if (error) { toast.error(error.message); return; }
+    const row = Array.isArray(data) ? data[0] : data;
+    if (!row || row.expired) {
+      toast.error("The time for this examination has expired.");
+      await qc.invalidateQueries({ queryKey: ["learner-online-exams", me.id] });
+      return;
+    }
+    setExamId(id);
+    setAttemptStarted(row.started_at);
+    setAnswers({});
+    setResult(null);
+  }
+
+  async function submit() {
+    if (!exam) return;
+    setBusy(true);
+    const { data, error } = await supabase.rpc("submit_online_exam", { _exam: exam.id, _answers: answers });
+    setBusy(false);
+    if (error) { toast.error(error.message); return; }
+    const row = Array.isArray(data) ? data[0] : data;
+    if (row?.expired) toast.error("Time expired. Your attempt has been recorded as expired.");
+    else if (exam.show_result) setResult({ score: Number(row.score), max_score: Number(row.max_score) });
+    setAttemptStarted(null);
+    setExamId("");
+    await qc.invalidateQueries({ queryKey: ["learner-online-exams", me.id] });
+    toast.success("Your examination has been submitted.");
+  }
+
+  if (attemptStarted && exam) return (
+    <Card>
+      <CardHeader><CardTitle className="flex flex-wrap items-center justify-between gap-2">{(exam.assessments as any)?.title ?? "Online examination"} <Badge variant={secondsLeft < 60 ? "destructive" : "secondary"}>{Math.floor(secondsLeft/60)}:{String(secondsLeft%60).padStart(2,"0")} remaining</Badge></CardTitle><p className="text-sm text-muted-foreground">{exam.instructions}</p></CardHeader>
+      <CardContent className="space-y-5">
+        {questions.map((q,i)=><div key={q.id} className="space-y-3 rounded-lg border p-4"><p className="font-medium">{i+1}. {q.question_text} <span className="text-xs text-muted-foreground">({q.points} points)</span></p><div className="space-y-2">{(q.options as {value:string;label:string}[]).map((o)=><label key={o.value} className="flex cursor-pointer items-center gap-2 rounded-md border p-2 text-sm"><input type="radio" name={q.id} checked={answers[q.id]===o.value} onChange={()=>setAnswers((v)=>({...v,[q.id]:o.value}))}/>{o.label}</label>)}</div></div>)}
+        <Button className="w-full" onClick={submit} disabled={busy || !questions.length}>{busy ? "Submitting…" : "Submit examination"}</Button>
+        {secondsLeft===0 && <p className="text-sm text-destructive">Your time has expired. Submit now to record your answers.</p>}
+      </CardContent>
+    </Card>
+  );
+
+  return <div className="space-y-4">
+    <Card><CardHeader><CardTitle className="text-base">Online examinations</CardTitle><p className="text-sm text-muted-foreground">Examinations assigned to your class appear here. Your answers are marked automatically when you submit.</p></CardHeader>
+      <CardContent className="space-y-3">
+        {isLoading ? <p className="text-sm text-muted-foreground">Loading examinations…</p> : !exams.length ? <p className="text-sm text-muted-foreground">There are no published online examinations for your class.</p> : exams.map((e)=><div key={e.id} className="flex flex-wrap items-center gap-3 rounded-lg border p-3"><div className="min-w-0 flex-1"><p className="font-medium">{(e.assessments as any)?.title ?? "Online examination"}</p><p className="text-xs text-muted-foreground">{(e.assessments as any)?.subjects?.name ?? "Learning area"} · {e.duration_minutes} minutes</p></div>{e.attempt?.status==="submitted" ? <Badge variant="secondary">Submitted</Badge> : <Button size="sm" onClick={()=>start(e.id)} disabled={busy || (e.closes_at && Date.now()>new Date(e.closes_at).getTime())}> {e.attempt?.status==="in_progress" ? "Resume exam" : "Start exam"} </Button>}</div>)}
+      </CardContent>
+    </Card>
+    {result && <Card><CardHeader><CardTitle>Examination result</CardTitle></CardHeader><CardContent><p className="text-xl font-semibold">{result.score} / {result.max_score}</p></CardContent></Card>}
+  </div>;
+}
+
 function CareerQuestionnaire({ me }: { me: MyLearner }) {
   const { userId } = useSchool();
   const qc = useQueryClient();
@@ -516,7 +632,7 @@ function CareerQuestionnaire({ me }: { me: MyLearner }) {
   const { data } = useQuery({
     queryKey: ["learner-career", me.id, me.school_id],
     queryFn: async () => {
-      const [settings, terms, questions, responses] = await Promise.all([
+      const [settings, terms, questions, responses, academicMarks, onlineHistory] = await Promise.all([
         supabase
           .from("career_settings")
           .select("eligible_grades, disclaimer")
@@ -536,9 +652,11 @@ function CareerQuestionnaire({ me }: { me: MyLearner }) {
           .from("career_responses")
           .select("id, question_id, answer")
           .eq("learner_id", me.id),
+        supabase.from("assessment_marks").select("score, assessments(title, max_score, subjects(name))").eq("learner_id", me.id),
+        (supabase as any).rpc("learner_online_exam_history", { _learner: me.id }),
       ]);
 
-      for (const r of [terms, questions, responses]) {
+      for (const r of [terms, questions, responses, academicMarks, onlineHistory]) {
         if (r.error) toast.error(r.error.message);
       }
 
@@ -552,6 +670,21 @@ function CareerQuestionnaire({ me }: { me: MyLearner }) {
         term,
         questions: (questions.data ?? []) as QuestionRow[],
         responses: (responses.data ?? []) as ResponseRow[],
+        academicEvidence: [
+          ...(academicMarks.data ?? []).map((m: any) => ({
+            title: m.assessments?.title ?? "Assessment",
+            subject: m.assessments?.subjects?.name ?? "Learning area",
+            percentage: m.score == null || !m.assessments?.max_score || Number(m.assessments.max_score) <= 0
+              ? null : (Number(m.score) / Number(m.assessments.max_score)) * 100,
+            source: "School assessment",
+          })),
+          ...(onlineHistory.data ?? []).filter((m: any) => m.status === "submitted" && m.percentage != null).map((m: any) => ({
+            title: m.assessment_title,
+            subject: m.subject_name ?? "Learning area",
+            percentage: Number(m.percentage),
+            source: "Online examination",
+          })),
+        ] as { title: string; subject: string; percentage: number | null; source: string }[],
       };
     },
   });
@@ -579,6 +712,18 @@ function CareerQuestionnaire({ me }: { me: MyLearner }) {
 
     return questionsFor(rows, me.grade, term?.term ?? null);
   }, [data?.questions, me.grade, term?.term]);
+
+  const academicSubjectAverages = Object.entries(
+    (data?.academicEvidence ?? []).reduce((groups, item) => {
+      if (item.percentage == null) return groups;
+      (groups[item.subject] ??= []).push(item.percentage);
+      return groups;
+    }, {} as Record<string, number[]>),
+  ).map(([subject, values]) => ({
+    subject,
+    average: values.reduce((sum, value) => sum + value, 0) / values.length,
+    count: values.length,
+  }));
 
   const stages = [
     {
@@ -762,6 +907,19 @@ function CareerQuestionnaire({ me }: { me: MyLearner }) {
             </p>
           </div>
         </div>
+      </Card>
+
+      <Card>
+        <CardHeader className="pb-2"><CardTitle className="text-base">Academic evidence for career exploration</CardTitle><p className="text-xs text-muted-foreground">Recorded school assessments and published online examination results are considered together as evidence of learning progress. This supports guidance; it does not decide a pathway on its own.</p></CardHeader>
+        <CardContent className="space-y-2 text-sm">
+          {!!academicSubjectAverages.length && <div className="grid gap-2 sm:grid-cols-2">{academicSubjectAverages.map((item) => <div key={item.subject} className="rounded-lg bg-muted p-3"><p className="font-medium">{item.subject}</p><p className="text-lg font-semibold tabular-nums">{item.average.toFixed(1)}% average</p><p className="text-xs text-muted-foreground">Across {item.count} scored record(s)</p></div>)}</div>}
+          {!data.academicEvidence.length ? <p className="text-muted-foreground">No scored academic records are available yet.</p> : data.academicEvidence.map((item, index) => (
+            <div key={`${item.source}-${index}`} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-2">
+              <div><p className="font-medium">{item.subject} · {item.title}</p><p className="text-xs text-muted-foreground">{item.source}</p></div>
+              <span className="font-semibold tabular-nums">{item.percentage == null ? "Not scored" : `${item.percentage.toFixed(1)}%`}</span>
+            </div>
+          ))}
+        </CardContent>
       </Card>
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">

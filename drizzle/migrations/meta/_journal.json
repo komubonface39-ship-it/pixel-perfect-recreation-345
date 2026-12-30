@@ -526,6 +526,13 @@
       "when": 1798640000000,
       "tag": "0084_fix_parent_development_competition_lookup",
       "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1798641000000,
+      "tag": "0085_online_assessments",
+      "breakpoints": true
     }
   ]
 }
