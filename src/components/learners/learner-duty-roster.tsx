@@ -60,18 +60,20 @@ export function LearnerDutyRoster() {
     if (error) toast.error(error.message);
     else { setAreaName(""); setAreaDetails(""); toast.success("Cleaning area added."); refresh(); }
   }
+  function toggleLearner(id: string) { setSelectedLearnerIds((current) => current.includes(id) ? current.filter((value) => value !== id) : [...current, id]); }
   async function addRosterItem() {
-    if (!sid || !learnerId || !dutyTitle.trim()) { toast.error("Select a learner and enter the duty."); return; }
+    if (!sid || !selectedLearnerIds.length || !dutyTitle.trim()) { toast.error("Select at least one learner and enter the duty."); return; }
     if (dutyType === "cleaning" && areaId === "none") { toast.error("Select the cleaning area."); return; }
-    const { error } = await (supabase as any).from("learner_duty_roster").insert({
-      school_id: sid, learner_id: learnerId, duty_type: dutyType, duty_title: dutyTitle.trim(),
+    const rows = selectedLearnerIds.map((id) => ({
+      school_id: sid, learner_id: id, duty_type: dutyType, duty_title: dutyTitle.trim(),
       area_id: dutyType === "cleaning" ? areaId : null, duty_date: dutyDate,
       start_time: startTime || null, end_time: endTime || null,
       supervisor_learner_id: supervisorId === "none" ? null : supervisorId,
       notes: dutyNotes.trim() || null,
-    });
+    }));
+    const { error } = await (supabase as any).from("learner_duty_roster").insert(rows);
     if (error) toast.error(error.message);
-    else { setDutyTitle(""); setDutyNotes(""); setStartTime(""); setEndTime(""); setSupervisorId("none"); toast.success("Duty roster assignment saved."); refresh(); }
+    else { setSelectedLearnerIds([]); setDutyTitle(""); setDutyNotes(""); setStartTime(""); setEndTime(""); setSupervisorId("none"); toast.success(`Duty assigned to ${rows.length} learner(s).`); refresh(); }
   }
   async function updateStatus(id: string, status: string) {
     const { error } = await (supabase as any).from("learner_duty_roster").update({ status }).eq("id", id).eq("school_id", sid);
