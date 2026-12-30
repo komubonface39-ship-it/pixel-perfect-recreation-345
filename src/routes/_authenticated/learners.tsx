@@ -366,7 +366,7 @@ function Learners() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Learners Module"
+        title="Learner Administration"
         subtitle={isSystemAdmin
           ? `Manage learner records and admissions for ${school.name}. As System Administrator, you can register learners across schools.`
           : `Manage learner records, admissions, assessment numbers, class placement and performance at ${school.name}.`}
