@@ -46,8 +46,8 @@ export const Route = createFileRoute("/_authenticated/staff-attendance")({
 });
 
 function StaffAttendancePage() {
-  const { school, userId, roles, loading } = useSchool();
-  const canChangeSettings = roles.some((role) => role === "headteacher" || role === "deputy_headteacher");
+  const { school, userId, roles, loading, isSystemAdmin } = useSchool();
+  const canChangeSettings = isSystemAdmin || roles.some((role) => role === "headteacher" || role === "deputy_headteacher");
   const queryClient = useQueryClient();
   const schoolId = school?.id;
   const isAuthorizedStaff = roles.some((role) =>
@@ -170,10 +170,27 @@ function StaffAttendancePage() {
   if (loading) {
     return <p className="text-sm text-muted-foreground" role="status">Checking staff attendance access…</p>;
   }
-  if (!isAuthorizedStaff) {
+  if (!isAuthorizedStaff && !isSystemAdmin) {
     return <EmptyState>You do not have an authorized staff role for this school’s attendance.</EmptyState>;
   }
   if (!school) return <EmptyState>Choose a school to view staff attendance.</EmptyState>;
+
+  if (isSystemAdmin) {
+    return (
+      <>
+        <PageHeader title="Staff Attendance Control" subtitle={`${school.name} · System Administrator`} />
+        <section className="mx-auto max-w-3xl rounded-2xl border bg-card p-5 shadow-sm sm:p-7">
+          <h2 className="text-lg font-semibold">Manage this school’s staff attendance</h2>
+          <p className="mt-2 text-sm text-muted-foreground">You can review attendance records, inspect daily and historical reports, configure the school’s GPS attendance area, and decide staff correction requests. Select another school from the school selector above to manage its attendance separately.</p>
+          <div className="mt-5 flex flex-wrap gap-3">
+            <Button asChild><Link to="/staff-attendance-report">View attendance report</Link></Button>
+            <Button asChild variant="outline"><Link to="/staff-attendance-settings">Attendance settings</Link></Button>
+            <Button asChild variant="outline"><Link to="/staff-attendance-correction-review">Review corrections</Link></Button>
+          </div>
+        </section>
+      </>
+    );
+  }
 
   const status = !todayRecord
     ? "Not clocked in"

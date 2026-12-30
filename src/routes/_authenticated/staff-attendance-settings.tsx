@@ -29,8 +29,8 @@ export const Route = createFileRoute("/_authenticated/staff-attendance-settings"
 });
 
 function StaffAttendanceSettingsPage() {
-  const { school, roles, loading } = useSchool();
-  const canChangeSettings = roles.some((role) => role === "headteacher" || role === "deputy_headteacher");
+  const { school, roles, loading, isSystemAdmin } = useSchool();
+  const canChangeSettings = isSystemAdmin || roles.some((role) => role === "headteacher" || role === "deputy_headteacher");
   const settingsQuery = useQuery({
     queryKey: ["staff-attendance-settings", school?.id],
     enabled: !loading && !!school && canChangeSettings,
@@ -48,7 +48,7 @@ function StaffAttendanceSettingsPage() {
 
   if (loading) return <p role="status" className="text-sm text-muted-foreground">Checking school access…</p>;
   if (!school) return <EmptyState>Choose a school before changing attendance settings.</EmptyState>;
-  if (!canChangeSettings) return <EmptyState>Only the headteacher or deputy headteacher can change staff attendance settings.</EmptyState>;
+  if (!canChangeSettings) return <EmptyState>Only the headteacher, deputy headteacher or System Administrator can change staff attendance settings.</EmptyState>;
 
   return (
     <>

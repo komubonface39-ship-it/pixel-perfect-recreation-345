@@ -463,6 +463,13 @@
       "when": 1798500007000,
       "tag": "0072_school_admin_teacher_account_linking",
       "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1798612020000,
+      "tag": "0073_system_admin_staff_attendance_control",
+      "breakpoints": true
     }
   ]
 }
