@@ -16,6 +16,7 @@ import { MyStaffProfile, TeacherEditDialog } from "@/components/teacher-edit-dia
 import { TeacherSubjectEditor } from "@/routes/-teacher-subject-editor";
 import { linkTeacherAccount } from "@/lib/staff-attendance.functions";
 import { decodeTeachingSubjects } from "@/lib/teacher-subjects";
+import { TeacherHolidayRosterDownload } from "@/components/teacher-holiday-roster-download";
 import type { Database } from "@/integrations/supabase/types";
 
 export const Route = createFileRoute("/_authenticated/teachers")({
@@ -189,6 +190,7 @@ function Teachers() {
           </form>
         </DialogContent>
       </Dialog>
+      <TeacherHolidayRosterDownload />
     </>
   );
 }
