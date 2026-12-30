@@ -175,12 +175,12 @@ export function CareerLearnerContributionEvidence({
           <p className="text-xs text-muted-foreground">Team position: {r.position || "Member"} · Joined {dateLabel(r.joined_at)}</p>
         </div>)}
         {data.registrations.map((r: any) => <div key={r.id} className="rounded-lg border p-2">
-          <p className="font-medium">{r.event?.name ?? "Competition"} · {sportMapLabel(r.event?.sport_id, data.teams, r.event?.sport_id)}</p>
+          <p className="font-medium">{r.event?.name ?? "Competition"} · {r.sportName ?? "Sport"}</p>
           <p className="text-xs text-muted-foreground">{r.event?.level ?? "Level not recorded"} · Registration: {r.status}</p>
           {r.eligibility_note && <p className="text-xs">Eligibility note: {r.eligibility_note}</p>}
         </div>)}
         {data.sportsResults.map((r: any) => <div key={r.id} className="rounded-lg border p-2">
-          <p className="font-medium">{r.event?.name ?? "Competition"} · {r.medal ? `${r.medal} medal` : r.position ? `Position ${r.position}` : r.participated ? "Participated" : "Did not participate"}</p>
+          <p className="font-medium">{r.event?.name ?? "Competition"} · {r.sportName ?? "Sport"} · {r.medal ? `${r.medal} medal` : r.position ? `Position ${r.position}` : r.participated ? "Participated" : "Did not participate"}</p>
           {r.score && <p className="text-xs text-muted-foreground">Score: {r.score}</p>}
           {r.achievement && <p className="text-xs">{r.achievement}</p>}
         </div>)}
