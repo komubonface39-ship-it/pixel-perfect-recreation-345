@@ -7,7 +7,7 @@ CREATE TABLE public.parent_pathway_suggestions (
   learner_id uuid NOT NULL REFERENCES public.learners(id) ON DELETE CASCADE,
   parent_user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
   suggested_pathway text NOT NULL CHECK (suggested_pathway IN ('STEM', 'Social Sciences', 'Arts and Sports Science', 'Cross-pathway / further exploration')),
-  reason text NOT NULL CHECK (length(trim(reason)) >= 20),
+  reason text NOT NULL CHECK (length(trim(reason)) >= 30),
   learner_interests text,
   observed_strengths text,
   supporting_examples text,
