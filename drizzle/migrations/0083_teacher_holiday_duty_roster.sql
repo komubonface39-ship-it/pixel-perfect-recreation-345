@@ -22,7 +22,7 @@ CREATE POLICY teacher_holiday_duty_select ON public.teacher_holiday_duty_roster
 CREATE POLICY teacher_holiday_duty_insert ON public.teacher_holiday_duty_roster
   FOR INSERT TO authenticated WITH CHECK (
     public.can_manage_school(auth.uid(), school_id)
-    AND EXISTS (SELECT 1 FROM public.teachers t WHERE t.id = teacher_id AND t.school_id = school_id)
+    AND EXISTS (SELECT 1 FROM public.teachers t WHERE t.id = teacher_id AND t.school_id = teacher_holiday_duty_roster.school_id)
   );
 CREATE POLICY teacher_holiday_duty_update ON public.teacher_holiday_duty_roster
   FOR UPDATE TO authenticated USING (public.can_manage_school(auth.uid(), school_id))
