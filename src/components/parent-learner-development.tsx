@@ -17,6 +17,7 @@ type Development = {
   clubs: any[];
   visits: any[];
   community_service: any[];
+  career_assessments: any[];
   career_conversations: any[];
   pathway_suggestions: any[];
 };
@@ -143,6 +144,17 @@ export function ParentLearnerDevelopment({ learner, career = [] }: {
       {!career.length ? <Empty>No career questionnaire responses or teacher guidance comments are available yet.</Empty> : career.map((x, i) => <div key={i} className="rounded-lg border p-2">
         <p className="text-xs text-muted-foreground">{x.category} · {x.term_label} · {x.kind}</p>
         <p className="whitespace-pre-wrap">{x.body}</p>
+      </div>)}
+      {!data.career_assessments?.length ? <p className="pt-2 text-xs text-muted-foreground">No completed career pathway assessment has been recorded yet.</p> : data.career_assessments.map((x, i) => <div key={i} className="rounded-lg border p-3">
+        <p className="font-medium">Career pathway assessment · {x.term}</p>
+        <div className="mt-2 grid gap-2 sm:grid-cols-3">
+          <p className="rounded-md bg-muted p-2">STEM: {x.stem_pct == null ? "—" : `${x.stem_pct}%`}</p>
+          <p className="rounded-md bg-muted p-2">Social Sciences: {x.social_pct == null ? "—" : `${x.social_pct}%`}</p>
+          <p className="rounded-md bg-muted p-2">Arts & Sports Science: {x.arts_pct == null ? "—" : `${x.arts_pct}%`}</p>
+        </div>
+        {x.recommended_pathway && <p className="mt-2"><b>Recorded recommendation:</b> {x.recommended_pathway}{x.secondary_pathway ? ` · Also explore: ${x.secondary_pathway}` : ""}</p>}
+        {x.guidance_note && <p className="mt-1">{x.guidance_note}</p>}
+        <p className="mt-1 text-xs text-muted-foreground">Completed: {x.completed_at ? new Date(x.completed_at).toLocaleDateString() : "Date not recorded"}</p>
       </div>)}
       {!data.career_conversations?.length ? <p className="pt-2 text-xs text-muted-foreground">No teacher–learner career discovery conversation has been published yet.</p> : data.career_conversations.map((x, i) => <div key={i} className="rounded-lg border p-3">
         <p className="font-medium">Teacher career conversation · {x.date}</p>
