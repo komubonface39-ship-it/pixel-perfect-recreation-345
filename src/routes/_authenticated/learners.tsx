@@ -32,6 +32,7 @@ import {
 } from "@/components/ui/dialog";
 import { BulkRegister } from "@/components/learners/bulk-register";
 import { LearnerTextbookManagement } from "@/components/learners/learner-textbook-management";
+import { LearnerLeadershipAndDuties } from "@/components/learners/learner-leadership-and-duties";
 import { LearnerPhoto } from "@/components/learner-photo";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
@@ -697,6 +698,7 @@ function Learners() {
           )}
         </div>
       </div>
+      <LearnerLeadershipAndDuties />
     </div>
   );
 }
