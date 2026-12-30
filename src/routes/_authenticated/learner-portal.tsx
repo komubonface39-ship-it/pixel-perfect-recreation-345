@@ -296,7 +296,7 @@ function MyLearning({ me }: { me: MyLearner }) {
   const { data } = useQuery({
     queryKey: ["learner-learning", me.id],
     queryFn: async () => {
-      const [reports, attendance, events, terms, subjects, marks] =
+      const [reports, attendance, events, terms, subjects, marks, onlineExamHistory] =
         await Promise.all([
           supabase.rpc("parent_report_cards", { _learner: me.id }),
           supabase.rpc("parent_attendance_summary", { _learner: me.id }),
@@ -317,9 +317,10 @@ function MyLearning({ me }: { me: MyLearner }) {
               "score, comment, assessments(title, kind, max_score, subjects(name))",
             )
             .eq("learner_id", me.id),
+          supabase.rpc("learner_online_exam_history", { _learner: me.id }),
         ]);
 
-      for (const r of [reports, attendance, events, terms, subjects, marks]) {
+      for (const r of [reports, attendance, events, terms, subjects, marks, onlineExamHistory]) {
         if (r.error) toast.error(r.error.message);
       }
 
@@ -342,6 +343,11 @@ function MyLearning({ me }: { me: MyLearner }) {
             max_score: number;
             subjects: { name: string } | null;
           } | null;
+        }[],
+        onlineExamHistory: (onlineExamHistory.data ?? []) as {
+          exam_id: string; assessment_title: string; subject_name: string | null;
+          status: string; submitted_at: string | null; score: number | null;
+          max_score: number | null; percentage: number | null;
         }[],
       };
     },
@@ -445,6 +451,18 @@ function MyLearning({ me }: { me: MyLearner }) {
         </CardContent>
       </Card>
 
+      <Card>
+        <CardHeader className="pb-2"><CardTitle className="text-base">Online Examination History</CardTitle></CardHeader>
+        <CardContent className="space-y-2 text-sm">
+          {!data?.onlineExamHistory.length ? <p className="text-muted-foreground">No online examination records yet.</p> : data.onlineExamHistory.map((item) => (
+            <div key={item.exam_id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-2">
+              <div><p className="font-medium">{item.assessment_title}</p><p className="text-xs text-muted-foreground">{item.subject_name ?? "Learning area"} · {item.submitted_at ? new Date(item.submitted_at).toLocaleDateString() : "Not submitted"}</p></div>
+              <div className="text-right"><Badge variant={item.status === "submitted" ? "secondary" : "outline"}>{item.status}</Badge><p className="text-xs">{item.score == null ? "Score withheld" : `${item.score}/${item.max_score} (${item.percentage}%)`}</p></div>
+            </div>
+          ))}
+        </CardContent>
+      </Card>
+
       <div className="grid gap-4 md:grid-cols-2">
         <Card>
           <CardHeader className="pb-2">
@@ -526,7 +544,7 @@ function LearnerOnlineExams({ me }: { me: MyLearner }) {
         .select("id,duration_minutes,instructions,opens_at,closes_at,show_result,assessments(title,kind,max_score,subjects(name))")
         .eq("status", "published").eq("school_id", me.school_id);
       if (error) throw error;
-      const { data: attempts, error: attemptError } = await supabase.from("online_exam_attempts").select("exam_id,status,score,max_score").eq("learner_id", me.id);
+      const { data: attempts, error: attemptError } = await supabase.rpc("learner_online_exam_history", { _learner: me.id });
       if (attemptError) throw attemptError;
       return (data ?? []).map((e) => ({ ...e, attempt: (attempts ?? []).find((a) => a.exam_id === e.id) ?? null }));
     },
@@ -557,6 +575,11 @@ function LearnerOnlineExams({ me }: { me: MyLearner }) {
     setBusy(false);
     if (error) { toast.error(error.message); return; }
     const row = Array.isArray(data) ? data[0] : data;
+    if (!row || row.expired) {
+      toast.error("The time for this examination has expired.");
+      await qc.invalidateQueries({ queryKey: ["learner-online-exams", me.id] });
+      return;
+    }
     setExamId(id);
     setAttemptStarted(row.started_at);
     setAnswers({});
@@ -570,7 +593,8 @@ function LearnerOnlineExams({ me }: { me: MyLearner }) {
     setBusy(false);
     if (error) { toast.error(error.message); return; }
     const row = Array.isArray(data) ? data[0] : data;
-    if (exam.show_result) setResult({ score: Number(row.score), max_score: Number(row.max_score) });
+    if (row?.expired) toast.error("Time expired. Your attempt has been recorded as expired.");
+    else if (exam.show_result) setResult({ score: Number(row.score), max_score: Number(row.max_score) });
     setAttemptStarted(null);
     setExamId("");
     await qc.invalidateQueries({ queryKey: ["learner-online-exams", me.id] });
