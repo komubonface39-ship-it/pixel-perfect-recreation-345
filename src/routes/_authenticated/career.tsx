@@ -3,7 +3,6 @@ import { ReportLetterhead, ReportSignatures } from "@/components/report-letterhe
 import { brandTitle } from "@/lib/brand";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { WeightedGuidanceTable } from "@/components/weighted-guidance-table";
 import { ActivityEvidence } from "@/components/progress/activity-evidence";
 import { CareerConversationTab, CareerConversationEvidence } from "@/components/career-guidance-conversations";
 import { CareerLearnerContributionEvidence } from "@/components/career-learner-contribution-evidence";
