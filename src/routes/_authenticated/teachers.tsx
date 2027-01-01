@@ -31,6 +31,7 @@ function Teachers() {
   const canLinkTeacherAccounts = roles.some((role) => role === "headteacher" || role === "deputy_headteacher");
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
+  const [showArchived, setShowArchived] = useState(false);
   const [form, setForm] = useState(empty);
   const [editing, setEditing] = useState<Database["public"]["Tables"]["teachers"]["Row"] | null>(null);
   const [details, setDetails] = useState<Database["public"]["Tables"]["teachers"]["Row"] | null>(null);
@@ -90,14 +91,17 @@ function Teachers() {
   }
 
   if (!school) return <EmptyState>Choose or register a school first.</EmptyState>;
-  const me = email ? teachers.find((t) => t.email?.toLowerCase() === email.toLowerCase()) : undefined;
+  const activeTeachers = teachers.filter((teacher) => teacher.status === "active");
+  const archivedTeachers = teachers.filter((teacher) => teacher.status !== "active");
+  const visibleTeachers = showArchived && canManage ? archivedTeachers : activeTeachers;
+  const me = email ? activeTeachers.find((t) => t.email?.toLowerCase() === email.toLowerCase()) : undefined;
   const f = (k: keyof typeof empty) => ({ value: form[k], onChange: (e: React.ChangeEvent<HTMLInputElement>) => setForm({ ...form, [k]: e.target.value }) });
 
   return (
     <>
       <PageHeader
         title="Teachers"
-        subtitle={`${teachers.length} on staff`}
+        subtitle={`${activeTeachers.length} active · ${archivedTeachers.length} inactive archived`}
         action={
           canManage && (
             <Dialog open={open} onOpenChange={setOpen}>
@@ -119,14 +123,21 @@ function Teachers() {
           )
         }
       />
+      {canManage && archivedTeachers.length > 0 && (
+        <div className="mb-4 flex justify-end">
+          <Button type="button" size="sm" variant="outline" onClick={() => setShowArchived((value) => !value)}>
+            {showArchived ? "Hide inactive teachers" : `View inactive teachers (${archivedTeachers.length})`}
+          </Button>
+        </div>
+      )}
       {me && <MyStaffProfile key={me.id} teacher={me} onSaved={() => qc.invalidateQueries({ queryKey: ["teachers", sid] })} />}
-      {teachers.length === 0 ? (
-        <EmptyState>No teachers yet.</EmptyState>
+      {visibleTeachers.length === 0 ? (
+        <EmptyState>{showArchived ? "No inactive teachers." : "No active teachers yet."}</EmptyState>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {teachers.map((t) => (
+          {visibleTeachers.map((t) => (
             <div key={t.id} className="rounded-xl border bg-card p-5">
-              <h3 className="font-semibold">{t.first_name} {t.last_name}</h3>
+              <div className="flex items-center gap-2"><h3 className="font-semibold">{t.first_name} {t.last_name}</h3>{t.status !== "active" && <Badge variant="outline">Inactive</Badge>}</div>
               <p className="text-xs text-muted-foreground">ID {t.teacher_code}{t.tsc_number ? ` · TSC ${t.tsc_number}` : ""}</p>
               {(t.designation || t.staff_role) && <p className="mt-1 text-xs">{[t.designation, t.staff_role].filter(Boolean).join(" · ")}</p>}
               <p className="mt-2 break-words text-sm">{t.email}{t.phone ? ` · ${t.phone}` : ""}</p>
